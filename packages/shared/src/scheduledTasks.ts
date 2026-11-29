@@ -24,9 +24,7 @@ export type ScheduledTaskTrigger =
       misfire: "skip" | "run-once";
     };
 
-export type ScheduledTaskPromptTarget =
-  | { kind: "new-session" }
-  | { kind: "session"; sessionId: string };
+export type ScheduledTaskPromptTarget = { kind: "new-session" } | { kind: "session"; sessionId: string };
 
 export type ScheduledTaskAction =
   | {

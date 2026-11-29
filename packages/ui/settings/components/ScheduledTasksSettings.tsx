@@ -180,9 +180,7 @@ function TaskTriggerSection({
                 placeholder="0 9 * * 1-5"
                 onChange={(e) => {
                   const next = updateTaskField(settings, index, (t) =>
-                    t.trigger.kind === "cron"
-                      ? { ...t, trigger: { ...t.trigger, expression: e.target.value } }
-                      : t,
+                    t.trigger.kind === "cron" ? { ...t, trigger: { ...t.trigger, expression: e.target.value } } : t,
                   );
                   setSettings(next);
                 }}
@@ -198,9 +196,7 @@ function TaskTriggerSection({
                   placeholder="local or America/New_York"
                   onChange={(e) => {
                     const next = updateTaskField(settings, index, (t) =>
-                      t.trigger.kind === "cron"
-                        ? { ...t, trigger: { ...t.trigger, timezone: e.target.value } }
-                        : t,
+                      t.trigger.kind === "cron" ? { ...t, trigger: { ...t.trigger, timezone: e.target.value } } : t,
                     );
                     setSettings(next);
                   }}

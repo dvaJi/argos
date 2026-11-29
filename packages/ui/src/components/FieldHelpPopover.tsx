@@ -12,12 +12,7 @@ interface FieldHelpPopoverProps {
 }
 
 /** Small (?) trigger that opens an explanatory popover next to a form field. */
-export default function FieldHelpPopover({
-  title,
-  children,
-  className,
-  align = "start",
-}: FieldHelpPopoverProps) {
+export default function FieldHelpPopover({ title, children, className, align = "start" }: FieldHelpPopoverProps) {
   return (
     <Popover>
       <PopoverTrigger

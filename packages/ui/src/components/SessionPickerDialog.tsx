@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "#shadcn/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "#shadcn/components/ui/dialog";
 import { Input } from "#shadcn/components/ui/input";
 import type { Agent, SessionWithState } from "@argos/shared/types/agent-interface";
 import { createConfigClient } from "#api/ConfigClient";

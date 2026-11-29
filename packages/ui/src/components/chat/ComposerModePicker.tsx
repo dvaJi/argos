@@ -8,10 +8,7 @@ import {
 } from "#shadcn/components/ui/dropdown-menu";
 import { useSessionStore, getActiveSession, getHasActiveSession } from "#/stores/ui/session";
 import { usePreSessionAgentType } from "#/composables/chat/usePreSessionAgentType";
-import {
-  AGENT_MODE_OPTIONS,
-  useComposerAgentMode,
-} from "#/composables/chat/useComposerGenerationControls";
+import { AGENT_MODE_OPTIONS, useComposerAgentMode } from "#/composables/chat/useComposerGenerationControls";
 
 const ComposerModePicker = () => {
   const sessionState = useSessionStore();
