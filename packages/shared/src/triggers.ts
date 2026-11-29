@@ -21,6 +21,8 @@ export interface TriggerRecord {
   trust: TriggerTrust;
   enabled: boolean;
   webhookPath: string | null;
+  /** Absolute URL to call the webhook; null until the daemon's origin is known. */
+  webhookUrl: string | null;
   secret: string | null;
   lastRunAt: number | null;
   lastError: string | null;

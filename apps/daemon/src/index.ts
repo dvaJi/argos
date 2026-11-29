@@ -1246,6 +1246,8 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   });
 
   const serverPort = (server as any).port ?? port;
+  // The actual bound origin, also used to hand out absolute webhook URLs.
+  triggerRuntime.setOrigin(`http://${host === "::1" ? "[::1]" : host}:${serverPort}`);
   workspacePresenter.setBaseUrl(`http://${host}:${serverPort}`);
   if (!isNonLoopbackHost(host)) {
     const originHost = host === "::1" ? "[::1]" : host;

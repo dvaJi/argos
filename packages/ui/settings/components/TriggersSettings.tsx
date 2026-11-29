@@ -21,7 +21,6 @@ const triggersClient = createTriggersClient();
 const configClient = createConfigClient();
 const deviceClient = createDeviceClient();
 const settingsClient = createSettingsClient();
-const DAEMON_ORIGIN = "http://127.0.0.1:9527";
 
 type Tab = "webhooks" | "folders" | "schedules";
 
@@ -49,9 +48,7 @@ export default function TriggersSettings() {
   const [sessionDialogOpen, setSessionDialogOpen] = useState(false);
   const [selectedSession, setSelectedSession] = useState<SessionWithState | null>(null);
   const agentOptions =
-    agents.length > 0
-      ? agents
-      : [{ id: "argos", name: "Argos", type: "argos" as const, enabled: true } as Agent];
+    agents.length > 0 ? agents : [{ id: "argos", name: "Argos", type: "argos" as const, enabled: true } as Agent];
 
   const load = async () => {
     setLoading(true);
@@ -143,7 +140,9 @@ export default function TriggersSettings() {
     await load();
   };
 
-  const visible = triggers.filter((trigger) => (tab === "folders" ? trigger.type === "folder" : trigger.type === "webhook"));
+  const visible = triggers.filter((trigger) =>
+    tab === "folders" ? trigger.type === "folder" : trigger.type === "webhook",
+  );
 
   return (
     <SettingsPageShell
@@ -173,10 +172,7 @@ export default function TriggersSettings() {
             Cron, daily, weekly, and one-time prompts are managed on the Scheduled Tasks page. They can create a new
             session or run in an existing one.
           </p>
-          <Button
-            size="sm"
-            onClick={() => void settingsClient.openSettings({ routeName: "settings-scheduled-tasks" })}
-          >
+          <Button size="sm" onClick={() => void settingsClient.openSettings({ routeName: "settings-scheduled-tasks" })}>
             Open Scheduled Tasks
           </Button>
         </section>
@@ -214,15 +210,23 @@ export default function TriggersSettings() {
                       {trigger.type === "folder" && <div>Folder: {trigger.config.path}</div>}
                       {trigger.webhookPath && (
                         <div className="flex flex-wrap items-center gap-2">
-                          <code className="rounded bg-muted px-1 py-0.5">{DAEMON_ORIGIN + trigger.webhookPath}</code>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-[11px]"
-                            onClick={() => void navigator.clipboard.writeText(DAEMON_ORIGIN + trigger.webhookPath!)}
-                          >
-                            Copy URL
-                          </Button>
+                          {/* The daemon reports the absolute URL (it knows its bound origin). */}
+                          {trigger.webhookUrl && (
+                            <>
+                              <code className="rounded bg-muted px-1 py-0.5">{trigger.webhookUrl}</code>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 px-2 text-[11px]"
+                                onClick={() => void navigator.clipboard.writeText(trigger.webhookUrl!)}
+                              >
+                                Copy URL
+                              </Button>
+                            </>
+                          )}
+                          {!trigger.webhookUrl && (
+                            <code className="rounded bg-muted px-1 py-0.5">{trigger.webhookPath}</code>
+                          )}
                           {trigger.secret && (
                             <Button
                               variant="ghost"
@@ -377,7 +381,11 @@ export default function TriggersSettings() {
                 </SelectContent>
               </Select>
             </div>
-            <Button size="sm" disabled={saving || !draft.name.trim() || !draft.prompt.trim()} onClick={() => void save()}>
+            <Button
+              size="sm"
+              disabled={saving || !draft.name.trim() || !draft.prompt.trim()}
+              onClick={() => void save()}
+            >
               {saving ? "Saving…" : "Save trigger"}
             </Button>
           </section>

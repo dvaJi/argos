@@ -32,6 +32,10 @@ type TriggerSessionPort = SessionRepository & {
 
 export class DaemonTriggerRuntime {
   private readonly watchers = new Map<string, FSWatcher>();
+  /** Absolute daemon origin, set once the server knows its bound port. */
+  private origin: string | null = null;
+  /** Folder `add` events waiting to coalesce into one run per trigger. */
+  private readonly pendingFolderEvents = new Map<string, { files: string[]; timer: ReturnType<typeof setTimeout> }>();
   private stopped = false;
 
   constructor(
@@ -39,10 +43,7 @@ export class DaemonTriggerRuntime {
       db: BunDatabase;
       eventPublisher: IEventPublisher;
       sessionRepository: TriggerSessionPort;
-      providerExecutionPort: Pick<
-        ProviderExecutionPort,
-        "sendMessage" | "getActiveGeneration"
-      >;
+      providerExecutionPort: Pick<ProviderExecutionPort, "sendMessage" | "getActiveGeneration">;
     },
   ) {
     this.ensureSchema();
@@ -74,10 +75,21 @@ export class DaemonTriggerRuntime {
     this.reconcileWatchers();
   }
 
+  /** Called once the daemon server knows its bound host and port. */
+  setOrigin(origin: string): void {
+    this.origin = origin.replace(/\/+$/, "");
+  }
+
   stop(): void {
     this.stopped = true;
     for (const watcher of this.watchers.values()) void watcher.close();
     this.watchers.clear();
+    this.clearFolderEvents();
+  }
+
+  private clearFolderEvents(): void {
+    for (const pending of this.pendingFolderEvents.values()) clearTimeout(pending.timer);
+    this.pendingFolderEvents.clear();
   }
 
   list(): TriggerRecord[] {
@@ -146,6 +158,11 @@ export class DaemonTriggerRuntime {
       void existingWatcher.close();
       this.watchers.delete(row.id);
     }
+    const pendingEvents = this.pendingFolderEvents.get(row.id);
+    if (pendingEvents) {
+      clearTimeout(pendingEvents.timer);
+      this.pendingFolderEvents.delete(row.id);
+    }
     this.publish(row.id);
     this.reconcileWatchers();
     return this.toRecord(row);
@@ -154,6 +171,11 @@ export class DaemonTriggerRuntime {
   remove(id: string): boolean {
     const result = this.deps.db.prepare("DELETE FROM argos_triggers WHERE id = ?").run(id);
     if (result.changes > 0) {
+      const pendingEvents = this.pendingFolderEvents.get(id);
+      if (pendingEvents) {
+        clearTimeout(pendingEvents.timer);
+        this.pendingFolderEvents.delete(id);
+      }
       this.publish(id);
       this.reconcileWatchers();
     }
@@ -274,7 +296,7 @@ export class DaemonTriggerRuntime {
       });
       watcher.on("add", (filePath) => {
         if (config.pattern && !matchesPattern(path.basename(filePath), config.pattern)) return;
-        void this.run(row, { kind: "file", path: path.resolve(filePath), name: path.basename(filePath) });
+        this.queueFolderEvent(row, filePath);
       });
       watcher.on("error", (error) => {
         this.setStatus(row.id, {
@@ -286,12 +308,45 @@ export class DaemonTriggerRuntime {
     }
   }
 
+  /**
+   * Folder events coalesce: a directory copy drops many files at once, and one
+   * run per file would create one session per file. The first `add` starts a
+   * short window; every file seen in it runs together in one prompt.
+   */
+  private queueFolderEvent(row: TriggerRow, filePath: string): void {
+    const FOLDER_COALESCE_MS = 1_000;
+    const absolute = path.resolve(filePath);
+    const pending = this.pendingFolderEvents.get(row.id);
+    if (pending) {
+      if (!pending.files.includes(absolute)) pending.files.push(absolute);
+      return;
+    }
+    const next: { files: string[]; timer: ReturnType<typeof setTimeout> } = {
+      files: [absolute],
+      timer: setTimeout(() => {
+        this.pendingFolderEvents.delete(row.id);
+        if (this.stopped) return;
+        if (next.files.length === 1) {
+          void this.run(row, { kind: "file", path: next.files[0], name: path.basename(next.files[0]) });
+        } else {
+          void this.run(row, {
+            kind: "files",
+            paths: next.files,
+            names: next.files.map((file) => path.basename(file)),
+          });
+        }
+      }, FOLDER_COALESCE_MS),
+    };
+    this.pendingFolderEvents.set(row.id, next);
+  }
+
   private getRow(id: string): TriggerRow | undefined {
     return this.deps.db.prepare("SELECT * FROM argos_triggers WHERE id = ?").get(id) as TriggerRow | undefined;
   }
 
   private toRecord(row: TriggerRow): TriggerRecord {
     const config = JSON.parse(row.config_json) as { path?: string; pattern?: string };
+    const webhookPath = row.type === "webhook" ? `/api/v1/hooks/${row.id}` : null;
     return {
       id: row.id,
       name: row.name,
@@ -302,7 +357,8 @@ export class DaemonTriggerRuntime {
       sessionId: row.session_id,
       trust: row.trust,
       enabled: row.enabled === 1,
-      webhookPath: row.type === "webhook" ? `/api/v1/hooks/${row.id}` : null,
+      webhookPath,
+      webhookUrl: webhookPath && this.origin ? `${this.origin}${webhookPath}` : null,
       secret: row.secret,
       lastRunAt: row.last_run_at,
       lastError: row.last_error,

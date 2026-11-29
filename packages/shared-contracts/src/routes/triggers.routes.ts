@@ -17,6 +17,8 @@ export const triggerSchema = zod.object({
   trust: zod.enum(["owner", "outside"]),
   enabled: zod.boolean(),
   webhookPath: zod.string().nullable(),
+  /** Absolute URL to call the webhook; null until the daemon's origin is known. */
+  webhookUrl: zod.string().nullable(),
   secret: zod.string().nullable(),
   lastRunAt: zod.number().int().nullable(),
   lastError: zod.string().nullable(),
