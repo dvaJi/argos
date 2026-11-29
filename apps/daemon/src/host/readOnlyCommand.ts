@@ -75,8 +75,75 @@ const READ_ONLY_GIT = new Set([
   "remote",
   "branch",
   "tag",
-  "stash list",
 ]);
+
+/** Listing flags of `git branch`/`git tag` whose next word is a value, not the name of a ref to create. */
+const GIT_LIST_VALUE_FLAGS = new Set([
+  "-l",
+  "--list",
+  "-n",
+  "--contains",
+  "--no-contains",
+  "--with",
+  "--without",
+  "--points-at",
+  "--merged",
+  "--no-merged",
+  "--squashed",
+  "--format",
+  "--sort",
+  "--color",
+  "--abbrev",
+  "--columns",
+]);
+
+/**
+ * Per-subcommand check that a git command line only looks. Most read-only
+ * subcommands are safe by name; `branch`, `tag`, `remote` and `stash` take a
+ * second word or a flag that turns the same word into a change.
+ */
+function readGitPart(words: string[], sub: string): boolean {
+  if (sub === "stash") {
+    // Bare `git stash` and `git stash list` read; the rest changes the stash.
+    if (words.length === 2) return true;
+    return words[2] === "list" && words.slice(3).every((word) => word.startsWith("-"));
+  }
+  if (!READ_ONLY_GIT.has(sub)) return false;
+  if (sub === "branch" || sub === "tag") {
+    // -f forces a ref to move, -d/-D/-m/-M/-c/-C delete, rename or copy one,
+    // -t/-u set the upstream — alone or combined ("git branch -av" reads,
+    // "-df x" does not).
+    for (const word of words.slice(2)) {
+      if (word.startsWith("--")) {
+        if (/^--(delete|force|move|copy|edit|set-upstream|track)/.test(word)) return false;
+        continue;
+      }
+      if (!word.startsWith("-")) continue;
+      if (/[dDfFmMcCtu]/.test(word)) return false;
+    }
+    // A word that is neither a flag nor the value of a listing flag is the ref
+    // to create: "git branch topic", "git tag v1.0".
+    let valueExpected = false;
+    for (const word of words.slice(2)) {
+      if (valueExpected) {
+        valueExpected = false;
+        continue;
+      }
+      if (word.startsWith("-")) {
+        if (GIT_LIST_VALUE_FLAGS.has(word)) valueExpected = true;
+        continue;
+      }
+      return false;
+    }
+    return true;
+  }
+  if (sub === "remote") {
+    // "git remote add", "git remote set-url", "git remote update": the same
+    // word, another thing.
+    return !/\s(add|remove|rm|set-url|set-head|prune|rename|update)\b/.test(words.join(" "));
+  }
+  return true;
+}
 
 /** Whether a POSIX shell command line only looks. */
 export function readOnlyCommand(command: string): boolean {
@@ -88,9 +155,7 @@ export function readOnlyCommand(command: string): boolean {
     if (!name) return false;
     if (name === "git") {
       const sub = words.slice(1).find((w) => !w.startsWith("-")) ?? "";
-      if (!READ_ONLY_GIT.has(sub)) return false;
-      // "git branch -D x", "git remote add", "git tag -d": the same word, another thing.
-      if (/\s(-[dDmM]\b|--delete\b|--force\b|add\b|remove\b|rm\b|set-url\b|rename\b)/.test(part)) return false;
+      if (!readGitPart(words, sub)) return false;
       continue;
     }
     if (!READ_ONLY.has(name)) return false;
@@ -301,6 +366,12 @@ export function isProtectedPath(resolved: string, home: string): boolean {
 /** Why a command line is critical, or undefined (POSIX and PowerShell). */
 export function criticalCommand(command: string): string | undefined {
   const c = command;
+  // Windows paths reach the path check with backslashes; the protected
+  // patterns are written with forward slashes.
+  const slashed = c.replace(/\\/g, "/");
+  // A command that either classifier calls read-only does not write, so it
+  // cannot touch the files below (reading them is not what this guards).
+  const writes = !readOnlyCommand(c) && !readOnlyPowerShellCommand(c);
   if (
     /\b(curl|wget|fetch)\b[^|;&\n]*\|\s*(sudo\s+)?(ba|z|da|k)?sh\b|\b(curl|wget)\b[^|;&\n]*\|\s*(sudo\s+)?(python\d?|node|perl|ruby)\b/.test(
       c,
@@ -322,7 +393,7 @@ export function criticalCommand(command: string): string | undefined {
   if (/\bgit\s+(reset\s+--hard|clean\s+-[a-zA-Z]*f|checkout\s+--\s+\.|restore\s+\.)/.test(c))
     return "throws away changes that were not committed";
   if (/\bsudo\b/.test(c) || /\bstart-process\b[^;\n]*-verb\s+runas\b/i.test(c)) return "runs with administrator rights";
-  if (!readOnlyCommand(c) && PROTECTED_IN_COMMAND.test(c))
+  if (writes && PROTECTED_IN_COMMAND.test(slashed))
     return "touches a file that makes other programs run or holds the keys to the account";
   if (/\b(chmod|chown)\s+-[a-zA-Z]*R[a-zA-Z]*\s+\S+\s+(\/|~|\$HOME)\/?(\s|$)/.test(c))
     return "changes the permissions of a whole home folder or disk";
