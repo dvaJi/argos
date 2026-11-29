@@ -21,6 +21,7 @@ plugins/*/runtime/**/*
 .env.local
 .npmrc
 .claude/settings.local.json
+.commandcode/settings.json
 playwright-report/
 test-results/
 .turbo/*.bun-build
