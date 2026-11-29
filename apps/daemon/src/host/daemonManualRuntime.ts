@@ -19,7 +19,11 @@ export class DaemonManualRuntime {
     return matches
       .map((section) => {
         const lower = section.body.toLowerCase();
-        const index = terms.map((term) => lower.indexOf(term)).filter((value) => value >= 0).sort((a, b) => a - b)[0] ?? 0;
+        const index =
+          terms
+            .map((term) => lower.indexOf(term))
+            .filter((value) => value >= 0)
+            .sort((a, b) => a - b)[0] ?? 0;
         const start = Math.max(0, index - 200);
         const snippet = section.body.slice(start, start + 900).trim();
         return `### ${section.heading}\n${section.path}\n${snippet}`;
@@ -30,12 +34,19 @@ export class DaemonManualRuntime {
   private async loadSections(): Promise<ManualSection[]> {
     if (this.sections && Date.now() - this.loadedAt < CACHE_MS) return this.sections;
     if (this.loading) return this.loading;
-    this.loading = this.readAll().then((sections) => {
-      this.sections = sections;
-      this.loadedAt = Date.now();
-      this.loading = null;
-      return sections;
-    });
+    this.loading = this.readAll().then(
+      (sections) => {
+        this.sections = sections;
+        this.loadedAt = Date.now();
+        this.loading = null;
+        return sections;
+      },
+      (error: unknown) => {
+        // Let the next search retry instead of caching the failure forever.
+        this.loading = null;
+        throw error;
+      },
+    );
     return this.loading;
   }
 
