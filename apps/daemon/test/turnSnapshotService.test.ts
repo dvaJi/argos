@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { TurnSnapshotService } from "../src/host/turnSnapshotService";
@@ -64,5 +64,39 @@ describe("TurnSnapshotService", () => {
     const undo = await service.undo("s");
     expect(undo.skipped.length).toBe(0);
     expect(service.state("s").note).toContain("Skipped");
+  });
+
+  it("prunes snapshots, redo records and directories beyond the keep window", async () => {
+    const workspace = await tempDir("argos-undo-prune-workspace-");
+    const dataDir = await tempDir("argos-undo-prune-data-");
+    await writeFile(path.join(workspace, "a.txt"), "one");
+    const db = new Database(":memory:");
+    const service = new TurnSnapshotService({ db, dataDir });
+
+    for (let turn = 1; turn <= 7; turn++) {
+      const userMessageId = `user-${turn}`;
+      await service.beginTurn({ sessionId: "s", userMessageId, workspace, userText: `turn ${turn}` });
+      await writeFile(path.join(workspace, "a.txt"), `content ${turn}`);
+      await service.endTurn({ sessionId: "s", userMessageId });
+      if (turn === 2) service.recordUndo("s", userMessageId, [{ id: "message-2" }]);
+    }
+
+    const kept = db.prepare("SELECT user_message_id FROM argos_turn_snapshots ORDER BY created_at").all() as Array<{
+      user_message_id: string;
+    }>;
+    expect(kept.map((row) => row.user_message_id)).toEqual(["user-3", "user-4", "user-5", "user-6", "user-7"]);
+    // The removed turns' directories are gone; the kept ones remain.
+    await expect(stat(path.join(dataDir, "undo", "s", "user-1"))).rejects.toThrow();
+    await expect(stat(path.join(dataDir, "undo", "s", "user-2"))).rejects.toThrow();
+    await expect(stat(path.join(dataDir, "undo", "s", "user-5", "start"))).resolves.toBeDefined();
+
+    // The redo record of a pruned turn went with it; kept turns survive.
+    expect(service.getUndoMessages("s", "user-2")).toBeNull();
+    service.recordUndo("s", "user-6", [{ id: "message-6" }]);
+    expect(service.getUndoMessages("s", "user-6")).not.toBeNull();
+
+    // The latest state is untouched by pruning.
+    expect(service.state("s").available).toBe(true);
+    expect(service.state("s").userMessageId).toBe("user-7");
   });
 });

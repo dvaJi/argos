@@ -116,6 +116,9 @@ export class TurnSnapshotService {
         Date.now(),
         Date.now(),
       );
+    // Snapshots are two workspace copies per turn; drop the ones that fell out
+    // of the keep window (also covers turns that never settled).
+    void this.prune(input.sessionId).catch(() => undefined);
   }
 
   async endTurn(input: { sessionId: string; userMessageId: string }): Promise<void> {
@@ -136,6 +139,43 @@ export class TurnSnapshotService {
         input.sessionId,
         input.userMessageId,
       );
+    await this.prune(input.sessionId).catch(() => undefined);
+  }
+
+  /**
+   * Undo keeps whole copies of the workspace per turn on disk, so only the
+   * most recent turns per session are kept; older snapshot rows, redo records
+   * and their snapshot directories are removed.
+   */
+  async prune(sessionId: string, keep = 5): Promise<void> {
+    const rows = this.deps.db
+      .prepare(
+        "SELECT * FROM argos_turn_snapshots WHERE session_id = ? ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?",
+      )
+      .all(sessionId, keep) as SnapshotRow[];
+    for (const row of rows) {
+      this.deps.db
+        .prepare("DELETE FROM argos_turn_snapshots WHERE session_id = ? AND user_message_id = ?")
+        .run(sessionId, row.user_message_id);
+      this.deps.db
+        .prepare("DELETE FROM argos_undo_records WHERE session_id = ? AND user_message_id = ?")
+        .run(sessionId, row.user_message_id);
+      try {
+        await rm(path.join(this.deps.dataDir, "undo", sessionId, row.user_message_id), {
+          recursive: true,
+          force: true,
+        });
+      } catch {
+        // A leftover directory must not fail pruning; it is orphaned disk use.
+      }
+    }
+    // Redo records whose turn no longer has a snapshot cannot be redone.
+    this.deps.db
+      .prepare(
+        `DELETE FROM argos_undo_records WHERE session_id = ? AND user_message_id NOT IN
+         (SELECT user_message_id FROM argos_turn_snapshots WHERE session_id = ?)`,
+      )
+      .run(sessionId, sessionId);
   }
 
   state(sessionId: string): {
