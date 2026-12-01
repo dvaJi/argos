@@ -5,6 +5,7 @@ import { createConfigClient } from "../../../api/ConfigClient";
 import { createOnboardingClient } from "../../../api/OnboardingClient";
 import { createSessionClient } from "../../../api/SessionClient";
 import { createTabClient } from "#api/TabClient";
+import { getRuntimeWebContentsId } from "#api/runtime";
 import type { GuidedOnboardingStepId } from "@argos/shared-contracts/routes";
 import type {
   SessionListItem,
@@ -17,7 +18,8 @@ import { readGuidedOnboardingResumeIntent, requestGuidedOnboardingResume } from 
 import { agentStore, setSelectedAgent } from "./agent";
 import { goToChat, goToNewThread } from "./pageRouter";
 import { setCurrentSessionId, clearStreamingState, loadMessages } from "./message";
-import { mapToUISession, type UISession } from "./sessionMapping";
+import { bindSessionStoreIpc } from "./sessionIpc";
+import { mapSessionStatus, mapToUISession, type UISession } from "./sessionMapping";
 
 export { mapToUISession, type UISession } from "./sessionMapping";
 
@@ -71,6 +73,10 @@ function createFallbackActiveSession(session: UISession): UIActiveSessionSummary
 
 function isRegularSession(session: Pick<UISession, "sessionKind">): boolean {
   return (session.sessionKind ?? "regular") === "regular";
+}
+
+function getCurrentWebContentsId(): number {
+  return getRuntimeWebContentsId() ?? -1;
 }
 
 function startOfDay(timestamp: number): number {
@@ -194,6 +200,7 @@ const chatClient = createChatClient();
 const configClient = createConfigClient();
 const onboardingClient = createOnboardingClient();
 const tabClient = createTabClient();
+const myWebContentsId = getCurrentWebContentsId();
 let rendererReadyNotified = false;
 let groupModeLoadPromise: Promise<void> | null = null;
 let groupModeWritePromise: Promise<void> = Promise.resolve();
@@ -379,6 +386,37 @@ const syncSelectedAgentToSession = (sessionId: string | null, availableSessions?
   }
 
   setSelectedAgent(targetAgentId);
+};
+
+const applySessionStatus = (sessionId: string, status: string): void => {
+  const nextStatus = mapSessionStatus(status);
+  sessionStore.setState((prev) => {
+    let changed = false;
+    const nextSessions = prev.sessions.map((s) => {
+      if (s.id === sessionId && s.status !== nextStatus) {
+        changed = true;
+        return { ...s, status: nextStatus };
+      }
+      return s;
+    });
+    let nextBootstrap = prev.bootstrapActiveSession;
+    if (nextBootstrap?.id === sessionId && nextBootstrap.status !== nextStatus) {
+      changed = true;
+      nextBootstrap = { ...nextBootstrap, status: nextStatus };
+    }
+    let nextSummary = prev.activeSessionSummary;
+    if (nextSummary?.id === sessionId && nextSummary.status !== nextStatus) {
+      changed = true;
+      nextSummary = { ...nextSummary, status: nextStatus };
+    }
+    if (!changed) return prev;
+    return {
+      ...prev,
+      sessions: nextSessions,
+      bootstrapActiveSession: nextBootstrap,
+      activeSessionSummary: nextSummary,
+    };
+  });
 };
 
 export const applyRestoredSession = (session: SessionWithState | null): void => {
@@ -971,6 +1009,35 @@ function getFilteredGroups(agentId: string | null): SessionGroup[] {
     return sessions.length > 0 ? [{ id: group.id, label: group.label, labelKey: group.labelKey, sessions }] : [];
   });
 }
+
+// Module-scope subscriptions keep this renderer's session list, active session and
+// statuses in sync with what the daemon (and other windows) publish. The returned
+// cleanup is deliberately dropped: the binding lives as long as the renderer.
+void bindSessionStoreIpc({
+  webContentsId: myWebContentsId,
+  fetchSessions,
+  refreshSessionsByIds,
+  removeSessions,
+  onActivated: (sessionId) => {
+    if (sessionStore.state.activeSessionId && sessionStore.state.activeSessionId !== sessionId) {
+      clearStreamingState();
+    }
+    clearActiveSessionSummary();
+    syncSelectedAgentToSession(sessionId);
+    setActiveSessionId(sessionId);
+    goToChat(sessionId);
+    void tabClient.notifyRendererActivated(sessionId);
+  },
+  onDeactivated: () => {
+    clearStreamingState();
+    clearActiveSessionSummary();
+    setActiveSessionId(null);
+    goToNewThread();
+  },
+  onStatusChanged: (sessionId, status) => {
+    applySessionStatus(sessionId, status);
+  },
+});
 
 void ensureGroupModeLoaded();
 

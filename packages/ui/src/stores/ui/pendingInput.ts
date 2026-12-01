@@ -150,3 +150,12 @@ export function clear(): void {
     error: null,
   }));
 }
+
+// The daemon consumes queued inputs on its own (queue drain, steer conversion,
+// cancellation) and publishes a version bump; reload the open session's queue so
+// the lanes reflect what is still pending. Module scope on purpose: the listener
+// lives as long as the renderer, so the unsubscribe function is not kept.
+void sessionClient.onPendingInputsChanged((payload) => {
+  if (!payload.sessionId || payload.sessionId !== pendingInputStore.state.currentSessionId) return;
+  void loadPendingInputs(payload.sessionId);
+});

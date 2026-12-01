@@ -37,7 +37,7 @@ export interface UISession {
   archivedAt?: number | null;
 }
 
-function mapSessionStatus(status: string): UISessionStatus {
+export function mapSessionStatus(status: string): UISessionStatus {
   switch (status) {
     case "generating":
       return "working";
