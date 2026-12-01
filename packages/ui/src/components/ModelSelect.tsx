@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { useSelector } from "@tanstack/react-store";
 import { Input } from "#shadcn/components/ui/input";
 import type { RENDERER_MODEL_META } from "@argos/shared/presenter";
 import { matchesModelTypes, ModelType } from "@argos/shared/model";
 import ModelIcon from "./icons/ModelIcon";
-import { getSortedProviders } from "#/stores/providerStore";
+import { providerStore, getSortedProvidersFrom } from "#/stores/providerStore";
 import { useModelStore } from "#/stores/modelStore";
 import { useThemeStore } from "#/stores/theme";
 import { useLanguageStore } from "#/stores/language";
@@ -32,7 +33,13 @@ export default function ModelSelect({
   const themeStore = useThemeStore();
   const langStore = useLanguageStore();
   const chatMode = useChatMode();
-  const sortedProviders = getSortedProviders();
+  // Subscribe to the exact provider values the list is built from: name, order and
+  // enable changes do not touch the model store, so a bare store read would not
+  // re-render a mounted picker.
+  const allProviders = useSelector(providerStore, (s) => s.providers);
+  const providerOrder = useSelector(providerStore, (s) => s.providerOrder);
+  const providerTimestamps = useSelector(providerStore, (s) => s.providerTimestamps);
+  const sortedProviders = getSortedProvidersFrom(allProviders, providerOrder, providerTimestamps);
   const providers = (() => {
     const enabledModels = modelStore.enabledModels;
     const currentMode = chatMode.currentMode;
