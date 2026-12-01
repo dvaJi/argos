@@ -12,6 +12,7 @@ import {
   readWorkspaceConfig,
   writeWorkspaceConfig,
   notifyWorkspaceConfigChanged,
+  subscribeWorkspaceConfig,
   buildRemoteWsUrl as buildWsUrl,
 } from "@argos/shared/workspaceConfig";
 import { createBridge } from "./createBridge";
@@ -252,9 +253,21 @@ async function waitForLocalDaemonPort(timeoutMs = 30000, intervalMs = 250): Prom
   return null;
 }
 
+function isActiveWorkspace(id: string): boolean {
+  return readWorkspaceConfig().activeWorkspaceId === id;
+}
+
+/**
+ * Connects to a remote machine. Only the *active* machine is installed as the
+ * window's route bridge; background connections (other saved machines) must
+ * never take over routing, or the UI talks to a machine the user didn't pick.
+ */
 async function connectToRemoteWorkspace(entry: WorkspaceEntry, throwOnFailure = false): Promise<WebSocketBridge> {
   const existing = workspaceConnections.get(entry.id);
-  if (existing && existing.isConnected()) return existing;
+  if (existing && existing.isConnected()) {
+    if (isActiveWorkspace(entry.id)) hybridBridge.setWsBridge(existing, "remote");
+    return existing;
+  }
   if (existing) existing.close();
 
   const stored = entry.credentialRef
@@ -263,7 +276,7 @@ async function connectToRemoteWorkspace(entry: WorkspaceEntry, throwOnFailure = 
   const wsUrl = buildWsUrl(entry.remoteUrl);
   const bridge = new WebSocketBridge(wsUrl, stored?.token);
   workspaceConnections.set(entry.id, bridge);
-  hybridBridge.setWsBridge(bridge, "remote");
+  if (isActiveWorkspace(entry.id)) hybridBridge.setWsBridge(bridge, "remote");
 
   try {
     await bridge.connect();
@@ -279,7 +292,7 @@ async function connectToRemoteWorkspace(entry: WorkspaceEntry, throwOnFailure = 
       );
       writeWorkspaceConfig(config);
       notifyWorkspaceConfigChanged();
-      hybridBridge.setWsBridge(null, "remote");
+      if (isActiveWorkspace(entry.id)) hybridBridge.setWsBridge(null, "remote");
       throw new Error("The server identity changed. Review and pair this machine again.");
     }
     const config = readWorkspaceConfig();
@@ -312,7 +325,10 @@ async function connectToLocalDaemon(): Promise<WebSocketBridge | null> {
 
   localDaemonConnectInFlight = (async () => {
     const existing = workspaceConnections.get(LOCAL_WORKSPACE_ID);
-    if (existing && existing.isConnected()) return existing;
+    if (existing && existing.isConnected()) {
+      hybridBridge.setWsBridge(existing, "local");
+      return existing;
+    }
     if (existing) existing.close();
 
     const port = await waitForLocalDaemonPort();
@@ -357,6 +373,9 @@ function disconnectRemoteWorkspace(id: string): void {
   }
 }
 
+let appliedWorkspaceId: string | null = null;
+let applyInFlight: Promise<void> | null = null;
+
 async function applyActiveWorkspace(config?: {
   workspaces: WorkspaceEntry[];
   activeWorkspaceId: string;
@@ -364,12 +383,33 @@ async function applyActiveWorkspace(config?: {
   const wc = config ?? readWorkspaceConfig();
   const active = wc.workspaces.find((w) => w.id === wc.activeWorkspaceId);
   if (!active) return;
+  // switchTo() both notifies (which re-enters here via the config watcher) and
+  // applies directly; share the in-flight connect instead of racing two bridges.
+  if (applyInFlight && appliedWorkspaceId === active.id) return applyInFlight;
+  appliedWorkspaceId = active.id;
 
-  if (active.mode === "local") {
-    await connectToLocalDaemon();
-  } else {
-    await connectToRemoteWorkspace(active);
-  }
+  const run = (async () => {
+    if (active.mode === "local") {
+      await connectToLocalDaemon();
+    } else {
+      await connectToRemoteWorkspace(active);
+    }
+  })();
+  const tracked: Promise<void> = run.finally(() => {
+    if (applyInFlight === tracked) applyInFlight = null;
+  });
+  applyInFlight = tracked;
+  return tracked;
+}
+
+/**
+ * Follow active-machine changes made elsewhere (the settings window, another
+ * main window) so every window routes to the same machine.
+ */
+function watchActiveWorkspace(): void {
+  subscribeWorkspaceConfig((config) => {
+    if (config.activeWorkspaceId !== appliedWorkspaceId) void applyActiveWorkspace(config);
+  });
 }
 
 function initWorkspaceConnections(): void {
@@ -589,6 +629,7 @@ hybridBridge.setRetryHandler(() => {
 });
 bindDaemonLifecycleEvents();
 initWorkspaceConnections();
+watchActiveWorkspace();
 
 window.addEventListener("DOMContentLoaded", () => {
   cachedWebContentsId = ipcRenderer.sendSync("get-web-contents-id");

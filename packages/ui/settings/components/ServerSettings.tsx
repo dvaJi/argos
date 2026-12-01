@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { requestPairingToken } from "#api/ConnectionClient";
 import { Button } from "#shadcn/components/ui/button";
@@ -20,6 +20,7 @@ import {
   notifyWorkspaceConfigChanged,
   generateWorkspaceId,
   LOCAL_WORKSPACE_ID,
+  subscribeWorkspaceConfig,
   type WorkspaceEntry,
 } from "@argos/shared/workspaceConfig";
 
@@ -89,8 +90,46 @@ function BrowserPairingCard({ pairing, generating, onGenerate }: BrowserPairingC
   );
 }
 
+function needsPairing(workspace: WorkspaceEntry): boolean {
+  return workspace.trustState === "pairing-required" || workspace.trustState === "identity-changed";
+}
+
+function ActiveMachineBadge() {
+  return (
+    <span className="rounded-full bg-green-600/15 px-2 py-0.5 text-[11px] font-medium text-green-700 dark:text-green-400">
+      Active
+    </span>
+  );
+}
+
+interface LocalMachineItemProps {
+  active: boolean;
+  onUse: () => void;
+}
+
+function LocalMachineItem({ active, onUse }: LocalMachineItemProps) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border p-3">
+      <div className="min-w-0 space-y-0.5">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <span className="truncate">This computer</span>
+          {active && <ActiveMachineBadge />}
+        </div>
+        <div className="truncate text-xs text-muted-foreground">Local Argos server managed by Argos Desktop</div>
+      </div>
+      {!active && (
+        <Button variant="outline" size="sm" onClick={onUse}>
+          Use this machine
+        </Button>
+      )}
+    </div>
+  );
+}
+
 interface RemoteMachineItemProps {
   workspace: WorkspaceEntry;
+  active: boolean;
+  onUse: () => void;
   onRetry: () => void;
   onEditAddress: () => void;
   onRename: () => void;
@@ -100,6 +139,8 @@ interface RemoteMachineItemProps {
 
 function RemoteMachineItem({
   workspace,
+  active,
+  onUse,
   onRetry,
   onEditAddress,
   onRename,
@@ -109,7 +150,10 @@ function RemoteMachineItem({
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border p-3">
       <div className="min-w-0 space-y-0.5">
-        <div className="truncate text-sm font-medium">{workspace.name}</div>
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <span className="truncate">{workspace.name}</span>
+          {active && <ActiveMachineBadge />}
+        </div>
         <div className="truncate font-mono text-xs text-muted-foreground">{workspace.remoteUrl}</div>
         <div className="truncate text-xs text-muted-foreground">
           {workspace.lastKnownServerVersion
@@ -130,6 +174,11 @@ function RemoteMachineItem({
         )}
       </div>
       <div className="flex items-center gap-1">
+        {!active && !needsPairing(workspace) && (
+          <Button variant="outline" size="sm" onClick={onUse}>
+            Use this machine
+          </Button>
+        )}
         <Button variant="ghost" size="sm" onClick={onRetry}>
           Retry
         </Button>
@@ -142,7 +191,7 @@ function RemoteMachineItem({
         <Button variant="ghost" size="sm" onClick={onCopyDiagnostics}>
           Diagnostics
         </Button>
-        {(workspace.trustState === "pairing-required" || workspace.trustState === "identity-changed") && (
+        {needsPairing(workspace) && (
           <Button variant="outline" size="sm" onClick={onEditAddress}>
             Pair again
           </Button>
@@ -203,6 +252,15 @@ function RenameMachineDialog({
 export default function ServerSettings() {
   const { toast } = useToast();
   const [workspaces, setWorkspaces] = useState<WorkspaceEntry[]>(() => readWorkspaceConfig().workspaces);
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState(() => readWorkspaceConfig().activeWorkspaceId);
+  useEffect(
+    () =>
+      subscribeWorkspaceConfig((config) => {
+        setWorkspaces(config.workspaces);
+        setActiveWorkspaceId(config.activeWorkspaceId);
+      }),
+    [],
+  );
   const [pairing, setPairing] = useState<PairingResult>(null);
   const [generating, setGenerating] = useState(false);
   const [recoveryWorkspace, setRecoveryWorkspace] = useState<WorkspaceEntry | null>(null);
@@ -303,12 +361,26 @@ export default function ServerSettings() {
     setRenameWorkspace(null);
   };
 
+  const handleUse = async (id: string, name: string) => {
+    try {
+      // Persists the active machine; every window follows the config change.
+      await window.argos?.workspace?.switchTo(id);
+      toast({ title: `Switched to ${name}` });
+    } catch {
+      toast({ title: `Could not switch to ${name}`, variant: "destructive" });
+    }
+  };
+
   const handleRetry = async (workspace: WorkspaceEntry) => {
     try {
-      await window.argos?.workspace?.switchTo(workspace.id);
-      toast({ title: `Retrying ${workspace.name}` });
-    } catch {
-      toast({ title: `Could not retry ${workspace.name}`, variant: "destructive" });
+      await window.argos?.workspace?.updateEndpoint(workspace.id, workspace.remoteUrl);
+      toast({ title: `Connected to ${workspace.name}` });
+    } catch (error) {
+      toast({
+        title: `Could not reach ${workspace.name}`,
+        description: error instanceof Error ? error.message : undefined,
+        variant: "destructive",
+      });
     }
   };
 
@@ -381,7 +453,7 @@ export default function ServerSettings() {
           <div className="space-y-1">
             <div className="text-base font-medium">Machines</div>
             <div className="text-sm text-muted-foreground">
-              Each machine is backed by Argos Desktop locally or Argos Server remotely. Switch machines from the
+              Each machine is backed by Argos Desktop locally or Argos Server remotely. Switch machines here or from the
               sidebar.
             </div>
             <a
@@ -398,27 +470,31 @@ export default function ServerSettings() {
 
           <BrowserPairingCard pairing={pairing} generating={generating} onGenerate={handleGeneratePairingUrl} />
 
-          {remoteWorkspaces.length > 0 && (
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Saved remote machines</Label>
-              <div className="grid gap-2">
-                {remoteWorkspaces.map((workspace) => (
-                  <RemoteMachineItem
-                    key={workspace.id}
-                    workspace={workspace}
-                    onRetry={() => void handleRetry(workspace)}
-                    onEditAddress={() => setRecoveryWorkspace(workspace)}
-                    onRename={() => {
-                      setRenameWorkspace(workspace);
-                      setRenameValue(workspace.name);
-                    }}
-                    onCopyDiagnostics={() => void handleCopyDiagnostics(workspace)}
-                    onRemove={() => void handleRemove(workspace)}
-                  />
-                ))}
-              </div>
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Machines</Label>
+            <div className="grid gap-2">
+              <LocalMachineItem
+                active={activeWorkspaceId === LOCAL_WORKSPACE_ID}
+                onUse={() => void handleUse(LOCAL_WORKSPACE_ID, "This computer")}
+              />
+              {remoteWorkspaces.map((workspace) => (
+                <RemoteMachineItem
+                  key={workspace.id}
+                  workspace={workspace}
+                  active={activeWorkspaceId === workspace.id}
+                  onUse={() => void handleUse(workspace.id, workspace.name)}
+                  onRetry={() => void handleRetry(workspace)}
+                  onEditAddress={() => setRecoveryWorkspace(workspace)}
+                  onRename={() => {
+                    setRenameWorkspace(workspace);
+                    setRenameValue(workspace.name);
+                  }}
+                  onCopyDiagnostics={() => void handleCopyDiagnostics(workspace)}
+                  onRemove={() => void handleRemove(workspace)}
+                />
+              ))}
             </div>
-          )}
+          </div>
 
           <div className="rounded-2xl border p-4">
             <RemoteWorkspaceSetup

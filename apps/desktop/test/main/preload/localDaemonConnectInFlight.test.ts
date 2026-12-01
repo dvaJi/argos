@@ -159,6 +159,7 @@ vi.mock("@argos/shared/workspaceConfig", () => ({
   readWorkspaceConfig: () => state.workspaceConfig,
   writeWorkspaceConfig: vi.fn(),
   notifyWorkspaceConfigChanged: vi.fn(),
+  subscribeWorkspaceConfig: vi.fn(() => () => {}),
   buildRemoteWsUrl: (remoteUrl: string) => `ws://${remoteUrl.replace(/^https?:\/\//, "")}`,
 }));
 

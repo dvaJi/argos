@@ -39,6 +39,8 @@ export class HybridBridge implements ArgosBridge {
   }
 
   setWsBridge(wsBridge: WebSocketBridge | null, mode: ConnectionState["mode"] = "local"): void {
+    // Re-installing the active bridge must not close it.
+    if (wsBridge && wsBridge === this.wsBridge) return;
     if (this.wsBridgeStateUnsubscribe) {
       this.wsBridgeStateUnsubscribe();
       this.wsBridgeStateUnsubscribe = null;

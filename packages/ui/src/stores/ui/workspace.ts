@@ -10,9 +10,9 @@ import {
   writeWorkspaceConfig,
   notifyWorkspaceConfigChanged,
   generateWorkspaceId,
+  subscribeWorkspaceConfig,
 } from "@argos/shared/workspaceConfig";
 import type { ConnectionState } from "@argos/shared-contracts/connection";
-import { clearSessionContextForMachineSwitch, fetchSessions as originalFetchSessions } from "./session";
 
 export type { WorkspaceEntry };
 
@@ -29,12 +29,36 @@ function persist(): void {
   notifyWorkspaceConfigChanged();
 }
 
-export function initWorkspaceStore(): void {
-  const config = readWorkspaceConfig();
+/**
+ * Every daemon-backed store (agents, projects, providers, models, MCP,
+ * sessions, onboarding) was hydrated from the previous machine. Reloading is
+ * the only switch that can't leave one of them pointing at the old daemon; the
+ * preload reconnects to the newly active machine on load.
+ */
+function reloadForMachineSwitch(): void {
+  // Sessions are per-machine: don't reopen a chat id the new machine lacks.
+  if (window.location.hash.startsWith("#/chat")) window.location.hash = "#/";
+  window.location.reload();
+}
+
+/** Mirror persisted machine config (written by this or another window) into the store. */
+function syncFromConfig(config: WorkspaceConfig): void {
+  const previousActiveId = workspaceStore.state.activeWorkspaceId;
   workspaceStore.setState(() => ({
     workspaces: config.workspaces,
     activeWorkspaceId: config.activeWorkspaceId,
   }));
+  if (watching && config.activeWorkspaceId !== previousActiveId) reloadForMachineSwitch();
+}
+
+let watching = false;
+
+export function initWorkspaceStore(): void {
+  syncFromConfig(readWorkspaceConfig());
+  if (watching) return;
+  watching = true;
+  // Machines added/renamed/switched in Settings or another window.
+  subscribeWorkspaceConfig(syncFromConfig);
 }
 
 function getActiveWorkspace(state = workspaceStore.state): WorkspaceEntry | undefined {
@@ -120,25 +144,21 @@ export async function switchWorkspace(id: string): Promise<void> {
   if (!target) return;
   if (id === workspaceStore.state.activeWorkspaceId) return;
 
-  try {
-    await window.argos?.workspace?.switchTo(id);
-  } catch (err) {
-    console.warn("[workspaceStore] Preload switchTo failed:", err);
-    return;
+  const workspaceApi = window.argos?.workspace;
+  if (workspaceApi) {
+    try {
+      // Persists the new active machine; the config watcher then reloads.
+      await workspaceApi.switchTo(id);
+    } catch (err) {
+      console.warn("[workspaceStore] Preload switchTo failed:", err);
+      return;
+    }
+  } else {
+    const config = readWorkspaceConfig();
+    config.activeWorkspaceId = id;
+    writeWorkspaceConfig(config);
   }
-
-  clearSessionContextForMachineSwitch();
-
-  workspaceStore.setState((prev) => ({
-    ...prev,
-    activeWorkspaceId: id,
-  }));
-
-  try {
-    await originalFetchSessions();
-  } catch (err) {
-    console.warn("[workspaceStore] Failed to fetch sessions after switch:", err);
-  }
+  syncFromConfig(readWorkspaceConfig());
 }
 
 export function useWorkspaceStore() {

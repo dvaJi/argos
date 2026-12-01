@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  WORKSPACE_CONFIG_STORAGE_KEY,
+  notifyWorkspaceConfigChanged,
+  readWorkspaceConfig,
+  writeWorkspaceConfig,
+} from "@argos/shared/workspaceConfig";
+
+const reload = vi.fn<() => void>();
+
+function addRemoteMachine(active: boolean): void {
+  const config = readWorkspaceConfig();
+  config.workspaces.push({
+    id: "ws-mini",
+    name: "Mini PC",
+    mode: "remote",
+    remoteUrl: "http://mini-pc:9527",
+    createdAt: 1,
+    trustState: "paired",
+  });
+  if (active) config.activeWorkspaceId = "ws-mini";
+  writeWorkspaceConfig(config);
+  notifyWorkspaceConfigChanged();
+}
+
+describe("workspace store", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    localStorage.removeItem(WORKSPACE_CONFIG_STORAGE_KEY);
+    reload.mockClear();
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { hash: "#/chat?sessionId=abc", reload },
+    });
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(WORKSPACE_CONFIG_STORAGE_KEY);
+  });
+
+  it("picks up machines added from another window (e.g. Settings)", async () => {
+    const { initWorkspaceStore, getWorkspaces } = await import("./workspace");
+    initWorkspaceStore();
+
+    addRemoteMachine(false);
+
+    expect(getWorkspaces().map((workspace) => workspace.id)).toContain("ws-mini");
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("reloads onto a fresh route when the active machine changes elsewhere", async () => {
+    const { initWorkspaceStore } = await import("./workspace");
+    initWorkspaceStore();
+
+    addRemoteMachine(true);
+
+    expect(reload).toHaveBeenCalled();
+    expect(window.location.hash).toBe("#/");
+  });
+});

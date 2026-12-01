@@ -381,10 +381,17 @@ export default function WindowSideBar() {
           inert={collapsed ? true : undefined}
         >
           {threadSidebar.enabled ? (
-            <ThreadSidebarList
-              getShortcutBadge={getShortcutBadge}
-              onVisibleRowsChange={handleThreadVisibleRowsChange}
-            />
+            <>
+              {!collapsed && (
+                <div className="px-3 pt-2 pb-1 shrink-0">
+                  <WorkspaceSelector />
+                </div>
+              )}
+              <ThreadSidebarList
+                getShortcutBadge={getShortcutBadge}
+                onVisibleRowsChange={handleThreadVisibleRowsChange}
+              />
+            </>
           ) : (
             <>
               {!collapsed && (

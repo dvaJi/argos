@@ -247,4 +247,17 @@ describe("HybridBridge connection state", () => {
     await bridge.retryConnection();
     expect(handler).toHaveBeenCalledTimes(1);
   });
+
+  it("does not close the active bridge when it is installed again", () => {
+    const bridge = new HybridBridge(noopBridge);
+    const wsBridge = {
+      getUrl: () => "ws://remote:9527/api/v1/events",
+      isConnected: () => true,
+      onConnectionStateChange: () => () => {},
+      close: vi.fn(),
+    };
+    bridge.setWsBridge(wsBridge as any, "remote");
+    bridge.setWsBridge(wsBridge as any, "remote");
+    expect(wsBridge.close).not.toHaveBeenCalled();
+  });
 });
