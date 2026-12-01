@@ -38,4 +38,15 @@ describe("remote machine release matrix", () => {
     expect(releaseWorkflow).toContain('argos-daemon.exe" --version');
     expect(releaseWorkflow).toContain("apps/daemon/dist/argos-daemon --version");
   });
+
+  test("stages the browser bootstrap as the root page of the standalone web archive", () => {
+    // `argos-daemon --web` answers `/` and every SPA route with `<web-root>/index.html`.
+    // The archive root must therefore be the browser entry (web/index.html), never the
+    // Electron entry, which bootstraps without `window.argos` in a browser.
+    const stagingStep = releaseWorkflow.match(/- name: Stage web UI assets[\s\S]*?(?=\n      - name:)/)?.[0] ?? "";
+    expect(stagingStep).toContain("test -f packages/ui/dist/web/index.html");
+    expect(stagingStep).toContain('cp packages/ui/dist/web/index.html "$staging/index.html"');
+    expect(stagingStep).toContain('cmp -s packages/ui/dist/web/index.html "$staging/index.html"');
+    expect(stagingStep).toContain('tar -czf dist/daemon/argos-web.tar.gz -C "$staging" .');
+  });
 });

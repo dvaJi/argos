@@ -315,14 +315,23 @@ jobs:
           cp "apps/daemon/dist/argos-daemon${ext}" "dist/daemon/argos-daemon-${DAEMON_OS}-${DAEMON_ARCH}${ext}"
 
       # The standalone daemon binary does not embed the UI; `--web` serves it
-      # from a sibling `web/` dir. Publish it once (platform-independent) so the
-      # installers can drop it next to the binary.
+      # from a sibling `web/` dir. The daemon answers `/` and every SPA route
+      # (including the printed `/pair?token=` URL) with `<web-root>/index.html`,
+      # so the archive root must be the browser bootstrap (`web/index.html`),
+      # not the Electron entry the desktop shell loads through its own
+      # `--web-root`. Publish it once (platform-independent) so the installers
+      # can drop it next to the binary.
       - name: Stage web UI assets
         shell: bash
         run: |
-          test -f packages/ui/dist/index.html
+          test -f packages/ui/dist/web/index.html
+          staging="$(mktemp -d)"
+          cp -R packages/ui/dist/. "$staging/"
+          cp packages/ui/dist/web/index.html "$staging/index.html"
+          # The archive root must be byte-identical to the browser bootstrap.
+          cmp -s packages/ui/dist/web/index.html "$staging/index.html"
           mkdir -p dist/daemon
-          tar -czf dist/daemon/argos-web.tar.gz -C packages/ui/dist .
+          tar -czf dist/daemon/argos-web.tar.gz -C "$staging" .
 
       - name: Verify daemon version
         shell: bash
