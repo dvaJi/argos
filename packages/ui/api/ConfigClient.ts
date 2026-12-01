@@ -768,5 +768,3 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
     onEntriesChanged,
   };
 }
-
-type ConfigClient = ReturnType<typeof createConfigClient>;

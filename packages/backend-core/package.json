@@ -25,7 +25,6 @@
     "croner": "^11.0.1",
     "level": "catalog:",
     "nanoid": "catalog:",
-    "tokenx": "catalog:",
     "undici": "^8.12.4",
     "yaml": "catalog:",
     "zod": "catalog:"

@@ -1,7 +1,7 @@
 import { EventEmitter } from "events";
 import type { AssistantMessageBlock } from "@argos/shared/types/agent-interface";
 
-export type ArgosInternalSessionRuntimeStatus = "idle" | "generating" | "blocked" | "done" | "error";
+type ArgosInternalSessionRuntimeStatus = "idle" | "generating" | "blocked" | "done" | "error";
 
 export interface ArgosInternalSessionWaitingInteraction {
   type: "permission" | "question";
@@ -51,15 +51,6 @@ const toDisplayLines = (text: string): string[] => text.split(/\r?\n/);
 
 export const buildAssistantResponseMarkdown = (blocks: AssistantMessageBlock[]): string =>
   blocks.flatMap(extractBlockText).flatMap(toDisplayLines).join("\n");
-
-export const buildAssistantPreviewMarkdown = (blocks: AssistantMessageBlock[]): string => {
-  const lines = buildAssistantResponseMarkdown(blocks)
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  return lines.slice(-3).join("\n");
-};
 
 export const extractWaitingInteraction = (
   blocks: AssistantMessageBlock[],

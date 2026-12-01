@@ -10,11 +10,7 @@ import type { ProviderAggregate } from "@argos/shared/types/model-db";
 import { dispatchConfigRoute } from "@argos/backend-core/dispatch/config/configRouteHandler";
 import { ProviderImportService } from "@argos/backend-core";
 import { SettingsRouteHandler } from "@argos/backend-core/dispatch/settings/settingsHandler";
-import {
-  createSettingsRouteAdapter,
-  readSettingsSnapshot,
-  applySettingChange,
-} from "@argos/backend-core/dispatch/settings/settingsAdapter";
+import { createSettingsRouteAdapter } from "@argos/backend-core/dispatch/settings/settingsAdapter";
 import {
   readGuidedOnboardingState,
   startGuidedOnboarding,

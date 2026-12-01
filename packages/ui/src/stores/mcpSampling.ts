@@ -13,7 +13,6 @@ interface ApprovedServerInfo {
 const SESSION_TIMEOUT = 30 * 60 * 1000;
 
 const mcpClient = createMcpClient();
-const eventCleanups: Array<() => void> = [];
 
 export interface McpSamplingDeps {
   modelStore: {
@@ -38,10 +37,6 @@ export interface McpSamplingDeps {
 }
 
 let deps: McpSamplingDeps | null = null;
-
-const registerMcpSamplingDeps = (d: McpSamplingDeps) => {
-  deps = d;
-};
 
 const requireDeps = (): McpSamplingDeps => {
   if (!deps) throw new Error("MCP sampling dependencies not registered");
@@ -78,14 +73,6 @@ const mcpSamplingStore = new Store({
 export const getRequiresVision = () => mcpSamplingStore.state.request?.requiresVision ?? false;
 
 export const getSelectedModelSupportsVision = () => mcpSamplingStore.state.selectedModel?.vision ?? false;
-
-const getSelectedProviderLabel = () => {
-  const { selectedProviderId } = mcpSamplingStore.state;
-  if (!selectedProviderId) return null;
-  const d = requireDeps();
-  const provider = d.providerStore.getSortedProviders().find((entry) => entry.id === selectedProviderId);
-  return provider?.name ?? selectedProviderId;
-};
 
 const getIsModelSelectionReady = () => {
   const d = requireDeps();
@@ -254,37 +241,6 @@ const autoApproveRequest = async (): Promise<boolean> => {
   return true;
 };
 
-const openRequest = (payload: McpSamplingRequestPayload) => {
-  void (async () => {
-    cleanExpiredSessions();
-    mcpSamplingStore.setState((s) => ({
-      ...s,
-      request: payload,
-      isOpen: true,
-      isSubmitting: false,
-      selectedProviderId: null,
-      selectedModel: null,
-    }));
-
-    if (!mcpSamplingStore.state.request || mcpSamplingStore.state.request.requestId !== payload.requestId) return;
-
-    const ready = await ensureModelsReady();
-    // A newer request may have replaced this one while models were loading.
-    if (!mcpSamplingStore.state.request || mcpSamplingStore.state.request.requestId !== payload.requestId) return;
-    if (!ready) return;
-
-    if (getIsActiveSession()) {
-      const success = await autoApproveRequest();
-      if (!success && mcpSamplingStore.state.request?.requestId === payload.requestId) {
-        resetSelection();
-      }
-      return;
-    }
-
-    resetSelection();
-  })();
-};
-
 export const retryPrepareModels = async () => {
   cleanExpiredSessions();
   const { request } = mcpSamplingStore.state;
@@ -385,33 +341,6 @@ export const dismissRequest = async () => {
     approved: false,
     reason: "User dismissed sampling request",
   });
-};
-
-const handleSamplingRequest = (payload: { request: unknown }) => {
-  if (!payload?.request) return;
-  openRequest(payload.request as McpSamplingRequestPayload);
-};
-
-const handleSamplingCancelled = (payload: { requestId: string }) => {
-  if (mcpSamplingStore.state.request && payload.requestId === mcpSamplingStore.state.request.requestId) clearRequest();
-};
-
-const handleSamplingDecision = (payload: { decision: unknown }) => {
-  const decision = payload.decision as McpSamplingDecision | undefined;
-  if (mcpSamplingStore.state.request && decision?.requestId === mcpSamplingStore.state.request.requestId)
-    clearRequest();
-};
-
-const initMcpSampling = () => {
-  eventCleanups.push(mcpClient.onSamplingRequest(handleSamplingRequest));
-  eventCleanups.push(mcpClient.onSamplingCancelled(handleSamplingCancelled));
-  eventCleanups.push(mcpClient.onSamplingDecision(handleSamplingDecision));
-};
-
-const cleanupMcpSampling = () => {
-  while (eventCleanups.length > 0) {
-    eventCleanups.pop()?.();
-  }
 };
 
 export function useMcpSamplingStore() {

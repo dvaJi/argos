@@ -13,27 +13,6 @@ const TEXT_LIKE_MIMES = new Set([
   "application/x-sh",
 ]);
 
-const DOCUMENT_MIMES = new Set([
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-powerpoint",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "application/vnd.oasis.opendocument.spreadsheet",
-]);
-
-const ALWAYS_BINARY_MIMES = new Set([
-  "application/zip",
-  "application/x-zip",
-  "application/gzip",
-  "application/x-gzip",
-  "application/x-7z-compressed",
-  "application/x-rar-compressed",
-  "application/wasm",
-]);
-
 const EXTENSION_MIME: Record<string, string> = {
   txt: "text/plain",
   md: "text/markdown",

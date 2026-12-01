@@ -82,16 +82,4 @@ export function detectAdapter(content: string): IFormatAdapter | undefined {
   return undefined;
 }
 
-export {
-  ClaudeCodeAdapter,
-  CodexAdapter,
-  CursorAdapter,
-  WindsurfAdapter,
-  CopilotAdapter,
-  KiroAdapter,
-  AntigravityAdapter,
-  OpenCodeAdapter,
-  GooseAdapter,
-  KiloCodeAdapter,
-  CopilotUserAdapter,
-};
+export { ClaudeCodeAdapter, CursorAdapter, WindsurfAdapter, CopilotAdapter, KiroAdapter, AntigravityAdapter };

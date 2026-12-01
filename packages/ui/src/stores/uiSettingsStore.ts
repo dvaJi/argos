@@ -6,18 +6,12 @@ import { createSettingsClient } from "../../api/SettingsClient";
 
 const FONT_SIZE_CLASSES = ["text-sm", "text-base", "text-lg", "text-xl", "text-2xl"];
 const DEFAULT_FONT_SIZE_LEVEL = 1;
-const AUTO_COMPACTION_TRIGGER_THRESHOLD_MIN = 5;
-const AUTO_COMPACTION_TRIGGER_THRESHOLD_MAX = 95;
-const AUTO_COMPACTION_TRIGGER_THRESHOLD_STEP = 5;
 const AUTO_COMPACTION_TRIGGER_THRESHOLD_DEFAULT = 80;
-const AUTO_COMPACTION_RETAIN_RECENT_PAIRS_MIN = 1;
-const AUTO_COMPACTION_RETAIN_RECENT_PAIRS_MAX = 10;
 const AUTO_COMPACTION_RETAIN_RECENT_PAIRS_DEFAULT = 2;
 
 const clampFontSizeLevel = (level: number) => Math.max(0, Math.min(level, FONT_SIZE_CLASSES.length - 1));
 
 const settingsClient = createSettingsClient();
-let unsubscribeFromSettings: (() => void) | null = null;
 let settingsLoadPromise: Promise<void> | null = null;
 
 export const uiSettingsStore = new Store({
@@ -181,38 +175,6 @@ export const setAutoScrollEnabled = async (enabled: boolean) => {
   await updateSettings([{ key: "autoScrollEnabled", value: nextValue }]);
 };
 
-const setAutoCompactionEnabled = async (enabled: boolean) => {
-  const nextValue = Boolean(enabled);
-  uiSettingsStore.setState((s) => ({ ...s, autoCompactionEnabled: nextValue }));
-  await updateSettings([{ key: "autoCompactionEnabled", value: nextValue }]);
-};
-
-const setAutoCompactionTriggerThreshold = async (threshold: number) => {
-  const rounded =
-    Math.round(threshold / AUTO_COMPACTION_TRIGGER_THRESHOLD_STEP) * AUTO_COMPACTION_TRIGGER_THRESHOLD_STEP;
-  const nextValue = Math.min(
-    AUTO_COMPACTION_TRIGGER_THRESHOLD_MAX,
-    Math.max(AUTO_COMPACTION_TRIGGER_THRESHOLD_MIN, rounded),
-  );
-  uiSettingsStore.setState((s) => ({ ...s, autoCompactionTriggerThreshold: nextValue }));
-  await updateSettings([{ key: "autoCompactionTriggerThreshold", value: nextValue }]);
-};
-
-const setAutoCompactionRetainRecentPairs = async (count: number) => {
-  const nextValue = Math.min(
-    AUTO_COMPACTION_RETAIN_RECENT_PAIRS_MAX,
-    Math.max(AUTO_COMPACTION_RETAIN_RECENT_PAIRS_MIN, Math.round(count)),
-  );
-  uiSettingsStore.setState((s) => ({ ...s, autoCompactionRetainRecentPairs: nextValue }));
-  await updateSettings([{ key: "autoCompactionRetainRecentPairs", value: nextValue }]);
-};
-
-const setArtifactsEffectEnabled = async (enabled: boolean) => {
-  const nextValue = Boolean(enabled);
-  uiSettingsStore.setState((s) => ({ ...s, artifactsEffectEnabled: nextValue }));
-  await updateSettings([{ key: "artifactsEffectEnabled", value: nextValue }]);
-};
-
 export const setContentProtectionEnabled = async (enabled: boolean) => {
   const nextValue = Boolean(enabled);
   uiSettingsStore.setState((s) => ({ ...s, contentProtectionEnabled: nextValue }));
@@ -264,23 +226,6 @@ export const setHideReasoningOnFinishedTurn = async (enabled: boolean) => {
   const nextValue = Boolean(enabled);
   uiSettingsStore.setState((s) => ({ ...s, hideReasoningOnFinishedTurn: nextValue }));
   await updateSettings([{ key: "hideReasoningOnFinishedTurn", value: nextValue }]);
-};
-
-const setupListeners = () => {
-  if (unsubscribeFromSettings) return;
-  unsubscribeFromSettings = settingsClient.onChanged((payload) => {
-    applySettingsValues(payload.values);
-  });
-};
-
-const initUiSettings = () => {
-  void loadSettings();
-  setupListeners();
-};
-
-const destroyUiSettings = () => {
-  unsubscribeFromSettings?.();
-  unsubscribeFromSettings = null;
 };
 
 export function useUiSettingsStore() {

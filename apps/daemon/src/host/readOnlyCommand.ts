@@ -257,7 +257,7 @@ export function isReadOnlyToolCall(toolName: string, input: unknown): boolean {
 }
 
 /** Fixed refusal for plan mode, after Pine's wording: do not ask, do not work around it. */
-export const PLAN_REFUSAL =
+const PLAN_REFUSAL =
   "Not done: you are in plan mode. In plan mode you look, read and search, and nothing is changed, run or sent. " +
   "Shell commands are allowed only when they just read (ls, cat, grep, find, git status/diff/log, ...): no redirects, " +
   "no $(...), no commands that write or execute. Do not try another way to do it. When you have seen enough, call " +
@@ -343,7 +343,7 @@ function isInside(parent: string, child: string): boolean {
 }
 
 /** Resolves a tool path against the workspace (absolute paths and ~ kept). */
-export function resolveToolPath(target: string, cwd: string, home: string): string {
+function resolveToolPath(target: string, cwd: string, home: string): string {
   const t = normalizePath(target.trim());
   if (t === "~" || t.startsWith("~/")) return normalizePath(`${home}${t.slice(1)}`);
   if (/^[A-Za-z]:\//.test(t) || t.startsWith("/")) return t;
@@ -358,7 +358,7 @@ export function resolveToolPath(target: string, cwd: string, home: string): stri
 }
 
 /** Whether a file is one of the protected ones. */
-export function isProtectedPath(resolved: string, home: string): boolean {
+function isProtectedPath(resolved: string, home: string): boolean {
   if (PROTECTED_ANYWHERE.test(normalizePath(resolved))) return true;
   return PROTECTED_HOME.some((rel) => isInside(`${normalizePath(home)}/${rel}`, resolved));
 }

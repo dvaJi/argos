@@ -15,7 +15,7 @@ let sweepInFlight = false;
  * pages are covered; statuses go through the UI mapping so running threads
  * are never mistaken for idle ones.
  */
-export async function runLifecycleSweep(settings: LifecycleSettings): Promise<void> {
+async function runLifecycleSweep(settings: LifecycleSettings): Promise<void> {
   if (sweepInFlight) return;
   sweepInFlight = true;
   try {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { getMimeTypeIcon } from "#/lib/utils";
 import { Icon } from "@iconify/react";
 import dayjs from "dayjs";

@@ -52,27 +52,6 @@ const ensureOrderIncludesProviders = (order: string[], list: LLM_PROVIDER[]) => 
   return cleanedOrder;
 };
 
-const sortProviders = (providerList: LLM_PROVIDER[], useAscendingTime: boolean) => {
-  return providerList.toSorted((a, b) => {
-    const order = providerStore.state.providerOrder;
-    const timestamps = providerStore.state.providerTimestamps;
-    const aOrderIndex = order.indexOf(a.id);
-    const bOrderIndex = order.indexOf(b.id);
-    if (aOrderIndex !== -1 && bOrderIndex !== -1) {
-      return aOrderIndex - bOrderIndex;
-    }
-    if (aOrderIndex !== -1) {
-      return -1;
-    }
-    if (bOrderIndex !== -1) {
-      return 1;
-    }
-    const aTime = timestamps[a.id] || 0;
-    const bTime = timestamps[b.id] || 0;
-    return useAscendingTime ? aTime - bTime : bTime - aTime;
-  });
-};
-
 export const getSortedProviders = () => {
   const state = providerStore.state;
   return getSortedProvidersFrom(state.providers, state.providerOrder, state.providerTimestamps);

@@ -41,7 +41,7 @@ export interface ConversationSessionInfo {
   availableSubagentSlots: ArgosSubagentSlot[];
 }
 
-export interface CreateSubagentSessionInput {
+interface CreateSubagentSessionInput {
   parentSessionId: string;
   agentId: string;
   slotId: string;

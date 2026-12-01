@@ -2989,5 +2989,3 @@ export class ConfigPresenter implements IConfigPresenter {
     });
   }
 }
-
-export { defaultShortcutKey } from "./shortcutKeySettings";

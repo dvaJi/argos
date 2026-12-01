@@ -45,10 +45,6 @@ export function getWorkspaces(): WorkspaceEntry[] {
   return workspaceStore.state.workspaces;
 }
 
-function getConnectionState(workspaceId: string): ConnectionState | undefined {
-  return connectionStore.state.connections[workspaceId];
-}
-
 function updateConnectionState(workspaceId: string, state: ConnectionState): void {
   connectionStore.setState((prev) => ({
     connections: { ...prev.connections, [workspaceId]: state },

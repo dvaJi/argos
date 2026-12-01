@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { archiveFor, pinFor } from "./catalog";
-import type { ToolchainArchive, ToolchainName } from "./types";
+import type { ToolchainArchive } from "./types";
 
 /**
  * Managed install pipeline: fetch -> verify sha256 -> extract to staging ->
@@ -213,5 +213,3 @@ export async function installToolchain(tool: "node" | "uv", ctx: InstallContext)
     // best-effort
   }
 }
-
-export { pinFor };

@@ -1,7 +1,6 @@
 import { type FC, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
-import type { MessageFile } from "@argos/shared/types/agent-interface";
 import type { PendingSessionInputRecord } from "@argos/shared/types/agent-interface";
 interface PendingInputLaneProps {
   steerItems: PendingSessionInputRecord[];

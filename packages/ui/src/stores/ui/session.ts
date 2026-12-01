@@ -5,11 +5,8 @@ import { createConfigClient } from "../../../api/ConfigClient";
 import { createOnboardingClient } from "../../../api/OnboardingClient";
 import { createSessionClient } from "../../../api/SessionClient";
 import { createTabClient } from "#api/TabClient";
-import { getRuntimeWebContentsId } from "#api/runtime";
 import type { GuidedOnboardingStepId } from "@argos/shared-contracts/routes";
 import type {
-  ArgosSubagentMeta,
-  SessionKind,
   SessionListItem,
   SessionWithState,
   CreateSessionInput,
@@ -17,13 +14,12 @@ import type {
 } from "@argos/shared/types/agent-interface";
 import { downloadBlob } from "#/lib/download";
 import { readGuidedOnboardingResumeIntent, requestGuidedOnboardingResume } from "#/lib/onboardingResume";
-import { agentStore, enabledAgents, setSelectedAgent } from "./agent";
-import { pageRouterStore, goToChat, goToNewThread } from "./pageRouter";
-import { messageStore, setCurrentSessionId, clearStreamingState, loadMessages } from "./message";
-import { bindSessionStoreIpc } from "./sessionIpc";
-import { mapSessionStatus, mapToUISession, type UISession } from "./sessionMapping";
+import { agentStore, setSelectedAgent } from "./agent";
+import { goToChat, goToNewThread } from "./pageRouter";
+import { setCurrentSessionId, clearStreamingState, loadMessages } from "./message";
+import { mapToUISession, type UISession } from "./sessionMapping";
 
-export { mapSessionStatus, mapToUISession, type UISession, type UISessionStatus } from "./sessionMapping";
+export { mapToUISession, type UISession } from "./sessionMapping";
 
 export interface UIActiveSessionSummary extends UISession {
   providerId: string;
@@ -75,10 +71,6 @@ function createFallbackActiveSession(session: UISession): UIActiveSessionSummary
 
 function isRegularSession(session: Pick<UISession, "sessionKind">): boolean {
   return (session.sessionKind ?? "regular") === "regular";
-}
-
-function getCurrentWebContentsId(): number {
-  return getRuntimeWebContentsId() ?? -1;
 }
 
 function startOfDay(timestamp: number): number {
@@ -202,7 +194,6 @@ const chatClient = createChatClient();
 const configClient = createConfigClient();
 const onboardingClient = createOnboardingClient();
 const tabClient = createTabClient();
-const myWebContentsId = getCurrentWebContentsId();
 let rendererReadyNotified = false;
 let groupModeLoadPromise: Promise<void> | null = null;
 let groupModeWritePromise: Promise<void> = Promise.resolve();
@@ -313,7 +304,7 @@ const removeSessions = (sessionIds: string[]): void => {
  * constant and caches the first result (the composer then stayed on the
  * previous session's provider). Use `useActiveSession()` instead.
  */
-export const resolveActiveSession = (s: typeof sessionStore.state): UIActiveSessionSummary | undefined => {
+const resolveActiveSession = (s: typeof sessionStore.state): UIActiveSessionSummary | undefined => {
   const sessionId = s.activeSessionId;
   if (!sessionId) {
     return undefined;
@@ -373,8 +364,6 @@ export const getNewConversationTargetAgentId = (
   return fallbackId || null;
 };
 
-const getSessionGroups = (): SessionGroup[] => getFilteredGroups(null);
-
 const syncSelectedAgentToSession = (sessionId: string | null, availableSessions?: UISession[]): void => {
   if (!sessionId) {
     return;
@@ -390,37 +379,6 @@ const syncSelectedAgentToSession = (sessionId: string | null, availableSessions?
   }
 
   setSelectedAgent(targetAgentId);
-};
-
-const applySessionStatus = (sessionId: string, status: string): void => {
-  const nextStatus = mapSessionStatus(status);
-  sessionStore.setState((prev) => {
-    let changed = false;
-    const nextSessions = prev.sessions.map((s) => {
-      if (s.id === sessionId && s.status !== nextStatus) {
-        changed = true;
-        return { ...s, status: nextStatus };
-      }
-      return s;
-    });
-    let nextBootstrap = prev.bootstrapActiveSession;
-    if (nextBootstrap?.id === sessionId && nextBootstrap.status !== nextStatus) {
-      changed = true;
-      nextBootstrap = { ...nextBootstrap, status: nextStatus };
-    }
-    let nextSummary = prev.activeSessionSummary;
-    if (nextSummary?.id === sessionId && nextSummary.status !== nextStatus) {
-      changed = true;
-      nextSummary = { ...nextSummary, status: nextStatus };
-    }
-    if (!changed) return prev;
-    return {
-      ...prev,
-      sessions: nextSessions,
-      bootstrapActiveSession: nextBootstrap,
-      activeSessionSummary: nextSummary,
-    };
-  });
 };
 
 export const applyRestoredSession = (session: SessionWithState | null): void => {
@@ -1012,36 +970,6 @@ function getFilteredGroups(agentId: string | null): SessionGroup[] {
     const sessions = group.sessions.filter((session) => session.agentId === agentId);
     return sessions.length > 0 ? [{ id: group.id, label: group.label, labelKey: group.labelKey, sessions }] : [];
   });
-}
-
-const cleanupIpcBindings = bindSessionStoreIpc({
-  webContentsId: myWebContentsId,
-  fetchSessions,
-  refreshSessionsByIds,
-  removeSessions,
-  onActivated: (sessionId) => {
-    if (sessionStore.state.activeSessionId && sessionStore.state.activeSessionId !== sessionId) {
-      clearStreamingState();
-    }
-    clearActiveSessionSummary();
-    syncSelectedAgentToSession(sessionId);
-    setActiveSessionId(sessionId);
-    goToChat(sessionId);
-    void tabClient.notifyRendererActivated(sessionId);
-  },
-  onDeactivated: () => {
-    clearStreamingState();
-    clearActiveSessionSummary();
-    setActiveSessionId(null);
-    goToNewThread();
-  },
-  onStatusChanged: (sessionId, status) => {
-    applySessionStatus(sessionId, status);
-  },
-});
-
-function cleanupSessionStore(): void {
-  cleanupIpcBindings();
 }
 
 void ensureGroupModeLoaded();

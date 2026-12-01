@@ -115,5 +115,3 @@ export function createSettingsClient(bridge: ArgosBridge = getArgosBridge()) {
     onChanged,
   };
 }
-
-type SettingsClient = ReturnType<typeof createSettingsClient>;

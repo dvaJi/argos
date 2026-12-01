@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { createDeviceClient } from "#api/DeviceClient";
 import { createTabClient } from "#api/TabClient";
 const tabClient = createTabClient();
@@ -281,70 +281,3 @@ export function usePageCapture() {
     captureAndCopy,
   };
 }
-const createCapturePresets = () => {
-  const captureFullConversation = (watermarkConfig?: WatermarkConfig): CaptureConfig => ({
-    container: ".message-list-container",
-    getTargetRect: () => {
-      const container = document.querySelector(".message-list-container");
-      if (!container) return null;
-      const rect = container.getBoundingClientRect();
-      return {
-        x: Math.round(rect.x),
-        y: Math.round(rect.y),
-        width: Math.round(rect.width),
-        height: Math.round(rect.height),
-      };
-    },
-    watermark: watermarkConfig,
-    containerHeaderOffset: 44,
-  });
-  const captureMessageRange = (
-    startMessageId: string,
-    endMessageId: string,
-    watermarkConfig?: WatermarkConfig,
-  ): CaptureConfig => ({
-    container: ".message-list-container",
-    getTargetRect: () => {
-      const startElement = document.querySelector(`[data-message-id="${startMessageId}"]`);
-      const endElement = document.querySelector(`[data-message-id="${endMessageId}"]`);
-      if (!startElement || !endElement) return null;
-      const startRect = startElement.getBoundingClientRect();
-      const endRect = endElement.getBoundingClientRect();
-      const left = Math.min(startRect.left, endRect.left);
-      const top = Math.min(startRect.top, endRect.top);
-      const right = Math.max(startRect.right, endRect.right);
-      const bottom = Math.max(startRect.bottom, endRect.bottom);
-      return {
-        x: Math.round(left),
-        y: Math.round(top),
-        width: Math.round(right - left),
-        height: Math.round(bottom - top),
-      };
-    },
-    watermark: watermarkConfig,
-  });
-  const captureCustomElement = (
-    selector: string,
-    containerSelector: string = ".message-list-container",
-    watermarkConfig?: WatermarkConfig,
-  ): CaptureConfig => ({
-    container: containerSelector,
-    getTargetRect: () => {
-      const element = document.querySelector(selector);
-      if (!element) return null;
-      const rect = element.getBoundingClientRect();
-      return {
-        x: Math.round(rect.x),
-        y: Math.round(rect.y),
-        width: Math.round(rect.width),
-        height: Math.round(rect.height),
-      };
-    },
-    watermark: watermarkConfig,
-  });
-  return {
-    captureFullConversation,
-    captureMessageRange,
-    captureCustomElement,
-  };
-};

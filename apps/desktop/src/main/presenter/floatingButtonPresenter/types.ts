@@ -31,15 +31,6 @@ export interface FloatingButtonState {
   };
 }
 
-export interface FloatingButtonEvents {
-  /** Floating button clicked */
-  "floating-button-clicked": void;
-  /** Floating button visibility changed */
-  "floating-button-visibility-changed": { visible: boolean };
-  /** Floating button position changed */
-  "floating-button-position-changed": { x: number; y: number };
-}
-
 export const DEFAULT_FLOATING_BUTTON_CONFIG: FloatingButtonConfig = {
   enabled: true,
   position: "bottom-right",

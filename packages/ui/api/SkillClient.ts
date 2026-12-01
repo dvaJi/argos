@@ -158,5 +158,3 @@ export function createSkillClient(bridge: ArgosBridge = getArgosBridge()) {
     onSessionChanged,
   };
 }
-
-type SkillClient = ReturnType<typeof createSkillClient>;

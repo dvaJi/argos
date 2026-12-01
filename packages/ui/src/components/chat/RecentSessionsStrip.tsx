@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSelector } from "@tanstack/react-store";
 import { Icon } from "@iconify/react";
-import { sessionStore, type UISession } from "#/stores/ui/session";
+import { sessionStore } from "#/stores/ui/session";
 import { agentStore } from "#/stores/ui/agent";
 interface RecentSessionsStripProps {
   /** The active agent id; the strip shows recent sessions for this agent. */

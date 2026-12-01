@@ -1,6 +1,6 @@
 import { File } from "@pierre/diffs/react";
 import { useDiffsBaseOptions } from "./diffsOptions";
-export type DiffsCodeSource = {
+type DiffsCodeSource = {
   id: string;
   content: string;
   name?: string;

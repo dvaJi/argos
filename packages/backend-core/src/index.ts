@@ -20,15 +20,10 @@ export {
   createState,
   accumulate,
   finalizeTrailingPendingNarrativeBlocks,
-  estimateMessagesTokens,
-  estimateToolDefinitionTokens,
-  fitMessagesToContextWindow,
   buildEffectiveTapeView,
   type TapeEffectiveViewEntry,
   extractImageGenerationBlocks,
   hasImageGenerationBlocks,
-  compactMessages,
-  type CompactionResult,
   terminateProcessTree,
 } from "./runtime";
 export { type RuntimeStreamState } from "./runtime/types";

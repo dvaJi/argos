@@ -5,7 +5,7 @@ import { ModelType } from "@argos/shared/model";
 import { resolveVideoGenerationCompatType } from "@argos/shared/videoGenerationSettings";
 import type { StoreLike, StoreFactory } from "@argos/backend-core";
 
-export type IModelStore = {
+type IModelStore = {
   models: MODEL_META[];
   custom_models: MODEL_META[];
 } & Record<string, unknown>;

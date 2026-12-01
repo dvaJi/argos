@@ -6,7 +6,6 @@ import {
   CopySimple,
   GithubLogo,
   HardDrives,
-  Key,
   LockKey,
   Plug,
   ShieldCheck,

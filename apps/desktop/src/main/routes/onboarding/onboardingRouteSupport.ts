@@ -19,7 +19,7 @@ import {
 
 export const GUIDED_ONBOARDING_STATE_KEY = "guidedOnboardingState";
 
-export const GUIDED_ONBOARDING_STEP_IDS: GuidedOnboardingStepId[] = [...guidedOnboardingStepIds];
+const GUIDED_ONBOARDING_STEP_IDS: GuidedOnboardingStepId[] = [...guidedOnboardingStepIds];
 
 type LegacyGuidedOnboardingStepState = Omit<GuidedOnboardingStepState, "id" | "required"> & {
   id: LegacyGuidedOnboardingStepId;

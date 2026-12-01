@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "#shadcn/components/ui/dialog";
 import { Button } from "#shadcn/components/ui/button";
 import { Input } from "#shadcn/components/ui/input";
@@ -20,8 +20,6 @@ import {
 } from "@argos/shared/modelConfigDefaults";
 import { useModelConfigStore, setModelConfig } from "#/stores/modelConfigStore";
 import { useProviderStore } from "#/stores/providerStore";
-import OpenAIImageGenerationSettingsFields from "./OpenAIImageGenerationSettingsFields";
-import OpenAIVideoGenerationSettingsFields from "./OpenAIVideoGenerationSettingsFields";
 import TtsSettingsFields from "./TtsSettingsFields";
 interface ModelConfigDialogProps {
   open: boolean;

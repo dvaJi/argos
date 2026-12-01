@@ -37,25 +37,6 @@ const resolveRelativePathFallback = (targetPath: string, workspacePath: string):
   return normalizedTarget.slice(expectedPrefix.length);
 };
 
-export const setChatInputWorkspaceItemDragData = (
-  dataTransfer: DataTransfer | null | undefined,
-  payload: ChatInputWorkspaceItemDragPayload,
-) => {
-  const path = normalizeTrimmedString(payload.path);
-  if (!dataTransfer || !path) {
-    return;
-  }
-
-  dataTransfer.setData(
-    CHAT_INPUT_WORKSPACE_ITEM_MIME,
-    JSON.stringify({
-      path,
-      isDirectory: Boolean(payload.isDirectory),
-    }),
-  );
-  dataTransfer.effectAllowed = "copy";
-};
-
 export const getChatInputWorkspaceItemDragData = (
   dataTransfer: DataTransfer | null | undefined,
 ): ChatInputWorkspaceItemDragPayload | null => {

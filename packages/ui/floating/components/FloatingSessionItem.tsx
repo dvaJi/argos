@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import type { FloatingWidgetSessionItem as SessionItem } from "@argos/shared/types/floating-widget";
 import AgentAvatar from "./AgentAvatar";
 import "./FloatingSessionItem.css";

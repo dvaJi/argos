@@ -15,8 +15,8 @@ import type { ToolchainArchive } from "./types";
 export const NODE_PIN = "v24.18.0";
 export const UV_PIN = "0.9.18";
 
-export const NODE_DIST_BASE = "https://nodejs.org/dist";
-export const UV_RELEASE_BASE = "https://github.com/astral-sh/uv/releases/download";
+const NODE_DIST_BASE = "https://nodejs.org/dist";
+const UV_RELEASE_BASE = "https://github.com/astral-sh/uv/releases/download";
 
 type PlatformKey = string;
 

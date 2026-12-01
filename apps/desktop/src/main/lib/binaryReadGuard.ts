@@ -32,11 +32,11 @@ const ALWAYS_BINARY_MIMES = new Set([
   "application/wasm",
 ]);
 
-export function isTextLikeMime(mimeType: string): boolean {
+function isTextLikeMime(mimeType: string): boolean {
   return mimeType.startsWith("text/") || TEXT_LIKE_MIMES.has(mimeType);
 }
 
-export function isDocumentMime(mimeType: string): boolean {
+function isDocumentMime(mimeType: string): boolean {
   return DOCUMENT_MIMES.has(mimeType);
 }
 

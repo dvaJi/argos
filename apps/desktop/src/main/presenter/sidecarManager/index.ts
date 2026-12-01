@@ -20,7 +20,7 @@ export type SidecarOptions = {
   onPortAssigned?: (port: number) => void;
 };
 
-export type SidecarStatus = "starting" | "healthy" | "unhealthy" | "stopped" | "error";
+type SidecarStatus = "starting" | "healthy" | "unhealthy" | "stopped" | "error";
 
 function generateDesktopBootstrapSecret(): string {
   return randomBytes(32).toString("hex");

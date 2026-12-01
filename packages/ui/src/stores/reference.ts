@@ -1,5 +1,4 @@
 import { Store } from "@tanstack/store";
-import { useSelector } from "@tanstack/react-store";
 import type { SearchResult } from "@argos/shared/types/core/search";
 
 interface ReferenceState {
@@ -31,12 +30,3 @@ export const hideReference = () => {
     showPreview: false,
   }));
 };
-
-function useReferenceStore() {
-  const state = useSelector(referenceStore);
-  return {
-    ...state,
-    showReference,
-    hideReference,
-  };
-}

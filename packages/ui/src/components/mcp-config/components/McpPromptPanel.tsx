@@ -1,4 +1,4 @@
-import { type FC, useState, useEffect, useCallback } from "react";
+import { type FC, useState } from "react";
 import { Icon } from "@iconify/react";
 import { PromptArgumentFields } from "./PromptArgumentFields";
 import { Button } from "#shadcn/components/ui/button";

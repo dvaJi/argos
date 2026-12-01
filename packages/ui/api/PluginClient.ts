@@ -84,5 +84,3 @@ export function createPluginClient(bridge: ArgosBridge = getArgosBridge()) {
     invokeActionWithDesktopFallback,
   };
 }
-
-type PluginClient = ReturnType<typeof createPluginClient>;

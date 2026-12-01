@@ -103,7 +103,7 @@ interface LogResult {
   timedOut?: boolean;
 }
 
-export type BackgroundExecRpcMethod =
+type BackgroundExecRpcMethod =
   | "start"
   | "list"
   | "poll"

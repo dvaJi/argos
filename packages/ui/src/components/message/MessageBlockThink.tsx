@@ -1,28 +1,6 @@
-import { type FC, useState, useEffect, useRef } from "react";
-import { Icon } from "@iconify/react";
+import { type FC, useState, useEffect } from "react";
 import { createConfigClient } from "#api/ConfigClient";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
-function formatDuration(input: number) {
-  if (input < 1000) {
-    return `${input}ms`;
-  }
-  if (input < 60000) {
-    return `${(input / 1000).toFixed(1)}s`;
-  }
-  if (input < 3600000) {
-    const minutes = Math.floor(input / 60000);
-    const seconds = Math.floor((input % 60000) / 1000);
-    return `${minutes}m ${seconds}s`;
-  }
-  if (input < 86400000) {
-    const hours = Math.floor(input / 3600000);
-    const minutes = Math.floor((input % 3600000) / 60000);
-    return `${hours}h ${minutes}m`;
-  }
-  const days = Math.floor(input / 86400000);
-  const hours = Math.floor((input % 86400000) / 3600000);
-  return `${days}d ${hours}h`;
-}
 interface MessageBlockThinkProps {
   block: DisplayAssistantMessageBlock;
   usage: {
@@ -44,7 +22,6 @@ const toReasoningTimeRange = (value: DisplayAssistantMessageBlock["reasoning_tim
       }
     : null;
 };
-const UPDATE_INTERVAL = 1000;
 
 // Shared config client + a single cached read of the "think_collapse" setting.
 // Every mounted think block previously issued its own bridge roundtrip on mount;
@@ -78,66 +55,6 @@ function setThinkCollapseSetting(value: boolean): Promise<unknown> {
   return getConfigClient().setSetting("think_collapse", value);
 }
 
-// Isolated ticking header label: the 1s "Thinking for Ns..." timer only
-// re-renders this span instead of the whole block (incl. the reasoning body).
-interface MessageBlockThinkHeaderLabelProps {
-  isModeChange: boolean;
-  modeChangeId: string;
-  isLoading: boolean;
-  reasoningTimeRange: ReasoningTimeRange | null;
-  reasoningDuration: number;
-}
-const MessageBlockThinkHeaderLabelBase: FC<MessageBlockThinkHeaderLabelProps> = ({
-  isModeChange,
-  modeChangeId,
-  isLoading,
-  reasoningTimeRange,
-  reasoningDuration,
-}) => {
-  const [displayedDurationMs, setDisplayedDurationMs] = useState(0);
-  const updateTimer = useRef<ReturnType<typeof setInterval> | null>(null);
-  // Latest inputs for the ticker; synced in an effect so the interval below can
-  // stay keyed on `isLoading` alone (parent re-renders on every stream chunk
-  // must not restart the timer or re-run its effect).
-  const reasoningInputsRef = useRef({ reasoningDuration, reasoningStart: reasoningTimeRange?.start });
-  useEffect(() => {
-    reasoningInputsRef.current = { reasoningDuration, reasoningStart: reasoningTimeRange?.start };
-  }, [reasoningDuration, reasoningTimeRange]);
-  useEffect(() => {
-    if (!isLoading) {
-      // Defer the final refresh out of the effect (set-state-in-effect).
-      queueMicrotask(() => {
-        const normalized = Number.isFinite(reasoningDuration) ? reasoningDuration : 0;
-        setDisplayedDurationMs(Math.max(0, Math.round(normalized * 1000)));
-      });
-      return;
-    }
-    let cancelled = false;
-    const tick = () => {
-      if (cancelled) return;
-      const { reasoningDuration: duration, reasoningStart } = reasoningInputsRef.current;
-      const fallbackDuration = Number.isFinite(duration) ? duration * 1000 : 0;
-      const startTimestamp = reasoningStart ?? Date.now() - fallbackDuration;
-      setDisplayedDurationMs(Math.max(0, Date.now() - startTimestamp));
-    };
-    queueMicrotask(tick);
-    updateTimer.current = setInterval(tick, UPDATE_INTERVAL);
-    return () => {
-      cancelled = true;
-      if (updateTimer.current !== null) {
-        clearInterval(updateTimer.current);
-        updateTimer.current = null;
-      }
-    };
-  }, [isLoading, reasoningDuration]);
-  const text = (() => {
-    if (isModeChange) return `Mode changed to ${modeChangeId}`;
-    const formatted = formatDuration(displayedDurationMs);
-    return isLoading ? `Thinking for ${formatted}...` : `Thought for ${formatted}`;
-  })();
-  return <>{text}</>;
-};
-const MessageBlockThinkHeaderLabel = MessageBlockThinkHeaderLabelBase;
 const MessageBlockThinkBase: FC<MessageBlockThinkProps> = ({ block, usage, onToggleCollapse }) => {
   const [collapse, setCollapse] = useState(false);
   const reasoningTimeRange = toReasoningTimeRange(block.reasoning_time);

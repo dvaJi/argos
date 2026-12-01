@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { createOnboardingClient } from "#api/OnboardingClient";
 import { GUIDED_ONBOARDING_RESUME_REQUESTED_EVENT, requestGuidedOnboardingResume } from "#/lib/onboardingResume";
 import { getNextGuidedOnboardingStepId, getPreviousGuidedOnboardingStepId } from "@argos/shared/guidedOnboarding";

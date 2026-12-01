@@ -62,10 +62,7 @@ export type ModelFieldKey =
   | "decisionModel";
 
 /** Which pair of form keys backs each model picker. */
-export const MODEL_FIELD_KEYS: Record<
-  ModelFieldKey,
-  { provider: keyof AgentConfigForm; model: keyof AgentConfigForm }
-> = {
+const MODEL_FIELD_KEYS: Record<ModelFieldKey, { provider: keyof AgentConfigForm; model: keyof AgentConfigForm }> = {
   defaultModel: { provider: "defaultModelProviderId", model: "defaultModelId" },
   assistantModel: { provider: "assistantModelProviderId", model: "assistantModelId" },
   visionModel: { provider: "visionModelProviderId", model: "visionModelId" },
@@ -94,7 +91,7 @@ export const getModelField = (form: AgentConfigForm, field: ModelFieldKey) => {
 export const AUTO_COMPACTION_THRESHOLD_RANGE = { fallback: 80, min: 5, max: 95 } as const;
 export const AUTO_COMPACTION_PAIRS_RANGE = { fallback: 2, min: 1, max: 10, integer: true } as const;
 
-export const EMPTY_FORM: AgentConfigForm = {
+const EMPTY_FORM: AgentConfigForm = {
   name: "",
   description: "",
   enabled: true,

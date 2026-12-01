@@ -92,5 +92,3 @@ export function createOnboardingClient(bridge: ArgosBridge = getArgosBridge()) {
     reset,
   };
 }
-
-type OnboardingClient = ReturnType<typeof createOnboardingClient>;

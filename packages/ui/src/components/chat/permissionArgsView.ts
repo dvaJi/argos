@@ -3,7 +3,7 @@
  * judge: the shell command itself, the file being written and its content, or
  * the edits, instead of one JSON string full of escaped newlines.
  */
-export type PermissionArgsSection = {
+type PermissionArgsSection = {
   label: string;
   /** Rendered as a scrollable code block when set. */
   code?: string;

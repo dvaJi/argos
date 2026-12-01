@@ -1,10 +1,10 @@
-import { existsSync, rmSync } from "node:fs";
+import { existsSync } from "node:fs";
 import fs from "node:fs";
 import path from "node:path";
-import type { ToolchainName, ToolchainSource, ToolchainStatus } from "@argos/shared-contracts/routes";
+import type { ToolchainName, ToolchainStatus } from "@argos/shared-contracts/routes";
 import { NODE_PIN, UV_PIN, pinFor } from "./catalog";
 import { installToolchain, ToolchainInstallError } from "./install";
-import { binDirFor, bundledToolPath, resolveDerivedToolchain, systemToolPath } from "./locate";
+import { binDirFor, resolveDerivedToolchain } from "./locate";
 import { loadState, saveState } from "./state";
 import type { InstallProgress, ResolvedToolchain, ToolchainSourceEntry, ToolchainStateFile } from "./types";
 
@@ -379,5 +379,3 @@ export class ToolchainService {
     return resolved.path ? binDirFor(resolved.path) : null;
   }
 }
-
-export type { ToolchainSource };

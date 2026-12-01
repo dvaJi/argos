@@ -15,7 +15,7 @@ export type ElicitationPropertyView = ElicitationChoiceProperty & {
 };
 
 /** A field's in-progress value: scalars as strings, multi-choice as a list. */
-export type ElicitationInputValue = string | string[];
+type ElicitationInputValue = string | string[];
 
 const hasInput = (value: ElicitationInputValue | undefined): boolean =>
   Array.isArray(value) ? value.length > 0 : typeof value === "string" && value.trim().length > 0;
@@ -192,4 +192,4 @@ export function useInitMcpElicitation() {
   }, []);
 }
 
-export { mcpElicitationStore, submitDecision, setValue, setError, schemaProperties, requiredFields };
+export { mcpElicitationStore, submitDecision, setValue, schemaProperties, requiredFields };

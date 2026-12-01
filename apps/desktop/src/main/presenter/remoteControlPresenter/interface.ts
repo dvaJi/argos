@@ -1,6 +1,6 @@
 import type { IRemoteControlPresenter } from "@argos/shared/presenter";
 
-export interface RemoteRuntimeLifecycle {
+interface RemoteRuntimeLifecycle {
   initialize(): Promise<void>;
   destroy(): Promise<void>;
 }

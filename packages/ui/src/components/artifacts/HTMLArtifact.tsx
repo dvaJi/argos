@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 interface HTMLArtifactProps {
   block: {
     artifact: {

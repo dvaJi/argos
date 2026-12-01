@@ -85,7 +85,3 @@ export function createSkillSyncClient(bridge: ArgosBridge = getArgosBridge()) {
     acknowledgeDiscoveries,
   };
 }
-
-type SkillSyncClient = ReturnType<typeof createSkillSyncClient>;
-
-export type { SkillSyncClient };

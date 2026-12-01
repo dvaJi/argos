@@ -26,14 +26,14 @@ const AUTH_TIMEOUT_MS = 30_000;
 const OUTPUT_CHUNK_BYTES = 64 * 1024;
 const OUTPUT_TOTAL_CAP_BYTES = 256 * 1024;
 
-export interface AcpAuthLaunchSpec {
+interface AcpAuthLaunchSpec {
   command: string;
   args: string[];
   env?: Record<string, string> | null;
 }
 
 /** Minimal PTY surface the auth runtime needs (Bun.Terminal-compatible). */
-export interface AcpAuthPty {
+interface AcpAuthPty {
   write: (data: string | Uint8Array) => void;
   kill?: (signal?: string) => void;
   close?: () => void;

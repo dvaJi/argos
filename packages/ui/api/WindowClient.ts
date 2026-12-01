@@ -128,5 +128,3 @@ export function createWindowClient(bridge: ArgosBridge = getArgosBridge()) {
     onCurrentStateChanged,
   };
 }
-
-type WindowClient = ReturnType<typeof createWindowClient>;

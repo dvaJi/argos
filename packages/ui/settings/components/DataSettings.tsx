@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Icon } from "@iconify/react";
 import { openRuntimeExternal } from "#api/runtime";
 import { Button } from "#shadcn/components/ui/button";
@@ -51,11 +51,9 @@ import { useToast } from "#/components/use-toast";
 import PrivacySettingsSection from "./common/PrivacySettingsSection";
 import SettingsPageShell from "./control-center/SettingsPageShell";
 import ProviderConfigImportDialog from "./ProviderConfigImportDialog";
-import type { DatabaseRepairReport } from "@argos/shared/presenter";
 import type { ProviderImportApplyResult } from "@argos/shared/providerImport";
 const deviceClient = createDeviceClient();
 const providerClient = createProviderClient();
-const PUBLIC_PROVIDER_CONF_URL = "https://github.com/dvaJi/PublicProviderConf";
 const CLOUDFLARE_R2_S3_DOCS_URL = "https://developers.cloudflare.com/r2/api/s3/api/";
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";

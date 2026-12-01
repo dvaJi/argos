@@ -9,7 +9,7 @@ export enum ProxyMode {
   NONE = "none",
   CUSTOM = "custom",
 }
-export const NO_PROXY = "localhost, 127.0.0.1, ::1, 192.168.*.*, 10.*.*.*, *.local, host.docker.internal";
+const NO_PROXY = "localhost, 127.0.0.1, ::1, 192.168.*.*, 10.*.*.*, *.local, host.docker.internal";
 // const NO_PROXY = ''
 
 // Merge system and custom no_proxy settings
@@ -30,7 +30,7 @@ function mergeNoProxy(defaultNoProxy: string): string {
   return Array.from(noProxySet).join(", ");
 }
 
-export class ProxyConfig {
+class ProxyConfig {
   private proxyUrl: string | null = null;
   private mode: ProxyMode = ProxyMode.SYSTEM;
   private customProxyUrl: string = "";

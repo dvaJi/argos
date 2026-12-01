@@ -12,7 +12,7 @@ export type NowledgeMemConfig = {
   timeout: number;
 };
 
-export type NowledgeMemTestResult = {
+type NowledgeMemTestResult = {
   success: boolean;
   data?: unknown;
   error?: string;
@@ -45,7 +45,3 @@ export function createNowledgeMemClient(bridge: ArgosBridge = getArgosBridge()) 
     testConnection,
   };
 }
-
-type NowledgeMemClient = ReturnType<typeof createNowledgeMemClient>;
-
-export type { NowledgeMemClient };

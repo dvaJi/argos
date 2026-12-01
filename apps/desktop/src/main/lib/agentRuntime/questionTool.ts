@@ -54,7 +54,7 @@ export const questionToolSchema = z
     "Ask exactly one blocking clarification question. For multiple clarifications, use multiple argos_question tool calls instead of sending a `questions` array.",
   );
 
-export type QuestionToolInput = z.infer<typeof questionToolSchema>;
+type QuestionToolInput = z.infer<typeof questionToolSchema>;
 
 const normalizeQuestionInfo = (input: QuestionToolInput): QuestionInfo => {
   const header = input.header?.trim();

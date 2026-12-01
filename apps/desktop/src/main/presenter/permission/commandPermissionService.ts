@@ -1,6 +1,6 @@
 import { CommandPermissionCache } from "./commandPermissionCache";
 
-export type CommandRiskLevel = "low" | "medium" | "high" | "critical";
+type CommandRiskLevel = "low" | "medium" | "high" | "critical";
 
 export interface CommandRiskAssessment {
   level: CommandRiskLevel;
@@ -227,6 +227,3 @@ export class CommandPermissionService {
     return command.trim().split(/\s+/).filter(Boolean);
   }
 }
-
-export type RiskLevel = CommandRiskLevel;
-export type PermissionCheckResult = CommandPermissionCheckResult;

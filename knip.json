@@ -17,7 +17,8 @@
         "src/preload/splash-preload.ts",
         "src/preload/floating-preload.ts",
         "src/preload/browser-overlay-preload.ts",
-        "src/preload/plugin-settings-preload.ts"
+        "src/preload/plugin-settings-preload.ts",
+        "test/main/**/*.{test,spec}.ts"
       ],
       "project": "src/**/*.{ts,tsx}",
       "ignoreDependencies": [
@@ -35,10 +36,13 @@
         "turndown",
         "xlsx",
         "xml2js"
-      ]
+      ],
+      "paths": {
+        "#/*": ["src/main/*"]
+      }
     },
     "apps/daemon": {
-      "entry": ["src/host/piWorker.ts"],
+      "entry": ["src/host/piWorker.ts", "src/dev-bundle.ts"],
       "project": "src/**/*.ts"
     },
     "apps/landing": {
@@ -51,7 +55,8 @@
         "floating/main.tsx",
         "splash/main.tsx",
         "browser-overlay/main.tsx",
-        "web/main.tsx"
+        "web/main.tsx",
+        "{src,api,settings,shadcn,components}/**/*.test.{ts,tsx}"
       ],
       "project": [
         "src/**/*.{ts,tsx}",
@@ -74,7 +79,8 @@
         "tailwindcss-animate",
         "tw-animate-css",
         "shadcn"
-      ]
+      ],
+      "ignore": ["shadcn/components/ui/**"]
     },
     "packages/shared": {
       "project": "src/**/*.ts"

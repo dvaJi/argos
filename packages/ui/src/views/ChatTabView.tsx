@@ -6,22 +6,11 @@ import { subscribeRuntimeConnectionState } from "#api/runtime";
 import { ChatSidePanel } from "#/components/sidepanel/ChatSidePanel";
 import NewThreadPage from "#/pages/NewThreadPage";
 import ChatPage from "#/pages/ChatPage";
-import {
-  pageRouterStore,
-  initialize as initializePageRouter,
-  goToNewThread,
-  currentRoute,
-  chatSessionId,
-} from "#/stores/ui/pageRouter";
+import { pageRouterStore, initialize as initializePageRouter } from "#/stores/ui/pageRouter";
 import { sessionStore, applyBootstrapShell, fetchSessions } from "#/stores/ui/session";
-import { agentStore, applyBootstrapAgents, fetchAgents } from "#/stores/ui/agent";
-import {
-  projectStore,
-  applyBootstrapDefaultProjectPath,
-  fetchProjects,
-  loadDefaultProjectPath,
-} from "#/stores/ui/project";
-import { modelStore, initialize as initializeModels } from "#/stores/modelStore";
+import { applyBootstrapAgents, fetchAgents } from "#/stores/ui/agent";
+import { applyBootstrapDefaultProjectPath, fetchProjects, loadDefaultProjectPath } from "#/stores/ui/project";
+import { initialize as initializeModels } from "#/stores/modelStore";
 import { initialize as initializeOllama } from "#/stores/ollamaStore";
 import { markStartupInteractive, scheduleStartupDeferredTask } from "#/lib/startupDeferred";
 

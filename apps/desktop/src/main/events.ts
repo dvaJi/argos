@@ -54,26 +54,6 @@ export const PROVIDER_DB_EVENTS = {
   UPDATED: "provider-db:updated", // Remote refresh succeeded
 };
 
-// Conversation events
-export const CONVERSATION_EVENTS = {
-  LIST_UPDATED: "conversation:list-updated", // Pushes the full conversation list
-
-  ACTIVATED: "conversation:activated", // Replaces conversation-activated
-  DEACTIVATED: "conversation:deactivated", // Replaces active-conversation-cleared
-  MESSAGE_EDITED: "conversation:message-edited", // Replaces message-edited
-  SCROLL_TO_MESSAGE: "conversation:scroll-to-message",
-
-  MESSAGE_GENERATED: "conversation:message-generated", // Internal main-process event: a complete message has been generated
-};
-
-// Streaming events
-export const STREAM_EVENTS = {
-  RESPONSE: "stream:response", // Replaces stream-response
-  END: "stream:end", // Replaces stream-end
-  ERROR: "stream:error", // Replaces stream-error
-  PERMISSION_UPDATED: "stream:permission-updated", // Permission state updated; notifies the renderer to refresh the UI
-};
-
 // New agent session events
 export const SESSION_EVENTS = {
   LIST_UPDATED: "session:list-updated",
@@ -156,18 +136,6 @@ export const MCP_EVENTS = {
   SAMPLING_REQUEST: "mcp:sampling-request",
   SAMPLING_DECISION: "mcp:sampling-decision",
   SAMPLING_CANCELLED: "mcp:sampling-cancelled",
-};
-
-// Sync events
-export const SYNC_EVENTS = {
-  BACKUP_STARTED: "sync:backup-started",
-  BACKUP_COMPLETED: "sync:backup-completed",
-  BACKUP_ERROR: "sync:backup-error",
-  BACKUP_STATUS_CHANGED: "sync:backup-status-changed",
-  IMPORT_STARTED: "sync:import-started",
-  IMPORT_COMPLETED: "sync:import-completed",
-  IMPORT_ERROR: "sync:import-error",
-  DATA_CHANGED: "sync:data-changed",
 };
 
 // Rate limit events
@@ -277,23 +245,6 @@ export const LIFECYCLE_EVENTS = {
   ERROR_OCCURRED: "lifecycle:error-occurred", // Lifecycle error occurred
   PROGRESS_UPDATED: "lifecycle:progress-updated", // Lifecycle progress updated
   SHUTDOWN_REQUESTED: "lifecycle:shutdown-requested", // Application shutdown requested
-};
-
-// Workspace events
-export const WORKSPACE_EVENTS = {
-  INVALIDATED: "workspace:files-changed", // Workspace invalidation event
-  FILES_CHANGED: "workspace:files-changed", // Legacy alias
-};
-
-// ACP-specific workspace events
-export const ACP_WORKSPACE_EVENTS = {
-  SESSION_MODES_READY: "acp-workspace:session-modes-ready", // Session modes available
-  SESSION_COMMANDS_READY: "acp-workspace:session-commands-ready", // Session commands available
-  SESSION_CONFIG_OPTIONS_READY: "acp-workspace:session-config-options-ready", // Session config options available
-};
-
-export const ACP_DEBUG_EVENTS = {
-  EVENT: "acp-debug:event",
 };
 
 // Skills system events

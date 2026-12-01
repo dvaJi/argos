@@ -1,12 +1,8 @@
-import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
-import { Popover, PopoverContent, PopoverTrigger } from "#shadcn/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "#shadcn/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#shadcn/components/ui/tabs";
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";
 import { useState } from "react";
-import type { SkillMetadata } from "@argos/shared/types/skill";
 interface EmojiPickerProps {
   modelValue: string;
   onModelValueChange?: (value: string) => void;

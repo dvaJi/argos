@@ -12,9 +12,9 @@ export interface TerminalTab {
   exitStatus: TerminalExitStatus | null;
 }
 
-export type TerminalOutputSink = (data: Uint8Array, seq: number) => void;
+type TerminalOutputSink = (data: Uint8Array, seq: number) => void;
 
-export interface TerminalStoreState {
+interface TerminalStoreState {
   tabs: TerminalTab[];
   activeTerminalId: string | null;
   /** Whether the initial `terminal.list` restore has completed. */
@@ -29,7 +29,7 @@ function basename(shellPath: string): string {
   return last.replace(/\.(exe|cmd|bat)$/i, "") || shellPath;
 }
 
-export function createTerminalStore({ client }: { client: TerminalClient }) {
+function createTerminalStore({ client }: { client: TerminalClient }) {
   const store = new Store<TerminalStoreState>({
     tabs: [],
     activeTerminalId: null,
@@ -179,8 +179,6 @@ export function createTerminalStore({ client }: { client: TerminalClient }) {
     clearError,
   };
 }
-
-export type TerminalStore = ReturnType<typeof createTerminalStore>;
 
 /**
  * Delays bridge resolution until first use so importing this module (and the

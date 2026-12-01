@@ -1,4 +1,3 @@
-import { Icon } from "@iconify/react";
 import type { ArtifactState } from "#/stores/artifact";
 import type { WorkspaceFilePreview } from "@argos/shared/presenter";
 import type { WorkspacePreviewKind } from "../composables/useWorkspaceViewerModel";

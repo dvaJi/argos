@@ -10,7 +10,7 @@ import type {
   MessageMetadata,
   SessionWithState,
 } from "@argos/shared/types/agent-interface";
-import { streamStateStore, setStream, clearStreamingState as _clearStreamState } from "./stream";
+import { setStream, clearStreamingState as _clearStreamState } from "./stream";
 import { bindMessageStoreIpc } from "./messageIpc";
 
 const EPHEMERAL_STREAM_MESSAGE_PREFIXES = ["__rate_limit__:"];

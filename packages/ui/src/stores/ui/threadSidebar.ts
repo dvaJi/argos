@@ -124,7 +124,7 @@ export const threadSidebarStore = new Store<ThreadSidebarState>({
 
 const configClient = createConfigClient();
 
-export async function loadThreadSidebarLifecycle(): Promise<void> {
+async function loadThreadSidebarLifecycle(): Promise<void> {
   try {
     const raw = await configClient.getSetting(THREAD_SIDEBAR_LIFECYCLE_KEY);
     threadSidebarStore.setState((prev) => ({
@@ -137,7 +137,7 @@ export async function loadThreadSidebarLifecycle(): Promise<void> {
   }
 }
 
-export async function setThreadSidebarLifecycle(next: LifecycleSettings): Promise<void> {
+async function setThreadSidebarLifecycle(next: LifecycleSettings): Promise<void> {
   const previous = threadSidebarStore.state.lifecycleSettings;
   threadSidebarStore.setState((prev) => ({ ...prev, lifecycleSettings: next }));
   try {
@@ -159,7 +159,7 @@ export async function loadThreadSidebarEnabled(): Promise<void> {
   }
 }
 
-export async function setThreadSidebarEnabled(enabled: boolean): Promise<void> {
+async function setThreadSidebarEnabled(enabled: boolean): Promise<void> {
   threadSidebarStore.setState((prev) => ({ ...prev, enabled }));
   try {
     await configClient.setSetting(THREAD_SIDEBAR_ENABLED_KEY, enabled);
@@ -364,11 +364,6 @@ export function lifecycleContext(state: ThreadSidebarState, now: number): Lifecy
     now,
     autoSettleAfterMs: daysToMs(state.lifecycleSettings.autoSettleDays),
   };
-}
-
-export function isSessionEffectivelySettled(session: UISession | undefined, now = Date.now()): boolean {
-  if (!session) return false;
-  return resolveSettled(session, lifecycleContext(threadSidebarStore.state, now)).settled;
 }
 
 /** Minute clock for consumers that only need coarse time (auto-settle). */

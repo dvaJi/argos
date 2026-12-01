@@ -157,5 +157,3 @@ export function createBrowserClient(bridge: ArgosBridge = getArgosBridge()) {
     onActivityChanged,
   };
 }
-
-type BrowserClient = ReturnType<typeof createBrowserClient>;

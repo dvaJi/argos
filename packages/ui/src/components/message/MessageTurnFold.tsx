@@ -1,6 +1,5 @@
 import { type FC, useState } from "react";
 import { useSelector } from "@tanstack/react-store";
-import { Icon } from "@iconify/react";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
 import { FoldContentRow } from "./FoldContentRow";
 import { FoldGroupRow } from "./FoldGroupRow";

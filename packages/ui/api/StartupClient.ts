@@ -19,5 +19,3 @@ export function createStartupClient(bridge: ArgosBridge = getArgosBridge()) {
     onWorkloadChanged,
   };
 }
-
-type StartupClient = ReturnType<typeof createStartupClient>;

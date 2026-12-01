@@ -11,12 +11,6 @@ import {
   modelsImportConfigsRoute,
   mcpConfigSnapshotRoute,
   mcpApplyConfigPatchRoute,
-  configListCustomPromptsRoute,
-  configSetCustomPromptsRoute,
-  configGetSystemPromptsRoute,
-  configSetSystemPromptsRoute,
-  configGetKnowledgeConfigsRoute,
-  configSetKnowledgeConfigsRoute,
 } from "@argos/shared-contracts/routes";
 
 /**
@@ -267,57 +261,6 @@ export function createMcpSettingsMirror(): DaemonMirrorStore<Record<string, unkn
         patch[key] = next[key];
       }
       fireAndForget("mcp.applyConfigPatch", invokeDaemonRoute(mcpApplyConfigPatchRoute.name, { patch }));
-    },
-  });
-}
-
-type PromptRecord = { id: string };
-
-export function createPromptsMirror(): DaemonMirrorStore<{
-  customPrompts: PromptRecord[];
-  systemPrompts: { prompts: PromptRecord[] };
-  knowledgeConfigs: unknown[];
-}> {
-  type MirrorData = {
-    customPrompts: PromptRecord[];
-    systemPrompts: { prompts: PromptRecord[] };
-    knowledgeConfigs: unknown[];
-  };
-  return new DaemonMirrorStore<MirrorData>({
-    name: "prompts-knowledge",
-    defaults: { customPrompts: [], systemPrompts: { prompts: [] }, knowledgeConfigs: [] },
-    hydrate: async () => {
-      const [custom, system, knowledge] = await Promise.all([
-        invokeDaemonRoute<{ prompts?: PromptRecord[] } | PromptRecord[]>(configListCustomPromptsRoute.name, {}),
-        invokeDaemonRoute<{ prompts: PromptRecord[] }>(configGetSystemPromptsRoute.name, {}),
-        invokeDaemonRoute<{ configs?: unknown[] }>(configGetKnowledgeConfigsRoute.name, {}),
-      ]);
-      const customPrompts = Array.isArray(custom) ? custom : (custom.prompts ?? []);
-      return {
-        customPrompts,
-        systemPrompts: { prompts: system.prompts ?? [] },
-        knowledgeConfigs: knowledge.configs ?? [],
-      };
-    },
-    persist: ({ next, changedKeys }) => {
-      for (const key of changedKeys) {
-        if (key === "customPrompts") {
-          fireAndForget(
-            "customPrompts",
-            invokeDaemonRoute(configSetCustomPromptsRoute.name, { prompts: next.customPrompts }),
-          );
-        } else if (key === "systemPrompts") {
-          fireAndForget(
-            "systemPrompts",
-            invokeDaemonRoute(configSetSystemPromptsRoute.name, { prompts: next.systemPrompts?.prompts ?? [] }),
-          );
-        } else if (key === "knowledgeConfigs") {
-          fireAndForget(
-            "knowledgeConfigs",
-            invokeDaemonRoute(configSetKnowledgeConfigsRoute.name, { configs: next.knowledgeConfigs }),
-          );
-        }
-      }
     },
   });
 }

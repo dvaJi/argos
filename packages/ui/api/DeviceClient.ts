@@ -69,5 +69,3 @@ export function createDeviceClient(bridge: ArgosBridge = getArgosBridge()) {
     readClipboardText,
   };
 }
-
-type DeviceClient = ReturnType<typeof createDeviceClient>;

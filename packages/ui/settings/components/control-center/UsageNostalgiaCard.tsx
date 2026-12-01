@@ -1,10 +1,6 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "#shadcn/components/ui/card";
 import type { UsageStatsOutput } from "@argos/shared-contracts/routes";
-type NostalgiaRotatingStat = {
-  id: "days" | "sessions" | "messages";
-  value: string;
-};
 type NostalgiaDetailItem = {
   id: "days" | "sessions" | "messages" | "most-active-day";
   content: string;

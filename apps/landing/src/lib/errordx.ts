@@ -19,11 +19,3 @@ export function initErrorDx() {
     });
   });
 }
-
-export function captureError(error: unknown, context?: { tags?: Record<string, string> }) {
-  if (import.meta.env.SSR || !dsn) return;
-
-  void import("@sentry/browser").then((Sentry) => {
-    Sentry.captureException(error, context);
-  });
-}

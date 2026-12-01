@@ -7,7 +7,6 @@ import { multiChoiceOptions, singleChoiceOptions } from "#/lib/elicitationOption
 import { ElicitationChoices } from "./ElicitationChoices";
 import {
   type ElicitationPropertyView,
-  mcpElicitationStore,
   requiredFields,
   setValue,
   schemaProperties,

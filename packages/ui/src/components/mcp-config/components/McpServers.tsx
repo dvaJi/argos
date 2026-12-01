@@ -1,4 +1,4 @@
-import { type ReactNode, useState, useEffect, useCallback, useImperativeHandle, forwardRef } from "react";
+import { type ReactNode, useState, useEffect, useImperativeHandle, forwardRef } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";

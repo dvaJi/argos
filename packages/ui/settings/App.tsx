@@ -46,7 +46,6 @@ import { useStartupWorkloadStore } from "#/stores/startupWorkloadStore";
 import { useSelector } from "@tanstack/react-store";
 
 const windowClient = createWindowClient();
-const DATABASE_REPAIR_SECTION = "database-repair";
 const SETTINGS_SECTION_EVENT = "argos:settings-section";
 const SETTINGS_STARTUP_LOG_PREFIX = "[Startup][Settings][Renderer]";
 type SettingsWindowState = Window & {
@@ -139,7 +138,6 @@ const createErrorToastQueue = () => {
 
   return { show, dispose };
 };
-type ErrorToastQueue = ReturnType<typeof createErrorToastQueue>;
 
 const buildSettingsNavigation = () => {
   const settings = getSettingsRouteItems(getRuntimePlatform()).map((item) => ({
@@ -175,13 +173,6 @@ const publishSettingsSection = async (section?: string) => {
       },
     }),
   );
-};
-
-const openDatabaseRepairSection = async (routerInstance: RouterInstance) => {
-  await routerInstance.navigate({
-    to: "/database" as any,
-  });
-  await publishSettingsSection(DATABASE_REPAIR_SECTION);
 };
 
 const showDatabaseRepairSuggestedToast = (payload: DatabaseRepairSuggestedPayload) => {
