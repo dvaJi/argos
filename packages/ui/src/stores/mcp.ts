@@ -881,7 +881,7 @@ export const getEnabledServers = (state: McpState = mcpStore.state) =>
 export const getEnabledPluginServers = (state: McpState = mcpStore.state) =>
   getPluginServerList(state).filter((server) => server.enabled);
 
-export const getEnabledServerCount = () => getEnabledServers().length;
+const getEnabledServerCount = () => getEnabledServers().length;
 
 const getToolCount = () => getVisibleTools().length;
 

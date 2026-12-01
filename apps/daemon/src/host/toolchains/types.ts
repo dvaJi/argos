@@ -1,6 +1,6 @@
 import type { ToolchainName, ToolchainSource } from "@argos/shared-contracts/routes";
 
-export type { ToolchainName, ToolchainSource };
+export type { ToolchainName };
 
 /** A derived or explicit resolution result for one tool. */
 export interface ResolvedToolchain {

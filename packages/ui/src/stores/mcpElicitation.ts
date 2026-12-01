@@ -192,4 +192,4 @@ export function useInitMcpElicitation() {
   }, []);
 }
 
-export { mcpElicitationStore, submitDecision, setValue, schemaProperties, requiredFields };
+export { submitDecision, setValue, schemaProperties, requiredFields };

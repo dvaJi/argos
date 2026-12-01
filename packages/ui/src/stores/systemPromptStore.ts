@@ -1,5 +1,4 @@
 import { Store } from "@tanstack/store";
-import { useSelector } from "@tanstack/react-store";
 import type { SystemPrompt } from "@argos/shared/presenter";
 import { createConfigClient } from "../../api/ConfigClient";
 
@@ -38,7 +37,3 @@ export const setDefaultSystemPromptId = async (promptId: string) => {
   await configClient.setDefaultSystemPromptId(promptId);
   await loadSystemPrompts();
 };
-
-export function useSystemPromptStore() {
-  return useSelector(systemPromptStore);
-}

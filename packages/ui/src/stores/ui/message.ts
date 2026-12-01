@@ -25,7 +25,7 @@ type ParsedMessageCacheEntry = {
   parsedMetadata?: MessageMetadata;
 };
 
-export const messageStore = new Store({
+const messageStore = new Store({
   messageIds: [] as string[],
   lastPersistedRevision: 0,
   currentSessionId: null as string | null,

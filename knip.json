@@ -62,7 +62,6 @@
         "src/**/*.{ts,tsx}",
         "api/**/*.ts",
         "shadcn/**/*.{ts,tsx}",
-        "components/**/*.{ts,tsx}",
         "settings/**/*.{ts,tsx}",
         "floating/**/*.{ts,tsx}",
         "splash/**/*.{ts,tsx}",

@@ -10,7 +10,7 @@ import type {
  * and tests can map raw daemon records without importing the session store.
  */
 
-export type UISessionStatus = "completed" | "working" | "error" | "none" | "new_results" | "blocked";
+type UISessionStatus = "completed" | "working" | "error" | "none" | "new_results" | "blocked";
 
 export interface UISession {
   id: string;
@@ -37,7 +37,7 @@ export interface UISession {
   archivedAt?: number | null;
 }
 
-export function mapSessionStatus(status: string): UISessionStatus {
+function mapSessionStatus(status: string): UISessionStatus {
   switch (status) {
     case "generating":
       return "working";

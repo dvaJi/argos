@@ -39,7 +39,7 @@ function findFileIn(dirs: string[], relative: string[]): string | null {
 }
 
 /** Locate the bundled seed binary for a tool, or null. */
-export function bundledToolPath(tool: ToolchainName, dataDir: string): string | null {
+function bundledToolPath(tool: ToolchainName, dataDir: string): string | null {
   if (tool === "node") {
     // Argos never bundles Node (the daemon itself is a Bun binary).
     return null;

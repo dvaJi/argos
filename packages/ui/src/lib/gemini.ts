@@ -39,10 +39,3 @@ export const levelToValueMap: Record<number, SafetySettingValue> = {
   2: "BLOCK_MEDIUM_AND_ABOVE",
   3: "BLOCK_ONLY_HIGH",
 };
-
-export const levelLabels: Record<number, string> = {
-  0: "settings.provider.safety.blockNone",
-  1: "settings.provider.safety.blockSome",
-  2: "settings.provider.safety.blockMost",
-  3: "settings.provider.safety.blockHighest",
-};
