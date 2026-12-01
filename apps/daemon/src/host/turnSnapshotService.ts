@@ -347,8 +347,11 @@ export class TurnSnapshotService {
   }
 
   private latest(sessionId: string): SnapshotRow | undefined {
+    // `created_at` has millisecond resolution and two turns can begin in the same
+    // millisecond; break the tie by insert order, as `prune` does, so the newest
+    // turn wins deterministically.
     return this.deps.db
-      .prepare("SELECT * FROM argos_turn_snapshots WHERE session_id = ? ORDER BY created_at DESC LIMIT 1")
+      .prepare("SELECT * FROM argos_turn_snapshots WHERE session_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1")
       .get(sessionId) as SnapshotRow | undefined;
   }
 }

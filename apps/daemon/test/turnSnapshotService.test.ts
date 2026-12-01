@@ -99,4 +99,21 @@ describe("TurnSnapshotService", () => {
     expect(service.state("s").available).toBe(true);
     expect(service.state("s").userMessageId).toBe("user-7");
   });
+
+  it("reports the newest turn even when two turns begin in the same millisecond", async () => {
+    const dataDir = await tempDir("argos-undo-tie-data-");
+    const db = new Database(":memory:");
+    const service = new TurnSnapshotService({ db, dataDir });
+    // `created_at` is Date.now(): a fast runner can start two turns within one
+    // millisecond, and the newest turn must still win on insert order.
+    const insert = db.prepare(
+      `INSERT INTO argos_turn_snapshots
+       (session_id, user_message_id, workspace, start_dir, end_dir, user_text, start_manifest, end_manifest, restorable, note, created_at, updated_at)
+       VALUES ('s', ?, 'ws', 'start', NULL, 't', '[]', NULL, 1, NULL, 1700000000000, 1700000000000)`,
+    );
+    insert.run("user-6");
+    insert.run("user-7");
+
+    expect(service.state("s").userMessageId).toBe("user-7");
+  });
 });
