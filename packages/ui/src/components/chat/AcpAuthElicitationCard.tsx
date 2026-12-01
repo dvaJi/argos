@@ -226,7 +226,12 @@ export default function AcpAuthElicitationCard({ agentId }: { agentId?: string }
         >
           Decline
         </Button>
-        <Button size="sm" className="h-8 flex-1 text-xs" onClick={() => respond("accept")}>
+        <Button
+          size="sm"
+          className="h-8 flex-1 text-xs"
+          disabled={submitting || !canSubmit}
+          onClick={() => respond("accept")}
+        >
           {request.mode === "url" ? "Mark complete" : "Submit"}
         </Button>
       </div>

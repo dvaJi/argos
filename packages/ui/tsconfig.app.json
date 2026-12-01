@@ -29,7 +29,7 @@
     "declaration": false,
     "emitDeclarationOnly": false,
     "noEmit": true,
-    "noUnusedLocals": false,
+    "noUnusedLocals": true,
     "types": ["node"],
     "jsx": "react-jsx",
     "paths": {

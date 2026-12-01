@@ -43,7 +43,6 @@ import {
 import { useLanguageStore } from "#/stores/language";
 import { createDeviceClient } from "#api/DeviceClient";
 import { createProviderClient } from "#api/ProviderClient";
-import { createOnboardingClient } from "#api/OnboardingClient";
 import { createDatabaseSecurityClient } from "#api/DatabaseSecurityClient";
 import { createBrowserClient } from "#api/BrowserClient";
 import { cn } from "#/lib/utils";
@@ -281,7 +280,6 @@ export default function DataSettings() {
   const { toast } = useToast();
   const languageStore = useLanguageStore();
   const syncStore = useSyncStore();
-  const onboardingClient = createOnboardingClient();
   const databaseSecurityClient = createDatabaseSecurityClient();
   const browserClient = createBrowserClient();
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
@@ -414,7 +412,7 @@ export default function DataSettings() {
     if (isRepairActionDisabled) return;
     setIsRepairing(true);
     try {
-      const result = await databaseSecurityClient.repairSchema();
+      await databaseSecurityClient.repairSchema();
       toast({
         title: "Repair completed",
         duration: 4000,

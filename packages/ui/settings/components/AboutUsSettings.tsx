@@ -13,7 +13,6 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#shadcn/components/ui/select";
 import { useUpgradeStore } from "#/stores/upgrade";
 import { useLanguageStore } from "#/stores/language";
-import { useThemeStore } from "#/stores/theme";
 import { useToast } from "#/components/use-toast";
 import { createConfigClient } from "#api/ConfigClient";
 import { createDeviceClient } from "#api/DeviceClient";
@@ -26,7 +25,6 @@ const deviceClient = createDeviceClient();
 const windowClient = createWindowClient();
 export default function AboutUsSettings() {
   const { toast } = useToast();
-  const themeStore = useThemeStore();
   const languageStore = useLanguageStore();
   const upgrade = useUpgradeStore();
   const [appVersion, setAppVersion] = useState("");

@@ -3,7 +3,7 @@ import { Input } from "#shadcn/components/ui/input";
 import type { RENDERER_MODEL_META } from "@argos/shared/presenter";
 import { matchesModelTypes, ModelType } from "@argos/shared/model";
 import ModelIcon from "./icons/ModelIcon";
-import { useProviderStore, getSortedProviders } from "#/stores/providerStore";
+import { getSortedProviders } from "#/stores/providerStore";
 import { useModelStore } from "#/stores/modelStore";
 import { useThemeStore } from "#/stores/theme";
 import { useLanguageStore } from "#/stores/language";
@@ -28,7 +28,6 @@ export default function ModelSelect({
   onUpdateModel,
 }: ModelSelectProps) {
   const [keyword, setKeyword] = useState("");
-  const providerStore = useProviderStore();
   const modelStore = useModelStore();
   const themeStore = useThemeStore();
   const langStore = useLanguageStore();

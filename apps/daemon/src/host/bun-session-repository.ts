@@ -1868,7 +1868,7 @@ export class BunSessionRepository implements SessionRepository {
   }
 
   async finalizeAssistantMessage(messageId: string, blocks: unknown[], metadataJson: string): Promise<void> {
-    const result = this.db
+    this.db
       .prepare(
         `UPDATE daemon_messages SET content = ?, status = 'sent', metadata = ?, updated_at = ? WHERE id = ? AND role = 'assistant'`,
       )
@@ -2178,12 +2178,6 @@ export class BunSessionRepository implements SessionRepository {
       modelId: row.model_id || "",
       archivedAt: typeof row.archived_at === "number" ? row.archived_at : null,
     };
-  }
-
-  private toSessionListItem(row: any) {
-    const session = this.toSessionWithState(row);
-    const { providerId: _providerId, modelId: _modelId, ...item } = session;
-    return item;
   }
 
   private toChatMessageRecord(row: any, orderSeq: number): ChatMessageRecord {

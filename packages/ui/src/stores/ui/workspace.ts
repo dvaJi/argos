@@ -3,7 +3,6 @@ import { useSelector } from "@tanstack/react-store";
 import {
   type WorkspaceEntry,
   type WorkspaceConfig,
-  type WorkspaceMode,
   LOCAL_WORKSPACE_ID,
   DEFAULT_WORKSPACE_CONFIG,
   readWorkspaceConfig,

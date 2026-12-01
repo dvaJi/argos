@@ -72,7 +72,7 @@ export const MessageBlockAudio: React.FC<MessageBlockAudioProps> = ({ block }) =
                   <span>Audio</span>
                 </div>
                 <div className="rounded-xl border bg-muted/30 p-3">
-                  <audio src={audioSrc} controls className="w-full" />
+                  <audio src={audioSrc} controls className="w-full" onError={() => setAudioError(true)} />
                 </div>
                 <div className="text-[11px] text-muted-foreground">{resolvedAudioData.mimeType}</div>
                 {audioError && <div className="text-xs text-red-500">Request failed</div>}

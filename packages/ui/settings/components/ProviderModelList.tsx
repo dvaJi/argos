@@ -8,7 +8,6 @@ import ModelConfigItem from "#/components/settings/ModelConfigItem";
 import { type RENDERER_MODEL_META } from "@argos/shared/presenter";
 import { ModelType } from "@argos/shared/model";
 import { useModelStore } from "#/stores/modelStore";
-import { useUiSettingsStore } from "#/stores/uiSettingsStore";
 import AddCustomModelButton from "./AddCustomModelButton";
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";
 type ModelSortKey = "newest" | "status" | "name";
@@ -582,7 +581,6 @@ export default function ProviderModelList({
   onConfigChanged,
 }: ProviderModelListProps) {
   const modelStore = useModelStore();
-  const uiSettingsStore = useUiSettingsStore();
   const [modelSearchQuery, setModelSearchQuery] = useState("");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);

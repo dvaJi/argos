@@ -194,9 +194,6 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
     shouldGroup: shouldGroupActivity,
     isInternalToolCall,
   });
-  const isSearchResult = Boolean(
-    currentContent?.some((block) => block.type === "search" && block.status === "success"),
-  );
   const getSelectionInCurrentMessage = () => {
     const selection = window.getSelection();
     const root = rootRef.current;
@@ -249,10 +246,6 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
   const handleBlockContinue = (conversationId: string, messageId: string) => {
     if (isReadOnly) return;
     onContinue?.(conversationId, messageId);
-  };
-  const handleBlockSwitchProvider = () => {
-    if (isReadOnly) return;
-    props.onSwitchProvider?.();
   };
   const handleCollapseToggle = () => {
     onVariantChanged?.(message.id);
@@ -468,9 +461,7 @@ const AssistantMessageBlocks = ({
         return <MessageBlockContent key={item.key} block={block} messageId={message.id} threadId={threadId} />;
       }
       if ((block.type === "reasoning_content" || block.type === "artifact-thinking") && block.content) {
-        return (
-          <MessageBlockThink key={item.key} block={block} usage={message.usage} onToggleCollapse={onToggleCollapse} />
-        );
+        return <MessageBlockThink key={item.key} block={block} />;
       }
       if (block.type === "plan") return <MessageBlockPlan key={item.key} block={block} />;
       if (block.type === "tool_call" && !isInternalToolCall(block)) {

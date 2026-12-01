@@ -358,13 +358,11 @@ export default function ServerSettings() {
 
   const handleGeneratePairingUrl = async () => {
     setGenerating(true);
-    let ok = false;
     try {
       const result = await requestPairingToken();
       if (result?.ok) {
         setPairing({ pairingUrl: result.pairingUrl, expiresAt: result.expiresAt });
         toast({ title: "Pairing URL generated" });
-        ok = true;
       } else {
         toast({ title: result?.error?.message ?? "Failed to generate pairing URL", variant: "destructive" });
       }

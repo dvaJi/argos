@@ -69,17 +69,15 @@ function collectVisibleShortcutSessions(input: {
   isPinnedSectionCollapsed: boolean;
   filteredGroups: SessionGroup[];
   isGroupCollapsed: (group: SessionGroup) => boolean;
-  pinFlightSessionId: string | null;
 }): UISession[] {
-  const { collapsed, pinnedSessions, isPinnedSectionCollapsed, filteredGroups, isGroupCollapsed, pinFlightSessionId } =
-    input;
+  const { collapsed, pinnedSessions, isPinnedSectionCollapsed, filteredGroups, isGroupCollapsed } = input;
   if (collapsed) return [];
   const sessionsList: UISession[] = [];
   if (!isPinnedSectionCollapsed) sessionsList.push(...pinnedSessions);
   for (const group of filteredGroups) {
     if (!isGroupCollapsed(group)) sessionsList.push(...group.sessions);
   }
-  return sessionsList.filter((session) => session.id !== pinFlightSessionId).slice(0, 10);
+  return sessionsList.slice(0, 10);
 }
 const createShortcutKeyHandlers = (input: {
   shortcutPlatform: ShortcutPlatform;
@@ -161,8 +159,6 @@ export default function WindowSideBar() {
   const [isPinnedSectionCollapsed, setIsPinnedSectionCollapsed] = useState(false);
   const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(new Set());
   const [deleteTargetSession, setDeleteTargetSession] = useState<UISession | null>(null);
-  const [pinFlightSessionId, setPinFlightSessionId] = useState<string | null>(null);
-  const [pinDockedSessionId, setPinDockedSessionId] = useState<string | null>(null);
   const [pinFeedbackSessionId, setPinFeedbackSessionId] = useState<string | null>(null);
   const [pinFeedbackMode, setPinFeedbackMode] = useState<PinFeedbackMode | null>(null);
   const [shortcutPlatform, setShortcutPlatform] = useState<ShortcutPlatform>(
@@ -283,7 +279,6 @@ export default function WindowSideBar() {
       isPinnedSectionCollapsed,
       filteredGroups,
       isGroupCollapsed,
-      pinFlightSessionId,
     });
   }, [
     threadSidebar.enabled,
@@ -293,7 +288,6 @@ export default function WindowSideBar() {
     isPinnedSectionCollapsed,
     filteredGroups,
     isGroupCollapsed,
-    pinFlightSessionId,
   ]);
   useEffect(() => {
     const { handleKeydown, handleKeyup, handleBlur } = createShortcutKeyHandlers({
@@ -425,8 +419,6 @@ export default function WindowSideBar() {
                       sessions={pinnedSessions}
                       region="pinned"
                       activeSessionId={sessionStore.activeSessionId}
-                      pinFlightSessionId={pinFlightSessionId}
-                      pinDockedSessionId={pinDockedSessionId}
                       pinFeedbackSessionId={pinFeedbackSessionId}
                       pinFeedbackMode={pinFeedbackMode}
                       searchQuery={sessionSearchQuery}
@@ -452,8 +444,6 @@ export default function WindowSideBar() {
                       sessions={group.sessions}
                       region="grouped"
                       activeSessionId={sessionStore.activeSessionId}
-                      pinFlightSessionId={pinFlightSessionId}
-                      pinDockedSessionId={pinDockedSessionId}
                       pinFeedbackSessionId={pinFeedbackSessionId}
                       pinFeedbackMode={pinFeedbackMode}
                       searchQuery={sessionSearchQuery}
@@ -653,8 +643,6 @@ interface SidebarSessionItemsProps {
   sessions: UISession[];
   region: "pinned" | "grouped";
   activeSessionId: string | null;
-  pinFlightSessionId: string | null;
-  pinDockedSessionId: string | null;
   pinFeedbackSessionId: string | null;
   pinFeedbackMode: PinFeedbackMode | null;
   searchQuery: string;
@@ -670,8 +658,6 @@ function SidebarSessionItems({
   sessions,
   region,
   activeSessionId,
-  pinFlightSessionId,
-  pinDockedSessionId,
   pinFeedbackSessionId,
   pinFeedbackMode,
   searchQuery,
@@ -689,9 +675,6 @@ function SidebarSessionItems({
           session={session}
           active={activeSessionId === session.id}
           region={region}
-          heroHidden={pinFlightSessionId === session.id}
-          heroPlaceholder={pinFlightSessionId === session.id}
-          forcePinDocked={pinDockedSessionId === session.id}
           pinFeedbackMode={pinFeedbackSessionId === session.id ? pinFeedbackMode : null}
           searchQuery={searchQuery}
           shortcutBadgeLabel={getShortcutBadge(session.id)}

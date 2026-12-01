@@ -16,7 +16,6 @@ import { useToast } from "#/components/use-toast";
 import { Input } from "#shadcn/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "#shadcn/components/ui/sheet";
 import { useMcpStore } from "#/stores/mcp";
-import { useNavigate } from "@tanstack/react-router";
 import McpServerCard from "./McpServerCard";
 import McpServerForm from "../mcpServerForm";
 import McpToolPanel from "./McpToolPanel";
@@ -38,7 +37,6 @@ export const McpServers = forwardRef<McpServersRef, McpServersProps>(
   ({ showFooterAddButton = true, statusBar, footerActionsAfter }, ref) => {
     const mcpStore = useMcpStore();
     const { toast } = useToast();
-    const navigate = useNavigate();
     const [isAddServerDialogOpen, setIsAddServerDialogOpen] = useState(false);
     const [isEditServerDialogOpen, setIsEditServerDialogOpen] = useState(false);
     const [isRemoveConfirmDialogOpen, setIsRemoveConfirmDialogOpen] = useState(false);

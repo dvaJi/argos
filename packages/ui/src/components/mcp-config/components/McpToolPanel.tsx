@@ -29,7 +29,6 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
   const [localToolInputs, setLocalToolInputs] = useState<Record<string, string>>({});
   const [localToolResults, setLocalToolResults] = useState<Record<string, string>>({});
   const [jsonError, setJsonError] = useState<Record<string, boolean>>({});
-  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [isParametersExpanded, setIsParametersExpanded] = useState(false);
   const serverTools = mcpStore.tools.filter((tool) => tool.server.name === serverName);
   const selectedTool = selectedToolName
@@ -60,7 +59,6 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
         ...prev,
         [selectedToolName]: false,
       }));
-      setIsDescriptionExpanded(false);
       setIsParametersExpanded(false);
     }
   }

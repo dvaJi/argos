@@ -4,6 +4,7 @@
     "moduleResolution": "bundler",
     "target": "esnext",
     "strict": true,
+    "noUnusedLocals": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,

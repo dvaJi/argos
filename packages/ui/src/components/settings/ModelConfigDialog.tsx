@@ -19,7 +19,6 @@ import {
   MODEL_TIMEOUT_MIN_MS,
 } from "@argos/shared/modelConfigDefaults";
 import { useModelConfigStore, setModelConfig } from "#/stores/modelConfigStore";
-import { useProviderStore } from "#/stores/providerStore";
 import TtsSettingsFields from "./TtsSettingsFields";
 interface ModelConfigDialogProps {
   open: boolean;
@@ -61,7 +60,6 @@ export default function ModelConfigDialog({
   onSaved,
 }: ModelConfigDialogProps) {
   const modelConfigStore = useModelConfigStore();
-  const providerStore = useProviderStore();
   const [config, setConfig] = useState<ModelConfig>(() => createDefaultConfig());
   const [topPDraft, setTopPDraft] = useState("");
   const [samplingParamsDraft, setSamplingParamsDraft] = useState("");

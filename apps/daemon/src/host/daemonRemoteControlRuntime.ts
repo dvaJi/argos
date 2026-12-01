@@ -40,14 +40,12 @@ type SessionRepositoryLike = {
 export class DaemonRemoteControlRuntime {
   readonly runtime: RemoteControlRuntime;
 
-  constructor(
-    private readonly deps: {
-      configPresenter: RemoteConfigPresenterLike;
-      sessionRepository: SessionRepositoryLike;
-      providerExecutionPort: ProviderExecutionWithGeneration;
-      dataDir: string;
-    },
-  ) {
+  constructor(deps: {
+    configPresenter: RemoteConfigPresenterLike;
+    sessionRepository: SessionRepositoryLike;
+    providerExecutionPort: ProviderExecutionWithGeneration;
+    dataDir: string;
+  }) {
     this.runtime = new RemoteControlRuntime({
       configPort: adaptConfigPort(deps.configPresenter),
       dataDir: deps.dataDir,

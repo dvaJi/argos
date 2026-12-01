@@ -231,8 +231,6 @@ export default function ComposerAdvancedSettings() {
   const visibleTools = getVisibleTools(mcpStore);
   const getServerToolsCount = (serverName: string) =>
     visibleTools.filter((tool) => tool.server.name === serverName).length;
-  const getPluginServerLabel = (server: { name: string; descriptions?: string }) =>
-    server.descriptions || getServerLabel(server.name);
   const getPluginServerToolsCount = (serverName: string) =>
     mcpStore.getPluginTools().filter((tool) => tool.server.name === serverName).length;
   const openSettings = async () => {

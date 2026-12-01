@@ -482,17 +482,7 @@ export default function SettingsApp() {
   const onShowError = useEffectEvent(showErrorToast);
   const onDatabaseRepairSuggestedToast = useEffectEvent(showDatabaseRepairSuggestedToast);
   const providerImport = useProviderDeeplinkImport({ routerInstance, logSettingsStartup });
-  const {
-    pendingProviderImportPreview,
-    pendingProviderImportToken,
-    providerImportConfirmDisabled,
-    isImportingProvider,
-    ensureProviderRouteReady,
-    syncPendingProviderInstall,
-    handleProviderInstall,
-    handleProviderImportDialogOpenChange,
-    confirmProviderImport,
-  } = providerImport;
+  const { ensureProviderRouteReady, syncPendingProviderInstall, handleProviderInstall } = providerImport;
   const { settings, settingGroups } = buildSettingsNavigation();
   const toasterTheme =
     themeState.themeMode === "system" ? (themeState.isDark ? "dark" : "light") : themeState.themeMode;

@@ -5,7 +5,7 @@ import { Button } from "#shadcn/components/ui/button";
 import { Card, CardContent } from "#shadcn/components/ui/card";
 import { Input } from "#shadcn/components/ui/input";
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";
-import { useProviderStore, getSortedProviders } from "#/stores/providerStore";
+import { getSortedProviders } from "#/stores/providerStore";
 import { useModelStore } from "#/stores/modelStore";
 import { useThemeStore } from "#/stores/theme";
 import { useLanguageStore } from "#/stores/language";
@@ -29,7 +29,6 @@ export default function ModelChooser({
   onUpdateModel,
 }: ModelChooserProps) {
   const [keyword, setKeyword] = useState("");
-  const providerStore = useProviderStore();
   const modelStore = useModelStore();
   const themeStore = useThemeStore();
   const langStore = useLanguageStore();

@@ -441,16 +441,6 @@ const emojiData: Record<string, string[]> = {
 export default function EmojiPicker({ modelValue, onModelValueChange }: EmojiPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState("smileys");
-  const [searchQuery, setSearchQuery] = useState("");
-  const filteredEmojis = (() => {
-    if (!searchQuery) return emojiData;
-    const query = searchQuery.toLowerCase();
-    const result: Record<string, string[]> = {};
-    for (const [category, emojis] of Object.entries(emojiData)) {
-      result[category] = emojis.filter((emoji) => emoji.toLowerCase().includes(query));
-    }
-    return result;
-  })();
   const selectEmoji = (emoji: string) => {
     onModelValueChange?.(emoji);
     setIsOpen(false);
@@ -476,7 +466,7 @@ export default function EmojiPicker({ modelValue, onModelValueChange }: EmojiPic
               <TabsContent key={category.id} value={category.id}>
                 <ScrollArea className="h-40">
                   <div className="grid grid-cols-8 gap-1">
-                    {filteredEmojis[category.id]?.map((emoji) => (
+                    {emojiData[category.id]?.map((emoji) => (
                       <Button
                         key={emoji}
                         variant="ghost"

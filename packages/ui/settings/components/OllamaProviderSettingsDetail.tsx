@@ -618,9 +618,6 @@ export default function OllamaProviderSettingsDetail({
     providerModelMetas,
     provider.id,
   );
-  type PullModelCatalogItem = {
-    name: string;
-  };
   const availableModels = (() => {
     const localModelNames = new Set(effectiveLocalModels.map((model) => model.name));
     const pullingModelNames = new Set(Array.from(pullingModels.keys()));

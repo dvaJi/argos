@@ -306,10 +306,15 @@ export class DaemonAcpAuthRuntime {
         const authenticate = handle.connection.agent.request(acpMethods.agent.authenticate, {
           methodId: method.id,
         } as schema.AuthenticateRequest);
+        let timer: ReturnType<typeof setTimeout> | undefined;
         const timeout = new Promise<never>((_, reject) => {
-          const timer = setTimeout(() => reject(new Error("Authentication timed out")), AUTH_TIMEOUT_MS);
+          timer = setTimeout(() => reject(new Error("Authentication timed out")), AUTH_TIMEOUT_MS);
         });
-        await Promise.race([authenticate, timeout, run.abortPromise!]);
+        try {
+          await Promise.race([authenticate, timeout, run.abortPromise!]);
+        } finally {
+          clearTimeout(timer);
+        }
         run.state = "ready";
         const authStatus = await this.fetchAuthStatus(handle);
         this.publish({ run, state: "ready", authStatus: authStatus ?? undefined });

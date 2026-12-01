@@ -15,7 +15,6 @@ import {
 import { Collapsible, CollapsibleContent } from "#shadcn/components/ui/collapsible";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
 import { useMcpStore } from "#/stores/mcp";
-import { useToast } from "#/components/use-toast";
 import type { MCPServerConfig } from "@argos/shared/presenter";
 import fastgptPng from "#/assets/images/fastgpt.png";
 interface FastGptConfig {
@@ -43,7 +42,6 @@ function loadFastGptConfigsFromMcp(
 }
 const FastGptKnowledgeSettings = () => {
   const mcpStore = useMcpStore();
-  const { toast } = useToast();
   const [isConfigPanelOpen, setIsConfigPanelOpen] = useState(false);
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);

@@ -373,7 +373,7 @@ function SettingsLayout() {
     const elapsed = Math.round(now - startupTimeOrigin);
     console.info(`[Startup][Settings][Renderer] ${phase} elapsed=${elapsed}ms`);
   };
-  const { settings, settingGroups } = buildSettingsNavigationModel();
+  const { settingGroups } = buildSettingsNavigationModel();
   const pendingProviderImportPreview = providerDeeplinkImportState.preview;
   const pendingProviderImportToken = providerDeeplinkImportState.previewToken;
   const providerImportConfirmDisabled = (() => {

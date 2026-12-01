@@ -17,7 +17,6 @@ import {
 } from "#shadcn/components/ui/alert-dialog";
 import { useToast } from "#/components/use-toast";
 import {
-  useSystemPromptStore,
   systemPromptStore as systemPromptStoreInstance,
   loadSystemPrompts,
   addSystemPrompt,
@@ -40,7 +39,6 @@ Be thorough in gathering information. Before replying, make sure you have all th
 When using tools, briefly describe your intended steps first—for example, which tool you'll use and for what purpose.`;
 export default function SystemPromptSettingsSection() {
   const { toast } = useToast();
-  const systemPromptStore = useSystemPromptStore();
   const [systemPrompts, setSystemPrompts] = useState<SystemPromptItem[]>([]);
   const [selectedSystemPromptId, setSelectedSystemPromptId] = useState("");
   const [currentSystemPrompt, setCurrentSystemPrompt] = useState<SystemPromptItem | null>(null);

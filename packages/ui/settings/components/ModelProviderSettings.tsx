@@ -4,7 +4,7 @@ import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } 
 import { CSS } from "@dnd-kit/utilities";
 import { useRouter } from "@tanstack/react-router";
 import { useProviderStore, getSortedProvidersFrom, ensureInitialized } from "#/stores/providerStore";
-import { useModelStore, refreshProviderModels } from "#/stores/modelStore";
+import { refreshProviderModels } from "#/stores/modelStore";
 import { Icon } from "@iconify/react";
 import ModelProviderSettingsDetail from "./ModelProviderSettingsDetail";
 import OllamaProviderSettingsDetail from "./OllamaProviderSettingsDetail";
@@ -143,7 +143,6 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
   const languageStore = useLanguageStore();
   const providerStore = useProviderStore();
   const { providers, providerOrder, providerTimestamps } = providerStore;
-  const modelStore = useModelStore();
   const themeStore = useThemeStore();
   const router = useRouter();
   const providerDetailRef = useRef<HTMLDivElement | null>(null);
