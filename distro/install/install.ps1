@@ -30,7 +30,8 @@ $ShaAsset = "$Asset.sha256"
 
 # --- resolve version -------------------------------------------------------
 if ($env:ARGOS_VERSION) {
-  $Tag = $env:ARGOS_VERSION
+  # Release tags are published with a leading "v" (e.g. v0.8.0); accept either form.
+  $Tag = "v" + $env:ARGOS_VERSION.TrimStart("v")
 } else {
   Write-Host "> Resolving latest release for $Repo..." -ForegroundColor Cyan
   try {
@@ -79,6 +80,27 @@ if ($Expected.ToLower() -ne $Actual) {
 # --- install ---------------------------------------------------------------
 $InstallPath = Join-Path $InstallDir "$BinaryName.exe"
 Move-Item -Path $AssetPath -Destination $InstallPath -Force
+
+# --- web UI assets (served by `argos-daemon --web`) -----------------------
+$WebAsset = "argos-web.tar.gz"
+$WebArchive = Join-Path $Tmp.FullName $WebAsset
+$WebDir = Join-Path $InstallDir "web"
+try {
+  Write-Host "> Downloading $WebAsset..."
+  Invoke-WebRequest -Uri "$BaseUrl/$WebAsset" -OutFile $WebArchive -UseBasicParsing
+  $WebExpected = ((Invoke-RestMethod -Uri "$BaseUrl/$WebAsset.sha256").Trim() -split '\s+')[0]
+  $WebActual = (Get-FileHash -Path $WebArchive -Algorithm SHA256).Hash.ToLower()
+  if ($WebExpected.ToLower() -ne $WebActual) { Fail "Checksum mismatch for $WebAsset." }
+  $WebStage = Join-Path $Tmp.FullName "web"
+  New-Item -ItemType Directory -Force -Path $WebStage | Out-Null
+  tar -xzf $WebArchive -C $WebStage
+  if (-not (Test-Path (Join-Path $WebStage "index.html"))) { Fail "$WebAsset does not contain index.html." }
+  if (Test-Path $WebDir) { Remove-Item -Recurse -Force $WebDir }
+  Move-Item -Path $WebStage -Destination $WebDir
+  Write-Host "> Installed web UI to $WebDir" -ForegroundColor Cyan
+} catch {
+  Write-Host "warning: No $WebAsset in release $Tag; --web will need --web-root <path>." -ForegroundColor Yellow
+}
 
 Write-Host ""
 Write-Host "Installed $InstallPath" -ForegroundColor Green

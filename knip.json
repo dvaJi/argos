@@ -4,8 +4,7 @@
     ".": {
       "entry": [
         "scripts/{architecture-guard,agent-cleanup-guard,route-catalog-drift-guard,generate-architecture-baseline,build-cua-plugin-runtime,cua-macos-contract,cua-tool-catalog-contract,fetch-acp-registry,fetch-provider-db,package-plugin,pre-commit,validate-packaging-inputs}.mjs",
-        "scripts/afterPack.js",
-        "scripts/notarize.js"
+        "scripts/afterPack.js"
       ],
       "project": "scripts/**/*.{mjs,js}"
     },
@@ -28,7 +27,14 @@
         "@ai-sdk/google",
         "@ai-sdk/google-vertex",
         "@ai-sdk/openai",
-        "@ai-sdk/openai-compatible"
+        "@ai-sdk/openai-compatible",
+        "@modelcontextprotocol/core",
+        "es-mime-types",
+        "mammoth",
+        "pdf-parse-new",
+        "turndown",
+        "xlsx",
+        "xml2js"
       ]
     },
     "apps/daemon": {
@@ -36,18 +42,11 @@
       "project": "src/**/*.ts"
     },
     "apps/landing": {
-      "entry": ["src/router.tsx"],
       "project": "src/**/*.{ts,tsx}",
-      "ignoreDependencies": [
-        "@fontsource-variable/geist",
-        "@fontsource-variable/jetbrains-mono",
-        "tailwindcss",
-        "cloudflare"
-      ]
+      "ignoreDependencies": ["@fontsource-variable/geist", "@fontsource-variable/jetbrains-mono", "tailwindcss"]
     },
     "packages/ui": {
       "entry": [
-        "src/main.tsx",
         "settings/main.tsx",
         "floating/main.tsx",
         "splash/main.tsx",
@@ -73,24 +72,47 @@
         "@tailwindcss/typography",
         "tailwind-scrollbar-hide",
         "tailwindcss-animate",
-        "tw-animate-css"
+        "tw-animate-css",
+        "shadcn"
       ]
     },
-    "packages/shared": { "project": "src/**/*.ts" },
-    "packages/shared-contracts": { "project": "src/**/*.ts" },
-    "packages/backend-core": { "project": "src/**/*.ts" },
-    "packages/client-sdk": { "project": "src/**/*.ts" },
-    "packages/electron-adapter": { "project": "src/**/*.ts" },
-    "packages/acp-runtime": { "project": "src/**/*.ts" },
-    "packages/agent-runtime": { "project": "src/**/*.ts" },
-    "packages/memory-runtime": { "project": "src/**/*.ts" },
+    "packages/shared": {
+      "project": "src/**/*.ts"
+    },
+    "packages/shared-contracts": {
+      "project": "src/**/*.ts"
+    },
+    "packages/backend-core": {
+      "project": "src/**/*.ts"
+    },
+    "packages/client-sdk": {
+      "project": "src/**/*.ts"
+    },
+    "packages/electron-adapter": {
+      "project": "src/**/*.ts"
+    },
+    "packages/acp-runtime": {
+      "project": "src/**/*.ts"
+    },
+    "packages/agent-runtime": {
+      "project": "src/**/*.ts"
+    },
+    "packages/memory-runtime": {
+      "project": "src/**/*.ts"
+    },
     "packages/mcp-runtime": {
       "project": "src/**/*.ts",
       "ignoreDependencies": ["jsonrepair"]
     },
-    "packages/skills-runtime": { "project": "src/**/*.ts" },
-    "packages/remote-control-runtime": { "project": "src/**/*.ts" },
-    "packages/pi-orchestrator-extension": { "project": "src/**/*.ts" }
+    "packages/skills-runtime": {
+      "project": "src/**/*.ts"
+    },
+    "packages/remote-control-runtime": {
+      "project": "src/**/*.ts"
+    },
+    "packages/pi-orchestrator-extension": {
+      "project": "src/**/*.ts"
+    }
   },
   "ignoreDependencies": [
     "@argos/shared-contracts",
@@ -99,5 +121,5 @@
     "vite-plugin-electron",
     "vite-plugin-electron-renderer"
   ],
-  "ignoreBinaries": ["explorer", "start", "taskkill", "pkill", "scripts/notarize.js", "vitest"]
+  "ignoreBinaries": ["explorer", "start", "vitest", "ffmpeg"]
 }

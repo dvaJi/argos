@@ -314,6 +314,16 @@ jobs:
           [ "$DAEMON_OS" = "windows" ] && ext=".exe"
           cp "apps/daemon/dist/argos-daemon${ext}" "dist/daemon/argos-daemon-${DAEMON_OS}-${DAEMON_ARCH}${ext}"
 
+      # The standalone daemon binary does not embed the UI; `--web` serves it
+      # from a sibling `web/` dir. Publish it once (platform-independent) so the
+      # installers can drop it next to the binary.
+      - name: Stage web UI assets
+        shell: bash
+        run: |
+          test -f packages/ui/dist/index.html
+          mkdir -p dist/daemon
+          tar -czf dist/daemon/argos-web.tar.gz -C packages/ui/dist .
+
       - name: Verify daemon version
         shell: bash
         run: |
@@ -611,6 +621,13 @@ jobs:
           # Gather the staged daemon binaries from every platform artifact
           mkdir -p release_assets
           cp artifacts/*/daemon/argos-daemon-* release_assets/ 2>/dev/null || true
+          web_archive=$(find artifacts -path '*/daemon/argos-web.tar.gz' | head -n1)
+          if [ -z "$web_archive" ]; then
+            echo "Error: argos-web.tar.gz was not staged by the Linux build job." >&2
+            exit 1
+          fi
+          cp "$web_archive" release_assets/argos-web.tar.gz
+          ( cd release_assets && sha256sum argos-web.tar.gz > argos-web.tar.gz.sha256 )
 
           daemon_count=$(find release_assets -maxdepth 1 -type f -name 'argos-daemon-*' ! -name '*.sha256' | wc -l)
           if [ "$daemon_count" -eq 0 ]; then

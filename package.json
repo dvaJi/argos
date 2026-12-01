@@ -143,26 +143,20 @@
     "cleanRuntime": "rm -rf runtime/uv",
     "doctor": "bun x react-doctor@latest"
   },
-  "dependencies": {
-    "fflate": "catalog:",
-    "nanoid": "catalog:",
-    "tokenx": "catalog:",
-    "zod": "catalog:"
-  },
   "devDependencies": {
+    "@duckdb/node-api": "1.5.5-r.4",
     "@electron/notarize": "^3.1.2",
     "@electron/rebuild": "^4.2.1",
     "electron": "catalog:",
     "electron-builder": "catalog:",
+    "fflate": "catalog:",
     "knip": "^6.44.2",
     "oxlint": "catalog:",
-    "turbo": "catalog:",
     "tiny-runtime-injector": "^1.2.0",
-    "@duckdb/node-api": "1.5.5-r.4",
+    "turbo": "catalog:",
     "typescript": "catalog:",
     "vite-plugin-electron": "catalog:",
-    "vite-plugin-electron-renderer": "catalog:",
-    "yaml": "catalog:"
+    "vite-plugin-electron-renderer": "catalog:"
   },
   "patchedDependencies": {
     "pdf-parse-new@2.1.0": "patches/pdf-parse-new@2.1.0.patch"

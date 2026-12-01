@@ -5,7 +5,7 @@ import {
   normalizeScheduledTasksConfig,
   shouldBackfillOneShot,
 } from "../../../src/main/presenter/scheduledTasks/normalize";
-import type { ScheduledTask } from "@argos/shared/scheduledTasks";
+import { SCHEDULED_TASKS_VERSION, type ScheduledTask } from "@argos/shared/scheduledTasks";
 
 const baseTask = <T extends ScheduledTask>(overrides: T): T => overrides;
 
@@ -292,7 +292,7 @@ describe("shouldBackfillOneShot", () => {
 describe("normalizeScheduledTasksConfig", () => {
   it("returns defaults when input is undefined or malformed", () => {
     const fromUndefined = normalizeScheduledTasksConfig(undefined, 1000);
-    expect(fromUndefined.version).toBe(1);
+    expect(fromUndefined.version).toBe(SCHEDULED_TASKS_VERSION);
     expect(fromUndefined.tasks).toEqual([]);
 
     const fromGarbage = normalizeScheduledTasksConfig("not an object", 1000);
