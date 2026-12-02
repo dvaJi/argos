@@ -9,6 +9,7 @@ import { uiSettingsStore, getFontSizeClass } from "../stores/uiSettingsStore";
 import { modelCheckStore } from "../stores/modelCheck";
 import ModelCheckDialog from "../components/settings/ModelCheckDialog";
 import DaemonConnectionBanner from "../components/DaemonConnectionBanner";
+import { writeAppearanceCache } from "../lib/appearanceCache";
 
 const resolveThemeName = (themeMode: ThemeMode, isDark: boolean) => {
   return themeMode === "system" ? (isDark ? "dark" : "light") : themeMode;
@@ -50,6 +51,8 @@ function RootComponent() {
       resolveThemeName(themeState.themeMode, themeState.isDark),
       getFontSizeClass(uiSettingsState.fontSizeLevel),
     );
+    // Paint with this size on the next load (see index.html).
+    writeAppearanceCache({ fontSizeLevel: uiSettingsState.fontSizeLevel });
   }, [themeState.themeMode, themeState.isDark, uiSettingsState.fontSizeLevel]);
 
   useEffect(() => {
