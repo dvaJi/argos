@@ -22,7 +22,7 @@ import { useInitMcp, useMcpStore } from "#/stores/mcp";
 import { useLanguageStore } from "#/stores/language";
 import { useToast } from "#/components/use-toast";
 import { continueGuidedOnboardingFromSettings } from "../lib/guidedOnboardingSettings";
-import { useRouter, useRouterState } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 const windowClient = createWindowClient();
 const npmRegistryClient = createMcpClient();
 const normalizeNpmRegistryUrl = (registry: string) => {
@@ -223,7 +223,6 @@ export default function McpSettings() {
   const mcpStore = useMcpStore();
   const { toast } = useToast();
   const router = useRouter();
-  const routerState = useRouterState();
   const mcpServersRef = useRef<McpServersRef | null>(null);
   const [guideRootEl, setGuideRootEl] = useState<HTMLDivElement | null>(null);
   const [mcpActionsEl, setMcpActionsEl] = useState<HTMLDivElement | null>(null);
@@ -247,23 +246,10 @@ export default function McpSettings() {
   const continueMcpGuide = async (state: any) => {
     await continueGuidedOnboardingFromSettings({
       state,
-      router: {
-        navigate: async (opts) => {
-          const normalizedTo = opts.to.replace(/^\/settings/, "") || "/overview";
-          const navigationOptions: any = {
-            to: normalizedTo,
-            replace: opts.replace,
-          };
-          if (opts.params) {
-            navigationOptions.params = opts.params;
-          }
-          await router.navigate(navigationOptions);
-        },
+      navigate: async (to) => {
+        await router.navigate({ to: to as any });
       },
-      currentRoute: {
-        pathname: routerState.location.pathname,
-        params: routerState.location.pathname.includes("/provider") ? (routerState.location.search as any) : {},
-      },
+      pathname: router.state.location.pathname,
       windowClient,
     });
   };

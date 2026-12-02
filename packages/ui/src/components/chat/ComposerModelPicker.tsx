@@ -7,6 +7,7 @@ import { useModelStore, getChatSelectableModelGroupsFrom } from "#/stores/modelS
 import { useProviderStore, getSortedProvidersFrom } from "#/stores/providerStore";
 import { useSessionStore, useActiveSession } from "#/stores/ui/session";
 import { draftStore, useDraftStore } from "#/stores/ui/draft";
+import { announceComposerModelSelected } from "#/lib/composerModelSelection";
 import ModelIcon from "#/components/icons/ModelIcon";
 import { useThemeStore } from "#/stores/theme";
 import { toggleFavorite, useModelFavorites, favoriteKey } from "#/stores/ui/modelFavorites";
@@ -150,6 +151,7 @@ const ComposerModelPicker = () => {
         // it the checkmark and the side pane — reflects the new model while
         // the popover stays open.
         await sessionStoreState.setSessionModel(activeSession.id, providerId, modelId);
+        announceComposerModelSelected({ providerId, modelId });
       } catch {}
     } else {
       draftStore.setState((prev) => ({
@@ -157,6 +159,7 @@ const ComposerModelPicker = () => {
         providerId,
         modelId,
       }));
+      announceComposerModelSelected({ providerId, modelId });
     }
   };
   const isSelected = (providerId: string, modelId: string) => {

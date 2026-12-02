@@ -4,10 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Icon } from "@iconify/react";
 import { themeStore } from "#/stores/theme";
 import { goToNewThread as goToNewThreadAction } from "#/stores/ui/pageRouter";
-import { createConfigClient } from "#api/ConfigClient";
 import { createOnboardingClient } from "#api/OnboardingClient";
-import { isBrowserMode } from "#api/runtimeKind";
-import { persistGuidedOnboardingResumeIntent, type GuidedOnboardingResumeTrigger } from "#/lib/onboardingResume";
 import { cn } from "#/lib/utils";
 import { ENTRANCE_CLASS } from "#/lib/pageMotion";
 import logo from "#/assets/logo.png";
@@ -25,7 +22,6 @@ import type {
   GuidedOnboardingStepId,
   GuidedOnboardingStepState,
 } from "@argos/shared-contracts/routes";
-const configClient = createConfigClient();
 const onboardingClient = createOnboardingClient();
 const providers = [
   {
@@ -289,16 +285,7 @@ export function WelcomePage() {
   ).length;
   const primaryGuideActionLabel = isGuidedOnboardingChatStepId(currentGuideStepId) ? "Go to chat" : "Continue";
   const showGuide = Boolean(onboardingState && onboardingState.status !== "completed");
-  const persistGuideResumeIntent = (
-    trigger: GuidedOnboardingResumeTrigger,
-    stepId: GuidedOnboardingStepId = currentGuideStepId,
-  ) => {
-    if (onboardingState?.status !== "active") return;
-    persistGuidedOnboardingResumeIntent({
-      stepId,
-      trigger,
-    });
-  };
+
   const syncOnboardingStep = async (stepId?: GuidedOnboardingStepId) => {
     if (!stepId) return;
     try {
@@ -321,29 +308,25 @@ export function WelcomePage() {
   };
   const openSettings = async (routeName: SettingsRouteName, stepId?: GuidedOnboardingStepId, section?: string) => {
     await syncOnboardingStep(stepId);
-    if (isBrowserMode()) {
-      const path = resolveSettingsNavigationPath(routeName);
-      await navigate({
-        to: `/settings${path}` as any,
-        replace: false,
-      });
-      if (section) {
-        (window as SettingsWindowState).__argosSettingsPendingSection = section;
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        window.dispatchEvent(
-          new CustomEvent(SETTINGS_SECTION_EVENT, {
-            detail: {
-              section,
-            },
-          }),
-        );
-      }
-      return;
+    // Settings are a route in this window (desktop and browser alike); the
+    // page reads the pending section when it mounts.
+    if (section) {
+      (window as SettingsWindowState).__argosSettingsPendingSection = section;
     }
-    await configClient.openSettings({
-      routeName,
-      section,
+    await navigate({
+      to: `/settings${resolveSettingsNavigationPath(routeName)}` as any,
+      replace: false,
     });
+    if (section) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      window.dispatchEvent(
+        new CustomEvent(SETTINGS_SECTION_EVENT, {
+          detail: {
+            section,
+          },
+        }),
+      );
+    }
   };
   const resolveGuideAction = (
     stepId: GuidedOnboardingStepId,
@@ -383,7 +366,6 @@ export function WelcomePage() {
       await goToChat(action.stepId);
       return;
     }
-    persistGuideResumeIntent("window-focus", action.stepId);
     await openSettings(action.routeName, action.stepId);
   };
   const handlePrimaryGuideAction = async () => {
@@ -408,7 +390,6 @@ export function WelcomePage() {
     }
   };
   const onAddProvider = async () => {
-    persistGuideResumeIntent("window-focus", "select-provider");
     await openSettings("settings-provider", "select-provider");
   };
   const onImportProviders = async () => {
@@ -419,7 +400,6 @@ export function WelcomePage() {
           ? currentGuideStepId
           : (getNextGuidedOnboardingStepId("select-provider") ?? "provider-api-key");
     }
-    persistGuideResumeIntent("window-focus", stepId);
     await openSettings("settings-database", stepId, "provider-import");
   };
   const onSetupAcp = async () => {

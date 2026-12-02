@@ -59,7 +59,9 @@ export default function AgentSwitcher({ variant = "topbar", className }: AgentSw
   };
   const handleSelect = (targetAgentId: string) => {
     if (!canSwitchTo(targetAgentId)) return;
-    if (currentAgent?.id === targetAgentId) return;
+    // With nothing selected the effective agent is only a fallback; picking it
+    // still commits the selection (the onboarding "switch agent" step waits for it).
+    if (currentAgent?.id === targetAgentId && selectedAgentId === targetAgentId) return;
     setSelectedAgent(targetAgentId);
   };
   const isWelcome = variant === "welcome";

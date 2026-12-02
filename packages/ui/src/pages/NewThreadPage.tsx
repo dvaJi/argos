@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useSelector } from "@tanstack/react-store";
+import { useNavigate } from "@tanstack/react-router";
+import { resolveSettingsNavigationPath } from "@argos/shared/settingsNavigation";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import {
@@ -26,6 +28,7 @@ import AgentSwitcher from "#/components/threads/AgentSwitcher";
 import { useToast } from "#/components/use-toast";
 import GuidedOnboardingOverlay from "#/components/onboarding/GuidedOnboardingOverlay";
 import { useGuidedOnboardingStep } from "#/composables/useGuidedOnboardingStep";
+import { COMPOSER_MODEL_SELECTED_EVENT } from "#/lib/composerModelSelection";
 import { useModelAwareAttachments, type ChatModelSelectionRef } from "#/composables/chat/useModelAwareAttachments";
 import { ENTRANCE_CLASS } from "#/lib/pageMotion";
 import { resolveEffectiveAgent } from "#/lib/effectiveAgent";
@@ -40,7 +43,6 @@ import { createFileClient } from "#api/FileClient";
 import { createSessionClient } from "#api/SessionClient";
 import { createWorkspaceClient } from "#api/WorkspaceClient";
 import { createSettingsClient } from "#api/SettingsClient";
-import { persistGuidedOnboardingResumeIntent } from "#/lib/onboardingResume";
 import { resolveGuidedOnboardingStepTarget } from "@argos/shared/guidedOnboarding";
 import { normalizeArgosSubagentConfig } from "@argos/shared/lib/argosSubagents";
 import { resolvePreferredChatModel, type ChatModelSelection } from "#/lib/chatModelSelection";
@@ -734,6 +736,7 @@ function useNewThreadGuides(input: {
   isWelcomeState: boolean;
   selectedAgentType: string;
 }) {
+  const navigate = useNavigate();
   const { firstChatGuideHostRef, isAcpSelectedAgent, isWelcomeState, selectedAgentType } = input;
   const switchAgentGuide = useGuidedOnboardingStep("switch-agent");
   const switchModelGuide = useGuidedOnboardingStep("switch-model");
@@ -755,14 +758,12 @@ function useNewThreadGuides(input: {
   const switchAgentStepLiveRef = useRef(false);
   const syncGuideTargets = (_context?: string) => {
     if (typeof document === "undefined") return;
+    // The agent picker above the composer (welcome variant) or in the top bar,
+    // and the composer's model picker.
     const agent =
-      (document.querySelector(
-        '[data-testid="sidebar-agent-button"][data-agent-id="argos"]',
-      ) as HTMLDivElement | null) ??
-      (document.querySelector(
-        '[data-testid="sidebar-agent-button"][data-agent-type="argos"]',
-      ) as HTMLDivElement | null);
-    const model = document.querySelector('[data-testid="app-model-switcher"]') as HTMLDivElement | null;
+      (document.querySelector('[data-testid="agent-welcome-switcher"]') as HTMLDivElement | null) ??
+      (document.querySelector('[data-testid="agent-topbar-switcher"]') as HTMLDivElement | null);
+    const model = document.querySelector('[data-testid="composer-model-picker"]') as HTMLDivElement | null;
     const firstChat =
       (firstChatGuideHostRef.current?.querySelector('[data-testid="chat-input-box"]') as HTMLDivElement | null) ??
       firstChatGuideHostRef.current;
@@ -791,13 +792,7 @@ function useNewThreadGuides(input: {
     const stepId = state?.status === "completed" ? "first-chat" : state?.currentStepId;
     const target = resolveGuidedOnboardingStepTarget(stepId);
     if (target?.surface !== "settings" || !target.routeName) return;
-    persistGuidedOnboardingResumeIntent({
-      stepId: target.stepId,
-      trigger: "window-focus",
-    });
-    await configClient.openSettings({
-      routeName: target.routeName,
-    });
+    await navigate({ to: `/settings${resolveSettingsNavigationPath(target.routeName)}` as any });
   };
   const completeSwitchAgentStep = async () => {
     if (isCompletingSwitchAgentGuide || switchAgentGuide.currentStepId !== "switch-agent") return;
@@ -824,13 +819,46 @@ function useNewThreadGuides(input: {
       switchAgentStepLiveRef.current = false;
     };
   }, [switchAgentGuide.currentStepId, isAcpSelectedAgent, isWelcomeState, completeSwitchAgentStep]);
+  const [isCompletingSwitchModelGuide, setIsCompletingSwitchModelGuide] = useState(false);
+  const switchModelStepLiveRef = useRef(false);
+  const completeSwitchModelStep = async () => {
+    if (isCompletingSwitchModelGuide || switchModelGuide.currentStepId !== "switch-model") return;
+    const stepStatus = switchModelGuide.stepState?.status;
+    if (stepStatus === "completed" || stepStatus === "skipped") return;
+    setIsCompletingSwitchModelGuide(true);
+    try {
+      const state = await switchModelGuide.completeStep();
+      if (!switchModelStepLiveRef.current) return;
+      await continueChatGuide(state);
+      if (!switchModelStepLiveRef.current) return;
+      setIsCompletingSwitchModelGuide(false);
+    } catch (error) {
+      if (!switchModelStepLiveRef.current) return;
+      setIsCompletingSwitchModelGuide(false);
+      throw error;
+    }
+  };
+  // Picking a model from the composer is what this guide asks for, so advance
+  // as soon as the user does it instead of waiting for Next.
+  useEffect(() => {
+    switchModelStepLiveRef.current = true;
+    if (switchModelGuide.currentStepId !== "switch-model") return;
+    const handleModelSelected = () => {
+      void Promise.resolve().then(() => completeSwitchModelStep());
+    };
+    window.addEventListener(COMPOSER_MODEL_SELECTED_EVENT, handleModelSelected as EventListener);
+    return () => {
+      switchModelStepLiveRef.current = false;
+      window.removeEventListener(COMPOSER_MODEL_SELECTED_EVENT, handleModelSelected as EventListener);
+    };
+  }, [switchModelGuide.currentStepId, completeSwitchModelStep]);
   const activeChatGuide = (() => {
     if (switchAgentGuide.showGuide && !isAcpSelectedAgent && guideTargets.agent) {
       return {
         key: "switch-agent" as const,
         title: "Switch Agent",
         description: "Switch to the Argos agent to continue setup.",
-        caption: "Select the Argos agent from the sidebar.",
+        caption: "Pick the Argos agent from this menu.",
         targetEl: guideTargets.agent,
         stepIndex: switchAgentGuide.stepIndex ?? 1,
         totalSteps: switchAgentGuide.totalSteps ?? 1,

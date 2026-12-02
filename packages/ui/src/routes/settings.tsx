@@ -82,14 +82,6 @@ const normalizeRouteParams = (params?: Record<string, string>) =>
       acc[key] = value;
       return acc;
     }, {});
-const hasSameRouteParams = (currentParams: Record<string, unknown>, nextParams: Record<string, string>): boolean => {
-  const currentEntries = Object.entries(currentParams).filter(([, value]) => typeof value === "string");
-  const nextEntries = Object.entries(nextParams);
-  if (currentEntries.length !== nextEntries.length) {
-    return false;
-  }
-  return nextEntries.every(([key, value]) => currentParams[key] === value);
-};
 /** Builds the sidebar navigation model (module-level: pure over shared settings metadata). */
 function buildSettingsNavigationModel() {
   const settings = getSettingsRouteItems().flatMap((item) =>
@@ -329,15 +321,10 @@ function createSettingsNavigationHandlers(input: {
     await routerInstance.load();
     const currentLocation = routerInstance.state.location;
     const currentRouteName = currentLocation.pathname;
-    const targetPath = `/settings/${routeName.replace("settings-", "")}`;
-    if (
-      currentRouteName !== targetPath ||
-      !hasSameRouteParams(currentLocation.search as Record<string, unknown>, params)
-    ) {
-      await routerInstance.navigate({
-        to: targetPath,
-        params: Object.keys(params).length > 0 ? params : undefined,
-      });
+    // Params are path segments (e.g. /provider/:providerId?), so bake them into the path.
+    const targetPath = `/settings${resolveSettingsNavigationPath(routeName, params)}`;
+    if (currentRouteName !== targetPath) {
+      await routerInstance.navigate({ to: targetPath as any });
     }
     if (routeName === "settings-provider") {
       await syncPendingProviderInstall();

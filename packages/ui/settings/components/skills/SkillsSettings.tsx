@@ -17,6 +17,7 @@ import {
 import { useToast } from "#/components/use-toast";
 import { useSkillsStore, loadSkills, uninstallSkill } from "#/stores/skillsStore";
 import { createConfigClient } from "#api/ConfigClient";
+import { isBrowserMode } from "#api/runtimeKind";
 import { onIpcChannel } from "#api/runtime";
 import type { SkillMetadata } from "@argos/shared/types/skill";
 import SkillCard from "./SkillCard";
@@ -27,10 +28,32 @@ import SyncStatusSection from "./SyncStatusSection";
 import SyncPromptDialog from "./SyncPromptDialog";
 import { SkillSyncDialog } from "./SkillSyncDialog";
 import SettingsPageShell from "../control-center/SettingsPageShell";
+import { useRouter } from "@tanstack/react-router";
+import GuidedOnboardingOverlay from "#/components/onboarding/GuidedOnboardingOverlay";
+import { useGuidedOnboardingStep } from "#/composables/useGuidedOnboardingStep";
+import { createWindowClient } from "#api/WindowClient";
+import { continueGuidedOnboardingFromSettings } from "../../lib/guidedOnboardingSettings";
 const configClient = createConfigClient();
+const windowClient = createWindowClient();
 export default function SkillsSettings() {
   const { toast } = useToast();
+  const router = useRouter();
+  const skillsGuide = useGuidedOnboardingStep("skills");
+  const [skillsGuideTargetEl, setSkillsGuideTargetEl] = useState<HTMLButtonElement | null>(null);
+  const continueSkillsGuide = async (state: Awaited<ReturnType<typeof skillsGuide.completeStep>>) => {
+    await continueGuidedOnboardingFromSettings({
+      state,
+      navigate: async (to) => {
+        await router.navigate({ to: to as any });
+      },
+      pathname: router.state.location.pathname,
+      windowClient,
+    });
+  };
   const skillsStore = useSkillsStore();
+  // Importing/exporting skills to other coding tools reads their folders on the
+  // desktop machine; the daemon serves none of the `skillsync.*` routes.
+  const skillSyncAvailable = !isBrowserMode();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
   const [draftSuggestionsEnabled, setDraftSuggestionsEnabled] = useState(false);
@@ -64,7 +87,9 @@ export default function SkillsSettings() {
   useEffect(() => {
     let cancelled = false;
     const init = async () => {
-      const enabled = await configClient.getSkillDraftSuggestionsEnabled().catch(() => false);
+      const enabled = skillSyncAvailable
+        ? await configClient.getSkillDraftSuggestionsEnabled().catch(() => false)
+        : false;
       if (cancelled) return;
       setDraftSuggestionsEnabled(enabled ?? false);
       await loadSkills();
@@ -119,65 +144,72 @@ export default function SkillsSettings() {
         description="Manage agent skills"
         eyebrow="Knowledge"
         data-testid="settings-skills-page"
+        actions={
+          <>
+            <div className="relative">
+              <Icon
+                icon="lucide:search"
+                className="absolute left-2.5 top-1/2 w-4 h-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search skills..."
+                className="h-8 w-48 pl-8"
+              />
+            </div>
+            {skillSyncAvailable && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setImportSelection(null);
+                  setSyncMode("export");
+                  setSyncDialogOpen(true);
+                }}
+              >
+                <Icon icon="lucide:upload" className="w-4 h-4 mr-1" />
+                Export
+              </Button>
+            )}
+            <Button ref={setSkillsGuideTargetEl} size="sm" onClick={() => setInstallDialogOpen(true)}>
+              <Icon icon="lucide:plus" className="w-4 h-4 mr-1" />
+              Add Skill
+            </Button>
+          </>
+        }
       >
-        <template slot="actions">
-          <div className="relative">
-            <Icon
-              icon="lucide:search"
-              className="absolute left-2.5 top-1/2 w-4 h-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search skills..."
-              className="h-8 w-48 pl-8"
-            />
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setImportSelection(null);
-              setSyncMode("export");
-              setSyncDialogOpen(true);
-            }}
-          >
-            <Icon icon="lucide:upload" className="w-4 h-4 mr-1" />
-            Export
-          </Button>
-          <Button size="sm" onClick={() => setInstallDialogOpen(true)}>
-            <Icon icon="lucide:plus" className="w-4 h-4 mr-1" />
-            Add Skill
-          </Button>
-        </template>
-
         <SkillsSourceTabs skills={skills} activeTab={activeTab} onTabChange={setActiveTab} />
 
         <div>
           <Separator className="my-4" />
 
-          <div className="mb-4 rounded-lg border px-4 py-3 flex items-start justify-between gap-4">
-            <div className="space-y-1">
-              <div className="text-sm font-medium">Draft Suggestions</div>
-              <p className="text-xs text-muted-foreground">Show skill suggestions from external tools</p>
-            </div>
-            <Switch checked={draftSuggestionsEnabled} onCheckedChange={handleDraftSuggestionsToggle} />
-          </div>
+          {skillSyncAvailable && (
+            <>
+              <div className="mb-4 rounded-lg border px-4 py-3 flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="text-sm font-medium">Draft Suggestions</div>
+                  <p className="text-xs text-muted-foreground">Show skill suggestions from external tools</p>
+                </div>
+                <Switch checked={draftSuggestionsEnabled} onCheckedChange={handleDraftSuggestionsToggle} />
+              </div>
 
-          <div className="mb-4">
-            <SyncStatusSection
-              onImport={(toolId, selectedSkills) => {
-                setImportSelection({
-                  toolId,
-                  skills: selectedSkills,
-                });
-                setSyncMode("import");
-                setSyncDialogOpen(true);
-              }}
-            />
-          </div>
+              <div className="mb-4">
+                <SyncStatusSection
+                  onImport={(toolId, selectedSkills) => {
+                    setImportSelection({
+                      toolId,
+                      skills: selectedSkills,
+                    });
+                    setSyncMode("import");
+                    setSyncDialogOpen(true);
+                  }}
+                />
+              </div>
 
-          <Separator className="mb-4" />
+              <Separator className="mb-4" />
+            </>
+          )}
 
           {loading && (
             <div className="space-y-3 pb-4 animate-pulse">
@@ -226,32 +258,36 @@ export default function SkillsSettings() {
           onOpenChange={setInstallDialogOpen}
           onInstalled={() => loadSkills()}
         />
-        <SkillSyncDialog
-          key={`${syncMode}:${importSelection?.toolId ?? "generic"}:${syncDialogOpen ? "open" : "closed"}`}
-          open={syncDialogOpen}
-          onOpenChange={(open) => {
-            setSyncDialogOpen(open);
-            if (!open) setImportSelection(null);
-          }}
-          mode={syncMode}
-          initialToolId={syncMode === "import" ? importSelection?.toolId : undefined}
-          initialSkills={syncMode === "import" ? importSelection?.skills : undefined}
-          onCompleted={() => loadSkills()}
-        />
+        {skillSyncAvailable && (
+          <SkillSyncDialog
+            key={`${syncMode}:${importSelection?.toolId ?? "generic"}:${syncDialogOpen ? "open" : "closed"}`}
+            open={syncDialogOpen}
+            onOpenChange={(open) => {
+              setSyncDialogOpen(open);
+              if (!open) setImportSelection(null);
+            }}
+            mode={syncMode}
+            initialToolId={syncMode === "import" ? importSelection?.toolId : undefined}
+            initialSkills={syncMode === "import" ? importSelection?.skills : undefined}
+            onCompleted={() => loadSkills()}
+          />
+        )}
         <SkillEditorSheet
           open={editorOpen}
           onOpenChange={setEditorOpen}
           skill={editingSkill}
           onSaved={() => loadSkills()}
         />
-        <SyncPromptDialog
-          onImport={() => {
-            setImportSelection(null);
-            setSyncMode("import");
-            setSyncDialogOpen(true);
-          }}
-          onClose={() => {}}
-        />
+        {skillSyncAvailable && (
+          <SyncPromptDialog
+            onImport={() => {
+              setImportSelection(null);
+              setSyncMode("import");
+              setSyncDialogOpen(true);
+            }}
+            onClose={() => {}}
+          />
+        )}
 
         <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
           <AlertDialogContent>
@@ -271,6 +307,26 @@ export default function SkillsSettings() {
           </AlertDialogContent>
         </AlertDialog>
       </SettingsPageShell>
+      <GuidedOnboardingOverlay
+        visible={skillsGuide.showGuide && Boolean(skillsGuideTargetEl)}
+        containerEl={null}
+        targetEl={skillsGuideTargetEl}
+        eyebrow="Guided Onboarding"
+        title="Add skills"
+        description="Skills teach your agents reusable workflows. Add one, or import skills from other tools."
+        stepIndex={skillsGuide.stepIndex}
+        totalSteps={skillsGuide.totalSteps}
+        closeLabel="Close"
+        backLabel={skillsGuide.canGoPrevious ? "Back" : undefined}
+        secondaryLabel="Skip"
+        expertLabel="Skip All"
+        primaryLabel="Next"
+        onClose={skillsGuide.dismissGuide}
+        onBack={async () => continueSkillsGuide(await skillsGuide.activatePreviousStep())}
+        onSecondary={async () => continueSkillsGuide(await skillsGuide.skipStep())}
+        onExpert={async () => continueSkillsGuide(await skillsGuide.forceComplete())}
+        onPrimary={async () => continueSkillsGuide(await skillsGuide.completeStep())}
+      />
     </>
   );
 }
