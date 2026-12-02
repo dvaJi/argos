@@ -57,7 +57,7 @@ export async function checkForUpdate(currentVersion?: string, token?: string): P
 let cachedCheck: { at: number; result: UpdateCheckResult } | null = null;
 
 /** `checkForUpdate` with a short-lived cache; failed checks are never cached. */
-export async function getCachedUpdateCheck(options: { force?: boolean } = {}): Promise<UpdateCheckResult | null> {
+async function getCachedUpdateCheck(options: { force?: boolean } = {}): Promise<UpdateCheckResult | null> {
   if (!options.force && cachedCheck && Date.now() - cachedCheck.at < CHECK_CACHE_TTL_MS) {
     return cachedCheck.result;
   }
@@ -67,7 +67,7 @@ export async function getCachedUpdateCheck(options: { force?: boolean } = {}): P
 }
 
 /** Test hook. */
-export function resetUpdateCheckCache(): void {
+function resetUpdateCheckCache(): void {
   cachedCheck = null;
 }
 
@@ -293,7 +293,7 @@ export function registerRestartHandler(handler: (exitCode: number) => void): voi
  * Exit code that makes systemd restart the service under both
  * `Restart=always` and `Restart=on-failure` (EX_TEMPFAIL).
  */
-export const RESTART_EXIT_CODE = 75;
+const RESTART_EXIT_CODE = 75;
 
 /** Shut down gracefully so the supervisor starts the updated binary. */
 export function requestRestart(delayMs = 750): boolean {

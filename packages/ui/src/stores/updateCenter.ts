@@ -17,7 +17,7 @@ import { desktopUpgrade } from "#/stores/upgrade";
  * app restarts last because it takes this window down with it.
  */
 
-export type ArgosTarget =
+type ArgosTarget =
   /** The desktop app (its bundled daemon updates with it). */
   | {
       kind: "app";
@@ -41,9 +41,9 @@ export type ArgosTarget =
       legacy?: boolean;
     };
 
-export type AgentUpdate = { id: string; name: string; fromVersion: string | null; toVersion: string };
+type AgentUpdate = { id: string; name: string; fromVersion: string | null; toVersion: string };
 
-export type RowRunState =
+type RowRunState =
   | { state: "idle" }
   | { state: "running"; step: string }
   | { state: "done"; message: string | null }
