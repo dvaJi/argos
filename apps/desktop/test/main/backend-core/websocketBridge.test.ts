@@ -312,4 +312,54 @@ describe("WebSocketBridge", () => {
     );
     bridge.close();
   });
+
+  // A route that downloads release assets must not be reported as failed
+  // while the daemon is still installing, so it gets a longer deadline.
+  describe("request deadlines", () => {
+    const invokeAndTrack = async (route: "daemon.applyUpdate" | "daemon.getUpdateStatus") => {
+      const bridge = new WebSocketBridge("ws://localhost:9527/api/v1/events");
+      const connecting = bridge.connect();
+      await vi.advanceTimersByTimeAsync(1);
+      await connecting;
+
+      const outcome = { value: null as string | null };
+      void bridge.invoke(route, {} as never).then(
+        () => (outcome.value = "resolved"),
+        (error: Error) => (outcome.value = `rejected: ${error.message}`),
+      );
+      return { bridge, outcome };
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("times a regular route out after 30 seconds", async () => {
+      const { bridge, outcome } = await invokeAndTrack("daemon.getUpdateStatus");
+
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(outcome.value).toBeNull();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(outcome.value).toBe("rejected: Request timeout after 30000ms: daemon.getUpdateStatus");
+
+      bridge.close();
+    });
+
+    it("keeps waiting on daemon.applyUpdate for the duration of a download", async () => {
+      const { bridge, outcome } = await invokeAndTrack("daemon.applyUpdate");
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(outcome.value).toBeNull();
+      await vi.advanceTimersByTimeAsync(10 * 60_000 - 30_000 - 1);
+      expect(outcome.value).toBeNull();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(outcome.value).toBe("rejected: Request timeout after 600000ms: daemon.applyUpdate");
+
+      bridge.close();
+    });
+  });
 });

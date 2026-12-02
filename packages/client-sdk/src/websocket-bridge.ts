@@ -1,4 +1,6 @@
 import {
+  configUpdateAcpAgentRoute,
+  daemonApplyUpdateRoute,
   getArgosRouteContract,
   type ArgosRouteName,
   type ArgosRouteInput,
@@ -46,6 +48,19 @@ type WelcomeWaiter = {
 };
 
 const REQUEST_TIMEOUT_MS = 30_000;
+
+/**
+ * Routes that download release assets before they answer. A slow link must
+ * not report a failure while the daemon is still installing (and may restart
+ * afterwards), so these get a deadline that fits a download.
+ */
+const SLOW_ROUTE_TIMEOUT_MS: Partial<Record<ArgosRouteName, number>> = {
+  [daemonApplyUpdateRoute.name]: 10 * 60_000,
+  [configUpdateAcpAgentRoute.name]: 5 * 60_000,
+};
+
+export const resolveRequestTimeoutMs = (routeName: ArgosRouteName): number =>
+  SLOW_ROUTE_TIMEOUT_MS[routeName] ?? REQUEST_TIMEOUT_MS;
 
 const DEFAULT_DATABASE_DIAGNOSIS = {
   checkedAt: Date.now(),
@@ -281,6 +296,7 @@ export class WebSocketBridge implements ArgosBridge {
     const normalizedInput = contract.input.parse(input);
 
     const requestId = crypto.randomUUID();
+    const timeoutMs = resolveRequestTimeoutMs(routeName);
     const message = JSON.stringify({
       v: 1,
       type: "route",
@@ -294,8 +310,8 @@ export class WebSocketBridge implements ArgosBridge {
         this.requestCallbacks.delete(requestId);
         // Name the route + elapsed so "Request timeout" logs are attributable
         // (docs/issues/stream-diagnostics-logging).
-        reject(new Error(`Request timeout after ${REQUEST_TIMEOUT_MS}ms: ${routeName}`));
-      }, REQUEST_TIMEOUT_MS);
+        reject(new Error(`Request timeout after ${timeoutMs}ms: ${routeName}`));
+      }, timeoutMs);
 
       this.requestCallbacks.set(requestId, {
         resolve: (output: unknown) => {
