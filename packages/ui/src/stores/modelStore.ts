@@ -601,6 +601,11 @@ const refreshStandardModels = async (providerId: string): Promise<boolean> => {
 };
 
 const refreshProviderModelsNow = async (providerId: string): Promise<boolean> => {
+  // A refresh must see what the daemon has now. ModelClient keeps each
+  // provider's catalog for 200 ms, and a settings component that just
+  // rendered can leave the pre-refresh list there, so drop it before reading.
+  modelClient.clearProviderCatalogCache(providerId);
+
   if (providerId === "acp") {
     try {
       const { rendererModels } = await refreshAgentModels(providerId);
