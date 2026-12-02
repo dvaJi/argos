@@ -119,7 +119,10 @@ export function resetUpdateCheckCache(): void {
  */
 export type DaemonInstallKind = "bundled" | "standalone" | "source";
 
-export function detectInstallKind(env: NodeJS.ProcessEnv = process.env, execPath = process.execPath): DaemonInstallKind {
+export function detectInstallKind(
+  env: NodeJS.ProcessEnv = process.env,
+  execPath = process.execPath,
+): DaemonInstallKind {
   if (env.ARGOS_DESKTOP_BOOTSTRAP) return "bundled";
   return basename(execPath).startsWith("argos-daemon") ? "standalone" : "source";
 }
@@ -276,7 +279,9 @@ export async function applySelfUpdate(opts: SelfUpdateOptions = {}): Promise<Sel
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(
-      message.startsWith("Download failed") ? `${message}\nAsset missing for this platform? See ${check.htmlUrl}` : message,
+      message.startsWith("Download failed")
+        ? `${message}\nAsset missing for this platform? See ${check.htmlUrl}`
+        : message,
     );
   }
 
@@ -405,7 +410,9 @@ export function applyDaemonUpdate(
       toVersion: result.toVersion,
       webUpdated: result.webUpdated,
       restarting,
-      restartHint: restarting ? null : "Restart the daemon to finish updating (e.g. systemctl --user restart argos-daemon).",
+      restartHint: restarting
+        ? null
+        : "Restart the daemon to finish updating (e.g. systemctl --user restart argos-daemon).",
     };
   };
   applyInFlight = run().finally(() => {

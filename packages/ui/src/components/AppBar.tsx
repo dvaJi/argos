@@ -4,6 +4,8 @@ import { createWindowClient } from "#api/WindowClient";
 import { Button } from "#shadcn/components/ui/button";
 import { useLanguageStore } from "#/stores/language";
 import { useUpgradeStore } from "#/stores/upgrade";
+import { refreshUpdates, rowHasUpdates, useUpdateCenter } from "#/stores/updateCenter";
+import UpdateDialog from "./UpdateDialog";
 import MaximizeIcon from "./icons/MaximizeIcon";
 import RestoreIcon from "./icons/RestoreIcon";
 import CloseIcon from "./icons/CloseIcon";
@@ -20,9 +22,11 @@ export default function AppBar() {
   const [isFullscreened, setIsFullscreened] = useState(false);
   const routeName = window.location.pathname;
   const isBrowser = isBrowserMode();
-  // Only when an update is actually downloaded and ready; `shouldShowTopbarInstallButton`
-  // is a getter, so it must be called (a bare function reference is always truthy).
-  const showUpdateButton = !isBrowser && routeName !== "/welcome" && upgrade.shouldShowTopbarInstallButton();
+  const updateCenter = useUpdateCenter();
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
+  const updatesAvailable = updateCenter.rows.some(rowHasUpdates);
+  // Only when something can actually be updated (this app, a remote machine or an agent).
+  const showUpdateButton = routeName !== "/welcome" && (updatesAvailable || updateCenter.running);
   const minimizeWindow = () => {
     void windowClient.minimizeCurrent();
   };
@@ -31,9 +35,6 @@ export default function AppBar() {
   };
   const closeWindow = () => {
     void windowClient.closeCurrent();
-  };
-  const handleInstallUpdate = async () => {
-    await upgrade.handleUpdate("auto");
   };
 
   // Latest-value ref keeps the mount-only lifecycle effect below honest without
@@ -44,6 +45,9 @@ export default function AppBar() {
   }, [upgrade]);
   useEffect(() => {
     void upgradeRef.current.refreshStatus();
+    // Let startup settle (ACP registry, remote connections) before the first check.
+    const firstCheck = window.setTimeout(() => void refreshUpdates(), 10_000);
+    const periodicCheck = window.setInterval(() => void refreshUpdates(), 60 * 60 * 1000);
     deviceClient.getDeviceInfo().then((deviceInfo) => {
       setIsMacOS(deviceInfo.platform === "darwin");
       setIsWindows(deviceInfo.platform === "win32");
@@ -58,6 +62,8 @@ export default function AppBar() {
     });
     return () => {
       stop?.();
+      window.clearTimeout(firstCheck);
+      window.clearInterval(periodicCheck);
     };
   }, []);
   const roundedClass = !isFullscreened && isMacOS ? "" : " rounded-t-none";
@@ -76,12 +82,14 @@ export default function AppBar() {
             variant="default"
             size="sm"
             className={`window-no-drag-region shrink-0 h-5 rounded-full px-2 text-[10px] font-medium shadow-none${isMacOS ? " ml-2" : " ml-3"}`}
+            data-testid="appbar-update-button"
             disabled={upgrade.isRestarting}
-            onClick={handleInstallUpdate}
+            onClick={() => setUpdateDialogOpen(true)}
           >
-            {upgrade.isRestarting ? "Restarting..." : "Install Update"}
+            {upgrade.isRestarting ? "Restarting..." : updateCenter.running ? "Updating..." : "Update"}
           </Button>
         )}
+        <UpdateDialog open={updateDialogOpen} onOpenChange={setUpdateDialogOpen} />
         <div className="flex-1" />
 
         {(showCustomWindowButtons || isBrowser) && (
