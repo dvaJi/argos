@@ -757,14 +757,12 @@ function useNewThreadGuides(input: {
   const switchAgentStepLiveRef = useRef(false);
   const syncGuideTargets = (_context?: string) => {
     if (typeof document === "undefined") return;
+    // The agent picker above the composer (welcome variant) or in the top bar,
+    // and the composer's model picker.
     const agent =
-      (document.querySelector(
-        '[data-testid="sidebar-agent-button"][data-agent-id="argos"]',
-      ) as HTMLDivElement | null) ??
-      (document.querySelector(
-        '[data-testid="sidebar-agent-button"][data-agent-type="argos"]',
-      ) as HTMLDivElement | null);
-    const model = document.querySelector('[data-testid="app-model-switcher"]') as HTMLDivElement | null;
+      (document.querySelector('[data-testid="agent-welcome-switcher"]') as HTMLDivElement | null) ??
+      (document.querySelector('[data-testid="agent-topbar-switcher"]') as HTMLDivElement | null);
+    const model = document.querySelector('[data-testid="composer-model-picker"]') as HTMLDivElement | null;
     const firstChat =
       (firstChatGuideHostRef.current?.querySelector('[data-testid="chat-input-box"]') as HTMLDivElement | null) ??
       firstChatGuideHostRef.current;
@@ -826,7 +824,7 @@ function useNewThreadGuides(input: {
         key: "switch-agent" as const,
         title: "Switch Agent",
         description: "Switch to the Argos agent to continue setup.",
-        caption: "Select the Argos agent from the sidebar.",
+        caption: "Pick the Argos agent from this menu.",
         targetEl: guideTargets.agent,
         stepIndex: switchAgentGuide.stepIndex ?? 1,
         totalSteps: switchAgentGuide.totalSteps ?? 1,

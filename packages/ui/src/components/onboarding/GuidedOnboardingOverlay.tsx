@@ -94,8 +94,10 @@ export default function GuidedOnboardingOverlay({
     };
   })();
   if (!visible) return null;
+  // z-40: below popups (z-50), so menus a step asks the user to open render
+  // above the backdrop and panel; still above page chrome.
   return (
-    <div data-testid="guided-onboarding-overlay" className="pointer-events-none fixed inset-0 z-70">
+    <div data-testid="guided-onboarding-overlay" className="pointer-events-none fixed inset-0 z-40">
       <OnBoardingSpotlight
         pathD={pathD}
         cutoutPathD={cutoutPathD}
