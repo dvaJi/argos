@@ -562,6 +562,29 @@
 }
 
 @layer base {
+  /*
+   * Floating layers are portaled over pages that are window drag regions
+   * (sidebar, new-thread page, top bars). Electron/Windows hit-tests drag
+   * regions before the DOM, so without this, clicks on a menu item that sits
+   * over a drag region start a window drag instead of selecting the item.
+   */
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="context-menu-sub-content"],
+  [data-slot="popover-content"],
+  [data-slot="select-content"],
+  [data-slot="tooltip-content"],
+  [data-slot="dialog-content"],
+  [data-slot="dialog-overlay"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="alert-dialog-overlay"],
+  [data-slot="sheet-content"],
+  [data-slot="sheet-overlay"] {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+
   :root {
     scrollbar-color: rgba(107, 114, 128, 0.65) transparent;
     scrollbar-width: thin;
