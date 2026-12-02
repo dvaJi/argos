@@ -17,6 +17,7 @@ import {
 import { useToast } from "#/components/use-toast";
 import { useSkillsStore, loadSkills, uninstallSkill } from "#/stores/skillsStore";
 import { createConfigClient } from "#api/ConfigClient";
+import { isBrowserMode } from "#api/runtimeKind";
 import { onIpcChannel } from "#api/runtime";
 import type { SkillMetadata } from "@argos/shared/types/skill";
 import SkillCard from "./SkillCard";
@@ -50,6 +51,9 @@ export default function SkillsSettings() {
     });
   };
   const skillsStore = useSkillsStore();
+  // Importing/exporting skills to other coding tools reads their folders on the
+  // desktop machine; the daemon serves none of the `skillsync.*` routes.
+  const skillSyncAvailable = !isBrowserMode();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
   const [draftSuggestionsEnabled, setDraftSuggestionsEnabled] = useState(false);
@@ -83,7 +87,9 @@ export default function SkillsSettings() {
   useEffect(() => {
     let cancelled = false;
     const init = async () => {
-      const enabled = await configClient.getSkillDraftSuggestionsEnabled().catch(() => false);
+      const enabled = skillSyncAvailable
+        ? await configClient.getSkillDraftSuggestionsEnabled().catch(() => false)
+        : false;
       if (cancelled) return;
       setDraftSuggestionsEnabled(enabled ?? false);
       await loadSkills();
@@ -152,18 +158,20 @@ export default function SkillsSettings() {
                 className="h-8 w-48 pl-8"
               />
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setImportSelection(null);
-                setSyncMode("export");
-                setSyncDialogOpen(true);
-              }}
-            >
-              <Icon icon="lucide:upload" className="w-4 h-4 mr-1" />
-              Export
-            </Button>
+            {skillSyncAvailable && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setImportSelection(null);
+                  setSyncMode("export");
+                  setSyncDialogOpen(true);
+                }}
+              >
+                <Icon icon="lucide:upload" className="w-4 h-4 mr-1" />
+                Export
+              </Button>
+            )}
             <Button ref={setSkillsGuideTargetEl} size="sm" onClick={() => setInstallDialogOpen(true)}>
               <Icon icon="lucide:plus" className="w-4 h-4 mr-1" />
               Add Skill
@@ -176,28 +184,32 @@ export default function SkillsSettings() {
         <div>
           <Separator className="my-4" />
 
-          <div className="mb-4 rounded-lg border px-4 py-3 flex items-start justify-between gap-4">
-            <div className="space-y-1">
-              <div className="text-sm font-medium">Draft Suggestions</div>
-              <p className="text-xs text-muted-foreground">Show skill suggestions from external tools</p>
-            </div>
-            <Switch checked={draftSuggestionsEnabled} onCheckedChange={handleDraftSuggestionsToggle} />
-          </div>
+          {skillSyncAvailable && (
+            <>
+              <div className="mb-4 rounded-lg border px-4 py-3 flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="text-sm font-medium">Draft Suggestions</div>
+                  <p className="text-xs text-muted-foreground">Show skill suggestions from external tools</p>
+                </div>
+                <Switch checked={draftSuggestionsEnabled} onCheckedChange={handleDraftSuggestionsToggle} />
+              </div>
 
-          <div className="mb-4">
-            <SyncStatusSection
-              onImport={(toolId, selectedSkills) => {
-                setImportSelection({
-                  toolId,
-                  skills: selectedSkills,
-                });
-                setSyncMode("import");
-                setSyncDialogOpen(true);
-              }}
-            />
-          </div>
+              <div className="mb-4">
+                <SyncStatusSection
+                  onImport={(toolId, selectedSkills) => {
+                    setImportSelection({
+                      toolId,
+                      skills: selectedSkills,
+                    });
+                    setSyncMode("import");
+                    setSyncDialogOpen(true);
+                  }}
+                />
+              </div>
 
-          <Separator className="mb-4" />
+              <Separator className="mb-4" />
+            </>
+          )}
 
           {loading && (
             <div className="space-y-3 pb-4 animate-pulse">
@@ -246,32 +258,36 @@ export default function SkillsSettings() {
           onOpenChange={setInstallDialogOpen}
           onInstalled={() => loadSkills()}
         />
-        <SkillSyncDialog
-          key={`${syncMode}:${importSelection?.toolId ?? "generic"}:${syncDialogOpen ? "open" : "closed"}`}
-          open={syncDialogOpen}
-          onOpenChange={(open) => {
-            setSyncDialogOpen(open);
-            if (!open) setImportSelection(null);
-          }}
-          mode={syncMode}
-          initialToolId={syncMode === "import" ? importSelection?.toolId : undefined}
-          initialSkills={syncMode === "import" ? importSelection?.skills : undefined}
-          onCompleted={() => loadSkills()}
-        />
+        {skillSyncAvailable && (
+          <SkillSyncDialog
+            key={`${syncMode}:${importSelection?.toolId ?? "generic"}:${syncDialogOpen ? "open" : "closed"}`}
+            open={syncDialogOpen}
+            onOpenChange={(open) => {
+              setSyncDialogOpen(open);
+              if (!open) setImportSelection(null);
+            }}
+            mode={syncMode}
+            initialToolId={syncMode === "import" ? importSelection?.toolId : undefined}
+            initialSkills={syncMode === "import" ? importSelection?.skills : undefined}
+            onCompleted={() => loadSkills()}
+          />
+        )}
         <SkillEditorSheet
           open={editorOpen}
           onOpenChange={setEditorOpen}
           skill={editingSkill}
           onSaved={() => loadSkills()}
         />
-        <SyncPromptDialog
-          onImport={() => {
-            setImportSelection(null);
-            setSyncMode("import");
-            setSyncDialogOpen(true);
-          }}
-          onClose={() => {}}
-        />
+        {skillSyncAvailable && (
+          <SyncPromptDialog
+            onImport={() => {
+              setImportSelection(null);
+              setSyncMode("import");
+              setSyncDialogOpen(true);
+            }}
+            onClose={() => {}}
+          />
+        )}
 
         <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
           <AlertDialogContent>
