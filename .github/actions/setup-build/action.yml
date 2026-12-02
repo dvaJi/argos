@@ -32,17 +32,19 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.bun/install/cache
-        key: bun-install-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        # Keyed by arch like the Electron cache below: Bun installs different
+        # native packages per architecture, and Windows builds both x64 and arm64.
+        key: bun-install-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
         restore-keys: |
-          bun-install-${{ runner.os }}-
+          bun-install-${{ runner.os }}-${{ runner.arch }}-
     - name: Restore Bun install cache (read-only)
       if: github.ref != 'refs/heads/master'
       uses: actions/cache/restore@v6
       with:
         path: ~/.bun/install/cache
-        key: bun-install-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        key: bun-install-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
         restore-keys: |
-          bun-install-${{ runner.os }}-
+          bun-install-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Restore Turbo local-cache fallback
       if: github.ref == 'refs/heads/master'

@@ -19,7 +19,8 @@
 ## Verification (post-merge; cache scoping can't be tested from a branch)
 
 1. The master `build.yml` run saves `bun-install-*`, `turbo-v2-*`, `electron-v2-*` for
-   Linux, Windows x64/arm64 and macOS.
+   Linux, Windows x64/arm64 and macOS. Bun and Electron caches are keyed per OS and
+   arch (`runner.arch`), so Windows x64 and arm64 each get their own.
 2. A new PR's setup-build logs a cache hit and no post-job save.
 3. Next release: setup-build restores hit, no NSIS/dmgbuild/AppImage downloads, no post
    save; Linux tar.gz step ~1 min. Expected wall clock ~7–8 min (was ~15).
