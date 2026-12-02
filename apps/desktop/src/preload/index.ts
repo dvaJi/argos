@@ -20,6 +20,7 @@ import { HybridBridge } from "./hybridBridge";
 import { WebSocketBridge } from "@argos/client-sdk";
 import { DAEMON_EVENTS } from "../main/events";
 import type { RemotePairingProgressStage } from "@argos/shared-contracts/bridge";
+import type { ConnectionState } from "@argos/shared-contracts/connection";
 
 const isDevHiddenApiEnabled = process.env.NODE_ENV === "development" || Boolean(process.env.VITE_DEV_SERVER_URL);
 const DEV_WELCOME_OVERRIDE_KEY = "__argos_dev_force_welcome";
@@ -134,6 +135,57 @@ const hybridBridge = new HybridBridge(ipcBridge);
 
 let cachedLocalDaemonPort: number | null = null;
 const workspaceConnections = new Map<string, WebSocketBridge | null>();
+
+/**
+ * Per-machine connection state for the machine switcher (active and
+ * background connections alike), keyed by workspace id.
+ */
+const machineConnectionStates = new Map<string, ConnectionState>();
+const machineConnectionUnsubscribers = new Map<string, () => void>();
+const machineConnectionListeners = new Set<(states: Record<string, ConnectionState>) => void>();
+
+function snapshotMachineConnectionStates(): Record<string, ConnectionState> {
+  return Object.fromEntries(machineConnectionStates);
+}
+
+function emitMachineConnectionStates(): void {
+  const snapshot = snapshotMachineConnectionStates();
+  for (const listener of machineConnectionListeners) {
+    try {
+      listener(snapshot);
+    } catch (error) {
+      console.warn("[preload] machine connection listener failed:", error);
+    }
+  }
+}
+
+/** Store a machine's bridge and mirror its connection state. */
+function setWorkspaceConnection(workspaceId: string, bridge: WebSocketBridge, mode: "local" | "remote"): void {
+  machineConnectionUnsubscribers.get(workspaceId)?.();
+  workspaceConnections.set(workspaceId, bridge);
+  const unsubscribe = bridge.onConnectionStateChange((state) => {
+    // A replaced bridge may still report while it closes; ignore it.
+    if (workspaceConnections.get(workspaceId) !== bridge) return;
+    machineConnectionStates.set(workspaceId, {
+      mode,
+      url: state.url ?? null,
+      connected: state.connected,
+      lastError: state.lastError ?? null,
+      reconnectAttempt: state.reconnectAttempt,
+      maxReconnectAttempts: state.maxReconnectAttempts,
+      workspaceId,
+    });
+    emitMachineConnectionStates();
+  });
+  machineConnectionUnsubscribers.set(workspaceId, unsubscribe);
+}
+
+function clearWorkspaceConnection(workspaceId: string): void {
+  machineConnectionUnsubscribers.get(workspaceId)?.();
+  machineConnectionUnsubscribers.delete(workspaceId);
+  workspaceConnections.delete(workspaceId);
+  if (machineConnectionStates.delete(workspaceId)) emitMachineConnectionStates();
+}
 let localDaemonConnectInFlight: Promise<WebSocketBridge | null> | null = null;
 const PAIR_REMOTE_MACHINE_CHANNEL = "pair-remote-machine";
 const PAIR_REMOTE_MACHINE_PROGRESS_CHANNEL = "pair-remote-machine-progress";
@@ -316,7 +368,7 @@ async function connectRemoteBridge(entry: WorkspaceEntry, throwOnFailure = false
     : null;
   const wsUrl = buildWsUrl(entry.remoteUrl);
   const bridge = new WebSocketBridge(wsUrl, stored?.token);
-  workspaceConnections.set(entry.id, bridge);
+  setWorkspaceConnection(entry.id, bridge, "remote");
   if (isActiveWorkspace(entry.id)) hybridBridge.setWsBridge(bridge, "remote");
 
   try {
@@ -380,7 +432,7 @@ async function connectToLocalDaemon(): Promise<WebSocketBridge | null> {
 
     const wsUrl = buildWsUrl(`http://127.0.0.1:${port}`);
     const bridge = new WebSocketBridge(wsUrl);
-    workspaceConnections.set(LOCAL_WORKSPACE_ID, bridge);
+    setWorkspaceConnection(LOCAL_WORKSPACE_ID, bridge, "local");
     // This attempt may have started while the local machine was active and waited
     // up to the port timeout; never replace or clear the bridge of the machine
     // the user switched to meanwhile.
@@ -412,7 +464,7 @@ function disconnectRemoteWorkspace(id: string): void {
   const adapter = workspaceConnections.get(id);
   if (adapter) {
     adapter.close();
-    workspaceConnections.delete(id);
+    clearWorkspaceConnection(id);
   }
 }
 
@@ -490,6 +542,16 @@ function bindDaemonLifecycleEvents(): void {
 
 function buildWorkspaceApi() {
   return {
+    getConnectionStates: (): Record<string, ConnectionState> => snapshotMachineConnectionStates(),
+
+    onConnectionStatesChange: (listener: (states: Record<string, ConnectionState>) => void): (() => void) => {
+      machineConnectionListeners.add(listener);
+      listener(snapshotMachineConnectionStates());
+      return () => {
+        machineConnectionListeners.delete(listener);
+      };
+    },
+
     list: (): WorkspaceEntry[] => {
       return readWorkspaceConfig().workspaces;
     },

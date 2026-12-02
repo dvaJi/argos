@@ -58,20 +58,24 @@ export function initWorkspaceStore(): void {
   watching = true;
   // Machines added/renamed/switched in Settings or another window.
   subscribeWorkspaceConfig(syncFromConfig);
+  // Live per-machine connection state from the desktop preload (active and
+  // background connections); browser mode has no machine list.
+  window.argos?.workspace?.onConnectionStatesChange?.((connections) => {
+    connectionStore.setState(() => ({ connections: { ...connections } }));
+  });
 }
 
 function getActiveWorkspace(state = workspaceStore.state): WorkspaceEntry | undefined {
   return state.workspaces.find((w) => w.id === state.activeWorkspaceId);
 }
 
-export function getWorkspaces(): WorkspaceEntry[] {
-  return workspaceStore.state.workspaces;
+/** Live connection state per machine id (desktop only). */
+export function getConnectionStates(): Record<string, ConnectionState> {
+  return connectionStore.state.connections;
 }
 
-function updateConnectionState(workspaceId: string, state: ConnectionState): void {
-  connectionStore.setState((prev) => ({
-    connections: { ...prev.connections, [workspaceId]: state },
-  }));
+export function getWorkspaces(): WorkspaceEntry[] {
+  return workspaceStore.state.workspaces;
 }
 
 export function addWorkspace(entry: Omit<WorkspaceEntry, "id" | "createdAt">): WorkspaceEntry {
@@ -170,6 +174,5 @@ export function useWorkspaceStore() {
     renameWorkspace,
     updateWorkspace,
     switchWorkspace,
-    updateConnectionState,
   };
 }

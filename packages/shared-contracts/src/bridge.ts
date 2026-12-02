@@ -1,6 +1,7 @@
 import type { ArgosEventName, ArgosEventPayload } from "./events";
 import type { ArgosRouteInput, ArgosRouteName, ArgosRouteOutput } from "./routes";
 import type { WorkspaceEntry } from "@argos/shared/workspaceConfig";
+import type { ConnectionState } from "./connection";
 
 export type RemotePairingProgressStage =
   | "parsing"
@@ -27,6 +28,10 @@ export interface ArgosBridge {
     rename: (id: string, name: string) => void;
     updateEndpoint: (id: string, remoteUrl: string) => Promise<void>;
     switchTo: (id: string) => Promise<void>;
+    /** Connection state of every machine with a live bridge, keyed by workspace id. */
+    getConnectionStates?: () => Record<string, ConnectionState>;
+    /** Subscribe to per-machine connection state; called immediately with the current snapshot. */
+    onConnectionStatesChange?: (listener: (states: Record<string, ConnectionState>) => void) => () => void;
     discardCredential?: (credentialRef: string, revokeRemoteSession?: boolean) => Promise<void>;
     pairRemote?: (
       pairingUrl: string,
