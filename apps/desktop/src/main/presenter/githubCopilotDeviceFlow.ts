@@ -16,28 +16,12 @@ export interface DeviceCodeResponse {
   interval: number;
 }
 
-export interface AccessTokenResponse {
+interface AccessTokenResponse {
   access_token?: string;
   token_type?: string;
   scope?: string;
   error?: string;
   error_description?: string;
-}
-
-export interface CopilotTokenResponse {
-  token: string;
-  expires_at: number;
-  refresh_in?: number;
-}
-
-export interface ApiToken {
-  apiKey: string;
-  expiresAt: Date;
-}
-
-export interface CopilotConfig {
-  oauthToken?: string;
-  apiToken?: ApiToken;
 }
 
 export class GitHubCopilotDeviceFlow {
@@ -589,7 +573,7 @@ export class GitHubCopilotDeviceFlow {
 }
 
 // GitHub Copilot Device Flow configuration
-export function createGitHubCopilotDeviceFlow(clientIdOverride?: string): GitHubCopilotDeviceFlow {
+function createGitHubCopilotDeviceFlow(clientIdOverride?: string): GitHubCopilotDeviceFlow {
   const clientId = clientIdOverride?.trim() || process.env.VITE_GITHUB_CLIENT_ID;
 
   if (!clientId) {
@@ -627,12 +611,4 @@ export function getGlobalGitHubCopilotDeviceFlow(clientIdOverride?: string): Git
     globalDeviceFlowClientId = effectiveClientId || null;
   }
   return globalDeviceFlowInstance;
-}
-
-export function disposeGlobalGitHubCopilotDeviceFlow(): void {
-  if (globalDeviceFlowInstance) {
-    globalDeviceFlowInstance.dispose();
-    globalDeviceFlowInstance = null;
-  }
-  globalDeviceFlowClientId = null;
 }

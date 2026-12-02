@@ -34,11 +34,6 @@ interface MarkdownRendererProps {
   smoothStreaming?: boolean;
   onCopy?: (text: string) => void;
 }
-interface ReferenceNodeData {
-  id: string;
-  url?: string;
-  text?: string;
-}
 
 /**
  * Recursively extract plain text from ReactNode children. Guards against

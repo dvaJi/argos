@@ -7,7 +7,6 @@ import type { AcpConfigOption, RENDERER_MODEL_META } from "@argos/shared/present
 import ModelIcon from "#/components/icons/ModelIcon";
 import { createProviderClient } from "#api/ProviderClient";
 import { createSessionClient } from "#api/SessionClient";
-import { requestGuidedOnboardingResume } from "#/lib/onboardingResume";
 import { useModelStore, findChatSelectableModel } from "#/stores/modelStore";
 import { useThemeStore } from "#/stores/theme";
 import {
@@ -169,7 +168,6 @@ function resolveAcpAgentForAvatar(
   );
 }
 type SessionClientLike = ReturnType<typeof createSessionClient>;
-type ActiveSessionLike = ReturnType<typeof getActiveSession>;
 /**
  * Keeps the ACP config options in sync: reloads on session/agent switches
  * (deferred until startup settles) and reacts to daemon config-ready events.

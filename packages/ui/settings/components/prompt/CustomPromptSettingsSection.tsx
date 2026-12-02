@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
+import { useState, useEffect, useImperativeHandle, forwardRef } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Label } from "#shadcn/components/ui/label";
@@ -24,12 +24,7 @@ import {
 } from "#shadcn/components/ui/alert-dialog";
 import { downloadBlob } from "#/lib/download";
 import PromptEditorSheet, { type PromptForm } from "./PromptEditorSheet";
-import type { Prompt, FileItem } from "@argos/shared/presenter";
-interface PromptParameter {
-  name: string;
-  description: string;
-  required: boolean;
-}
+import type { Prompt } from "@argos/shared/presenter";
 type PromptItem = Prompt;
 const getSourceLabel = (source?: string) => {
   switch (source) {

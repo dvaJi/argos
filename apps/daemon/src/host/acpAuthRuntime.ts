@@ -26,14 +26,14 @@ const AUTH_TIMEOUT_MS = 30_000;
 const OUTPUT_CHUNK_BYTES = 64 * 1024;
 const OUTPUT_TOTAL_CAP_BYTES = 256 * 1024;
 
-export interface AcpAuthLaunchSpec {
+interface AcpAuthLaunchSpec {
   command: string;
   args: string[];
   env?: Record<string, string> | null;
 }
 
 /** Minimal PTY surface the auth runtime needs (Bun.Terminal-compatible). */
-export interface AcpAuthPty {
+interface AcpAuthPty {
   write: (data: string | Uint8Array) => void;
   kill?: (signal?: string) => void;
   close?: () => void;
@@ -306,10 +306,15 @@ export class DaemonAcpAuthRuntime {
         const authenticate = handle.connection.agent.request(acpMethods.agent.authenticate, {
           methodId: method.id,
         } as schema.AuthenticateRequest);
+        let timer: ReturnType<typeof setTimeout> | undefined;
         const timeout = new Promise<never>((_, reject) => {
-          const timer = setTimeout(() => reject(new Error("Authentication timed out")), AUTH_TIMEOUT_MS);
+          timer = setTimeout(() => reject(new Error("Authentication timed out")), AUTH_TIMEOUT_MS);
         });
-        await Promise.race([authenticate, timeout, run.abortPromise!]);
+        try {
+          await Promise.race([authenticate, timeout, run.abortPromise!]);
+        } finally {
+          clearTimeout(timer);
+        }
         run.state = "ready";
         const authStatus = await this.fetchAuthStatus(handle);
         this.publish({ run, state: "ready", authStatus: authStatus ?? undefined });

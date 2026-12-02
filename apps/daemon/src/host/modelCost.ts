@@ -2,7 +2,7 @@ import type { ProviderAggregate } from "@argos/shared/types/model-db";
 import { resolveCostForContext } from "@argos/shared/types/model-db";
 
 /** Numeric coercion for provider cost fields (numbers or numeric strings). */
-export function costNumber(value: unknown): number | undefined {
+function costNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string") {
     const parsed = Number(value);

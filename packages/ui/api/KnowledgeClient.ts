@@ -90,5 +90,3 @@ export function createKnowledgeClient() {
     },
   };
 }
-
-export type KnowledgeClient = ReturnType<typeof createKnowledgeClient>;

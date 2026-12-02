@@ -15,7 +15,7 @@ import type { UsageStatRecord } from "./bun-session-repository";
  * model pricing (per-MTok), same convention as the rest of the usage view.
  */
 
-export interface LocalUsageSource {
+interface LocalUsageSource {
   id: string;
   label: string;
   sessionDir: (home: string) => string;
@@ -275,7 +275,7 @@ export function parseClaudeSessionFile(filePath: string, sourceId: string): Usag
  * `tokens` object is `{total, input, output, reasoning, cache:{write,read}}`
  * and `time.created` is epoch ms. OpenCode stores the model id per session in
  * the `session.model` column, so per-model attribution comes from the session. */
-export function parseOpencodeDb(dbPath: string, sourceId: string): UsageStatRecord[] {
+function parseOpencodeDb(dbPath: string, sourceId: string): UsageStatRecord[] {
   const rows = readSqliteRows(
     dbPath,
     `SELECT session_id, data FROM message WHERE data IS NOT NULL ORDER BY time_created ASC`,
@@ -484,7 +484,7 @@ function fileMtimeMs(filePath: string): number {
   }
 }
 
-export const LOCAL_USAGE_SOURCES: LocalUsageSource[] = [
+const LOCAL_USAGE_SOURCES: LocalUsageSource[] = [
   {
     id: "codex",
     label: "Codex",

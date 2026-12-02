@@ -25,7 +25,3 @@ export function createOAuthClient(bridge: ArgosBridge = getArgosBridge()) {
     startGitHubCopilotDeviceFlowLogin,
   };
 }
-
-type OAuthClient = ReturnType<typeof createOAuthClient>;
-
-export type { OAuthClient };

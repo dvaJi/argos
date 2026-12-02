@@ -133,5 +133,3 @@ export function createSyncClient(bridge: ArgosBridge = getArgosBridge()) {
     onImportError,
   };
 }
-
-type SyncClient = ReturnType<typeof createSyncClient>;

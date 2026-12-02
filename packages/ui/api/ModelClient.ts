@@ -340,5 +340,3 @@ export function createModelClient(bridge: ArgosBridge = getArgosBridge()) {
     onModelConfigChanged,
   };
 }
-
-type ModelClient = ReturnType<typeof createModelClient>;

@@ -1,1 +1,1 @@
-export { createBridge, type IpcRendererLike } from "../../../../packages/client-sdk/src/ipc-bridge";
+export { createBridge } from "../../../../packages/client-sdk/src/ipc-bridge";

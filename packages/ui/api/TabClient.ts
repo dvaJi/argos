@@ -49,5 +49,3 @@ export function createTabClient(bridge: ArgosBridge = getArgosBridge()) {
     stitchImagesWithWatermark,
   };
 }
-
-type TabClient = ReturnType<typeof createTabClient>;

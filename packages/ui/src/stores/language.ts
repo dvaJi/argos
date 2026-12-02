@@ -6,14 +6,6 @@ export const languageStore = new Store({
   dir: "ltr" as "auto" | "rtl" | "ltr",
 });
 
-const initLanguage = async () => {
-  languageStore.setState((s) => ({ ...s, language: "en-US", dir: "ltr" }));
-};
-
-const updateLanguage = async (_newLanguage: string) => {
-  languageStore.setState((s) => ({ ...s, language: "en-US", dir: "ltr" }));
-};
-
 export function useLanguageStore() {
   return useSelector(languageStore, (s) => s, { compare: shallow });
 }

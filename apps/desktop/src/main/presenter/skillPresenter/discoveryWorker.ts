@@ -1,4 +1,3 @@
-import logger from "@argos/shared/logger";
 import type { SkillMetadata } from "@argos/shared/types/skill";
 import { runInlineJsonWorker } from "#/lib/runInlineJsonWorker";
 
@@ -224,36 +223,4 @@ export async function discoverSkillMetadataInWorker(
     input,
     signal,
   });
-}
-
-export function logSkillDiscoveryWorkerWarnings(warnings: SkillDiscoveryWarning[]): void {
-  for (const warning of warnings) {
-    switch (warning.type) {
-      case "scan-skip":
-        logger.warn("[SkillPresenter] Failed to scan skill directory, skipping subtree", {
-          currentDir: warning.currentDir,
-          error: new Error(warning.error),
-        });
-        break;
-      case "parse-failed":
-        console.error(`[SkillPresenter] Failed to parse skill at ${warning.skillPath}:`, warning.error);
-        break;
-      case "duplicate-skill-name":
-        logger.warn("[SkillPresenter] Duplicate skill name discovered. Keeping the first entry.", {
-          name: warning.name,
-          path: warning.path,
-        });
-        break;
-      case "invalid-frontmatter":
-        console.warn(`[SkillPresenter] Skill ${warning.dirName} missing required frontmatter fields`);
-        break;
-      case "name-mismatch":
-        console.warn(
-          `[SkillPresenter] Skill name "${warning.declaredName}" doesn't match directory "${warning.dirName}"`,
-        );
-        break;
-      default:
-        break;
-    }
-  }
 }

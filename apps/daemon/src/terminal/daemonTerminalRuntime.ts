@@ -23,12 +23,6 @@ type PtyTerminalCtor = new (options: {
   data: (terminal: unknown, data: Uint8Array | string) => void;
 }) => PtyTerminal;
 
-interface PtySpawnOptions {
-  terminal: PtyTerminal;
-  cwd: string;
-  env: Record<string, string | undefined>;
-}
-
 interface PtySubprocess {
   exited: Promise<number>;
   kill(signal?: string): unknown;

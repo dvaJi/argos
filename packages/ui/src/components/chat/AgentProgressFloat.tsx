@@ -1,6 +1,6 @@
 import { type FC } from "react";
 import { Icon } from "@iconify/react";
-import type { AgentPlanItem, AgentPlanStepStatus } from "@argos/shared/types/agent-plan";
+import type { AgentPlanStepStatus } from "@argos/shared/types/agent-plan";
 import type { AgentPlanViewSnapshot } from "#/stores/ui/agentPlan";
 interface AgentProgressFloatProps {
   snapshot: AgentPlanViewSnapshot | null;

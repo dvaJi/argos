@@ -118,7 +118,7 @@ export function inferDockSide(bounds: WidgetRect, workArea: WidgetRect): Floatin
   return widgetCenterX <= workAreaCenterX ? "left" : "right";
 }
 
-export function clampWidgetY(y: number, height: number, workArea: WidgetRect): number {
+function clampWidgetY(y: number, height: number, workArea: WidgetRect): number {
   return Math.max(workArea.y, Math.min(y, workArea.y + workArea.height - height));
 }
 

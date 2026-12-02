@@ -7,7 +7,6 @@ import { BUILTIN_ARGOS_AGENT_ID } from "@argos/agent-runtime";
 import { ProviderDbLoader, resolveAiSdkProviderDefinition } from "@argos/backend-core/provider";
 import type {
   BuiltinKnowledgeConfig,
-  IConfigPresenter,
   IModelConfig,
   LLM_PROVIDER,
   MODEL_META,

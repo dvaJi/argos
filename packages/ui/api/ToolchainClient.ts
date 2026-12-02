@@ -38,5 +38,3 @@ export function createToolchainClient(bridge: ArgosBridge = getArgosBridge()) {
     cancelInstall,
   };
 }
-
-export type ToolchainClient = ReturnType<typeof createToolchainClient>;

@@ -2,10 +2,10 @@ import { createHash } from "crypto";
 import type { MCPToolDefinition } from "@argos/shared/presenter";
 import { resolvePromptCacheMode, type PromptCacheMode } from "@argos/backend-core";
 
-export type PromptCacheApiType = "openai_chat" | "openai_responses" | "anthropic";
-export type PromptCacheTtl = "5m";
+type PromptCacheApiType = "openai_chat" | "openai_responses" | "anthropic";
+type PromptCacheTtl = "5m";
 
-export interface PromptCacheBreakpointPlan {
+interface PromptCacheBreakpointPlan {
   messageIndex: number;
   contentIndex: number;
 }
@@ -181,34 +181,6 @@ export function resolvePromptCachePlan(params: ResolvePromptCachePlanParams): Pr
     mode,
     ttl: "5m",
     breakpointPlan,
-  };
-}
-
-export function applyOpenAIPromptCacheKey<T extends Record<string, unknown>>(
-  requestParams: T,
-  plan: PromptCachePlan,
-): T {
-  if (plan.mode !== "openai_implicit" || !plan.cacheKey) {
-    return requestParams;
-  }
-
-  return {
-    ...requestParams,
-    prompt_cache_key: plan.cacheKey,
-  };
-}
-
-export function applyAnthropicTopLevelCacheControl<T extends Record<string, unknown>>(
-  requestParams: T,
-  plan: PromptCachePlan,
-): T {
-  if (plan.mode !== "anthropic_auto") {
-    return requestParams;
-  }
-
-  return {
-    ...requestParams,
-    cache_control: EPHEMERAL_CACHE_CONTROL,
   };
 }
 

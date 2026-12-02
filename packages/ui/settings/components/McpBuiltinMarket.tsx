@@ -74,7 +74,6 @@ export default function McpBuiltinMarket({ embedded = false, onBack }: McpBuilti
 
   const fetchPage = async (forcePull = false) => {
     if (loading || (!hasMore && !forcePull)) return;
-    const page = pageRef.current;
     setLoading(true);
     setShowPullToLoad(false);
 

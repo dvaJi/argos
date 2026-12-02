@@ -84,10 +84,6 @@ const clearProviderModelsReady = (providerId?: string) => {
   providerModelsReadyAt.clear();
 };
 
-const isProviderModelsReady = (providerId: string) => {
-  return providerModelsReadyAt.has(providerId);
-};
-
 const trackPendingModelStatusEcho = (providerId: string, modelId: string, enabled: boolean) => {
   const statusKey = getModelStatusKey(providerId, modelId);
   pendingModelStatusEchoes.set(statusKey, enabled);
@@ -762,31 +758,6 @@ export const findChatSelectableModel = (providerId: string, modelId: string) => 
   };
 };
 
-const pickFirstChatSelectableModel = () => {
-  const groups = getChatSelectableModelGroups();
-  const firstGroup = groups[0];
-  const firstModel = firstGroup?.models[0];
-  if (!firstGroup || !firstModel) {
-    return null;
-  }
-
-  return {
-    providerId: firstGroup.providerId,
-    providerName: firstGroup.providerName,
-    model: firstModel,
-  };
-};
-
-const searchModels = (query: string) => {
-  const normalized = query.toLowerCase();
-  return getActiveEnabledModels().flatMap((group) => {
-    const models = group.models.filter(
-      (model) => model.id.toLowerCase().includes(normalized) || model.name.toLowerCase().includes(normalized),
-    );
-    return models.length > 0 ? [{ providerId: group.providerId, models }] : [];
-  });
-};
-
 const updateLocalModelStatus = (providerId: string, modelId: string, enabled: boolean) => {
   modelStore.setState((prev) => {
     const providerEntry = prev.allProviderModels.find((p) => p.providerId === providerId);
@@ -1273,15 +1244,6 @@ export const initialize = async () => {
       ...(prev.initialized ? {} : { initializationPromise: null }),
     }));
   }
-};
-
-const ensureProviderModelsReady = async (providerId: string) => {
-  ensureModelRuntime();
-  if (isProviderModelsReady(providerId)) {
-    return;
-  }
-
-  await refreshProviderModels(providerId);
 };
 
 async function addCustomModelMutation(

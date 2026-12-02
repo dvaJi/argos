@@ -1,4 +1,4 @@
-import { type FC, type HTMLAttributes, type KeyboardEvent, type RefObject, useState, useEffect, useRef } from "react";
+import { type FC, type HTMLAttributes, type KeyboardEvent, type RefObject, useState, useRef } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import {

@@ -3,7 +3,6 @@ import { useSelector } from "@tanstack/react-store";
 import {
   type WorkspaceEntry,
   type WorkspaceConfig,
-  type WorkspaceMode,
   LOCAL_WORKSPACE_ID,
   DEFAULT_WORKSPACE_CONFIG,
   readWorkspaceConfig,
@@ -67,10 +66,6 @@ function getActiveWorkspace(state = workspaceStore.state): WorkspaceEntry | unde
 
 export function getWorkspaces(): WorkspaceEntry[] {
   return workspaceStore.state.workspaces;
-}
-
-function getConnectionState(workspaceId: string): ConnectionState | undefined {
-  return connectionStore.state.connections[workspaceId];
 }
 
 function updateConnectionState(workspaceId: string, state: ConnectionState): void {

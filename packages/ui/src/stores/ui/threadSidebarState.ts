@@ -17,7 +17,7 @@ export type TimestampMap = Record<string, number>;
  * manual settle; `active` is a manual un-settle, which also exempts the
  * thread from auto-settle.
  */
-export interface LifecycleOverride {
+interface LifecycleOverride {
   state: "settled" | "active";
   /** When the override was set (ms); 0 = unknown (migrated legacy entry). */
   at: number;

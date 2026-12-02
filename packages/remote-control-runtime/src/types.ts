@@ -27,7 +27,9 @@ export const TELEGRAM_REMOTE_POLL_LIMIT = 20;
 export const TELEGRAM_REMOTE_POLL_TIMEOUT_SEC = 30;
 export const TELEGRAM_OUTBOUND_TEXT_LIMIT = 4096;
 export const TELEGRAM_PAIR_CODE_TTL_MS = 10 * 60 * 1000;
+/** @alias Per-channel name; all channels share the Telegram value today. */
 export const QQBOT_PAIR_CODE_TTL_MS = TELEGRAM_PAIR_CODE_TTL_MS;
+/** @alias Per-channel name; all channels share the Telegram value today. */
 export const DISCORD_PAIR_CODE_TTL_MS = TELEGRAM_PAIR_CODE_TTL_MS;
 export const REMOTE_PAIR_CODE_MAX_FAILURES = 5;
 export const REMOTE_CONVERSATION_POLL_TIMEOUT_MS = 5 * 60 * 1000;
@@ -40,8 +42,11 @@ export const TELEGRAM_MODEL_MENU_TTL_MS = 10 * 60 * 1000;
 export const TELEGRAM_AGENT_MENU_TTL_MS = 10 * 60 * 1000;
 export const TELEGRAM_INTERACTION_CALLBACK_TTL_MS = 10 * 60 * 1000;
 export const TELEGRAM_REMOTE_DEFAULT_AGENT_ID = "argos";
+/** @alias Per-channel name; all channels share the Telegram value today. */
 export const QQBOT_REMOTE_DEFAULT_AGENT_ID = TELEGRAM_REMOTE_DEFAULT_AGENT_ID;
+/** @alias Per-channel name; all channels share the Telegram value today. */
 export const DISCORD_REMOTE_DEFAULT_AGENT_ID = TELEGRAM_REMOTE_DEFAULT_AGENT_ID;
+/** @alias Per-channel name; all channels share the Telegram value today. */
 export const WEIXIN_ILINK_REMOTE_DEFAULT_AGENT_ID = TELEGRAM_REMOTE_DEFAULT_AGENT_ID;
 export const TELEGRAM_REMOTE_REACTION_EMOJI = "🤯";
 export const QQBOT_GROUP_AND_C2C_INTENT = 1 << 25;

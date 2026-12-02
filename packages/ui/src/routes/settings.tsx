@@ -4,9 +4,8 @@ import { createFileRoute, Outlet, useRouter, useRouterState } from "@tanstack/re
 import { useSelector } from "@tanstack/react-store";
 import { Button } from "#shadcn/components/ui/button";
 import { createWindowClient } from "#api/WindowClient";
-import { createDeviceClient } from "#api/DeviceClient";
 import { useDeviceVersion } from "../composables/useDeviceVersion";
-import { NOTIFICATION_EVENTS, SETTINGS_EVENTS } from "#/events";
+import { SETTINGS_EVENTS } from "#/events";
 import { toast } from "../components/use-toast";
 import {
   providerStore,
@@ -36,32 +35,9 @@ import {
   resolveTitle,
 } from "@argos/shared/settingsNavigation";
 import type { SettingsNavigationItem, SettingsNavigationPayload } from "@argos/shared/settingsNavigation";
-import { useStartupWorkloadStore } from "../stores/startupWorkloadStore";
 import { ArrowLeft } from "lucide-react";
-import { isBrowserMode } from "#api/runtimeKind";
 const SETTINGS_SECTION_EVENT = "argos:settings-section";
 const isProviderStoreInitialized = () => Boolean(providerStore.state.initialized);
-const browserMode = isBrowserMode();
-const BROWSER_SUPPORTED_SETTINGS = new Set<SettingsNavigationItem["routeName"]>([
-  "settings-overview",
-  "settings-common",
-  "settings-display",
-  "settings-environments",
-  "settings-projects",
-  "settings-provider",
-  "settings-argos-agents",
-  "settings-acp",
-  "settings-mcp",
-  "settings-server",
-  "settings-notifications-hooks",
-  "settings-scheduled-tasks",
-  "settings-skills",
-  "settings-prompt",
-  "settings-knowledge-base",
-  "settings-database",
-  "settings-shortcut",
-  "settings-about",
-]);
 function isSettingAvailableInCurrentRuntime(routeName: SettingsNavigationItem["routeName"]): boolean {
   void routeName; // referenced when the BROWSER_SUPPORTED_SETTINGS gate below is re-enabled
   // if (!browserMode) {
@@ -397,7 +373,7 @@ function SettingsLayout() {
     const elapsed = Math.round(now - startupTimeOrigin);
     console.info(`[Startup][Settings][Renderer] ${phase} elapsed=${elapsed}ms`);
   };
-  const { settings, settingGroups } = buildSettingsNavigationModel();
+  const { settingGroups } = buildSettingsNavigationModel();
   const pendingProviderImportPreview = providerDeeplinkImportState.preview;
   const pendingProviderImportToken = providerDeeplinkImportState.previewToken;
   const providerImportConfirmDisabled = (() => {

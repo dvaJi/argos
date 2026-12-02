@@ -11,14 +11,14 @@ export const isDeepLinkUrl = (value: string | null | undefined): value is string
   return normalized.startsWith("argos://") || normalized.startsWith("argos:");
 };
 
-export const normalizeDeepLinkUrl = (value: string): string => value.trim();
+const normalizeDeepLinkUrl = (value: string): string => value.trim();
 
 export const findDeepLinkArg = (argv: readonly string[]): string | null => {
   const matched = argv.find(isDeepLinkUrl);
   return matched ? normalizeDeepLinkUrl(matched) : null;
 };
 
-export const readStartupDeepLinkFromEnv = (env: NodeJS.ProcessEnv = process.env): string | null => {
+const readStartupDeepLinkFromEnv = (env: NodeJS.ProcessEnv = process.env): string | null => {
   if (pendingStartupDeepLink) {
     return pendingStartupDeepLink;
   }

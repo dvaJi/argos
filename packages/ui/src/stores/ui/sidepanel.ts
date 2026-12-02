@@ -146,10 +146,6 @@ export const getSessionState = (sessionId: string | null | undefined): Workspace
   return sidepanelStore.state.sessionStates[sessionId] ?? createSessionState();
 };
 
-const ensureAndGetSessionState = (sessionId: string): WorkspaceSessionState => {
-  return ensureSessionState(sessionId);
-};
-
 const setWidth = (nextWidth: number) => {
   const maxWidth = Math.min(960, Math.round(sidepanelStore.state.viewportWidth * 0.62));
   const minWidth = Math.min(420, maxWidth);
@@ -177,7 +173,7 @@ export const openDiffs = () => {
   sidepanelStore.setState((prev) => ({ ...prev, open: true, activeTab: "diffs" }));
 };
 
-export const openTerminal = () => {
+const openTerminal = () => {
   sidepanelStore.setState((prev) => ({ ...prev, open: true, activeTab: "terminal" }));
 };
 

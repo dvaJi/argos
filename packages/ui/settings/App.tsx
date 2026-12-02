@@ -46,7 +46,6 @@ import { useStartupWorkloadStore } from "#/stores/startupWorkloadStore";
 import { useSelector } from "@tanstack/react-store";
 
 const windowClient = createWindowClient();
-const DATABASE_REPAIR_SECTION = "database-repair";
 const SETTINGS_SECTION_EVENT = "argos:settings-section";
 const SETTINGS_STARTUP_LOG_PREFIX = "[Startup][Settings][Renderer]";
 type SettingsWindowState = Window & {
@@ -139,7 +138,6 @@ const createErrorToastQueue = () => {
 
   return { show, dispose };
 };
-type ErrorToastQueue = ReturnType<typeof createErrorToastQueue>;
 
 const buildSettingsNavigation = () => {
   const settings = getSettingsRouteItems(getRuntimePlatform()).map((item) => ({
@@ -175,13 +173,6 @@ const publishSettingsSection = async (section?: string) => {
       },
     }),
   );
-};
-
-const openDatabaseRepairSection = async (routerInstance: RouterInstance) => {
-  await routerInstance.navigate({
-    to: "/database" as any,
-  });
-  await publishSettingsSection(DATABASE_REPAIR_SECTION);
 };
 
 const showDatabaseRepairSuggestedToast = (payload: DatabaseRepairSuggestedPayload) => {
@@ -491,17 +482,7 @@ export default function SettingsApp() {
   const onShowError = useEffectEvent(showErrorToast);
   const onDatabaseRepairSuggestedToast = useEffectEvent(showDatabaseRepairSuggestedToast);
   const providerImport = useProviderDeeplinkImport({ routerInstance, logSettingsStartup });
-  const {
-    pendingProviderImportPreview,
-    pendingProviderImportToken,
-    providerImportConfirmDisabled,
-    isImportingProvider,
-    ensureProviderRouteReady,
-    syncPendingProviderInstall,
-    handleProviderInstall,
-    handleProviderImportDialogOpenChange,
-    confirmProviderImport,
-  } = providerImport;
+  const { ensureProviderRouteReady, syncPendingProviderInstall, handleProviderInstall } = providerImport;
   const { settings, settingGroups } = buildSettingsNavigation();
   const toasterTheme =
     themeState.themeMode === "system" ? (themeState.isDark ? "dark" : "light") : themeState.themeMode;

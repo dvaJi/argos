@@ -357,5 +357,3 @@ export function createMcpClient(bridge: ArgosBridge = getArgosBridge()) {
     cancelElicitation,
   };
 }
-
-type McpClient = ReturnType<typeof createMcpClient>;

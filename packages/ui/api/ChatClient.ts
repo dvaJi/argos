@@ -86,5 +86,3 @@ export function createChatClient(bridge: ArgosBridge = getArgosBridge()) {
     onPromptSuggestionsUpdated,
   };
 }
-
-type ChatClient = ReturnType<typeof createChatClient>;

@@ -1,5 +1,3 @@
-import { Icon } from "@iconify/react";
-import { Button } from "#shadcn/components/ui/button";
 import {
   useUiSettingsStore,
   setAutoScrollEnabled,

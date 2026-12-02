@@ -1,5 +1,4 @@
 import { Store } from "@tanstack/store";
-import { useSelector } from "@tanstack/react-store";
 import type { ArgosEventPayload } from "@argos/shared-contracts/events";
 
 export type AgentPlanViewSnapshot = ArgosEventPayload<"chat.plan.updated">;
@@ -52,7 +51,3 @@ export const setCollapsed = (sessionId: string, collapsed: boolean): void => {
 export const toggleCollapsed = (sessionId: string): void => {
   setCollapsed(sessionId, !isCollapsed(sessionId));
 };
-
-function useAgentPlanStore() {
-  return useSelector(agentPlanStore);
-}

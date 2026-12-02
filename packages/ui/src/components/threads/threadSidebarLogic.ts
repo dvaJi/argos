@@ -86,7 +86,7 @@ export function snoozeWokeAt(entry: SnoozeEntry | undefined, now: number): numbe
  * snooze woke. `updatedAt` is deliberately excluded — the daemon bumps it on
  * view/rename/pin, so it would reshuffle the inbox when a thread is opened.
  */
-export function lastActivityAt(session: LifecycleSession, ctx: LifecycleContext): number {
+function lastActivityAt(session: LifecycleSession, ctx: LifecycleContext): number {
   return Math.max(
     session.createdAt,
     ctx.workingSinceById[session.id] ?? 0,

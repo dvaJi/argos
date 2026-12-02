@@ -23,5 +23,3 @@ export function createDatabaseSecurityClient(bridge: ArgosBridge = getArgosBridg
     repairSchema,
   };
 }
-
-type DatabaseSecurityClient = ReturnType<typeof createDatabaseSecurityClient>;

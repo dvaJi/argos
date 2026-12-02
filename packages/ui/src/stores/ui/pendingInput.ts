@@ -14,12 +14,12 @@ const pendingInputStore = new Store({
   error: null as string | null,
 });
 
-export const steerItems = (items = pendingInputStore.state.items) => items.filter((item) => item.mode === "steer");
+const steerItems = (items = pendingInputStore.state.items) => items.filter((item) => item.mode === "steer");
 
 export const queueItems = (items = pendingInputStore.state.items) =>
   items.filter((item) => item.mode === "queue").sort((left, right) => (left.queueOrder ?? 0) - (right.queueOrder ?? 0));
 
-export const isAtCapacity = (items = pendingInputStore.state.items) => queueItems(items).length >= MAX_PENDING_INPUTS;
+const isAtCapacity = (items = pendingInputStore.state.items) => queueItems(items).length >= MAX_PENDING_INPUTS;
 
 /**
  * Reactive steer/queue lanes for render. The zero-argument getters above are
@@ -109,26 +109,6 @@ export async function moveQueueInput(sessionId: string, itemId: string, toIndex:
   }
 }
 
-async function convertToSteer(sessionId: string, itemId: string): Promise<void> {
-  pendingInputStore.setState((prev) => ({ ...prev, error: null }));
-  try {
-    const updated = await sessionClient.convertPendingInputToSteer(sessionId, itemId);
-    pendingInputStore.setState((prev) => ({
-      ...prev,
-      items: prev.items.map((item) => (item.id === updated.id ? updated : item)),
-    }));
-    if (pendingInputStore.state.currentSessionId === sessionId) {
-      await loadPendingInputs(sessionId);
-    }
-  } catch (e) {
-    pendingInputStore.setState((prev) => ({
-      ...prev,
-      error: `Failed to convert queued message to steer: ${e}`,
-    }));
-    throw e;
-  }
-}
-
 export async function deleteInput(sessionId: string, itemId: string): Promise<void> {
   pendingInputStore.setState((prev) => ({ ...prev, error: null }));
   try {
@@ -171,17 +151,11 @@ export function clear(): void {
   }));
 }
 
-const pendingInputsHandler = (payload: { sessionId: string; version: number }) => {
+// The daemon consumes queued inputs on its own (queue drain, steer conversion,
+// cancellation) and publishes a version bump; reload the open session's queue so
+// the lanes reflect what is still pending. Module scope on purpose: the listener
+// lives as long as the renderer, so the unsubscribe function is not kept.
+void sessionClient.onPendingInputsChanged((payload) => {
   if (!payload.sessionId || payload.sessionId !== pendingInputStore.state.currentSessionId) return;
   void loadPendingInputs(payload.sessionId);
-};
-
-const unsubscribePendingInputs = sessionClient.onPendingInputsChanged(pendingInputsHandler);
-
-const disposePendingInputListeners = () => {
-  unsubscribePendingInputs();
-};
-
-function usePendingInputStore() {
-  return useSelector(pendingInputStore);
-}
+});

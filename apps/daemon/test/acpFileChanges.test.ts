@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { summarizeFileChangesFromBlocks } from "../src/host/acpFileChanges";
 
 const WORKDIR = "/home/user/project";

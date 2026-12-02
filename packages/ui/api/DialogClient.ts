@@ -33,5 +33,3 @@ export function createDialogClient(bridge: ArgosBridge = getArgosBridge()) {
     onRequested,
   };
 }
-
-type DialogClient = ReturnType<typeof createDialogClient>;

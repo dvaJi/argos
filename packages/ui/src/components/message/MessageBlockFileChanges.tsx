@@ -5,7 +5,7 @@ import { Button } from "#shadcn/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
 import { setDiffsSelection, openDiffs } from "#/stores/ui/sidepanel";
-export interface TurnFileChange {
+interface TurnFileChange {
   path: string;
   additions: number | null;
   deletions: number | null;

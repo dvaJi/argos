@@ -15,13 +15,14 @@
     "@argos/backend-core": "workspace:*",
     "@argos/shared": "workspace:*",
     "@argos/shared-contracts": "workspace:*",
-    "@modelcontextprotocol/sdk": "catalog:",
-    "@modelcontextprotocol/core": "catalog:",
     "@modelcontextprotocol/client": "catalog:",
+    "@modelcontextprotocol/core": "catalog:",
     "@modelcontextprotocol/server": "catalog:",
     "axios": "^1.21.1",
     "compare-versions": "^6.1.1",
-    "jsonrepair": "^3.15.0"
+    "jsonrepair": "^3.15.0",
+    "nanoid": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "typescript": "catalog:"

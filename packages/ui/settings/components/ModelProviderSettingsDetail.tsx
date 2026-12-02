@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useProviderStore } from "#/stores/providerStore";
 import { useModelStore } from "#/stores/modelStore";
-import { useUiSettingsStore } from "#/stores/uiSettingsStore";
 import type { LLM_PROVIDER, RENDERER_MODEL_META, VERTEX_PROVIDER } from "@argos/shared/presenter";
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";
 import ProviderApiConfig from "./ProviderApiConfig";
@@ -47,7 +46,6 @@ export default function ModelProviderSettingsDetail({
 }: ModelProviderSettingsDetailProps) {
   const providerStore = useProviderStore();
   const modelStore = useModelStore();
-  const uiSettingsStore = useUiSettingsStore();
   const modelCheckStore = useModelCheckStore();
   const [azureApiVersion, setAzureApiVersion] = useState("");
   const [geminiSafetyLevels, setGeminiSafetyLevels] = useState<Record<string, number>>({});

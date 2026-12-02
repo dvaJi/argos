@@ -1,5 +1,4 @@
 import { Store } from "@tanstack/store";
-import { useSelector } from "@tanstack/react-store";
 import type { SystemPrompt } from "@argos/shared/presenter";
 import { createConfigClient } from "../../api/ConfigClient";
 
@@ -10,34 +9,12 @@ export const systemPromptStore = new Store({
   defaultPromptId: "default",
 });
 
-const getDefaultPrompt = () => {
-  const { prompts, defaultPromptId } = systemPromptStore.state;
-  return prompts.find((prompt) => prompt.isDefault) ?? prompts.find((prompt) => prompt.id === defaultPromptId);
-};
-
 export const loadSystemPrompts = async () => {
   const [prompts, defaultPromptId] = await Promise.all([
     configClient.getSystemPrompts(),
     configClient.getDefaultSystemPromptId(),
   ]);
   systemPromptStore.setState((s) => ({ ...s, prompts, defaultPromptId }));
-};
-
-const saveSystemPrompts = async (list: SystemPrompt[]) => {
-  systemPromptStore.setState((s) => ({ ...s, prompts: list }));
-  await configClient.setSystemPrompts(list);
-};
-
-const setDefaultSystemPrompt = async (content: string) => {
-  await configClient.setDefaultSystemPrompt(content);
-};
-
-const resetToDefaultPrompt = async () => {
-  await configClient.resetToDefaultPrompt();
-};
-
-const clearSystemPrompt = async () => {
-  await configClient.clearSystemPrompt();
 };
 
 export const addSystemPrompt = async (prompt: SystemPrompt) => {
@@ -60,7 +37,3 @@ export const setDefaultSystemPromptId = async (promptId: string) => {
   await configClient.setDefaultSystemPromptId(promptId);
   await loadSystemPrompts();
 };
-
-export function useSystemPromptStore() {
-  return useSelector(systemPromptStore);
-}

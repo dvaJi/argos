@@ -77,5 +77,3 @@ export function createFileClient(bridge: ArgosBridge = getArgosBridge()) {
     formatPathForInput,
   };
 }
-
-type FileClient = ReturnType<typeof createFileClient>;

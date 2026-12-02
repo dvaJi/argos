@@ -15,7 +15,6 @@ import {
 import { Collapsible, CollapsibleContent } from "#shadcn/components/ui/collapsible";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
 import { useMcpStore, mcpStore as mcpStoreInstance } from "#/stores/mcp";
-import { useToast } from "#/components/use-toast";
 import ragflowPng from "#/assets/images/ragflow.png";
 interface RagflowConfig {
   description: string;
@@ -29,7 +28,6 @@ interface EditingConfig extends Omit<RagflowConfig, "datasetIds"> {
 }
 const RagflowKnowledgeSettings = () => {
   const mcpStore = useMcpStore();
-  const { toast } = useToast();
   const [isConfigPanelOpen, setIsConfigPanelOpen] = useState(false);
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);

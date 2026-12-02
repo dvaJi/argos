@@ -13,7 +13,7 @@ const SUBAGENT_PROMPT_DESCRIPTION = [
   "The child session uses the same working directory as the parent session.",
 ].join(" ");
 
-export const subagentOrchestratorTaskSchema = z.object({
+const subagentOrchestratorTaskSchema = z.object({
   id: z.string().trim().min(1).optional(),
   slotId: z.string().trim().min(1),
   title: z.string().trim().min(1),
@@ -21,7 +21,7 @@ export const subagentOrchestratorTaskSchema = z.object({
   expectedOutput: z.string().trim().min(1).optional(),
 });
 
-export const subagentOrchestratorSchema = z
+const subagentOrchestratorSchema = z
   .object({
     operation: z.enum(["run", "list", "info", "log", "wait", "kill"]).default("run"),
     mode: z.enum(["parallel", "chain"]).optional(),

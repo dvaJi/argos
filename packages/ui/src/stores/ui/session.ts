@@ -8,8 +8,6 @@ import { createTabClient } from "#api/TabClient";
 import { getRuntimeWebContentsId } from "#api/runtime";
 import type { GuidedOnboardingStepId } from "@argos/shared-contracts/routes";
 import type {
-  ArgosSubagentMeta,
-  SessionKind,
   SessionListItem,
   SessionWithState,
   CreateSessionInput,
@@ -17,13 +15,13 @@ import type {
 } from "@argos/shared/types/agent-interface";
 import { downloadBlob } from "#/lib/download";
 import { readGuidedOnboardingResumeIntent, requestGuidedOnboardingResume } from "#/lib/onboardingResume";
-import { agentStore, enabledAgents, setSelectedAgent } from "./agent";
-import { pageRouterStore, goToChat, goToNewThread } from "./pageRouter";
-import { messageStore, setCurrentSessionId, clearStreamingState, loadMessages } from "./message";
+import { agentStore, setSelectedAgent } from "./agent";
+import { goToChat, goToNewThread } from "./pageRouter";
+import { setCurrentSessionId, clearStreamingState, loadMessages } from "./message";
 import { bindSessionStoreIpc } from "./sessionIpc";
 import { mapSessionStatus, mapToUISession, type UISession } from "./sessionMapping";
 
-export { mapSessionStatus, mapToUISession, type UISession, type UISessionStatus } from "./sessionMapping";
+export { mapToUISession, type UISession } from "./sessionMapping";
 
 export interface UIActiveSessionSummary extends UISession {
   providerId: string;
@@ -313,7 +311,7 @@ const removeSessions = (sessionIds: string[]): void => {
  * constant and caches the first result (the composer then stayed on the
  * previous session's provider). Use `useActiveSession()` instead.
  */
-export const resolveActiveSession = (s: typeof sessionStore.state): UIActiveSessionSummary | undefined => {
+const resolveActiveSession = (s: typeof sessionStore.state): UIActiveSessionSummary | undefined => {
   const sessionId = s.activeSessionId;
   if (!sessionId) {
     return undefined;
@@ -372,8 +370,6 @@ export const getNewConversationTargetAgentId = (
   const fallbackId = typeof agents[0]?.id === "string" ? agents[0].id.trim() : "";
   return fallbackId || null;
 };
-
-const getSessionGroups = (): SessionGroup[] => getFilteredGroups(null);
 
 const syncSelectedAgentToSession = (sessionId: string | null, availableSessions?: UISession[]): void => {
   if (!sessionId) {
@@ -1014,7 +1010,10 @@ function getFilteredGroups(agentId: string | null): SessionGroup[] {
   });
 }
 
-const cleanupIpcBindings = bindSessionStoreIpc({
+// Module-scope subscriptions keep this renderer's session list, active session and
+// statuses in sync with what the daemon (and other windows) publish. The returned
+// cleanup is deliberately dropped: the binding lives as long as the renderer.
+void bindSessionStoreIpc({
   webContentsId: myWebContentsId,
   fetchSessions,
   refreshSessionsByIds,
@@ -1039,10 +1038,6 @@ const cleanupIpcBindings = bindSessionStoreIpc({
     applySessionStatus(sessionId, status);
   },
 });
-
-function cleanupSessionStore(): void {
-  cleanupIpcBindings();
-}
 
 void ensureGroupModeLoaded();
 

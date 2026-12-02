@@ -14,10 +14,6 @@ interface AgentModelState {
   processStatus: Record<string, AgentProcessHandle>;
 }
 
-const PROCESS_KEY_SEPARATOR = ":";
-
-const buildProcessKey = (providerId: string, agentId: string) => `${providerId}${PROCESS_KEY_SEPARATOR}${agentId}`;
-
 const configClient = createConfigClient();
 
 const agentModelStore = new Store<AgentModelState>({
@@ -84,66 +80,4 @@ export const refreshAgentModels = async (providerId: string): Promise<AgentModel
   }));
 
   return { rendererModels, modelMetas };
-};
-
-const getSessionStatus = (conversationId: string): AgentSessionState | null =>
-  agentModelStore.state.sessionStatus[conversationId] ?? null;
-
-const upsertSessionStatus = (session: AgentSessionState) => {
-  agentModelStore.setState((prev) => ({
-    ...prev,
-    sessionStatus: { ...prev.sessionStatus, [session.conversationId]: session },
-  }));
-};
-
-const removeSessionStatus = (conversationId: string) => {
-  if (!agentModelStore.state.sessionStatus[conversationId]) return;
-  agentModelStore.setState((prev) => {
-    const next = { ...prev.sessionStatus };
-    delete next[conversationId];
-    return { ...prev, sessionStatus: next };
-  });
-};
-
-const clearSessions = (providerId?: string) => {
-  if (!providerId) {
-    agentModelStore.setState((prev) => ({ ...prev, sessionStatus: {} }));
-    return;
-  }
-  agentModelStore.setState((prev) => ({
-    ...prev,
-    sessionStatus: Object.fromEntries(
-      Object.entries(prev.sessionStatus).filter(([, state]) => state.providerId !== providerId),
-    ),
-  }));
-};
-
-const getProcessStatus = (providerId: string, agentId: string): AgentProcessHandle | null =>
-  agentModelStore.state.processStatus[buildProcessKey(providerId, agentId)] ?? null;
-
-const upsertProcessStatus = (handle: AgentProcessHandle) => {
-  agentModelStore.setState((prev) => ({
-    ...prev,
-    processStatus: {
-      ...prev.processStatus,
-      [buildProcessKey(handle.providerId, handle.agentId)]: handle,
-    },
-  }));
-};
-
-const clearProcesses = (providerId?: string) => {
-  if (!providerId) {
-    agentModelStore.setState((prev) => ({ ...prev, processStatus: {} }));
-    return;
-  }
-  agentModelStore.setState((prev) => ({
-    ...prev,
-    processStatus: Object.fromEntries(
-      Object.entries(prev.processStatus).filter(([key]) => !key.startsWith(`${providerId}${PROCESS_KEY_SEPARATOR}`)),
-    ),
-  }));
-};
-
-const clearAll = () => {
-  agentModelStore.setState((prev) => ({ ...prev, agentModels: {}, sessionStatus: {}, processStatus: {} }));
 };

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Icon } from "@iconify/react";
 import { getRuntimePathForFile } from "#api/runtime";
 import { Button } from "#shadcn/components/ui/button";

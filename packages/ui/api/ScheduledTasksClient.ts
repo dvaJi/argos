@@ -81,5 +81,3 @@ export function createScheduledTasksClient(bridge: ArgosBridge = getArgosBridge(
     fireNow,
   };
 }
-
-type ScheduledTasksClient = ReturnType<typeof createScheduledTasksClient>;

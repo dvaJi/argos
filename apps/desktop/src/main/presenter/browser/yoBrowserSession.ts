@@ -1,6 +1,6 @@
 import { session, type Session } from "electron";
 
-export const YO_BROWSER_PARTITION = "persist:yo-browser";
+const YO_BROWSER_PARTITION = "persist:yo-browser";
 
 let cachedSession: Session | null = null;
 

@@ -6,7 +6,6 @@ import { proxyConfig } from "#/presenter/proxyConfig";
 import { presenter } from "#/presenter";
 import { getPluginToolPolicy } from "#/presenter/pluginPresenter/toolPolicyStore";
 import { getInMemoryServer } from "./inMemoryServers/builder";
-import { NOTIFICATION_EVENTS } from "#/events";
 
 /**
  * Desktop (Electron main) implementation of the MCP host ports. Bridges the
@@ -88,4 +87,3 @@ export function createDesktopMcpPorts(configPresenter: {
 }
 
 // Re-export so callers can subscribe to the desktop notification channel name.
-export { NOTIFICATION_EVENTS };

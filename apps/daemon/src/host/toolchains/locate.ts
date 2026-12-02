@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import type { ResolvedToolchain, ToolchainName, ToolchainSource } from "./types";
+import type { ResolvedToolchain, ToolchainName } from "./types";
 
 /**
  * Source resolution precedence:
@@ -17,7 +17,7 @@ const TOOL_BINARIES: Record<ToolchainName, string[]> = {
 };
 
 /** Candidate roots for the app-shipped runtime seed. */
-export function bundledRoots(dataDir: string): string[] {
+function bundledRoots(dataDir: string): string[] {
   const execDir = path.dirname(process.execPath);
   const cwd = process.cwd();
   const roots = [path.join(execDir, "..", "runtime"), path.join(execDir, "runtime"), path.join(cwd, "runtime")];
@@ -39,7 +39,7 @@ function findFileIn(dirs: string[], relative: string[]): string | null {
 }
 
 /** Locate the bundled seed binary for a tool, or null. */
-export function bundledToolPath(tool: ToolchainName, dataDir: string): string | null {
+function bundledToolPath(tool: ToolchainName, dataDir: string): string | null {
   if (tool === "node") {
     // Argos never bundles Node (the daemon itself is a Bun binary).
     return null;
@@ -62,7 +62,7 @@ export function bundledToolPath(tool: ToolchainName, dataDir: string): string | 
 }
 
 /** Default well-known install dirs merged with PATH dirs for system detection. */
-export function systemSearchDirs(env: NodeJS.ProcessEnv): string[] {
+function systemSearchDirs(env: NodeJS.ProcessEnv): string[] {
   const home = env.USERPROFILE ?? env.HOME ?? "";
   const programFiles = env.ProgramFiles ?? (process.platform === "win32" ? "C:\\Program Files" : "");
   const localAppData = env.LOCALAPPDATA ?? "";

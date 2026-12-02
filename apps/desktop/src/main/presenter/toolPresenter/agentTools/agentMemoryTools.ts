@@ -5,8 +5,8 @@ import { AGENT_MEMORY_CATEGORIES } from "@argos/shared/types/agent-memory";
 import type { AgentToolRuntimePort } from "../runtimePorts";
 import type { AgentToolCallResult } from "./agentToolManager";
 
-export const AGENT_MEMORY_TOOL_SERVER_NAME = "agent-memory";
-export const MEMORY_TOOL_NAMES = {
+const AGENT_MEMORY_TOOL_SERVER_NAME = "agent-memory";
+const MEMORY_TOOL_NAMES = {
   remember: "memory_remember",
   recall: "memory_recall",
   forget: "memory_forget",

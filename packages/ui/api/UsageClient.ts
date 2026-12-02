@@ -22,5 +22,3 @@ export function createUsageClient(bridge = getArgosBridge()) {
     getLimits,
   };
 }
-
-export type UsageClient = ReturnType<typeof createUsageClient>;

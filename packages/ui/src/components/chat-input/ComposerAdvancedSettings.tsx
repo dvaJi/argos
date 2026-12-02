@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, type RefObject } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "#shadcn/components/ui/popover";
+import { Popover, PopoverContent } from "#shadcn/components/ui/popover";
 import { Switch } from "#shadcn/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
 import { createSettingsClient } from "#api/SettingsClient";
@@ -9,13 +9,7 @@ import { createSessionClient } from "#api/SessionClient";
 import { createSkillClient } from "#api/SkillClient";
 import { createToolClient } from "#api/ToolClient";
 import type { MCPToolDefinition } from "@argos/shared/presenter";
-import {
-  useMcpStore,
-  getVisibleTools,
-  getEnabledServers,
-  getEnabledPluginServers,
-  getEnabledServerCount,
-} from "#/stores/mcp";
+import { useMcpStore, getVisibleTools, getEnabledServers, getEnabledPluginServers } from "#/stores/mcp";
 import { useSessionStore, type UIActiveSessionSummary, type UISession } from "#/stores/ui/session";
 import { draftStore as draftStoreRef, useDraftStore } from "#/stores/ui/draft";
 import { useAgentStore, selectedAgent as getSelectedAgent } from "#/stores/ui/agent";
@@ -237,8 +231,6 @@ export default function ComposerAdvancedSettings() {
   const visibleTools = getVisibleTools(mcpStore);
   const getServerToolsCount = (serverName: string) =>
     visibleTools.filter((tool) => tool.server.name === serverName).length;
-  const getPluginServerLabel = (server: { name: string; descriptions?: string }) =>
-    server.descriptions || getServerLabel(server.name);
   const getPluginServerToolsCount = (serverName: string) =>
     mcpStore.getPluginTools().filter((tool) => tool.server.name === serverName).length;
   const openSettings = async () => {

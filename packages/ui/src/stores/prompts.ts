@@ -1,5 +1,4 @@
 import { Store } from "@tanstack/store";
-import { useSelector } from "@tanstack/react-store";
 import type { Prompt } from "@argos/shared/presenter";
 import { createConfigClient } from "../../api/ConfigClient";
 
@@ -57,7 +56,3 @@ export const deletePrompt = async (promptId: string) => {
     throw error;
   }
 };
-
-export function usePromptsStore() {
-  return useSelector(promptsStore);
-}

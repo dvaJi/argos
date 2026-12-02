@@ -17,5 +17,3 @@ export function createShortcutRuntime(presenter: IShortcutPresenter = defaultSho
     destroy,
   };
 }
-
-type ShortcutRuntime = ReturnType<typeof createShortcutRuntime>;

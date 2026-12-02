@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import {
   AlertDialog,

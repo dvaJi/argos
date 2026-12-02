@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { useSelector } from "@tanstack/react-store";
 import { Icon } from "@iconify/react";
 import { Badge } from "#shadcn/components/ui/badge";
 import { Button } from "#shadcn/components/ui/button";
 import { Card, CardContent } from "#shadcn/components/ui/card";
 import { Input } from "#shadcn/components/ui/input";
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";
-import { useProviderStore, getSortedProviders } from "#/stores/providerStore";
+import { providerStore, getSortedProvidersFrom } from "#/stores/providerStore";
 import { useModelStore } from "#/stores/modelStore";
 import { useThemeStore } from "#/stores/theme";
 import { useLanguageStore } from "#/stores/language";
@@ -29,12 +30,17 @@ export default function ModelChooser({
   onUpdateModel,
 }: ModelChooserProps) {
   const [keyword, setKeyword] = useState("");
-  const providerStore = useProviderStore();
   const modelStore = useModelStore();
   const themeStore = useThemeStore();
   const langStore = useLanguageStore();
   const chatMode = useChatMode();
-  const sortedProviders = getSortedProviders();
+  // Subscribe to the exact provider values the list is built from: name, order and
+  // enable changes do not touch the model store, so a bare store read would not
+  // re-render a mounted picker.
+  const allProviders = useSelector(providerStore, (s) => s.providers);
+  const providerOrder = useSelector(providerStore, (s) => s.providerOrder);
+  const providerTimestamps = useSelector(providerStore, (s) => s.providerTimestamps);
+  const sortedProviders = getSortedProvidersFrom(allProviders, providerOrder, providerTimestamps);
   const providers = (() => {
     const enabledModels = modelStore.enabledModels;
     const currentMode = chatMode.currentMode;

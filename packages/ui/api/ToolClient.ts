@@ -19,5 +19,3 @@ export function createToolClient(bridge: ArgosBridge = getArgosBridge()) {
     getAllToolDefinitions,
   };
 }
-
-type ToolClient = ReturnType<typeof createToolClient>;

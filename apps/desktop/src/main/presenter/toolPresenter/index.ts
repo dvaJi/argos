@@ -46,7 +46,7 @@ interface PreCheckedPermissionResult {
   [key: string]: unknown;
 }
 
-export interface IToolPresenter {
+interface IToolPresenter {
   getAllToolDefinitions(context: {
     enabledMcpTools?: string[];
     disabledAgentTools?: string[];

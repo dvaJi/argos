@@ -30,8 +30,6 @@ const syncStore = new Store({
   backupsLoading: false,
 });
 
-const getSortedBackups = () => syncStore.state.backups.toSorted((a, b) => b.createdAt - a.createdAt);
-
 const refreshBackups = async () => {
   syncStore.setState((s) => ({ ...s, backupsLoading: true }));
   try {
@@ -186,14 +184,6 @@ export const selectSyncFolder = async () => {
 export const openSyncFolder = async () => {
   if (!syncStore.state.syncEnabled) return;
   await syncClient.openSyncFolder(syncStore.state.syncFolderPath || undefined);
-};
-
-const restartApp = async () => {
-  await deviceClient.restartApp();
-};
-
-const clearImportResult = () => {
-  syncStore.setState((s) => ({ ...s, importResult: null }));
 };
 
 const setupSyncSettingsListener = () => {

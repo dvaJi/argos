@@ -40,11 +40,14 @@ esac
 
 asset="${BINARY_NAME}-${os}-${arch}"
 sha_asset="${asset}.sha256"
+web_asset="argos-web.tar.gz"
+web_sha_asset="${web_asset}.sha256"
 
 # --- resolve version -------------------------------------------------------
 if [ -n "${ARGOS_VERSION:-}" ]; then
-  tag="${ARGOS_VERSION#v}"
-  version_label="${ARGOS_VERSION}"
+  # Release tags are published with a leading "v" (e.g. v0.8.0); accept either form.
+  tag="v${ARGOS_VERSION#v}"
+  version_label="$tag"
 else
   info "Resolving latest release for ${REPO}..."
   tag=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" \
@@ -87,10 +90,36 @@ fi
   expected: $expected
   actual:   $actual"
 
+# --- web UI assets (served by `argos-daemon --web`) -----------------------
+web_dir="${install_dir}/web"
+info "Downloading ${web_asset}..."
+if curl -fsSL "${base_url}/${web_asset}" -o "${tmpdir}/${web_asset}" &&
+  curl -fsSL "${base_url}/${web_sha_asset}" -o "${tmpdir}/${web_sha_asset}"; then
+  web_expected=$(awk '{print $1}' "${tmpdir}/${web_sha_asset}" | tr -d '[:space:]')
+  if command -v sha256sum >/dev/null 2>&1; then
+    web_actual=$(sha256sum "${tmpdir}/${web_asset}" | awk '{print $1}')
+  else
+    web_actual=$(shasum -a 256 "${tmpdir}/${web_asset}" | awk '{print $1}')
+  fi
+  [ "$web_expected" = "$web_actual" ] || err "Checksum mismatch for ${web_asset}."
+  mkdir -p "${tmpdir}/web"
+  tar -xzf "${tmpdir}/${web_asset}" -C "${tmpdir}/web"
+  [ -f "${tmpdir}/web/index.html" ] || err "${web_asset} does not contain index.html."
+  have_web=1
+else
+  have_web=0
+  printf '\033[33mwarning:\033[0m %s\n' "No ${web_asset} in release ${tag}; --web will need --web-root <path>." >&2
+fi
+
 # --- install ---------------------------------------------------------------
 install_path="${install_dir}/${BINARY_NAME}"
 mv "${tmpdir}/${asset}" "$install_path"
 chmod +x "$install_path"
+if [ "$have_web" = 1 ]; then
+  rm -rf "$web_dir"
+  mv "${tmpdir}/web" "$web_dir"
+  info "Installed web UI to ${web_dir}"
+fi
 
 # --- next steps ------------------------------------------------------------
 printf '\033[32m\342\234\223\033[0m Installed %s\n' "$install_path"

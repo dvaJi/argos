@@ -7,5 +7,4 @@ export {
   computeNextFireAt,
   normalizeScheduledTasksConfig,
   shouldBackfillOneShot,
-  startOfMinuteForTests,
 } from "@argos/backend-core/scheduled/normalize";

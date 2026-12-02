@@ -110,7 +110,7 @@ export async function readCodexRateLimits(filePath: string): Promise<CodexSnapsh
   }
 }
 
-export async function scanCodexLimits(home: string, now: number): Promise<UsageLimitProvider | null> {
+async function scanCodexLimits(home: string, now: number): Promise<UsageLimitProvider | null> {
   const files = listJsonlFiles(path.join(home, ".codex", "sessions"))
     .map((filePath) => ({ filePath, mtime: Bun.file(filePath).lastModified }))
     .sort((a, b) => b.mtime - a.mtime)

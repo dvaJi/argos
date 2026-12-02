@@ -63,5 +63,3 @@ export function createProjectClient(bridge: ArgosBridge = getArgosBridge()) {
     pathExists,
   };
 }
-
-type ProjectClient = ReturnType<typeof createProjectClient>;

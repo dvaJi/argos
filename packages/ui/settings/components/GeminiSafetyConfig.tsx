@@ -2,13 +2,7 @@ import { useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "#shadcn/components/ui/accordion";
 import { Label } from "#shadcn/components/ui/label";
 import { Slider } from "#shadcn/components/ui/slider";
-import {
-  levelLabels,
-  levelToValueMap,
-  safetyCategories,
-  type SafetyCategoryKey,
-  type SafetySettingValue,
-} from "#/lib/gemini";
+import { levelToValueMap, safetyCategories, type SafetyCategoryKey, type SafetySettingValue } from "#/lib/gemini";
 import type { LLM_PROVIDER } from "@argos/shared/presenter";
 
 interface GeminiSafetyConfigProps {
@@ -44,11 +38,6 @@ export default function GeminiSafetyConfig({
 
   const getSafetyLevel = (key: string): number => {
     return safetyLevels[key] ?? safetyCategories[key as SafetyCategoryKey]?.defaultLevel ?? 0;
-  };
-
-  const getLevelLabel = (level: number | undefined): string => {
-    const safeLevel = level ?? 0;
-    return levelLabels[safeLevel] ?? levelLabels[0];
   };
 
   const getLevelValue = (level: number | undefined): string => {

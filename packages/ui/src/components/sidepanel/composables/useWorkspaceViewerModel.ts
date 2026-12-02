@@ -1,7 +1,5 @@
 import type { ArtifactState } from "#/stores/artifact";
 import type { WorkspaceFilePreview, WorkspaceViewMode } from "@argos/shared/presenter";
-export type WorkspaceViewerSource = "artifact" | "file" | "git-diff" | null;
-export type WorkspaceViewerPane = "empty" | "git-diff" | "code" | "preview" | "info";
 export type WorkspacePreviewKind = "markdown" | "html" | "pdf" | "svg" | "image" | "mermaid" | "react" | "raw";
 type SessionStateLike = {
   selectedArtifactContext: unknown;

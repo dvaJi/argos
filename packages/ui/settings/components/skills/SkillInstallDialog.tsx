@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Input } from "#shadcn/components/ui/input";
@@ -15,7 +15,7 @@ import {
   AlertDialogTitle,
 } from "#shadcn/components/ui/alert-dialog";
 import { useToast } from "#/components/use-toast";
-import { useSkillsStore, installFromFolder, installFromZip, installFromUrl } from "#/stores/skillsStore";
+import { installFromFolder, installFromZip, installFromUrl } from "#/stores/skillsStore";
 import { createDeviceClient } from "#api/DeviceClient";
 
 const deviceClient = createDeviceClient();
@@ -28,7 +28,6 @@ interface SkillInstallDialogProps {
 
 export default function SkillInstallDialog({ open, onOpenChange, onInstalled }: SkillInstallDialogProps) {
   const { toast } = useToast();
-  const skillsStore = useSkillsStore();
 
   const [activeTab, setActiveTab] = useState("folder");
   const [installUrl, setInstallUrl] = useState("");

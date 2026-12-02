@@ -43,16 +43,8 @@ import { checkForUpdate, runSelfUpdate } from "./update";
 import { resolveDaemonVersion } from "./version";
 import { loadOrCreateEnvironmentId } from "./host/environment-identity";
 import type { ProviderExecutionPort } from "@argos/backend-core";
-import type { SendMessageInput, ToolInteractionResponse } from "@argos/shared/types/agent-interface";
 import { formatRemoteMachinePairingCode } from "@argos/shared/remoteMachinePairing";
-import {
-  parseArgs,
-  mergeOptions,
-  ensureDirectories,
-  setupGracefulShutdown,
-  resolveWebRoot,
-  type DaemonOptions,
-} from "./lifecycle";
+import { parseArgs, mergeOptions, ensureDirectories, setupGracefulShutdown, resolveWebRoot } from "./lifecycle";
 
 type DaemonProviderExecutionPort = Required<
   Pick<

@@ -15,7 +15,7 @@ type ModelIdentity = {
   name?: string | null;
 };
 
-export type SessionPermissionRequest = {
+type SessionPermissionRequest = {
   permissionType: "read" | "write" | "all" | "command";
   serverName?: string;
   toolName?: string;
@@ -35,41 +35,6 @@ export interface ProviderCatalogPort {
   getProviderModels(providerId: string): ModelIdentity[];
   getCustomModels(providerId: string): ModelIdentity[];
   getAgentType(agentId: string): Promise<"argos" | "acp" | null>;
-}
-
-export interface ProviderSessionPort {
-  setAcpWorkdir(conversationId: string, agentId: string, workdir: string | null): Promise<void>;
-  prepareAcpSession(conversationId: string, agentId: string, workdir: string): Promise<void>;
-  getAcpSessionConfigOptions(conversationId: string): Promise<AcpConfigState | null>;
-  setAcpSessionConfigOption(
-    conversationId: string,
-    configId: string,
-    value: string | boolean,
-  ): Promise<AcpConfigState | null>;
-  getAcpSessionCommands(conversationId: string): Promise<
-    Array<{
-      name: string;
-      description: string;
-      input?: { hint: string } | null;
-    }>
-  >;
-  clearAcpSession(conversationId: string): Promise<void>;
-}
-
-export interface DaemonAcpSessionPort {
-  getAcpSessionConfigOptions(conversationId: string): Promise<AcpConfigState | null>;
-  setAcpSessionConfigOption(
-    conversationId: string,
-    configId: string,
-    value: string | boolean,
-  ): Promise<AcpConfigState | null>;
-  getAcpSessionCommands(conversationId: string): Promise<
-    Array<{
-      name: string;
-      description: string;
-      input?: { hint: string } | null;
-    }>
-  >;
 }
 
 export interface AcpDaemonPort {
@@ -142,9 +107,4 @@ export interface SessionPermissionPort {
 
 export interface SessionUiPort {
   refreshSessionUi(): void;
-}
-
-export interface WindowRoutingPort {
-  createSettingsWindow(): Promise<number>;
-  sendToWindow(windowId: number, channel: string, ...args: unknown[]): void;
 }

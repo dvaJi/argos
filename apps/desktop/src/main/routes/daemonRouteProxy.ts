@@ -8,7 +8,7 @@ type DaemonRouteEnvelope = {
 
 type DaemonRouteErrorCode = "daemon_not_running" | "daemon_unreachable" | "native_required" | "daemon_route_failed";
 
-export class DaemonRouteError extends Error {
+class DaemonRouteError extends Error {
   readonly code: DaemonRouteErrorCode;
   readonly route: string;
   readonly status?: number;

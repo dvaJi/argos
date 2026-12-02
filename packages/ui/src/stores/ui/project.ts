@@ -226,20 +226,6 @@ export async function refreshEnvironmentData(): Promise<void> {
   await Promise.all([loadDefaultProjectPath(), fetchEnvironments()]);
 }
 
-async function openFolderPicker(): Promise<void> {
-  try {
-    const selectedPath = await projectClient.selectDirectory();
-    if (selectedPath) {
-      await selectProjectFolder(selectedPath, "manual");
-    }
-  } catch (e) {
-    projectStore.setState((prev) => ({
-      ...prev,
-      error: `Failed to open folder picker: ${e}`,
-    }));
-  }
-}
-
 /**
  * Add a folder path to the project list and select it. Shared by the desktop
  * native picker (`openFolderPicker`) and the web-mode `FolderPickerDialog`.

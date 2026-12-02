@@ -1,4 +1,4 @@
-import { type FC, useState, useEffect, useCallback, useRef } from "react";
+import { type FC, useState, useRef } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "#shadcn/components/ui/dialog";

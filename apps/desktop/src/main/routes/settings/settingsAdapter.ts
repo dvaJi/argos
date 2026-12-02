@@ -14,7 +14,7 @@ export interface SettingsRouteAdapter {
   listSystemFonts(): Promise<string[]>;
 }
 
-export const readSettingsSnapshot = (configPresenter: IConfigPresenter): SettingsSnapshotValues => ({
+const readSettingsSnapshot = (configPresenter: IConfigPresenter): SettingsSnapshotValues => ({
   fontSizeLevel: configPresenter.getSetting<number>("fontSizeLevel") ?? 1,
   fontFamily: configPresenter.getFontFamily() ?? "",
   codeFontFamily: configPresenter.getCodeFontFamily() ?? "",
@@ -48,7 +48,7 @@ export const pickSettingsSnapshot = (
   return result;
 };
 
-export const applySettingChange = (configPresenter: IConfigPresenter, change: SettingsChange): void => {
+const applySettingChange = (configPresenter: IConfigPresenter, change: SettingsChange): void => {
   switch (change.key) {
     case "fontSizeLevel":
       configPresenter.setSetting("fontSizeLevel", change.value);

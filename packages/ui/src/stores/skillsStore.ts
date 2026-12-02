@@ -28,8 +28,6 @@ export const skillsStore = new Store({
   error: null as string | null,
 });
 
-const getSkillCount = () => skillsStore.state.skills.length;
-
 export const loadSkillRuntime = async (name: string) => {
   try {
     const [extension, scripts] = await Promise.all([
@@ -147,29 +145,6 @@ export const uninstallSkill = async (name: string): Promise<SkillInstallResult> 
   }
 };
 
-const getSkillsDir = async (): Promise<string> => {
-  return await skillClient.getSkillsDir();
-};
-
-const openSkillsFolder = async (): Promise<void> => {
-  await skillClient.openSkillsFolder();
-};
-
-const updateSkillFile = async (name: string, content: string): Promise<SkillInstallResult> => {
-  try {
-    const result = await skillClient.updateSkillFile(name, content);
-    if (result.success) await loadSkills();
-    return result;
-  } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : String(e) };
-  }
-};
-
-const saveSkillExtension = async (name: string, config: SkillExtensionConfig): Promise<void> => {
-  await skillClient.saveSkillExtension(name, config);
-  await loadSkillRuntime(name);
-};
-
 export const saveSkillWithExtension = async (
   name: string,
   content: string,
@@ -197,39 +172,4 @@ if (!catalogListenerRegistered) {
 
 export function useSkillsStore() {
   return useSelector(skillsStore);
-}
-
-interface SkillSourceGroup {
-  id: string;
-  label: string;
-  skills: SkillMetadata[];
-}
-
-function groupSkillsBySource(skills: SkillMetadata[]): SkillSourceGroup[] {
-  const sourceMap = new Map<string, { label: string; skills: SkillMetadata[] }>();
-
-  for (const skill of skills) {
-    const sourceId = skill.sourceId ?? skill.source ?? "unknown";
-    const label = skill.sourceLabel ?? skill.source ?? "Unknown";
-    const existing = sourceMap.get(sourceId);
-    if (existing) {
-      existing.skills.push(skill);
-    } else {
-      sourceMap.set(sourceId, { label, skills: [skill] });
-    }
-  }
-
-  const groups: SkillSourceGroup[] = [];
-  for (const [id, { label, skills }] of sourceMap) {
-    groups.push({ id, label, skills });
-  }
-
-  // Sort: builtin/Argos first, then alphabetical
-  groups.sort((a, b) => {
-    if (a.id === "builtin" || a.label === "Argos") return -1;
-    if (b.id === "builtin" || b.label === "Argos") return 1;
-    return a.label.localeCompare(b.label);
-  });
-
-  return groups;
 }

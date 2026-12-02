@@ -3,8 +3,6 @@ import { useSelector } from "@tanstack/react-store";
 import type { WorkspaceDraft } from "#/components/workspace/WorkspaceSelectorDialogs";
 import type { WorkspaceEntry } from "@argos/shared/workspaceConfig";
 
-export type { WorkspaceDraft };
-
 export interface RemoteSetupHandlers {
   remoteUrls: string[];
   onSave: (workspace: WorkspaceDraft) => Promise<void>;

@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from "react";
-import type { SkillMetadata } from "@argos/shared/types/skill";
 import { createSkillClient } from "#api/SkillClient";
 import { skillsStore, loadSkills } from "#/stores/skillsStore";
 import { useSelector } from "@tanstack/react-store";

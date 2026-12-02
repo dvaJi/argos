@@ -12,7 +12,7 @@ const iconMarkupCache = new Map<string, string | Promise<string>>();
 const FULL_BLEED_REGISTRY_ICON_IDS = new Set(["command-code"]);
 
 /** Whether an ACP agent's icon artwork carries its own background/rounding. */
-export function isFullBleedRegistryIcon(agentId: string): boolean {
+function isFullBleedRegistryIcon(agentId: string): boolean {
   return FULL_BLEED_REGISTRY_ICON_IDS.has(agentId.trim());
 }
 interface AcpAgentIconProps {

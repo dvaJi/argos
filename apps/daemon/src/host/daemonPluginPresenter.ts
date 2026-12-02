@@ -29,7 +29,6 @@ import {
   CuaRuntimeIntegrityVerifier,
   parseCuaRuntimeIntegrityDescriptor,
   parsePluginToolCatalogJson,
-  type CuaRuntimeIntegrityDescriptor,
 } from "@argos/backend-core";
 import type { PluginRuntimeRegistry } from "@argos/mcp-runtime";
 import { resolveDaemonVersion } from "../version";

@@ -97,7 +97,7 @@ const createWatermarkSvg = (width: number, options: WatermarkOptions): string =>
  * @param imageBuffer Original image buffer
  * @param options Watermark options
  */
-export const addWatermarkToImage = async (imageBuffer: Buffer, options: WatermarkOptions = {}): Promise<Buffer> => {
+const addWatermarkToImage = async (imageBuffer: Buffer, options: WatermarkOptions = {}): Promise<Buffer> => {
   try {
     // Get original image dimensions via daemon
     const metaResult = await callDaemonRoute<{

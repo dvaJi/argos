@@ -1,8 +1,6 @@
 "use no memo";
 import type { IRemoteControlPresenter } from "@argos/shared/presenter";
 import { getPresenterTransport, getRemoteControlPresenterTransport } from "./presenterTransport";
-export { getRuntimeWebContentsId } from "./runtime";
-
 interface PresenterOptions {
   safeCall?: boolean;
 }

@@ -1,7 +1,7 @@
 import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 
-export const sidebarStore = new Store({
+const sidebarStore = new Store({
   collapsed: false,
 });
 

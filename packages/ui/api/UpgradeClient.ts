@@ -103,5 +103,3 @@ export function createUpgradeClient(bridge: ArgosBridge = getArgosBridge()) {
     onError,
   };
 }
-
-type UpgradeClient = ReturnType<typeof createUpgradeClient>;

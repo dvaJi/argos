@@ -20,7 +20,7 @@ import type { PermissionMode, ServiceTier } from "@argos/shared/types/agent-inte
  */
 
 /** Display order + labels for every effort the backend understands. */
-export const EFFORT_LABELS: Record<ReasoningEffort, string> = {
+const EFFORT_LABELS: Record<ReasoningEffort, string> = {
   none: "None",
   minimal: "Minimal",
   low: "Low",

@@ -89,9 +89,6 @@ export default function FloatingButton({ theme }: FloatingButtonProps) {
     }));
     window.floatingButtonAPI.setExpanded(expanded);
   };
-  const toggleExpanded = () => {
-    setExpanded(!snapshot.expanded);
-  };
   const setHovering = (hovering: boolean) => {
     if (isHoveringRef.current === hovering) return;
     isHoveringRef.current = hovering;

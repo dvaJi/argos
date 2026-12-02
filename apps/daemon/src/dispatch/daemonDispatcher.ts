@@ -10,11 +10,7 @@ import type { ProviderAggregate } from "@argos/shared/types/model-db";
 import { dispatchConfigRoute } from "@argos/backend-core/dispatch/config/configRouteHandler";
 import { ProviderImportService } from "@argos/backend-core";
 import { SettingsRouteHandler } from "@argos/backend-core/dispatch/settings/settingsHandler";
-import {
-  createSettingsRouteAdapter,
-  readSettingsSnapshot,
-  applySettingChange,
-} from "@argos/backend-core/dispatch/settings/settingsAdapter";
+import { createSettingsRouteAdapter } from "@argos/backend-core/dispatch/settings/settingsAdapter";
 import {
   readGuidedOnboardingState,
   startGuidedOnboarding,
@@ -2842,7 +2838,7 @@ export function createDaemonDispatcher(
     }
 
     if (route === modelsGetCapabilitiesRoute.name) {
-      const input = modelsGetCapabilitiesRoute.input.parse(rawInput);
+      modelsGetCapabilitiesRoute.input.parse(rawInput);
       return modelsGetCapabilitiesRoute.output.parse({
         capabilities: {
           supportsReasoning: false,
@@ -3391,7 +3387,7 @@ export function createDaemonDispatcher(
       // Validate the target before any destructive settlement: an invalid or
       // model-less target must fail without discarding queued inputs or
       // cancelling the source sessions.
-      const targetContext = await resolveMoveTargetContext(input.toAgentId);
+      await resolveMoveTargetContext(input.toAgentId);
       const sessions = await repo.list({ agentId: input.fromAgentId, includeSubagents: true });
       const movedSessionIds: string[] = [];
       const deletedSessionIds: string[] = [];
@@ -3867,7 +3863,7 @@ export function createDaemonDispatcher(
     }
 
     if (route === pluginsGetRoute.name) {
-      const input = pluginsGetRoute.input.parse(rawInput);
+      pluginsGetRoute.input.parse(rawInput);
       return pluginsGetRoute.output.parse({ plugin: undefined });
     }
 

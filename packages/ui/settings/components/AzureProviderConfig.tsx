@@ -1,4 +1,4 @@
-import { useState, useEffect, type FocusEvent } from "react";
+import { useState, type FocusEvent } from "react";
 import { Label } from "#shadcn/components/ui/label";
 import { Input } from "#shadcn/components/ui/input";
 import type { LLM_PROVIDER } from "@argos/shared/presenter";

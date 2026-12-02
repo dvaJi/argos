@@ -15,9 +15,6 @@ export interface NowledgeMemApiResponse<T = unknown> {
   status?: number;
 }
 
-// Use same interface as NowledgeMemThread for consistency
-export type NowledgeMemThreadSubmission = NowledgeMemThread;
-
 export class NowledgeMemPresenter {
   private config: NowledgeMemConfig;
   private configPresenter: IConfigPresenter;

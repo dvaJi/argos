@@ -199,5 +199,3 @@ export function createWorkspaceClient(bridge: ArgosBridge = getArgosBridge()) {
     onInvalidated,
   };
 }
-
-type WorkspaceClient = ReturnType<typeof createWorkspaceClient>;

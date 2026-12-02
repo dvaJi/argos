@@ -1,5 +1,4 @@
-import { type FC, useState } from "react";
-import { Icon } from "@iconify/react";
+import type { FC } from "react";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
 import { MessageBlockContent } from "./MessageBlockContent";
 

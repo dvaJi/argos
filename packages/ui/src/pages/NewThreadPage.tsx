@@ -304,7 +304,6 @@ function useThreadSubmission(input: ThreadSubmissionInput) {
     worktreeDraft,
     isCreatingWorktree,
     setIsCreatingWorktree,
-    selectedProjectPath,
     rawSelectedProjectPath,
     acpDraftSessionId,
     draftState,

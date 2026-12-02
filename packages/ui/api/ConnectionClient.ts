@@ -1,6 +1,3 @@
-import type { ConnectionState } from "@argos/shared-contracts/connection";
-import { getRuntimeConnectionState, subscribeRuntimeConnectionState } from "./runtime";
-
 export type PairingTokenResult =
   | { ok: true; pairingUrl: string; pairingCode?: string; expiresAt: number }
   | { ok: false; error: { code?: string; message?: string } };
@@ -24,21 +21,3 @@ export async function requestPairingToken(): Promise<PairingTokenResult> {
   }
   return (await response.json()) as PairingTokenResult;
 }
-
-export function createConnectionClient() {
-  function getState(): ConnectionState {
-    return getRuntimeConnectionState();
-  }
-
-  function onStateChange(listener: (state: ConnectionState) => void): () => void {
-    return subscribeRuntimeConnectionState(listener);
-  }
-
-  return {
-    getState,
-    onStateChange,
-    requestPairingToken,
-  };
-}
-
-type ConnectionClient = ReturnType<typeof createConnectionClient>;

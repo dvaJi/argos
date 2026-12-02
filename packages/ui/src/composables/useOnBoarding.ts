@@ -1,10 +1,4 @@
 import { useState, useEffect } from "react";
-export interface SpotlightRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
 export interface UseOnBoardingOptions {
   visible?: boolean;
   padding?: number;
