@@ -187,6 +187,27 @@ interface ApiKeySectionProps {
   onRefreshModels: () => void;
 }
 
+/** Usage and remaining quota for providers that report key status. Renders nothing without data. */
+function KeyUsageStatus({ status }: { status: KeyStatus }) {
+  if (status.usage === undefined && status.limit_remaining === undefined) return null;
+  return (
+    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+      {status.usage !== undefined && (
+        <div className="flex items-center gap-1">
+          <Icon icon="lucide:activity" className="w-3 h-3" />
+          <span>Usage: {status.usage}</span>
+        </div>
+      )}
+      {status.limit_remaining !== undefined && (
+        <div className="flex items-center gap-1">
+          <Icon icon="lucide:coins" className="w-3 h-3" />
+          <span>Remaining: {status.limit_remaining}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ApiKeySection({
   provider,
   apiKey,
@@ -244,22 +265,7 @@ function ApiKeySection({
             />
           </Button>
         </div>
-        {keyStatus && (keyStatus.usage !== undefined || keyStatus.limit_remaining !== undefined) && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            {keyStatus.usage !== undefined && (
-              <div className="flex items-center gap-1">
-                <Icon icon="lucide:activity" className="w-3 h-3" />
-                <span>Usage: {keyStatus.usage}</span>
-              </div>
-            )}
-            {keyStatus.limit_remaining !== undefined && (
-              <div className="flex items-center gap-1">
-                <Icon icon="lucide:coins" className="w-3 h-3" />
-                <span>Remaining: {keyStatus.limit_remaining}</span>
-              </div>
-            )}
-          </div>
-        )}
+        {keyStatus && <KeyUsageStatus status={keyStatus} />}
       </div>
       <div className="flex flex-row gap-2">
         <Button
@@ -325,8 +331,9 @@ export default function ProviderApiConfig({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
   const [baseUrlUnlocked, setBaseUrlUnlocked] = useState(false);
-  // Last key value committed from this form, so blur after Enter doesn't
-  // save and refresh twice.
+  // Last key value saved from this form, so blur after Enter doesn't save and
+  // refresh twice. Only set once the save goes through, so a failed one can be
+  // retried with the same input.
   const lastCommittedApiKeyRef = useRef<{ providerId: string; value: string } | null>(null);
 
   const defaultBaseUrl = providerWebsites?.defaultBaseUrl?.trim() || "";
@@ -436,8 +443,21 @@ export default function ProviderApiConfig({
         ? lastCommittedApiKeyRef.current.value
         : provider.apiKey || "";
     if (trimmed === lastCommitted.trim()) return;
+    try {
+      await onApiKeyChange?.(value);
+    } catch (error) {
+      // The ref is left alone, so Enter or blur with the same key retries.
+      console.error("Failed to save API key:", error);
+      const detail = extractRefreshErrorMessage(error);
+      toast({
+        title: "Failed to save API key",
+        description: detail ?? "The key was not saved. Try again.",
+        variant: "destructive",
+        duration: 4000,
+      });
+      return;
+    }
     lastCommittedApiKeyRef.current = { providerId: provider.id, value };
-    await onApiKeyChange?.(value);
     // A new key is only useful once models load, so fetch them right away;
     // the result toast doubles as key validation.
     if (trimmed && provider.enable) {
