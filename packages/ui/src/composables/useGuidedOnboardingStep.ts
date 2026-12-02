@@ -57,7 +57,10 @@ export function useGuidedOnboardingStep(stepId: GuidedOnboardingStepId) {
         console.warn(`[GuidedOnboarding] Failed to finalize onboarding from step ${stepId}:`, error);
       }
     }
-    return onboardingState;
+    // Return the state we were given: `onboardingState` is this render's
+    // snapshot from before the step changed, so callers would route back to
+    // the step that was just completed.
+    return state;
   };
   const notifySiblingGuides = () => {
     requestGuidedOnboardingResume("step-completed");

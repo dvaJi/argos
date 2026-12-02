@@ -138,38 +138,39 @@ export default function SkillsSettings() {
         description="Manage agent skills"
         eyebrow="Knowledge"
         data-testid="settings-skills-page"
+        actions={
+          <>
+            <div className="relative">
+              <Icon
+                icon="lucide:search"
+                className="absolute left-2.5 top-1/2 w-4 h-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search skills..."
+                className="h-8 w-48 pl-8"
+              />
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setImportSelection(null);
+                setSyncMode("export");
+                setSyncDialogOpen(true);
+              }}
+            >
+              <Icon icon="lucide:upload" className="w-4 h-4 mr-1" />
+              Export
+            </Button>
+            <Button ref={setSkillsGuideTargetEl} size="sm" onClick={() => setInstallDialogOpen(true)}>
+              <Icon icon="lucide:plus" className="w-4 h-4 mr-1" />
+              Add Skill
+            </Button>
+          </>
+        }
       >
-        <template slot="actions">
-          <div className="relative">
-            <Icon
-              icon="lucide:search"
-              className="absolute left-2.5 top-1/2 w-4 h-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search skills..."
-              className="h-8 w-48 pl-8"
-            />
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setImportSelection(null);
-              setSyncMode("export");
-              setSyncDialogOpen(true);
-            }}
-          >
-            <Icon icon="lucide:upload" className="w-4 h-4 mr-1" />
-            Export
-          </Button>
-          <Button ref={setSkillsGuideTargetEl} size="sm" onClick={() => setInstallDialogOpen(true)}>
-            <Icon icon="lucide:plus" className="w-4 h-4 mr-1" />
-            Add Skill
-          </Button>
-        </template>
-
         <SkillsSourceTabs skills={skills} activeTab={activeTab} onTabChange={setActiveTab} />
 
         <div>

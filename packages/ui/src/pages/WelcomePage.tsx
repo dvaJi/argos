@@ -5,7 +5,6 @@ import { Icon } from "@iconify/react";
 import { themeStore } from "#/stores/theme";
 import { goToNewThread as goToNewThreadAction } from "#/stores/ui/pageRouter";
 import { createOnboardingClient } from "#api/OnboardingClient";
-import { persistGuidedOnboardingResumeIntent, type GuidedOnboardingResumeTrigger } from "#/lib/onboardingResume";
 import { cn } from "#/lib/utils";
 import { ENTRANCE_CLASS } from "#/lib/pageMotion";
 import logo from "#/assets/logo.png";
@@ -286,16 +285,7 @@ export function WelcomePage() {
   ).length;
   const primaryGuideActionLabel = isGuidedOnboardingChatStepId(currentGuideStepId) ? "Go to chat" : "Continue";
   const showGuide = Boolean(onboardingState && onboardingState.status !== "completed");
-  const persistGuideResumeIntent = (
-    trigger: GuidedOnboardingResumeTrigger,
-    stepId: GuidedOnboardingStepId = currentGuideStepId,
-  ) => {
-    if (onboardingState?.status !== "active") return;
-    persistGuidedOnboardingResumeIntent({
-      stepId,
-      trigger,
-    });
-  };
+
   const syncOnboardingStep = async (stepId?: GuidedOnboardingStepId) => {
     if (!stepId) return;
     try {
@@ -376,7 +366,6 @@ export function WelcomePage() {
       await goToChat(action.stepId);
       return;
     }
-    persistGuideResumeIntent("window-focus", action.stepId);
     await openSettings(action.routeName, action.stepId);
   };
   const handlePrimaryGuideAction = async () => {
@@ -401,7 +390,6 @@ export function WelcomePage() {
     }
   };
   const onAddProvider = async () => {
-    persistGuideResumeIntent("window-focus", "select-provider");
     await openSettings("settings-provider", "select-provider");
   };
   const onImportProviders = async () => {
@@ -412,7 +400,6 @@ export function WelcomePage() {
           ? currentGuideStepId
           : (getNextGuidedOnboardingStepId("select-provider") ?? "provider-api-key");
     }
-    persistGuideResumeIntent("window-focus", stepId);
     await openSettings("settings-database", stepId, "provider-import");
   };
   const onSetupAcp = async () => {

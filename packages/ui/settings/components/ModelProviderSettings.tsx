@@ -145,11 +145,10 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
   const { providers, providerOrder, providerTimestamps } = providerStore;
   const themeStore = useThemeStore();
   const router = useRouter();
-  const providerDetailRef = useRef<HTMLDivElement | null>(null);
+  // The API-key and model guides spotlight the provider detail pane.
+  const [providerDetailEl, setProviderDetailEl] = useState<HTMLDivElement | null>(null);
   const [guideRootEl, setGuideRootEl] = useState<HTMLDivElement | null>(null);
   const [providerListGuideTargetEl, setProviderListGuideTargetEl] = useState<HTMLDivElement | null>(null);
-  const [providerApiKeyTargetEl] = useState<HTMLDivElement | null>(null);
-  const [providerModelTargetEl] = useState<HTMLDivElement | null>(null);
   const selectProviderGuide = useGuidedOnboardingStep("select-provider");
   const providerApiKeyGuide = useGuidedOnboardingStep("provider-api-key");
   const providerModelGuide = useGuidedOnboardingStep("provider-model");
@@ -168,8 +167,8 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
   };
   const showClearButton = searchQueryBase.trim().length > 0;
   const showSelectProviderGuide = selectProviderGuide.showGuide && Boolean(providerListGuideTargetEl);
-  const showProviderApiKeyGuide = providerApiKeyGuide.showGuide && Boolean(providerApiKeyTargetEl);
-  const showProviderModelGuide = providerModelGuide.showGuide && Boolean(providerModelTargetEl);
+  const showProviderApiKeyGuide = providerApiKeyGuide.showGuide && Boolean(providerDetailEl);
+  const showProviderModelGuide = providerModelGuide.showGuide && Boolean(providerDetailEl);
   const detailGuideStepId = (() => {
     if (providerModelGuide.currentStepId === "provider-model") return "provider-model";
     if (providerApiKeyGuide.currentStepId === "provider-api-key") return "provider-api-key";
@@ -372,7 +371,7 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
         <ProviderDetailPane
           activeProvider={activeProvider}
           detailGuideStepId={detailGuideStepId}
-          detailRef={providerDetailRef}
+          detailRef={setProviderDetailEl}
         />
 
         <AddCustomProviderDialog
@@ -405,7 +404,7 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
           guide={providerApiKeyGuide}
           modelGuide={providerModelGuide}
           containerEl={guideRootEl}
-          targetEl={providerApiKeyTargetEl}
+          targetEl={providerDetailEl}
           hasApiKey={Boolean(activeProvider?.apiKey?.trim())}
           onContinue={continueProviderGuide}
         />
@@ -416,7 +415,7 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
           visible={showProviderModelGuide}
           guide={providerModelGuide}
           containerEl={guideRootEl}
-          targetEl={providerModelTargetEl}
+          targetEl={providerDetailEl}
           onContinue={continueProviderGuide}
         />
       )}
@@ -666,7 +665,7 @@ const ProviderDetailPane = ({
 }: {
   activeProvider: LLM_PROVIDER | null | undefined;
   detailGuideStepId: string | null;
-  detailRef: React.RefObject<HTMLDivElement | null>;
+  detailRef: (el: HTMLDivElement | null) => void;
 }) => {
   if (!activeProvider) return null;
   return (

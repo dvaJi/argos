@@ -411,12 +411,29 @@ function createAppIpcRuntimeHandlers(input: {
 }
 
 /** Startup route gate: bounce to /welcome until onboarding/init completes, then unlock the app. */
+/**
+ * The main layout remounts whenever the app comes back from a top-level route
+ * such as /settings. The welcome/chat redirect only belongs to app startup:
+ * re-running it would bounce in-app navigation (e.g. the onboarding tour going
+ * from Settings to /chat) back to /welcome while the tour is active.
+ */
+let startupWelcomeStateEnsured = false;
+
 function useEnsureStartupWelcomeState(
   routerInstance: MainLayoutRouter,
   setIsStartupRouteReady: (ready: boolean) => void,
 ) {
   useEffect(() => {
+    if (startupWelcomeStateEnsured) {
+      setIsStartupRouteReady(true);
+      return;
+    }
     let cancelled = false;
+    const markReady = () => {
+      if (cancelled) return;
+      startupWelcomeStateEnsured = true;
+      setIsStartupRouteReady(true);
+    };
     void (async () => {
       try {
         await routerInstance.load();
@@ -432,7 +449,7 @@ function useEnsureStartupWelcomeState(
               replace: true,
             });
           }
-          if (!cancelled) setIsStartupRouteReady(true);
+          markReady();
           return;
         }
         const initComplete = Boolean(await configClient.getSetting("init_complete"));
@@ -450,7 +467,7 @@ function useEnsureStartupWelcomeState(
               replace: true,
             });
           }
-          if (!cancelled) setIsStartupRouteReady(true);
+          markReady();
           return;
         }
         if (!initComplete || onboardingState?.status === "active") {
@@ -470,7 +487,7 @@ function useEnsureStartupWelcomeState(
               replace: true,
             });
           }
-          if (!cancelled) setIsStartupRouteReady(true);
+          markReady();
           return;
         }
         if (isWelcomeRoute) {
@@ -480,9 +497,9 @@ function useEnsureStartupWelcomeState(
             replace: true,
           });
         }
-        if (!cancelled) setIsStartupRouteReady(true);
+        markReady();
       } catch (error) {
-        if (!cancelled) setIsStartupRouteReady(true);
+        markReady();
         throw error;
       }
     })();
