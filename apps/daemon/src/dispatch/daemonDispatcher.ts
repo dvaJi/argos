@@ -36,6 +36,7 @@ import { aggregateUsageStats, resolveBuiltinModelPrice } from "../host/usageStat
 import { resolveModelCost } from "../host/modelCost";
 import type { UsageStatRecord, UsageWindow } from "../host/bun-session-repository";
 import { usageWindowCutoffMs } from "../host/bun-session-repository";
+import { applyDaemonUpdate, getDaemonUpdateStatus } from "../update";
 import { scanLocalUsage } from "../host/localUsageScanner";
 import { readUsageLimits } from "../host/localUsageLimits";
 import type {
@@ -59,6 +60,8 @@ import {
   settingsActivityListRoute,
   settingsActivityRecordRoute,
   connectionDescribeEnvironmentRoute,
+  daemonGetUpdateStatusRoute,
+  daemonApplyUpdateRoute,
   ARGOS_CAPABILITIES,
   settingsListSystemFontsRoute,
   databaseSecurityDiagnoseSchemaRoute,
@@ -1119,6 +1122,16 @@ export function createDaemonDispatcher(
         compatible: input.protocolVersion === 1,
         eventTransport: { ready: true, protocol: "argos-v1" },
       });
+    }
+
+    if (route === daemonGetUpdateStatusRoute.name) {
+      const input = daemonGetUpdateStatusRoute.input.parse(rawInput);
+      return daemonGetUpdateStatusRoute.output.parse({ status: await getDaemonUpdateStatus({ force: input.force }) });
+    }
+
+    if (route === daemonApplyUpdateRoute.name) {
+      daemonApplyUpdateRoute.input.parse(rawInput);
+      return daemonApplyUpdateRoute.output.parse(await applyDaemonUpdate());
     }
 
     if (route === windowGetCurrentStateRoute.name) {
