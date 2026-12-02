@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import { ModelType } from "@argos/shared/model";
-import { deriveListedModelCapabilities, deriveListedModelType } from "../src/host/daemonConfigPresenter";
+import {
+  deriveListedModelCapabilities,
+  deriveListedModelPricing,
+  deriveListedModelType,
+} from "../src/host/daemonConfigPresenter";
 
 describe("deriveListedModelCapabilities", () => {
   it("maps OpenRouter metadata to capability flags", () => {
@@ -70,5 +74,21 @@ describe("deriveListedModelType", () => {
     expect(deriveListedModelType(withOutputs(["text"]))).toBeUndefined();
     expect(deriveListedModelType(withOutputs(["transcription"]))).toBeNull();
     expect(deriveListedModelType({ type: "text-embedding" })).toBe(ModelType.Embedding);
+  });
+});
+
+describe("deriveListedModelPricing", () => {
+  it("converts per-token OpenRouter prices to USD per 1M tokens", () => {
+    const pricing = deriveListedModelPricing({ pricing: { prompt: "0.0000004", completion: "0.000002464" } });
+    expect(pricing.inputPrice).toBeCloseTo(0.4);
+    expect(pricing.outputPrice).toBeCloseTo(2.464);
+  });
+
+  it("omits missing and variable (negative) prices", () => {
+    expect(deriveListedModelPricing({})).toEqual({ inputPrice: undefined, outputPrice: undefined });
+    expect(deriveListedModelPricing({ pricing: { prompt: "-1", completion: "-1" } })).toEqual({
+      inputPrice: undefined,
+      outputPrice: undefined,
+    });
   });
 });

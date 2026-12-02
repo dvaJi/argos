@@ -784,6 +784,10 @@ export type RENDERER_MODEL_META = {
   isFree?: boolean;
   /** Model creation/release time (epoch ms) when the source reports one. */
   createdAt?: number;
+  /** USD per 1M input tokens when the source reports pricing. */
+  inputPrice?: number;
+  /** USD per 1M output tokens when the source reports pricing. */
+  outputPrice?: number;
 };
 export type MODEL_META = {
   id: string;
@@ -805,6 +809,10 @@ export type MODEL_META = {
   isFree?: boolean;
   /** Model creation/release time (epoch ms) when the source reports one. */
   createdAt?: number;
+  /** USD per 1M input tokens when the source reports pricing. */
+  inputPrice?: number;
+  /** USD per 1M output tokens when the source reports pricing. */
+  outputPrice?: number;
 };
 export type LLM_PROVIDER = {
   id: string;

@@ -168,6 +168,8 @@ const normalizeRendererModel = (model: MODEL_META, providerId: string): RENDERER
   ownedBy: model.ownedBy,
   isFree: model.isFree,
   createdAt: model.createdAt,
+  inputPrice: model.inputPrice,
+  outputPrice: model.outputPrice,
 });
 
 const normalizeDerivedRendererModel = (model: MODEL_META, providerId: string): RENDERER_MODEL_META => ({
@@ -193,6 +195,8 @@ const normalizeDerivedRendererModel = (model: MODEL_META, providerId: string): R
   ownedBy: model.ownedBy,
   isFree: model.isFree,
   createdAt: model.createdAt,
+  inputPrice: model.inputPrice,
+  outputPrice: model.outputPrice,
 });
 
 const applyUserDefinedModelConfig = async (
@@ -507,6 +511,8 @@ const refreshStandardModels = async (providerId: string): Promise<boolean> => {
           ownedBy: model.ownedBy ?? fallback?.ownedBy,
           isFree: model.isFree ?? fallback?.isFree,
           createdAt: model.createdAt ?? fallback?.createdAt,
+          inputPrice: model.inputPrice ?? fallback?.inputPrice,
+          outputPrice: model.outputPrice ?? fallback?.outputPrice,
         };
       };
 
