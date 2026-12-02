@@ -24,6 +24,8 @@ jobs:
           fetch-depth: 2
 
       - uses: ./.github/actions/setup-build
+        with:
+          electron-cache: "false"
 
       - name: lint
         run: bun run lint

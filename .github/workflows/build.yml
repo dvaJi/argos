@@ -13,6 +13,25 @@ on:
           - windows
           - linux
           - mac
+  # Also the cache warmer for releases. setup-build saves caches only from
+  # master, and a release tag run can read only master's caches, so this
+  # packages every platform on master whenever a cache key's inputs change,
+  # filling the dependency, Electron and electron-builder tooling (NSIS,
+  # AppImage, dmgbuild) caches the release jobs restore. The weekly run keeps
+  # them from being evicted (GitHub drops caches unused for 7 days).
+  push:
+    branches:
+      - master
+    paths:
+      - bun.lock
+      - turbo.json
+      - apps/*/turbo.json
+      - packages/*/turbo.json
+      - apps/desktop/electron-builder.yml
+      - .github/actions/setup-build/**
+      - .github/workflows/build.yml
+  schedule:
+    - cron: "17 6 * * 1"
 
 permissions:
   contents: read
@@ -26,7 +45,8 @@ env:
 
 concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A cancelled warm-up saves nothing; let master runs finish.
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 jobs:
   preflight:
@@ -37,6 +57,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-build
+        with:
+          electron-cache: "false"
 
       - name: Build and validate packaging inputs
         run: |
@@ -50,7 +72,7 @@ jobs:
   build-windows:
     name: build-windows(${{ matrix.arch }})
     needs: preflight
-    if: github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'windows')
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'windows')
     runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
@@ -120,7 +142,9 @@ jobs:
         shell: pwsh
         run: bun run plugin:verify -- --name cua --platform win32 --arch ${{ matrix.arch }} --plugin-root "dist/${{ matrix.unpacked }}/resources/app.asar.unpacked/plugins"
 
+      # Warm-up runs (push/schedule) only fill caches.
       - name: Upload artifacts
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
           name: argos-${{ matrix.platform }}
@@ -132,7 +156,7 @@ jobs:
 
   build-linux:
     needs: preflight
-    if: github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'linux')
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'linux')
     runs-on: ubuntu-22.04
     strategy:
       matrix:
@@ -172,11 +196,17 @@ jobs:
           VITE_PROVIDER_DB_URL: ${{ secrets.CDN_PROVIDER_DB_URL }}
           ARGOS_TARGET_OS: linux
           ARGOS_TARGET_ARCH: ${{ matrix.arch }}
+          # electron-builder gzips tar.gz with 7-Zip at -mx=9 (~7.5 min single-threaded
+          # for ~900 MB); level 5 is ~6x faster for ~1% size. Only the tar.gz reads it
+          # here: AppImage uses squashfs. Keep in sync with release.yml.
+          ELECTRON_BUILDER_COMPRESSION_LEVEL: "5"
 
       - name: Verify bundled plugins
         run: bun run plugin:verify -- --name cua --platform linux --arch ${{ matrix.arch }} --plugin-root "dist/linux-unpacked/resources/app.asar.unpacked/plugins"
 
+      # Warm-up runs (push/schedule) only fill caches.
       - name: Upload artifacts
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
           name: argos-${{ matrix.platform }}
@@ -187,7 +217,7 @@ jobs:
 
   build-mac:
     needs: preflight
-    if: github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'mac')
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'mac')
     runs-on: macos-15
     strategy:
       matrix:
@@ -250,7 +280,9 @@ jobs:
           PLUGIN_ROOT="${APP_DIR}/Contents/Resources/app.asar.unpacked/plugins"
           bun run plugin:verify -- --name cua --platform darwin --arch "$TARGET_ARCH" --plugin-root "$PLUGIN_ROOT"
 
+      # Warm-up runs (push/schedule) only fill caches.
       - name: Upload artifacts
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
           name: argos-${{ matrix.platform }}

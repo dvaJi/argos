@@ -6,6 +6,10 @@ inputs:
     description: Include the @argos/landing app dependencies (wrangler/workerd) in the install. Defaults to off because desktop builds don't need the landing page, and workerd has no win32-arm64 binary.
     required: false
     default: "false"
+  electron-cache:
+    description: Restore (and on master, save) Electron and electron-builder downloads. Turn off in jobs that don't package; otherwise a non-packaging job on master can save the key first without the installer tooling, and the packaging job then hits it and never saves.
+    required: false
+    default: "true"
 
 runs:
   using: composite
@@ -16,8 +20,24 @@ runs:
         # Single source of truth: the "packageManager" field (bun@x.y.z).
         bun-version-file: package.json
 
+    # Caches are written only from master. GitHub scopes a cache to the ref that
+    # saved it, and a run can read only its own ref's caches and the default
+    # branch's. Caches saved by a tag or PR run are never read again: release
+    # tags always started cold, and each PR stored ~600 MB of duplicates that
+    # pushed the repo toward its cache quota. Every other ref restores master's
+    # caches (refreshed by build.yml on master) and skips the post-job save.
+    # Keep the two variants of each cache identical apart from the action.
     - name: Restore Bun install cache
+      if: github.ref == 'refs/heads/master'
       uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-install-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        restore-keys: |
+          bun-install-${{ runner.os }}-
+    - name: Restore Bun install cache (read-only)
+      if: github.ref != 'refs/heads/master'
+      uses: actions/cache/restore@v6
       with:
         path: ~/.bun/install/cache
         key: bun-install-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -25,6 +45,7 @@ runs:
           bun-install-${{ runner.os }}-
 
     - name: Restore Turbo local-cache fallback
+      if: github.ref == 'refs/heads/master'
       uses: actions/cache@v6
       with:
         path: .turbo
@@ -32,9 +53,36 @@ runs:
         restore-keys: |
           turbo-v2-
         enableCrossOsArchive: true
+    - name: Restore Turbo local-cache fallback (read-only)
+      if: github.ref != 'refs/heads/master'
+      uses: actions/cache/restore@v6
+      with:
+        path: .turbo
+        key: turbo-v2-${{ hashFiles('bun.lock', 'turbo.json', 'apps/*/turbo.json', 'packages/*/turbo.json') }}
+        restore-keys: |
+          turbo-v2-
+        enableCrossOsArchive: true
 
+    # Electron zips plus electron-builder tooling (NSIS, 7zip, AppImage,
+    # dmgbuild). Only a real packaging run fills the tooling part, which is why
+    # build.yml packages on master instead of just installing.
     - name: Restore Electron downloads
+      if: inputs.electron-cache == 'true' && github.ref == 'refs/heads/master'
       uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cache/electron
+          ~/.cache/electron-builder
+          ~/Library/Caches/electron
+          ~/Library/Caches/electron-builder
+          ~/AppData/Local/electron/Cache
+          ~/AppData/Local/electron-builder/Cache
+        key: electron-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'apps/desktop/electron-builder.yml') }}
+        restore-keys: |
+          electron-v2-${{ runner.os }}-${{ runner.arch }}-
+    - name: Restore Electron downloads (read-only)
+      if: inputs.electron-cache == 'true' && github.ref != 'refs/heads/master'
+      uses: actions/cache/restore@v6
       with:
         path: |
           ~/.cache/electron
