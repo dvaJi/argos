@@ -40,7 +40,6 @@ vi.mock("#/stores/ui/session", async () => {
   return {
     sessionStore,
     useSessionStore: () => useSelector(sessionStore),
-    clearSessionContextForMachineSwitch: () => undefined,
     fetchSessions: async () => undefined,
     onSessionUnarchived: () => () => {},
   };
