@@ -58,4 +58,28 @@ describe("workspace store", () => {
     expect(reload).toHaveBeenCalled();
     expect(window.location.hash).toBe("#/");
   });
+
+  it("mirrors per-machine connection state from the preload", async () => {
+    let emit: (states: Record<string, unknown>) => void = () => {};
+    (window as any).argos = {
+      workspace: {
+        onConnectionStatesChange: (listener: (states: Record<string, unknown>) => void) => {
+          emit = listener;
+          listener({});
+          return () => {};
+        },
+      },
+    };
+    try {
+      const { initWorkspaceStore, getConnectionStates } = await import("./workspace");
+      initWorkspaceStore();
+      expect(getConnectionStates()).toEqual({});
+
+      const mini = { mode: "remote", url: "ws://mini", connected: true, lastError: null, workspaceId: "ws-mini" };
+      emit({ "ws-mini": mini });
+      expect(getConnectionStates()["ws-mini"]).toEqual(mini);
+    } finally {
+      delete (window as any).argos;
+    }
+  });
 });
