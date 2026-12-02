@@ -202,7 +202,11 @@ function serveStaticWeb(webRoot: string, pathname: string): Response {
     });
   }
 
-  const indexFile = tryFile("index.html");
+  // Browser pairing links (`/pair?token=…`) need the browser bootstrap, which
+  // exchanges the token and builds `window.argos`. The root entry expects the
+  // Electron preload and crashes in a plain browser.
+  const spaEntry = safePath === "pair" || safePath.startsWith("web/") ? "web/index.html" : "index.html";
+  const indexFile = tryFile(spaEntry) ?? tryFile("index.html");
   if (indexFile) {
     return new Response(indexFile, {
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" },

@@ -13,6 +13,11 @@
           }
         } catch (e) {}
       })();
+      // Opened in a plain browser (no Electron preload → no window.argos): hand
+      // off to the browser bootstrap, which pairs and builds window.argos first.
+      if (!window.argos) {
+        window.location.replace("/web/index.html" + window.location.search + window.location.hash);
+      }
     </script>
   </head>
 

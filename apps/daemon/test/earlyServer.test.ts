@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startEarlyServer, type DaemonRequestHandlers, type EarlyServer } from "../src/index";
@@ -53,6 +53,19 @@ function settledWithin<T>(promise: Promise<T>, ms: number): Promise<T | "pending
 }
 
 describe("startEarlyServer", () => {
+  it("serves the browser bootstrap for pairing links and the desktop entry elsewhere", async () => {
+    const webRoot = mkdtempSync(join(tmpdir(), "argos-early-web-"));
+    cleanups.push(() => rmSync(webRoot, { recursive: true, force: true }));
+    writeFileSync(join(webRoot, "index.html"), "<html>desktop</html>");
+    mkdirSync(join(webRoot, "web"));
+    writeFileSync(join(webRoot, "web", "index.html"), "<html>browser</html>");
+    const { base } = start(webRoot);
+
+    expect(await (await Bun.fetch(`${base}/pair?token=abc`)).text()).toBe("<html>browser</html>");
+    expect(await (await Bun.fetch(`${base}/`)).text()).toBe("<html>desktop</html>");
+    expect(await (await Bun.fetch(`${base}/some/spa/route`)).text()).toBe("<html>desktop</html>");
+  });
+
   it("reports starting on /health and serves the web UI before activation", async () => {
     const webRoot = mkdtempSync(join(tmpdir(), "argos-early-web-"));
     cleanups.push(() => rmSync(webRoot, { recursive: true, force: true }));
