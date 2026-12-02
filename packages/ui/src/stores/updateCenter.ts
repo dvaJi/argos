@@ -1,12 +1,10 @@
 import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
-import type { ArgosRouteInput, ArgosRouteName, ArgosRouteOutput } from "@argos/shared-contracts/routes";
 import type { DaemonUpdateStatus } from "@argos/shared-contracts";
 import type { AcpRegistryAgent } from "@argos/shared/presenter";
 import { isNewerVersion } from "@argos/shared/semver";
-import { LOCAL_WORKSPACE_ID, readWorkspaceConfig, type WorkspaceEntry } from "@argos/shared/workspaceConfig";
-import { getArgosBridge } from "#api/core";
-import { isBrowserMode } from "#api/runtimeKind";
+import { LOCAL_WORKSPACE_ID } from "@argos/shared/workspaceConfig";
+import { BROWSER_MACHINE_ID, createUpdateClient, type UpdateMachine } from "#api/UpdateClient";
 import { getAgentsWithUpdates, getInstalledVersion, updateAgentsSequentially } from "#/lib/acpAgentUpdates";
 import { desktopUpgrade } from "#/stores/upgrade";
 
@@ -16,6 +14,8 @@ import { desktopUpgrade } from "#/stores/upgrade";
  * "update everything" run. Remote daemons and agents update first; the desktop
  * app restarts last because it takes this window down with it.
  */
+
+const updateClient = createUpdateClient();
 
 type ArgosTarget =
   /** The desktop app (its bundled daemon updates with it). */
@@ -74,35 +74,20 @@ const updateCenterStore = new Store<UpdateCenterState>({
   lastCheckedAt: null,
 });
 
-/** Browser mode talks to one daemon only; it has no machine list. */
-const BROWSER_MACHINE_ID = "browser";
-
-async function invokeOn<T extends ArgosRouteName>(
-  machineId: string,
-  routeName: T,
-  input: ArgosRouteInput<T>,
-): Promise<ArgosRouteOutput<T>> {
-  const bridge = getArgosBridge();
-  if (machineId === BROWSER_MACHINE_ID || !bridge.workspace?.invokeOn) {
-    return bridge.invoke(routeName, input);
+/**
+ * Refresh the daemon's ACP registry and return the agents with an update, so
+ * a release published since the daemon loaded its registry shows up here.
+ * Daemons that predate the refresh route fall back to their loaded registry.
+ */
+async function loadAgentUpdates(machineId: string, force: boolean): Promise<AgentUpdate[]> {
+  let agents: AcpRegistryAgent[];
+  try {
+    agents = (await updateClient.refreshAcpRegistry(machineId, force)).agents as unknown as AcpRegistryAgent[];
+  } catch (error) {
+    if (!isUnknownRouteError(error)) throw error;
+    agents = (await updateClient.listAcpRegistryAgents(machineId)).agents as unknown as AcpRegistryAgent[];
   }
-  return bridge.workspace.invokeOn(machineId, routeName, input);
-}
-
-const listMachines = (): Array<Pick<WorkspaceEntry, "id" | "name"> & { isSelf: boolean }> => {
-  if (isBrowserMode() || !getArgosBridge().workspace?.invokeOn) {
-    return [{ id: BROWSER_MACHINE_ID, name: "This server", isSelf: true }];
-  }
-  return readWorkspaceConfig().workspaces.map((workspace) => ({
-    id: workspace.id,
-    name: workspace.id === LOCAL_WORKSPACE_ID ? "This computer" : workspace.name,
-    isSelf: workspace.id === LOCAL_WORKSPACE_ID,
-  }));
-};
-
-async function loadAgentUpdates(machineId: string): Promise<AgentUpdate[]> {
-  const { agents } = await invokeOn(machineId, "config.listAcpRegistryAgents", {});
-  return getAgentsWithUpdates(agents as unknown as AcpRegistryAgent[]).map((agent) => ({
+  return getAgentsWithUpdates(agents).map((agent) => ({
     id: agent.id,
     name: agent.name,
     fromVersion: getInstalledVersion(agent),
@@ -155,16 +140,12 @@ async function loadDaemonTarget(
   latestRelease: () => Promise<LatestRelease>,
 ): Promise<ArgosTarget | null> {
   try {
-    const { status } = await invokeOn(machineId, "daemon.getUpdateStatus", { force });
+    const { status } = await updateClient.getDaemonUpdateStatus(machineId, force);
     return daemonTarget(status);
   } catch (error) {
     if (!isUnknownRouteError(error)) throw error;
   }
-  const environment = await invokeOn(machineId, "connection.describeEnvironment", {
-    protocolVersion: 1,
-    runtimeKind: "electron",
-  });
-  const latest = await latestRelease();
+  const [environment, latest] = await Promise.all([updateClient.describeEnvironment(machineId), latestRelease()]);
   if (!latest || !isNewerVersion(latest.version, environment.serverVersion)) return null;
   return {
     kind: "daemon",
@@ -179,21 +160,27 @@ async function loadDaemonTarget(
 }
 
 async function loadRow(
-  machine: Pick<WorkspaceEntry, "id" | "name"> & { isSelf: boolean },
+  machine: UpdateMachine,
   force: boolean,
   latestRelease: () => Promise<LatestRelease>,
+  previousRun: RowRunState,
 ): Promise<MachineUpdateRow> {
-  const base = { machineId: machine.id, name: machine.name, isSelf: machine.isSelf, run: { state: "idle" } as const };
+  const base = {
+    machineId: machine.id,
+    name: machine.name,
+    isSelf: machine.isSelf,
+    run: previousRun,
+  };
   try {
     const isDesktopSelf = machine.isSelf && machine.id !== BROWSER_MACHINE_ID;
     const [argos, agents] = await Promise.all([
       isDesktopSelf
-        ? invokeOn(machine.id, "connection.describeEnvironment", { protocolVersion: 1, runtimeKind: "electron" }).then(
+        ? updateClient.describeEnvironment(machine.id).then(
             (environment) => readAppTarget(environment.serverVersion),
             () => readAppTarget(null),
           )
         : loadDaemonTarget(machine.id, force, latestRelease),
-      loadAgentUpdates(machine.id).catch(() => [] as AgentUpdate[]),
+      loadAgentUpdates(machine.id, force).catch(() => [] as AgentUpdate[]),
     ]);
     return { ...base, online: true, argos, agents };
   } catch {
@@ -201,9 +188,24 @@ async function loadRow(
   }
 }
 
+/**
+ * Ask the desktop updater to check for a new release. Skipped while it is
+ * busy with an update it already has (a check would clobber that state).
+ */
+async function checkForAppUpdate(): Promise<void> {
+  if (!updateClient.canTargetMachines()) return;
+  const state = desktopUpgrade.getUpdateState();
+  if (state === "downloading" || state === "ready_to_install") return;
+  await desktopUpgrade.checkUpdate();
+}
+
 let refreshInFlight: Promise<void> | null = null;
 
-/** Re-check every machine. `force` bypasses the daemons' cached release check. */
+/**
+ * Re-check every machine. `force` bypasses the daemons' cached release and
+ * registry checks, and asks the desktop updater to check for a new release.
+ * Run results already on the rows are kept.
+ */
 export function refreshUpdates(options: { force?: boolean } = {}): Promise<void> {
   if (updateCenterStore.state.running) return Promise.resolve();
   if (refreshInFlight) return refreshInFlight;
@@ -211,14 +213,20 @@ export function refreshUpdates(options: { force?: boolean } = {}): Promise<void>
   refreshInFlight = (async () => {
     try {
       const force = Boolean(options.force);
+      if (force) await checkForAppUpdate();
       let latest: Promise<LatestRelease> | null = null;
       // Only needed for legacy remotes; asked once per refresh, from this app's daemon.
       const latestRelease = () =>
-        (latest ??= invokeOn(LOCAL_WORKSPACE_ID, "daemon.getUpdateStatus", { force }).then(
+        (latest ??= updateClient.getDaemonUpdateStatus(LOCAL_WORKSPACE_ID, force).then(
           ({ status }) => (status.latestVersion ? { version: status.latestVersion, url: status.releaseUrl } : null),
           () => null,
         ));
-      const rows = await Promise.all(listMachines().map((machine) => loadRow(machine, force, latestRelease)));
+      const previousRuns = new Map(updateCenterStore.state.rows.map((row) => [row.machineId, row.run]));
+      const rows = await Promise.all(
+        updateClient
+          .listMachines()
+          .map((machine) => loadRow(machine, force, latestRelease, previousRuns.get(machine.id) ?? { state: "idle" })),
+      );
       updateCenterStore.setState((prev) => ({ ...prev, rows, lastCheckedAt: Date.now() }));
     } finally {
       updateCenterStore.setState((prev) => ({ ...prev, checking: false }));
@@ -266,7 +274,7 @@ async function waitForDaemonVersion(machineId: string, version: string, timeoutM
   await sleep(3000);
   while (Date.now() < deadline) {
     try {
-      const { status } = await invokeOn(machineId, "daemon.getUpdateStatus", {});
+      const { status } = await updateClient.getDaemonUpdateStatus(machineId);
       if (status.currentVersion === version) return true;
     } catch {
       // still restarting
@@ -278,33 +286,45 @@ async function waitForDaemonVersion(machineId: string, version: string, timeoutM
 
 async function updateAgents(row: MachineUpdateRow): Promise<string[]> {
   if (row.agents.length === 0) return [];
-  setRunState(row.machineId, { state: "running", step: "Updating agents…" });
+  setRunState(row.machineId, { state: "running", step: "Updating agents." });
   const outcomes = await updateAgentsSequentially(
     row.agents.map((agent) => ({ id: agent.id, name: agent.name }) as AcpRegistryAgent),
-    async (agentId) => (await invokeOn(row.machineId, "config.updateAcpAgent", { agentId })).installState,
-    (agent) => setRunState(row.machineId, { state: "running", step: `Updating ${agent.name}…` }),
+    async (agentId) => (await updateClient.updateAcpAgent(row.machineId, agentId)).installState,
+    (agent) => setRunState(row.machineId, { state: "running", step: `Updating ${agent.name}.` }),
   );
   return outcomes.flatMap((outcome) => (outcome.ok ? [] : [`${outcome.agent.name}: ${outcome.error}`]));
 }
 
-/** Agents first, then the daemon; returns a note for the row (or throws). */
-async function updateDaemonMachine(row: MachineUpdateRow): Promise<string | null> {
+const describeError = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+type DaemonRunOutcome = {
+  /** Note for the row once everything is applied (or null). */
+  note: string | null;
+  /** Per-agent failures. The daemon part still ran; these don't undo it. */
+  failures: string[];
+  /** The daemon was updated and is back up on the new version. */
+  restarted: boolean;
+};
+
+/** Agents first, then the daemon. */
+async function updateDaemonMachine(row: MachineUpdateRow): Promise<DaemonRunOutcome> {
   const failures = await updateAgents(row);
   const argos = row.argos;
-  let note: string | null = null;
+  const outcome: DaemonRunOutcome = { note: null, failures, restarted: false };
   if (argos?.kind === "daemon" && argos.hasUpdate && argos.canSelfUpdate) {
-    setRunState(row.machineId, { state: "running", step: `Updating Argos to v${argos.latestVersion}…` });
-    const result = await invokeOn(row.machineId, "daemon.applyUpdate", {});
+    setRunState(row.machineId, { state: "running", step: `Updating Argos to v${argos.latestVersion}.` });
+    const result = await updateClient.applyDaemonUpdate(row.machineId);
     if (result.restarting) {
-      setRunState(row.machineId, { state: "running", step: "Restarting…" });
-      const back = await waitForDaemonVersion(row.machineId, result.toVersion);
-      if (!back) note = `Updated to v${result.toVersion}; still waiting for the daemon to come back.`;
+      setRunState(row.machineId, { state: "running", step: "Restarting." });
+      outcome.restarted = await waitForDaemonVersion(row.machineId, result.toVersion);
+      if (!outcome.restarted) {
+        outcome.note = `Updated to v${result.toVersion}; still waiting for the daemon to come back.`;
+      }
     } else if (result.restartHint) {
-      note = result.restartHint;
+      outcome.note = result.restartHint;
     }
   }
-  if (failures.length > 0) throw new Error(failures.join("\n"));
-  return note;
+  return outcome;
 }
 
 /** Wait until the desktop updater has the update downloaded. */
@@ -327,13 +347,28 @@ async function ensureAppDownloaded(machineId: string): Promise<void> {
       } else {
         setRunState(machineId, {
           state: "running",
-          step: percent ? `Downloading app update… ${Math.round(percent)}%` : "Downloading app update…",
+          step: percent ? `Downloading app update. ${Math.round(percent)}%` : "Downloading app update.",
         });
       }
     };
     const { unsubscribe } = desktopUpgrade.store.subscribe(check);
     check();
   });
+}
+
+/** Restart the desktop app into the update; resolves false when it did not restart. */
+async function restartApp(machineId: string): Promise<boolean> {
+  setRunState(machineId, { state: "running", step: "Restarting app." });
+  try {
+    if (await desktopUpgrade.restartToUpdate()) return true;
+    setRunState(machineId, {
+      state: "error",
+      message: "The app could not restart to finish the update. Restart it yourself.",
+    });
+  } catch (error) {
+    setRunState(machineId, { state: "error", message: `The app could not restart: ${describeError(error)}` });
+  }
+  return false;
 }
 
 /**
@@ -347,9 +382,12 @@ export async function runAllUpdates(): Promise<void> {
   updateCenterStore.setState((prev) => ({ ...prev, running: true }));
 
   const appRow = rows.find((row) => row.argos?.kind === "app");
+  // Machines whose daemon was updated and came back (independent of agent failures).
+  const restartedDaemons = new Set<string>();
+  let appRestarting = false;
   try {
     const tasks = rows.map(async (row) => {
-      setRunState(row.machineId, { state: "running", step: "Starting…" });
+      setRunState(row.machineId, { state: "running", step: "Starting." });
       try {
         if (row === appRow) {
           const failures = await updateAgents(row);
@@ -358,37 +396,41 @@ export async function runAllUpdates(): Promise<void> {
           setRunState(row.machineId, { state: "running", step: "Ready to restart" });
           return;
         }
-        const note = await updateDaemonMachine(row);
-        setRunState(row.machineId, { state: "done", message: note });
+        const outcome = await updateDaemonMachine(row);
+        if (outcome.restarted) restartedDaemons.add(row.machineId);
+        // Agent failures stay visible, but they don't undo a daemon update.
+        setRunState(
+          row.machineId,
+          outcome.failures.length > 0
+            ? { state: "error", message: [outcome.note, ...outcome.failures].filter(Boolean).join("\n") }
+            : { state: "done", message: outcome.note },
+        );
       } catch (error) {
-        setRunState(row.machineId, { state: "error", message: error instanceof Error ? error.message : String(error) });
+        setRunState(row.machineId, { state: "error", message: describeError(error) });
       }
     });
     await Promise.all(tasks);
 
     // In browser mode the page was served by the daemon that just updated its
     // web UI; reload so it runs the matching client.
-    const browserRun = updateCenterStore.state.rows.find((row) => row.machineId === BROWSER_MACHINE_ID)?.run;
     const browserRow = rows.find((row) => row.machineId === BROWSER_MACHINE_ID);
     const browserDaemon = browserRow?.argos?.kind === "daemon" ? browserRow.argos : null;
-    if (
-      browserDaemon?.canSelfUpdate &&
-      browserDaemon.supervised &&
-      browserRun?.state === "done" &&
-      !browserRun.message
-    ) {
-      setRunState(BROWSER_MACHINE_ID, { state: "running", step: "Reloading…" });
+    if (browserDaemon?.canSelfUpdate && browserDaemon.supervised && restartedDaemons.has(BROWSER_MACHINE_ID)) {
+      setRunState(BROWSER_MACHINE_ID, { state: "running", step: "Reloading." });
       setTimeout(() => window.location.reload(), 1500);
     }
 
-    const appState = appRow && updateCenterStore.state.rows.find((row) => row.machineId === appRow.machineId)?.run;
+    const appState = updateCenterStore.state.rows.find((row) => row.machineId === appRow?.machineId)?.run;
     if (appRow && appState?.state === "running" && desktopUpgrade.getUpdateState() === "ready_to_install") {
-      setRunState(appRow.machineId, { state: "running", step: "Restarting app…" });
-      await desktopUpgrade.restartToUpdate();
+      appRestarting = await restartApp(appRow.machineId);
     }
   } finally {
     updateCenterStore.setState((prev) => ({ ...prev, running: false }));
   }
+
+  // The rows still advertise what was just installed; re-check so the dialog
+  // and the AppBar pill stop offering it (run results are kept).
+  if (!appRestarting) void refreshUpdates();
 }
 
 /** Clear finished/failed run states and re-check (dialog closed or reopened). */
