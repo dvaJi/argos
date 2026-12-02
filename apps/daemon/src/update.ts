@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdtempSync, renameSync, rmSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, linkSync, mkdtempSync, renameSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import process from "node:process";
 import { compareVersions } from "@argos/shared/semver";
@@ -127,48 +127,108 @@ async function fetchVerified(baseUrl: string, asset: string): Promise<Buffer> {
 }
 
 /**
- * Replace the binary at `target` with the staged `tmp` file.
+ * Keep a copy of the binary that is about to be replaced at `backupPath`, so
+ * a later step that fails can put it back. Best effort: without a copy there
+ * is simply no rollback. A hard link is free; a copy covers filesystems
+ * without them.
+ */
+function keepPreviousBinary(target: string, backupPath: string): void {
+  try {
+    rmSync(backupPath, { force: true });
+  } catch {
+    // Left over from an update the daemon was not restarted after (Windows).
+    return;
+  }
+  if (!existsSync(target)) return;
+  try {
+    linkSync(target, backupPath);
+    return;
+  } catch {
+    // no hard links on this filesystem; fall through to a copy
+  }
+  try {
+    copyFileSync(target, backupPath);
+  } catch {
+    // nothing to roll back to
+  }
+}
+
+/**
+ * Replace the binary at `target` with the staged `tmp` file. The previous
+ * binary is kept at `<target>.old` for `restoreBinary`.
  * POSIX: renaming over a running binary is safe (old inode is kept).
  * Windows: a running .exe cannot be overwritten, but it can be renamed;
  * move the locked target aside to `<target>.old` first.
  */
 function replaceBinary(tmpPath: string, target: string): void {
-  if (process.platform !== "win32") {
-    renameSync(tmpPath, target);
-    return;
-  }
-  try {
-    renameSync(tmpPath, target);
-    return;
-  } catch {
-    // fall through to the rename-aside path
-  }
   const oldPath = `${target}.old`;
-  rmSync(oldPath, { force: true });
-  try {
-    renameSync(target, oldPath);
-  } catch {
-    throw new Error(`Cannot replace ${target}. Stop the daemon, then re-run \`argos-daemon update\`.`);
+  if (process.platform === "win32") {
+    try {
+      // Only kept when the rename below succeeds; otherwise the running
+      // binary is moved aside to the same path.
+      keepPreviousBinary(target, oldPath);
+      renameSync(tmpPath, target);
+      return;
+    } catch {
+      // fall through to the rename-aside path
+    }
+    rmSync(oldPath, { force: true });
+    try {
+      renameSync(target, oldPath);
+    } catch {
+      throw new Error(`Cannot replace ${target}. Stop the daemon, then re-run \`argos-daemon update\`.`);
+    }
+    renameSync(tmpPath, target);
+    return;
   }
+  keepPreviousBinary(target, oldPath);
   renameSync(tmpPath, target);
 }
 
+/** Put the binary kept by `replaceBinary` back (a later step failed). */
+function restoreBinary(target: string): void {
+  const oldPath = `${target}.old`;
+  if (!existsSync(oldPath)) return;
+  rmSync(target, { force: true });
+  renameSync(oldPath, target);
+}
+
+function discardPreviousBinary(target: string): void {
+  try {
+    rmSync(`${target}.old`, { force: true });
+  } catch {
+    // Still the running binary on Windows until the daemon restarts; the next
+    // update removes it.
+  }
+}
+
+type StagedWebAssets = {
+  stagingRoot: string;
+  /** The extracted tree, ready to become `<installDir>/web`. */
+  extractDir: string;
+};
+
 /**
- * Swap `<installDir>/web` for the release's web UI. Only runs when that
- * directory already exists (the installer layout), so source checkouts and
- * custom `--web-root` setups are left alone. Uses the system `tar`, like the
- * installer (present on Linux, macOS and Windows 10+).
+ * Download, verify and extract the release's web UI into a staging directory
+ * next to `<installDir>/web`, without touching the installed one. Only runs
+ * when that directory already exists (the installer layout), so source
+ * checkouts and custom `--web-root` setups are left alone. Uses the system
+ * `tar`, like the installer (present on Linux, macOS and Windows 10+).
+ *
+ * Returns null when there is nothing to install: no `web` directory, or an
+ * older release that does not publish the web UI. Throws when the download,
+ * checksum or extraction fails, before anything on disk has been replaced.
  */
-async function replaceWebAssets(baseUrl: string, installDir: string): Promise<boolean> {
+async function stageWebAssets(baseUrl: string, installDir: string): Promise<StagedWebAssets | null> {
   const webDir = join(installDir, "web");
-  if (!existsSync(webDir)) return false;
+  if (!existsSync(webDir)) return null;
 
   let archive: Buffer;
   try {
     archive = await fetchVerified(baseUrl, WEB_ASSET);
   } catch (error) {
     // Older releases don't publish the web UI; keep the current assets.
-    if (error instanceof Error && error.message.startsWith("Download failed (404)")) return false;
+    if (error instanceof Error && error.message.startsWith("Download failed (404)")) return null;
     throw error;
   }
 
@@ -184,18 +244,27 @@ async function replaceWebAssets(baseUrl: string, installDir: string): Promise<bo
     }
     rmSync(join(extractDir, ".keep"), { force: true });
     if (!existsSync(join(extractDir, "index.html"))) throw new Error(`${WEB_ASSET} does not contain index.html.`);
-
-    const previous = join(stagingRoot, "web.previous");
-    renameSync(webDir, previous);
-    try {
-      renameSync(extractDir, webDir);
-    } catch (error) {
-      renameSync(previous, webDir);
-      throw error;
-    }
-    return true;
-  } finally {
+    return { stagingRoot, extractDir };
+  } catch (error) {
     rmSync(stagingRoot, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+/**
+ * Swap `<installDir>/web` for the staged copy, putting the installed one back
+ * if that fails. The old tree is left inside `stagingRoot` for the caller to
+ * remove.
+ */
+function installStagedWebAssets(staged: StagedWebAssets, installDir: string): void {
+  const webDir = join(installDir, "web");
+  const previous = join(staged.stagingRoot, "web.previous");
+  renameSync(webDir, previous);
+  try {
+    renameSync(staged.extractDir, webDir);
+  } catch (error) {
+    renameSync(previous, webDir);
+    throw error;
   }
 }
 
@@ -214,9 +283,12 @@ export type SelfUpdateResult = {
 };
 
 /**
- * Check for a newer release and, if available, download + verify + atomically
- * replace the binary (and the installed web UI). Throws on any failure and
- * performs no restart; the caller decides how to restart.
+ * Check for a newer release and, if available, download + verify + install
+ * the binary (and the installed web UI). Both downloads are staged before
+ * anything is replaced, and the previous binary is restored if the web UI
+ * cannot be installed, so a failed update leaves the install on one version.
+ * Throws on any failure and performs no restart; the caller decides how to
+ * restart.
  */
 export async function applySelfUpdate(opts: SelfUpdateOptions = {}): Promise<SelfUpdateResult> {
   const current = resolveDaemonVersion();
@@ -245,6 +317,10 @@ export async function applySelfUpdate(opts: SelfUpdateOptions = {}): Promise<Sel
     );
   }
 
+  // Stage the web UI before touching the binary: a download, checksum or
+  // extraction failure here leaves the install exactly as it was.
+  const stagedWeb = await stageWebAssets(baseUrl, dir);
+
   const tmpPath = join(dir, `.${binary}.update.${process.pid}.tmp`);
   await Bun.write(tmpPath, buf);
   try {
@@ -257,11 +333,31 @@ export async function applySelfUpdate(opts: SelfUpdateOptions = {}): Promise<Sel
     replaceBinary(tmpPath, target);
   } catch (error) {
     rmSync(tmpPath, { force: true });
+    if (stagedWeb) rmSync(stagedWeb.stagingRoot, { recursive: true, force: true });
     throw error;
   }
 
-  const webUpdated = await replaceWebAssets(baseUrl, dir);
-  return { updated: true, fromVersion: current, toVersion: check.latest, webUpdated, binaryPath: target };
+  // The binary is the new one from here on. If the web UI cannot be swapped
+  // in, put the previous binary back so both stay on the same version — a
+  // later attempt would otherwise see nothing left to update and never
+  // repair the web UI.
+  try {
+    if (stagedWeb) installStagedWebAssets(stagedWeb, dir);
+  } catch (error) {
+    restoreBinary(target);
+    throw error;
+  } finally {
+    if (stagedWeb) rmSync(stagedWeb.stagingRoot, { recursive: true, force: true });
+  }
+  discardPreviousBinary(target);
+
+  return {
+    updated: true,
+    fromVersion: current,
+    toVersion: check.latest,
+    webUpdated: stagedWeb !== null,
+    binaryPath: target,
+  };
 }
 
 /** CLI entry for `argos-daemon update`: prints progress and exits 1 on failure. */

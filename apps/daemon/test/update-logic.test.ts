@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
@@ -125,6 +125,116 @@ describe("applySelfUpdate", () => {
   it("throws instead of exiting when the release check fails", async () => {
     globalThis.fetch = vi.fn(() => Promise.reject(new Error("offline"))) as typeof fetch;
     await expect(applySelfUpdate({ installDir: tmpdir() })).rejects.toThrow("Could not determine the latest release");
+  });
+});
+
+// Binary and web UI must end up on the same version: a failed update must
+// not leave a new binary next to the old web UI, since a later attempt would
+// then see nothing left to update.
+describe("applySelfUpdate: web UI staging", () => {
+  const WEB_ASSET = "argos-web.tar.gz";
+  let dir: string;
+
+  const binaryPath = () => join(dir, detectAsset().binary);
+  const indexPath = () => join(dir, "web", "index.html");
+  const sha = (body: Buffer) => createHash("sha256").update(body).digest("hex");
+
+  /** A v2.0.0 release: `assets` maps an asset name to its body (or a Response). */
+  const serveRelease =
+    (assets: Record<string, Buffer | Response>) =>
+    (url: URL): Response => {
+      if (url.pathname.endsWith("/releases/latest")) {
+        return new Response(JSON.stringify({ tag_name: "v2.0.0", html_url: "http://x" }), { status: 200 });
+      }
+      const name = url.pathname.split("/").pop()!;
+      if (name.endsWith(".sha256")) {
+        const body = assets[name.slice(0, -".sha256".length)];
+        return body instanceof Buffer ? new Response(`${sha(body)}  ${name}`) : new Response(null, { status: 404 });
+      }
+      const body = assets[name];
+      if (!body) return new Response("not found", { status: 404 });
+      return body instanceof Response ? body : new Response(body, { status: 200 });
+    };
+
+  const installPrevious = () => {
+    writeFileSync(binaryPath(), "old");
+    mkdirSync(join(dir, "web"));
+    writeFileSync(indexPath(), "old web");
+  };
+
+  /** A valid web archive holding `index.html` with the given content. */
+  const webArchive = (content: string): Buffer => {
+    const src = mkdtempSync(join(tmpdir(), "argos-web-src-"));
+    const archive = join(src, WEB_ASSET);
+    try {
+      writeFileSync(join(src, "index.html"), content);
+      const tar = Bun.spawnSync(["tar", "-czf", archive, "-C", src, "index.html"]);
+      if (tar.exitCode !== 0) throw new Error(`tar failed: ${tar.stderr.toString()}`);
+      return readFileSync(archive);
+    } finally {
+      rmSync(src, { recursive: true, force: true });
+    }
+  };
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "argos-up-"));
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("keeps the previous binary and web UI when the web download fails", async () => {
+    installPrevious();
+    mockFetch(
+      serveRelease({ [detectAsset().asset]: Buffer.from("new"), [WEB_ASSET]: new Response("boom", { status: 500 }) }),
+    );
+
+    await expect(applySelfUpdate({ installDir: dir })).rejects.toThrow("Download failed (500)");
+
+    expect(readFileSync(binaryPath(), "utf8")).toBe("old");
+    expect(readFileSync(indexPath(), "utf8")).toBe("old web");
+    expect(readdirSync(dir).sort()).toEqual([detectAsset().binary, "web"].sort());
+  });
+
+  it("installs the web UI together with the binary", async () => {
+    installPrevious();
+    mockFetch(serveRelease({ [detectAsset().asset]: Buffer.from("new"), [WEB_ASSET]: webArchive("new web") }));
+
+    const result = await applySelfUpdate({ installDir: dir });
+
+    expect(result.webUpdated).toBe(true);
+    expect(readFileSync(binaryPath(), "utf8")).toBe("new");
+    expect(readFileSync(indexPath(), "utf8")).toBe("new web");
+    expect(readdirSync(dir).sort()).toEqual([detectAsset().binary, "web"].sort());
+  });
+
+  it("keeps the current web UI when the release publishes none", async () => {
+    installPrevious();
+    mockFetch(serveRelease({ [detectAsset().asset]: Buffer.from("new") }));
+
+    const result = await applySelfUpdate({ installDir: dir });
+
+    expect(result.webUpdated).toBe(false);
+    expect(readFileSync(binaryPath(), "utf8")).toBe("new");
+    expect(readFileSync(indexPath(), "utf8")).toBe("old web");
+  });
+
+  it("restores the previous binary when the web UI cannot be swapped in", async () => {
+    installPrevious();
+    // The installed web tree goes away after staging decided there was one to
+    // replace, so moving it aside fails once the binary is already the new one.
+    const archive = webArchive("new web");
+    const release = serveRelease({ [detectAsset().asset]: Buffer.from("new"), [WEB_ASSET]: archive });
+    mockFetch((url) => {
+      if (url.pathname.endsWith(`/${WEB_ASSET}`)) rmSync(join(dir, "web"), { recursive: true, force: true });
+      return release(url);
+    });
+
+    await expect(applySelfUpdate({ installDir: dir })).rejects.toThrow();
+
+    expect(readFileSync(binaryPath(), "utf8")).toBe("old");
+    expect(readdirSync(dir)).toEqual([detectAsset().binary]);
   });
 });
 
