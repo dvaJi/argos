@@ -3,7 +3,7 @@ import { useSelector, shallow } from "@tanstack/react-store";
 import type { SettingsChange, SettingsSnapshotValues } from "@argos/shared-contracts/routes";
 import { buildFontStack, DEFAULT_CODE_FONT_STACK, DEFAULT_TEXT_FONT_STACK } from "#/lib/fontStack";
 import { createSettingsClient } from "../../api/SettingsClient";
-import { readAppearanceCache } from "#/lib/appearanceCache";
+import { readAppearanceCache, writeAppearanceCache } from "#/lib/appearanceCache";
 
 const FONT_SIZE_CLASSES = ["text-sm", "text-base", "text-lg", "text-xl", "text-2xl"];
 const DEFAULT_FONT_SIZE_LEVEL = 1;
@@ -39,6 +39,16 @@ export const uiSettingsStore = new Store({
   loggingEnabled: false,
   showContinueIndicator: false,
   hideReasoningOnFinishedTurn: false,
+});
+
+// Paint with this size on the next load (see index.html). Kept with the store
+// rather than a component because the standalone settings window has no
+// RootComponent, so font-size changes made there would otherwise go unsaved.
+let lastCachedFontSizeLevel = uiSettingsStore.state.fontSizeLevel;
+uiSettingsStore.subscribe((state) => {
+  if (state.fontSizeLevel === lastCachedFontSizeLevel) return;
+  lastCachedFontSizeLevel = state.fontSizeLevel;
+  writeAppearanceCache({ fontSizeLevel: state.fontSizeLevel });
 });
 
 export const getFontSizeClass = (fontSizeLevel?: number) =>
