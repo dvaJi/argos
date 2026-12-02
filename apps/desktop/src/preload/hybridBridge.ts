@@ -5,6 +5,7 @@ import { CONNECTION_STATE_DEFAULT, type ConnectionState } from "@argos/shared-co
 import {
   isDesktopOnlyRoute as isDesktopOnlyRouteShared,
   isDesktopOnlyEvent as isDesktopOnlyEventShared,
+  isClientLocalRoute,
 } from "@argos/shared-contracts/desktop-only";
 import { WebSocketBridge } from "@argos/client-sdk";
 
@@ -119,7 +120,7 @@ export class HybridBridge implements ArgosBridge {
   }
 
   async invoke<T extends ArgosRouteName>(routeName: T, input: ArgosRouteInput<T>): Promise<ArgosRouteOutput<T>> {
-    if (isDesktopOnlyRoute(routeName)) {
+    if (isDesktopOnlyRoute(routeName) || isClientLocalRoute(routeName)) {
       return this.ipcBridge.invoke(routeName, input);
     }
 
