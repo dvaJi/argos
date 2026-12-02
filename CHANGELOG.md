@@ -1,5 +1,47 @@
 # Changelog
 
+## v0.9.0 (2026-12-01)
+
+### Agent modes, plan mode and undo
+- Agent modes for Pi sessions, picked from the composer: **Plan** (read-only, submits a plan), **Manual** (asks for every edit, write and command), **Auto** (default: edits inside the project and ordinary commands run unasked; critical commands and writes outside the project or to protected files ask) and **Bypass**
+- Plan mode: a plan card above the composer shows steps, files, risks and verification; **Approve and run** (Auto) or **Approve, ask before edits** (Manual), **Edit** revises in place, **Exit plan** leaves it; an approved card closes when its run ends and plans no longer cover the chat
+- Turn undo/redo: undo on the latest undoable user message, redo from the toast (the last 5 turns per session are kept)
+- Queue centred with the composer; reorder by dragging or with ↑/↓
+- Fixed stuck permission prompts (replies updated the wrong block; prompts now expire when the turn ends), prompts that only appeared after switching sessions, `planMode` being dropped on session create, and Argos guidance replacing pi's system prompt (it is appended now, so edit/write tool rules survive)
+- Permission dialog shows commands, file writes and edits readably, with Deny/Allow kept on screen
+- Triggers v1 (webhook and folder), cron schedules v2, restricted runs and `manual_search`
+- Behaviour change: existing sessions in the old Auto become the new, freer Auto; pick Manual to keep ask-everything. Modes apply to Pi sessions only; ACP keeps its own
+
+### MCP v2 and ACP SDK 2.8
+- MCP runtime on the v2 SDK: OAuth for remote servers (opt-in per server: loopback callback, re-auth on rejected tokens, persisted discovery), task-augmented tool calls (`optional`/`required`) with live progress in chat, STOP sending `tasks/cancel`, elicitation dialogs, sampling, roots, resource templates and argument completions
+- MCP tools no longer vanish after a server restart: dropped servers rejoin tool-list rebuilds, turn start gives them up to 3s to reconnect, a missing tool triggers a reconnect-and-retry, and a lost session is retried once (also fixes a crash in the task-support probe)
+- Elicitation forms offer the server's allowed choices (enum, `oneOf`/`anyOf`, array items) instead of free text; sampling sends a real model id (fixes provider 422s); the MCP settings list updates in place when servers are added or edited
+- ACP: URL and form elicitation, fork/archive/close/delete lifecycle, session status chip, suggestion chips, per-conversation config options and accounts in the auth dialog; sign-in answer failures now show their error
+- Fixed React Compiler caching zero-argument store reads, which froze the composer on the first session rendered (ACP conversations showed the Argos model picker), the steer/queue lanes, MCP server and tool lists and the active workspace; a guard test compiles the UI with the real compiler
+
+### Remote machines and Argos Server
+- **Settings › Machines** lists This computer and every remote with an *Active* badge and **Use this machine**; the experimental sidebar gets a machine switcher, machines added in another window appear without restarting, and **Retry** re-verifies without switching
+- Switching routes every window to the active machine and reloads the UI, so agents, projects, providers, models and onboarding rehydrate from the new machine; background connections to saved machines no longer hijack routing
+- Fixed startup racing the remote connection (onboarding could be skipped on a machine that needs setup), a stale local connection taking routing back from the active remote, and Retry reconnecting the local daemon instead of the active machine
+- Browser pairing links (`/pair?token=…`) and the plain root URL open the browser bootstrap instead of the Electron page; the standalone `argos-web.tar.gz` ships the browser UI as its root page so `argos-daemon --web` works, and the installers unpack it next to the binary
+
+### Reliability and packaging
+- Packaged desktop no longer crashes at startup with `ERR_MODULE_NOT_FOUND: tokenx`: the main bundle's externals (`tokenx`, `fflate`, `nanoid`, `zod`, `yaml`, `minimatch`) are declared in `apps/desktop`, and `packaging:validate` fails on undeclared bundle imports
+- `install.sh` / `install.ps1` no longer 404 on the release tag
+- The ACP auth timeout timer is cleared once auth settles, the auth elicitation Submit honours required fields, and audio blocks surface playback errors
+- Thread sidebar: Working threads sort above Active (keyboard navigation and numbered shortcuts follow), and the session list scrolls between the toolbar and the bottom controls instead of clipping them
+
+### Dev
+- `knip` gates PRs (about 3.9k lines of unused files, exports and locals removed; `noUnusedLocals` on for ui/daemon/landing); CI actions on the latest Node 24 majors
+
+### Downloads
+**Argos Desktop (recommended):** pick the installer for your platform.
+- **Windows:** `argos-0.9.0-windows-x64.exe` / `argos-0.9.0-windows-arm64.exe`
+- **macOS (Apple Silicon):** `argos-0.9.0-mac-arm64.dmg` — unsigned build; right-click → **Open** on first launch
+- **Linux:** `argos-0.9.0-linux-x86_64.AppImage` / `argos-0.9.0-linux-x64.tar.gz`
+
+**Argos Server (advanced/headless):** run Argos on a remote machine with the matching `argos-daemon-<os>-<arch>` binary (SHA-256 checksums provided alongside each binary). Do not download the standalone daemon for local desktop use. See the [remote-machine guide](https://github.com/dvaJi/argos/blob/master/docs/guides/remote-machines.md) for install, pairing, and service setup (`argos-daemon update` keeps a server current). Desktop ↔ Server pairing uses **protocol version 1**; keep both sides on the same release to stay protocol-compatible. For browser access, `argos-daemon --web` serves the UI from `argos-web.tar.gz`, which the install script places next to the binary.
+
 ## v0.8.0 (2026-11-18)
 
 ### Composer and model picker
