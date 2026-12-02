@@ -27,6 +27,15 @@ export interface ArgosBridge {
     rename: (id: string, name: string) => void;
     updateEndpoint: (id: string, remoteUrl: string) => Promise<void>;
     switchTo: (id: string) => Promise<void>;
+    /**
+     * Invoke an allowlisted route (update status/apply, ACP registry) on a
+     * specific saved machine, not only the active one. Desktop only.
+     */
+    invokeOn?: <T extends ArgosRouteName>(
+      workspaceId: string,
+      routeName: T,
+      input: ArgosRouteInput<T>,
+    ) => Promise<ArgosRouteOutput<T>>;
     discardCredential?: (credentialRef: string, revokeRemoteSession?: boolean) => Promise<void>;
     pairRemote?: (
       pairingUrl: string,

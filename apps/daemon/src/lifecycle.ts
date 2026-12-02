@@ -142,10 +142,10 @@ export function setupGracefulShutdown(
   eventPublisher: BunEventPublisher,
   server: { stop: () => void },
   closeCallback?: () => void | Promise<void>,
-): void {
+): (reason: string, exitCode?: number) => Promise<void> {
   let shutdownInProgress = false;
 
-  async function shutdown(signal: string) {
+  async function shutdown(signal: string, exitCode = 0) {
     if (shutdownInProgress) return;
     shutdownInProgress = true;
 
@@ -158,9 +158,10 @@ export function setupGracefulShutdown(
     }
 
     console.log("[daemon] Shutdown complete.");
-    process.exit(0);
+    process.exit(exitCode);
   }
 
   process.on("SIGINT", () => void shutdown("SIGINT"));
   process.on("SIGTERM", () => void shutdown("SIGTERM"));
+  return shutdown;
 }
