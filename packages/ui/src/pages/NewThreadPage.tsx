@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useSelector } from "@tanstack/react-store";
+import { useNavigate } from "@tanstack/react-router";
+import { resolveSettingsNavigationPath } from "@argos/shared/settingsNavigation";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import {
@@ -40,7 +42,6 @@ import { createFileClient } from "#api/FileClient";
 import { createSessionClient } from "#api/SessionClient";
 import { createWorkspaceClient } from "#api/WorkspaceClient";
 import { createSettingsClient } from "#api/SettingsClient";
-import { persistGuidedOnboardingResumeIntent } from "#/lib/onboardingResume";
 import { resolveGuidedOnboardingStepTarget } from "@argos/shared/guidedOnboarding";
 import { normalizeArgosSubagentConfig } from "@argos/shared/lib/argosSubagents";
 import { resolvePreferredChatModel, type ChatModelSelection } from "#/lib/chatModelSelection";
@@ -734,6 +735,7 @@ function useNewThreadGuides(input: {
   isWelcomeState: boolean;
   selectedAgentType: string;
 }) {
+  const navigate = useNavigate();
   const { firstChatGuideHostRef, isAcpSelectedAgent, isWelcomeState, selectedAgentType } = input;
   const switchAgentGuide = useGuidedOnboardingStep("switch-agent");
   const switchModelGuide = useGuidedOnboardingStep("switch-model");
@@ -791,13 +793,7 @@ function useNewThreadGuides(input: {
     const stepId = state?.status === "completed" ? "first-chat" : state?.currentStepId;
     const target = resolveGuidedOnboardingStepTarget(stepId);
     if (target?.surface !== "settings" || !target.routeName) return;
-    persistGuidedOnboardingResumeIntent({
-      stepId: target.stepId,
-      trigger: "window-focus",
-    });
-    await configClient.openSettings({
-      routeName: target.routeName,
-    });
+    await navigate({ to: `/settings${resolveSettingsNavigationPath(target.routeName)}` as any });
   };
   const completeSwitchAgentStep = async () => {
     if (isCompletingSwitchAgentGuide || switchAgentGuide.currentStepId !== "switch-agent") return;

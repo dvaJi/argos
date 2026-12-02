@@ -179,23 +179,11 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
   const continueProviderGuide = async (state: any) => {
     await continueGuidedOnboardingFromSettings({
       state,
-      router: {
-        navigate: (opts: { to: string; params?: Record<string, string>; replace?: boolean }) => {
-          const to = opts.to as any;
-          const params = opts.params as any;
-          void router.navigate({
-            to,
-            params,
-            replace: opts.replace,
-          });
-          return Promise.resolve();
-        },
+      navigate: async (to) => {
+        await router.navigate({ to: to as any });
       },
-      currentRoute: {
-        params: {
-          providerId: routeProviderId,
-        },
-      },
+      pathname: router.state.location.pathname,
+      providerId: routeProviderId,
       windowClient,
     });
   };

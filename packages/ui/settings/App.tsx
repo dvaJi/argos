@@ -68,15 +68,6 @@ const normalizeRouteParams = (params?: Record<string, string>) =>
       acc[key] = value;
       return acc;
     }, {});
-const hasSameRouteParams = (currentParams: Record<string, unknown>, nextParams: Record<string, string>): boolean => {
-  const currentEntries = Object.entries(currentParams).filter(([, value]) => typeof value === "string");
-  const nextEntries = Object.entries(nextParams);
-  if (currentEntries.length !== nextEntries.length) {
-    return false;
-  }
-  return nextEntries.every(([key, value]) => currentParams[key] === value);
-};
-
 type QueuedError = { id: string; title: string; message: string; type: string };
 
 const createErrorToastQueue = () => {
@@ -496,14 +487,10 @@ export default function SettingsApp() {
     await routerInstance.load();
     const currentLocation = routerInstance.state.location;
     const currentRouteName = currentLocation.pathname;
-    if (
-      currentRouteName !== `/${routeName.replace("settings-", "")}` ||
-      !hasSameRouteParams(currentLocation.search as Record<string, unknown>, params)
-    ) {
-      await routerInstance.navigate({
-        to: `/${routeName.replace("settings-", "")}`,
-        params: Object.keys(params).length > 0 ? params : undefined,
-      });
+    // Params are path segments (e.g. /provider/:providerId?), so bake them into the path.
+    const targetPath = resolveSettingsNavigationPath(routeName, params);
+    if (currentRouteName !== targetPath) {
+      await routerInstance.navigate({ to: targetPath as any });
     }
     if (routeName === "settings-provider") {
       await syncPendingProviderInstall();

@@ -1,3 +1,4 @@
+import { resolveSettingsNavigationPath, type SettingsNavigationItem } from "@argos/shared/settingsNavigation";
 import { useState, useEffect, useRef, type RefObject } from "react";
 import { createFileRoute, Outlet, useRouter } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
@@ -546,7 +547,13 @@ function useSettingsNavigateListener(routerInstance: MainLayoutRouter) {
     ) => {
       const routeName = payload?.routeName;
       if (!routeName) return;
-      const settingsPath = `/settings/${routeName.replace("settings-", "")}`;
+      const settingsPath = `/settings${resolveSettingsNavigationPath(routeName as SettingsNavigationItem["routeName"], payload?.params)}`;
+      // The settings route isn't mounted yet, so it can't receive the section
+      // event; it reads the pending section when it mounts.
+      if (payload?.section) {
+        (window as Window & { __argosSettingsPendingSection?: string | null }).__argosSettingsPendingSection =
+          payload.section;
+      }
       void routerInstance.navigate({
         to: settingsPath as any,
       });

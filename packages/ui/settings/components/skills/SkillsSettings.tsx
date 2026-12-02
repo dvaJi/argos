@@ -27,9 +27,28 @@ import SyncStatusSection from "./SyncStatusSection";
 import SyncPromptDialog from "./SyncPromptDialog";
 import { SkillSyncDialog } from "./SkillSyncDialog";
 import SettingsPageShell from "../control-center/SettingsPageShell";
+import { useRouter } from "@tanstack/react-router";
+import GuidedOnboardingOverlay from "#/components/onboarding/GuidedOnboardingOverlay";
+import { useGuidedOnboardingStep } from "#/composables/useGuidedOnboardingStep";
+import { createWindowClient } from "#api/WindowClient";
+import { continueGuidedOnboardingFromSettings } from "../../lib/guidedOnboardingSettings";
 const configClient = createConfigClient();
+const windowClient = createWindowClient();
 export default function SkillsSettings() {
   const { toast } = useToast();
+  const router = useRouter();
+  const skillsGuide = useGuidedOnboardingStep("skills");
+  const [skillsGuideTargetEl, setSkillsGuideTargetEl] = useState<HTMLButtonElement | null>(null);
+  const continueSkillsGuide = async (state: Awaited<ReturnType<typeof skillsGuide.completeStep>>) => {
+    await continueGuidedOnboardingFromSettings({
+      state,
+      navigate: async (to) => {
+        await router.navigate({ to: to as any });
+      },
+      pathname: router.state.location.pathname,
+      windowClient,
+    });
+  };
   const skillsStore = useSkillsStore();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
@@ -145,7 +164,7 @@ export default function SkillsSettings() {
             <Icon icon="lucide:upload" className="w-4 h-4 mr-1" />
             Export
           </Button>
-          <Button size="sm" onClick={() => setInstallDialogOpen(true)}>
+          <Button ref={setSkillsGuideTargetEl} size="sm" onClick={() => setInstallDialogOpen(true)}>
             <Icon icon="lucide:plus" className="w-4 h-4 mr-1" />
             Add Skill
           </Button>
@@ -271,6 +290,26 @@ export default function SkillsSettings() {
           </AlertDialogContent>
         </AlertDialog>
       </SettingsPageShell>
+      <GuidedOnboardingOverlay
+        visible={skillsGuide.showGuide && Boolean(skillsGuideTargetEl)}
+        containerEl={null}
+        targetEl={skillsGuideTargetEl}
+        eyebrow="Guided Onboarding"
+        title="Add skills"
+        description="Skills teach your agents reusable workflows. Add one, or import skills from other tools."
+        stepIndex={skillsGuide.stepIndex}
+        totalSteps={skillsGuide.totalSteps}
+        closeLabel="Close"
+        backLabel={skillsGuide.canGoPrevious ? "Back" : undefined}
+        secondaryLabel="Skip"
+        expertLabel="Skip All"
+        primaryLabel="Next"
+        onClose={skillsGuide.dismissGuide}
+        onBack={async () => continueSkillsGuide(await skillsGuide.activatePreviousStep())}
+        onSecondary={async () => continueSkillsGuide(await skillsGuide.skipStep())}
+        onExpert={async () => continueSkillsGuide(await skillsGuide.forceComplete())}
+        onPrimary={async () => continueSkillsGuide(await skillsGuide.completeStep())}
+      />
     </>
   );
 }
