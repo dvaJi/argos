@@ -68,3 +68,16 @@ export function isDesktopOnlyRoute(route: string): boolean {
 export function isDesktopOnlyEvent(eventName: string): boolean {
   return DESKTOP_ONLY_EVENT_PREFIXES.some((prefix) => eventName.startsWith(prefix));
 }
+
+/**
+ * Routes that describe the machine showing the UI rather than the active
+ * daemon's machine (window chrome, shortcut labels, desktop updates). The daemon
+ * also serves them, for browser mode, but an Electron window connected to a
+ * remote machine must answer them locally: a Linux remote would otherwise make
+ * a Windows window draw Linux window buttons next to the native ones.
+ */
+export const CLIENT_LOCAL_ROUTES = ["device.getInfo"] as const;
+
+export function isClientLocalRoute(route: string): boolean {
+  return (CLIENT_LOCAL_ROUTES as readonly string[]).includes(route);
+}
