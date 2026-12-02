@@ -28,6 +28,7 @@ import AgentSwitcher from "#/components/threads/AgentSwitcher";
 import { useToast } from "#/components/use-toast";
 import GuidedOnboardingOverlay from "#/components/onboarding/GuidedOnboardingOverlay";
 import { useGuidedOnboardingStep } from "#/composables/useGuidedOnboardingStep";
+import { COMPOSER_MODEL_SELECTED_EVENT } from "#/lib/composerModelSelection";
 import { useModelAwareAttachments, type ChatModelSelectionRef } from "#/composables/chat/useModelAwareAttachments";
 import { ENTRANCE_CLASS } from "#/lib/pageMotion";
 import { resolveEffectiveAgent } from "#/lib/effectiveAgent";
@@ -818,6 +819,39 @@ function useNewThreadGuides(input: {
       switchAgentStepLiveRef.current = false;
     };
   }, [switchAgentGuide.currentStepId, isAcpSelectedAgent, isWelcomeState, completeSwitchAgentStep]);
+  const [isCompletingSwitchModelGuide, setIsCompletingSwitchModelGuide] = useState(false);
+  const switchModelStepLiveRef = useRef(false);
+  const completeSwitchModelStep = async () => {
+    if (isCompletingSwitchModelGuide || switchModelGuide.currentStepId !== "switch-model") return;
+    const stepStatus = switchModelGuide.stepState?.status;
+    if (stepStatus === "completed" || stepStatus === "skipped") return;
+    setIsCompletingSwitchModelGuide(true);
+    try {
+      const state = await switchModelGuide.completeStep();
+      if (!switchModelStepLiveRef.current) return;
+      await continueChatGuide(state);
+      if (!switchModelStepLiveRef.current) return;
+      setIsCompletingSwitchModelGuide(false);
+    } catch (error) {
+      if (!switchModelStepLiveRef.current) return;
+      setIsCompletingSwitchModelGuide(false);
+      throw error;
+    }
+  };
+  // Picking a model from the composer is what this guide asks for, so advance
+  // as soon as the user does it instead of waiting for Next.
+  useEffect(() => {
+    switchModelStepLiveRef.current = true;
+    if (switchModelGuide.currentStepId !== "switch-model") return;
+    const handleModelSelected = () => {
+      void Promise.resolve().then(() => completeSwitchModelStep());
+    };
+    window.addEventListener(COMPOSER_MODEL_SELECTED_EVENT, handleModelSelected as EventListener);
+    return () => {
+      switchModelStepLiveRef.current = false;
+      window.removeEventListener(COMPOSER_MODEL_SELECTED_EVENT, handleModelSelected as EventListener);
+    };
+  }, [switchModelGuide.currentStepId, completeSwitchModelStep]);
   const activeChatGuide = (() => {
     if (switchAgentGuide.showGuide && !isAcpSelectedAgent && guideTargets.agent) {
       return {
