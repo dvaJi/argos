@@ -3,7 +3,7 @@ import { resolveGuidedOnboardingStepTarget } from "@argos/shared/guidedOnboardin
 import { resolveSettingsNavigationPath } from "@argos/shared/settingsNavigation";
 import { createOnboardingClient } from "#api/OnboardingClient";
 import { persistGuidedOnboardingResumeIntent } from "#/lib/onboardingResume";
-import { goToNewThread } from "#/stores/ui/pageRouter";
+import { closeSession } from "#/stores/ui/session";
 
 const resolveGuidedOnboardingResumeStepId = (
   state: GuidedOnboardingState | null | undefined,
@@ -86,7 +86,10 @@ export async function continueGuidedOnboardingFromSettings(options: {
   // away; the standalone settings window hands off to the main window, which
   // resumes the step when it regains focus.
   if (getSettingsBasePath(pathname)) {
-    goToNewThread();
+    // ChatTabView hydrates from the backend's active session when it mounts
+    // and would reopen the old thread over a new-thread request, so close
+    // that thread first. closeSession also routes to a new thread.
+    await closeSession({ refresh: true });
     await navigate("/chat");
     return;
   }

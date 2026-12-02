@@ -233,17 +233,21 @@ function createGuidedOnboardingHandlers(input: { routerInstance: MainLayoutRoute
       console.warn("[App] Failed to start guided onboarding from dev trigger:", error);
     }
   };
+  // ChatTabView hydrates from the backend's active session when it mounts and
+  // would reopen the old thread over a new-thread request, so close that
+  // thread before the chat route loads. closeSession also routes to a new one.
+  const openNewThreadInChat = async () => {
+    await closeSession({ refresh: true });
+    if (routerInstance.state.location.pathname !== "/chat") {
+      await routerInstance.navigate({
+        to: "/chat",
+        replace: true,
+      });
+    }
+  };
   const routeToGuidedOnboardingStep = async (stepId: GuidedOnboardingStepId | null) => {
     if (stepId && CHAT_GUIDED_ONBOARDING_STEP_IDS.has(stepId)) {
-      if (routerInstance.state.location.pathname !== "/chat") {
-        await routerInstance.navigate({
-          to: "/chat",
-          replace: true,
-        });
-      }
-      goToNewThread({
-        refresh: true,
-      });
+      await openNewThreadInChat();
       return;
     }
     if (routerInstance.state.location.pathname !== "/welcome") {
@@ -263,15 +267,7 @@ function createGuidedOnboardingHandlers(input: { routerInstance: MainLayoutRoute
       if (onboardingState.status !== "active") {
         clearGuidedOnboardingResumeIntent();
         if (onboardingState.status === "completed") {
-          if (routerInstance.state.location.pathname !== "/chat") {
-            await routerInstance.navigate({
-              to: "/chat",
-              replace: true,
-            });
-          }
-          goToNewThread({
-            refresh: true,
-          });
+          await openNewThreadInChat();
         }
         return;
       }

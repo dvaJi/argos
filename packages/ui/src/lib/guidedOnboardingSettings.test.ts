@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const goToNewThread = vi.fn<() => void>();
-vi.mock("#/stores/ui/pageRouter", () => ({ goToNewThread }));
+// The chat's Continue has to close the active thread before navigating:
+// ChatTabView hydrates from the backend's active session when it mounts and
+// would reopen that thread over a plain new-thread request.
+const closeSession = vi.fn<(options?: { refresh?: boolean }) => Promise<void>>(async () => {});
+vi.mock("#/stores/ui/session", () => ({ closeSession }));
+vi.mock("#/stores/ui/pageRouter", () => ({ goToNewThread: vi.fn<() => void>() }));
 vi.mock("#api/OnboardingClient", () => ({
   createOnboardingClient: () => ({ getState: vi.fn<() => Promise<null>>(async () => null) }),
 }));
@@ -11,7 +15,7 @@ const { continueGuidedOnboardingFromSettings, getSettingsBasePath, resolveGuided
 
 describe("guided onboarding from settings", () => {
   beforeEach(() => {
-    goToNewThread.mockClear();
+    closeSession.mockClear();
   });
 
   it("detects the settings router base path", () => {
@@ -60,9 +64,24 @@ describe("guided onboarding from settings", () => {
       pathname: "/settings/skills",
       windowClient: { focusMain },
     });
+    expect(closeSession).toHaveBeenCalledWith({ refresh: true });
     expect(navigate).toHaveBeenCalledWith("/chat");
-    expect(goToNewThread).toHaveBeenCalled();
     expect(focusMain).not.toHaveBeenCalled();
+  });
+
+  it("closes the active thread before the chat route mounts", async () => {
+    const navigate = vi.fn<(to: string) => Promise<void>>(async () => {});
+    await continueGuidedOnboardingFromSettings({
+      state: { status: "active", currentStepId: "first-chat", steps: [] } as any,
+      navigate,
+      pathname: "/settings/mcp",
+      windowClient: {},
+    });
+    expect(closeSession).toHaveBeenCalledWith({ refresh: true });
+    expect(navigate).toHaveBeenCalledWith("/chat");
+    // Closing first is what makes it race-free: whatever ChatTabView's
+    // hydration reads, there is no active thread left to reopen.
+    expect(closeSession.mock.invocationCallOrder[0]).toBeLessThan(navigate.mock.invocationCallOrder[0]);
   });
 
   it("hands chat steps to the main window from the standalone settings window", async () => {
