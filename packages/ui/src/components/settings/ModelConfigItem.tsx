@@ -3,6 +3,7 @@ import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Switch } from "#shadcn/components/ui/switch";
 import { hasNativeToolCapability, ModelType, type NewApiEndpointType } from "@argos/shared/model";
+import { DEFAULT_MODEL_CONTEXT_LENGTH } from "@argos/shared/modelConfigDefaults";
 import ModelConfigDialog from "./ModelConfigDialog";
 const MODEL_TYPE_PILL_LABELS: Record<ModelType, string> = {
   [ModelType.Chat]: "chat",
@@ -12,6 +13,50 @@ const MODEL_TYPE_PILL_LABELS: Record<ModelType, string> = {
   [ModelType.VideoGeneration]: "video",
   [ModelType.TTS]: "tts",
   [ModelType.Decisions]: "decisions",
+};
+const releaseDateFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const priceFormatter = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+const formatContextLength = (tokens: number): string => {
+  if (tokens >= 1_000_000) return `${Number((tokens / 1_000_000).toFixed(2))}M`;
+  if (tokens >= 1_000) return `${Math.round(tokens / 1_000)}K`;
+  return String(tokens);
+};
+const formatPrice = (usdPerMillion: number): string => `$${priceFormatter.format(usdPerMillion)}/M`;
+interface ModelMetaPart {
+  short: string;
+  long: string;
+}
+interface ModelMetaInput {
+  createdAt?: number;
+  contextLength?: number;
+  inputPrice?: number;
+  outputPrice?: number;
+}
+/** Release date, context window and pricing, each only when the source reported it. */
+const buildModelMetaParts = ({
+  createdAt,
+  contextLength,
+  inputPrice,
+  outputPrice,
+}: ModelMetaInput): ModelMetaPart[] => {
+  const parts: ModelMetaPart[] = [];
+  if (createdAt !== undefined && Number.isFinite(createdAt) && createdAt > 0) {
+    const date = releaseDateFormatter.format(new Date(createdAt));
+    parts.push({ short: date, long: `Released ${date}` });
+  }
+  // The store fills a missing context length with the default, which says
+  // nothing about the model, so only show values that differ from it.
+  if (contextLength !== undefined && contextLength > 0 && contextLength !== DEFAULT_MODEL_CONTEXT_LENGTH) {
+    const context = formatContextLength(contextLength);
+    parts.push({ short: `${context} ctx`, long: `${context} context` });
+  }
+  if (inputPrice !== undefined) {
+    parts.push({ short: `${formatPrice(inputPrice)} in`, long: `${formatPrice(inputPrice)} input tokens` });
+  }
+  if (outputPrice !== undefined) {
+    parts.push({ short: `${formatPrice(outputPrice)} out`, long: `${formatPrice(outputPrice)} output tokens` });
+  }
+  return parts;
 };
 interface ModelConfigItemProps {
   modelName: string;
@@ -26,6 +71,13 @@ interface ModelConfigItemProps {
   reasoning?: boolean;
   enableSearch?: boolean;
   isFree?: boolean;
+  /** Release time (epoch ms). */
+  createdAt?: number;
+  contextLength?: number;
+  /** USD per 1M input tokens. */
+  inputPrice?: number;
+  /** USD per 1M output tokens. */
+  outputPrice?: number;
   type?: ModelType;
   supportedEndpointTypes?: NewApiEndpointType[];
   endpointType?: NewApiEndpointType;
@@ -48,6 +100,10 @@ export default function ModelConfigItem({
   reasoning,
   enableSearch,
   isFree,
+  createdAt,
+  contextLength,
+  inputPrice,
+  outputPrice,
   type = ModelType.Chat,
   supportedEndpointTypes,
   endpointType,
@@ -67,6 +123,13 @@ export default function ModelConfigItem({
       },
       explicitFunctionCall,
     );
+  // Free models already get a pill; $0.00 prices would only add noise.
+  const metaParts = buildModelMetaParts({
+    createdAt,
+    contextLength,
+    inputPrice: isFree ? undefined : inputPrice,
+    outputPrice: isFree ? undefined : outputPrice,
+  });
   return (
     <>
       <div className="flex h-8 min-h-8 flex-row items-center gap-2 overflow-hidden bg-muted/50 px-2.5 transition-colors hover:bg-accent border-b last:border-none">
@@ -88,6 +151,14 @@ export default function ModelConfigItem({
           )}
           {enableSearch && (
             <Icon icon="lucide:globe" className="h-3.5 w-3.5 shrink-0 text-green-500" aria-label="Web search" />
+          )}
+          {metaParts.length > 0 && (
+            <span
+              className="ml-1 min-w-0 shrink-[3] truncate text-[10px] text-muted-foreground"
+              title={metaParts.map((part) => part.long).join("\n")}
+            >
+              {metaParts.map((part) => part.short).join(" · ")}
+            </span>
           )}
         </div>
         <div className="flex shrink-0 flex-row items-center gap-1.5 whitespace-nowrap">

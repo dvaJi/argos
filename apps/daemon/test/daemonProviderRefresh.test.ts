@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it, vi } from "bun:test";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { createDaemonDispatcher } from "../src/dispatch/daemonDispatcher";
 import {
   DaemonConfigPresenter,
@@ -19,6 +19,11 @@ import {
 } from "@argos/shared-contracts/routes";
 
 describe("daemon provider model refresh", () => {
+  let eventPublisher: { publish: ReturnType<typeof vi.fn> };
+  beforeEach(() => {
+    eventPublisher = { publish: vi.fn() };
+  });
+
   // bun:test has no vi.stubGlobal/vi.unstubAllGlobals — stub fetch manually.
   function stubFetch(implementation: (...args: unknown[]) => Promise<unknown>): () => void {
     const original = globalThis.fetch;
@@ -58,10 +63,14 @@ describe("daemon provider model refresh", () => {
       }));
       restoreFetch = stubFetch(fetchMock);
 
-      const dispatcher = createDaemonDispatcher(configPresenter as any);
+      const dispatcher = createDaemonDispatcher(configPresenter as any, eventPublisher as any);
       await expect(dispatcher(providersRefreshModelsRoute.name, { providerId: "openai" })).resolves.toEqual({
         refreshed: true,
       });
+      expect(eventPublisher.publish).toHaveBeenCalledWith(
+        "models.changed",
+        expect.objectContaining({ reason: "provider-models", providerId: "openai" }),
+      );
 
       const models = configPresenter.getProviderModels("openai");
       expect(models).toEqual(
@@ -136,7 +145,7 @@ describe("daemon provider model refresh", () => {
       );
       restoreFetch = stubFetch(fetchMock as (...args: unknown[]) => Promise<unknown>);
 
-      const dispatcher = createDaemonDispatcher(configPresenter as any);
+      const dispatcher = createDaemonDispatcher(configPresenter as any, eventPublisher as any);
       const firstRead = dispatcher(providersListModelsRoute.name, { providerId: "openai" }) as Promise<unknown>;
 
       // Wait until the first read has started the upstream fetch (and thus
@@ -242,7 +251,7 @@ describe("daemon provider model refresh", () => {
       });
       restoreFetch = stubFetch(fetchMock);
 
-      const dispatcher = createDaemonDispatcher(configPresenter as any);
+      const dispatcher = createDaemonDispatcher(configPresenter as any, eventPublisher as any);
       await expect(dispatcher(providersListOllamaModelsRoute.name, { providerId: "ollama" })).resolves.toMatchObject({
         models: [
           expect.objectContaining({
@@ -340,7 +349,7 @@ describe("daemon provider model refresh", () => {
 
       const fetchSpy = vi.spyOn(globalThis, "fetch");
 
-      const dispatcher = createDaemonDispatcher(configPresenter as any);
+      const dispatcher = createDaemonDispatcher(configPresenter as any, eventPublisher as any);
       await expect(dispatcher(providersRefreshModelsRoute.name, { providerId: "deepseek" })).resolves.toEqual({
         refreshed: true,
       });
@@ -430,7 +439,7 @@ describe("daemon provider model refresh", () => {
 
       const fetchSpy = vi.spyOn(globalThis, "fetch");
 
-      const dispatcher = createDaemonDispatcher(configPresenter as any);
+      const dispatcher = createDaemonDispatcher(configPresenter as any, eventPublisher as any);
       await expect(dispatcher(providersRefreshModelsRoute.name, { providerId: "deepseek" })).resolves.toEqual({
         refreshed: true,
       });

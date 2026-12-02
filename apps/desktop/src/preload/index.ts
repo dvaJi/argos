@@ -540,8 +540,44 @@ function bindDaemonLifecycleEvents(): void {
   });
 }
 
+/**
+ * Routes the UI may call on a machine other than the active one (the update
+ * dialog checks and updates every saved machine). Kept narrow on purpose: all
+ * other traffic must go through the active machine's route bridge.
+ */
+const MACHINE_INVOKE_ALLOWLIST = new Set<string>([
+  "connection.describeEnvironment",
+  "daemon.getUpdateStatus",
+  "daemon.applyUpdate",
+  "config.getAcpState",
+  "config.listAcpRegistryAgents",
+  "config.refreshAcpRegistry",
+  "config.updateAcpAgent",
+]);
+
+async function invokeOnMachine(workspaceId: string, routeName: string, input: unknown): Promise<unknown> {
+  if (!MACHINE_INVOKE_ALLOWLIST.has(routeName)) {
+    throw new Error(`Route ${routeName} cannot be invoked on a specific machine`);
+  }
+  let bridge = workspaceConnections.get(workspaceId) ?? null;
+  if (!bridge) {
+    const entry = readWorkspaceConfig().workspaces.find((workspace) => workspace.id === workspaceId);
+    if (!entry) throw new Error(`Unknown machine: ${workspaceId}`);
+    bridge =
+      entry.mode === "remote" ? await connectToRemoteWorkspace(entry).catch(() => null) : await connectToLocalDaemon();
+  }
+  // A dropped bridge retries on a slow probe loop; try once now (e.g. right
+  // after a remote daemon restarted for an update).
+  if (bridge && !bridge.isConnected()) await bridge.forceReconnect();
+  if (!bridge || !bridge.isConnected()) throw new Error("Machine is offline");
+  return await bridge.invoke(routeName as never, input as never);
+}
+
 function buildWorkspaceApi() {
   return {
+    invokeOn: (workspaceId: string, routeName: string, input: unknown): Promise<unknown> =>
+      invokeOnMachine(workspaceId, routeName, input),
+
     getConnectionStates: (): Record<string, ConnectionState> => snapshotMachineConnectionStates(),
 
     onConnectionStatesChange: (listener: (states: Record<string, ConnectionState>) => void): (() => void) => {

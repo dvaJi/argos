@@ -168,6 +168,8 @@ const normalizeRendererModel = (model: MODEL_META, providerId: string): RENDERER
   ownedBy: model.ownedBy,
   isFree: model.isFree,
   createdAt: model.createdAt,
+  inputPrice: model.inputPrice,
+  outputPrice: model.outputPrice,
 });
 
 const normalizeDerivedRendererModel = (model: MODEL_META, providerId: string): RENDERER_MODEL_META => ({
@@ -193,6 +195,8 @@ const normalizeDerivedRendererModel = (model: MODEL_META, providerId: string): R
   ownedBy: model.ownedBy,
   isFree: model.isFree,
   createdAt: model.createdAt,
+  inputPrice: model.inputPrice,
+  outputPrice: model.outputPrice,
 });
 
 const applyUserDefinedModelConfig = async (
@@ -507,6 +511,8 @@ const refreshStandardModels = async (providerId: string): Promise<boolean> => {
           ownedBy: model.ownedBy ?? fallback?.ownedBy,
           isFree: model.isFree ?? fallback?.isFree,
           createdAt: model.createdAt ?? fallback?.createdAt,
+          inputPrice: model.inputPrice ?? fallback?.inputPrice,
+          outputPrice: model.outputPrice ?? fallback?.outputPrice,
         };
       };
 
@@ -595,6 +601,11 @@ const refreshStandardModels = async (providerId: string): Promise<boolean> => {
 };
 
 const refreshProviderModelsNow = async (providerId: string): Promise<boolean> => {
+  // A refresh must see what the daemon has now. ModelClient keeps each
+  // provider's catalog for 200 ms, and a settings component that just
+  // rendered can leave the pre-refresh list there, so drop it before reading.
+  modelClient.clearProviderCatalogCache(providerId);
+
   if (providerId === "acp") {
     try {
       const { rendererModels } = await refreshAgentModels(providerId);

@@ -378,6 +378,23 @@ void syncFromPresenterStatus().catch((error) => {
   console.error("Failed to sync update status:", error);
 });
 
+/** Non-React access for the update center (desktop app row). */
+export const desktopUpgrade = {
+  store: upgradeStore,
+  getUpdateState,
+  checkUpdate,
+  /** Start downloading an available update; resolves false when nothing can be downloaded. */
+  startDownload: async (): Promise<boolean> => {
+    try {
+      return await upgradeClient.startDownloadUpdate();
+    } catch (error) {
+      console.error("Failed to start update download:", error);
+      return false;
+    }
+  },
+  restartToUpdate: () => upgradeClient.restartToUpdate(),
+};
+
 export function useUpgradeStore() {
   const state = useSelector(upgradeStore);
   return {

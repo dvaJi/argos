@@ -5,7 +5,7 @@ import { sep, dirname, resolve, isAbsolute, join, basename, extname, relative } 
 import { randomUUID } from "node:crypto";
 import type { ArgosRouteName } from "@argos/shared-contracts/routes";
 import { isDesktopOnlyRoute as isDesktopOnlyRouteShared } from "@argos/shared-contracts/desktop-only";
-import { sessionsStatusChangedEvent } from "@argos/shared-contracts";
+import { modelsChangedEvent, sessionsStatusChangedEvent } from "@argos/shared-contracts";
 import type { ProviderAggregate } from "@argos/shared/types/model-db";
 import { dispatchConfigRoute } from "@argos/backend-core/dispatch/config/configRouteHandler";
 import { ProviderImportService } from "@argos/backend-core";
@@ -36,6 +36,7 @@ import { aggregateUsageStats, resolveBuiltinModelPrice } from "../host/usageStat
 import { resolveModelCost } from "../host/modelCost";
 import type { UsageStatRecord, UsageWindow } from "../host/bun-session-repository";
 import { usageWindowCutoffMs } from "../host/bun-session-repository";
+import { applyDaemonUpdate, getDaemonUpdateStatus } from "../update";
 import { scanLocalUsage } from "../host/localUsageScanner";
 import { readUsageLimits } from "../host/localUsageLimits";
 import type {
@@ -59,6 +60,8 @@ import {
   settingsActivityListRoute,
   settingsActivityRecordRoute,
   connectionDescribeEnvironmentRoute,
+  daemonGetUpdateStatusRoute,
+  daemonApplyUpdateRoute,
   ARGOS_CAPABILITIES,
   settingsListSystemFontsRoute,
   databaseSecurityDiagnoseSchemaRoute,
@@ -1119,6 +1122,16 @@ export function createDaemonDispatcher(
         compatible: input.protocolVersion === 1,
         eventTransport: { ready: true, protocol: "argos-v1" },
       });
+    }
+
+    if (route === daemonGetUpdateStatusRoute.name) {
+      const input = daemonGetUpdateStatusRoute.input.parse(rawInput);
+      return daemonGetUpdateStatusRoute.output.parse({ status: await getDaemonUpdateStatus({ force: input.force }) });
+    }
+
+    if (route === daemonApplyUpdateRoute.name) {
+      daemonApplyUpdateRoute.input.parse(rawInput);
+      return daemonApplyUpdateRoute.output.parse(await applyDaemonUpdate());
     }
 
     if (route === windowGetCurrentStateRoute.name) {
@@ -2679,6 +2692,13 @@ export function createDaemonDispatcher(
     if (route === providersRefreshModelsRoute.name) {
       const input = providersRefreshModelsRoute.input.parse(rawInput);
       await daemonConfig.refreshProviderModels(input.providerId);
+      // Tell open renderers the stored list changed so their model stores
+      // reload instead of showing the pre-refresh (often empty) list.
+      eventPublisher.publish(modelsChangedEvent.name, {
+        reason: "provider-models",
+        providerId: input.providerId,
+        version: Date.now(),
+      });
       return providersRefreshModelsRoute.output.parse({ refreshed: true });
     }
 

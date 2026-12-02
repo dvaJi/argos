@@ -39,7 +39,7 @@ import { TurnSnapshotService } from "./host/turnSnapshotService";
 import { PLAN_TOOL_NAME } from "./host/planTool";
 import { MANUAL_TOOL_NAME, manualSearchInputSchema } from "./host/manualTool";
 import { logger } from "./logging";
-import { checkForUpdate, runSelfUpdate } from "./update";
+import { checkForUpdate, registerRestartHandler, runSelfUpdate } from "./update";
 import { resolveDaemonVersion } from "./version";
 import { loadOrCreateEnvironmentId } from "./host/environment-identity";
 import type { ProviderExecutionPort } from "@argos/backend-core";
@@ -1287,7 +1287,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     });
   }
 
-  setupGracefulShutdown(eventPublisher, { stop: () => (server as any).stop() }, async () => {
+  const shutdown = setupGracefulShutdown(eventPublisher, { stop: () => (server as any).stop() }, async () => {
     try {
       scheduledTasks.stop();
     } catch {
@@ -1333,6 +1333,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       logger.warn("[daemon] Failed to close database cleanly");
     }
   });
+  // `daemon.applyUpdate` restarts through the same graceful path; the
+  // supervisor (systemd) then launches the replaced binary.
+  registerRestartHandler((exitCode) => void shutdown("self-update restart", exitCode));
 
   return {
     port: serverPort,
