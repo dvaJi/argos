@@ -11,7 +11,6 @@ import ProviderRateLimitConfig from "./ProviderRateLimitConfig";
 import ModelScopeMcpSync from "./ModelScopeMcpSync";
 import ProviderModelManager from "./ProviderModelManager";
 import ProviderDialogContainer, { type ProviderDialogKind } from "./ProviderDialogContainer";
-import { useModelCheckStore } from "#/stores/modelCheck";
 import { levelToValueMap, safetyCategories } from "#/lib/gemini";
 import type { SafetyCategoryKey, SafetySettingValue } from "#/lib/gemini";
 import VoiceAIProviderConfig from "./VoiceAIProviderConfig";
@@ -46,7 +45,6 @@ export default function ModelProviderSettingsDetail({
 }: ModelProviderSettingsDetailProps) {
   const providerStore = useProviderStore();
   const modelStore = useModelStore();
-  const modelCheckStore = useModelCheckStore();
   const [azureApiVersion, setAzureApiVersion] = useState("");
   const [geminiSafetyLevels, setGeminiSafetyLevels] = useState<Record<string, number>>({});
   const [providerModels, setProviderModels] = useState<RENDERER_MODEL_META[]>([]);
@@ -229,10 +227,6 @@ export default function ModelProviderSettingsDetail({
       setActiveProviderDialog("checkModel");
     }
   };
-  const openModelCheckDialog = () => {
-    if (!provider.enable) return;
-    modelCheckStore.openDialog(provider.id);
-  };
   const handleAddModelSaved = () => modelStore.refreshProviderModels(provider.id);
   const geminiSafetyLevelsForChild = {
     ...geminiSafetyLevels,
@@ -264,7 +258,7 @@ export default function ModelProviderSettingsDetail({
                 providerWebsites={providerWebsites}
                 onApiHostChange={handleApiHostChange}
                 onApiKeyChange={handleApiKeyChange}
-                onValidateKey={openModelCheckDialog}
+                hasModels={providerModels.length + customModels.length > 0}
                 onDeleteProvider={() => setActiveProviderDialog("deleteProvider")}
                 onOAuthSuccess={handleOAuthSuccess}
                 onOAuthError={handleOAuthError}

@@ -5,7 +5,7 @@ import { sep, dirname, resolve, isAbsolute, join, basename, extname, relative } 
 import { randomUUID } from "node:crypto";
 import type { ArgosRouteName } from "@argos/shared-contracts/routes";
 import { isDesktopOnlyRoute as isDesktopOnlyRouteShared } from "@argos/shared-contracts/desktop-only";
-import { sessionsStatusChangedEvent } from "@argos/shared-contracts";
+import { modelsChangedEvent, sessionsStatusChangedEvent } from "@argos/shared-contracts";
 import type { ProviderAggregate } from "@argos/shared/types/model-db";
 import { dispatchConfigRoute } from "@argos/backend-core/dispatch/config/configRouteHandler";
 import { ProviderImportService } from "@argos/backend-core";
@@ -2679,6 +2679,13 @@ export function createDaemonDispatcher(
     if (route === providersRefreshModelsRoute.name) {
       const input = providersRefreshModelsRoute.input.parse(rawInput);
       await daemonConfig.refreshProviderModels(input.providerId);
+      // Tell open renderers the stored list changed so their model stores
+      // reload instead of showing the pre-refresh (often empty) list.
+      eventPublisher.publish(modelsChangedEvent.name, {
+        reason: "provider-models",
+        providerId: input.providerId,
+        version: Date.now(),
+      });
       return providersRefreshModelsRoute.output.parse({ refreshed: true });
     }
 

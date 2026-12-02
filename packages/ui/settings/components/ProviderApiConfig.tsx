@@ -1,4 +1,4 @@
-import { useState, useEffect, type FocusEvent } from "react";
+import { useState, useEffect, useRef, type FocusEvent } from "react";
 import { Label } from "#shadcn/components/ui/label";
 import { Input } from "#shadcn/components/ui/input";
 import { Button } from "#shadcn/components/ui/button";
@@ -8,6 +8,7 @@ import GitHubCopilotOAuth from "./GitHubCopilotOAuth";
 import { createProviderClient } from "#api/ProviderClient";
 import { useToast } from "#/components/use-toast";
 import { useModelCheckStore } from "#/stores/modelCheck";
+import { refreshProviderModels } from "#/stores/modelStore";
 import type { LLM_PROVIDER, KeyStatus } from "@argos/shared/presenter";
 import { isProviderDbBackedProvider } from "@argos/shared/providerDeeplink";
 
@@ -25,8 +26,9 @@ interface ProviderApiConfigProps {
   provider: LLM_PROVIDER;
   providerWebsites?: ProviderWebsites;
   onApiHostChange?: (value: string) => void;
-  onApiKeyChange?: (value: string) => void;
-  onValidateKey?: (value: string) => void;
+  onApiKeyChange?: (value: string) => void | Promise<void>;
+  /** Whether the provider currently has any models; Verify needs one to test against. */
+  hasModels?: boolean;
   onDeleteProvider?: () => void;
   onOAuthSuccess?: () => void;
   onOAuthError?: (error: string) => void;
@@ -174,12 +176,12 @@ interface ApiKeySectionProps {
   showApiKey: boolean;
   isRefreshing: boolean;
   canVerifyProvider: boolean;
+  hasModels: boolean;
   keyStatus: KeyStatus | null;
   shouldRefreshProviderDbFirst: boolean;
   providerApiKeyUrl: string;
   onApiKeyInputChange: (value: string) => void;
   onApiKeyCommit: (value: string) => void;
-  onValidateKey: () => void;
   onToggleShowApiKey: () => void;
   onVerify: () => void;
   onRefreshModels: () => void;
@@ -191,12 +193,12 @@ function ApiKeySection({
   showApiKey,
   isRefreshing,
   canVerifyProvider,
+  hasModels,
   keyStatus,
   shouldRefreshProviderDbFirst,
   providerApiKeyUrl,
   onApiKeyInputChange,
   onApiKeyCommit,
-  onValidateKey,
   onToggleShowApiKey,
   onVerify,
   onRefreshModels,
@@ -221,9 +223,9 @@ function ApiKeySection({
             onChange={(e) => onApiKeyInputChange(String(e.target.value))}
             onBlur={handleApiKeyBlur}
             onKeyUp={(e) => {
+              // Enter commits the key, which kicks off a model refresh.
               if (e.key === "Enter") {
-                if (!canVerifyProvider) return;
-                onValidateKey();
+                onApiKeyCommit((e.target as HTMLInputElement).value);
               }
             }}
             type={showApiKey ? "text" : "password"}
@@ -265,7 +267,8 @@ function ApiKeySection({
           variant="outline"
           size="sm"
           className="text-xs text-normal rounded-lg"
-          disabled={!canVerifyProvider}
+          disabled={!canVerifyProvider || !hasModels || isRefreshing}
+          title={hasModels ? undefined : "Refresh models first: Verify needs a model to test against"}
           onClick={onVerify}
         >
           <Icon icon="lucide:check-check" className="w-4 h-4 text-muted-foreground" />
@@ -308,7 +311,7 @@ export default function ProviderApiConfig({
   providerWebsites,
   onApiHostChange,
   onApiKeyChange,
-  onValidateKey,
+  hasModels = false,
   onDeleteProvider,
   onOAuthSuccess,
   onOAuthError,
@@ -322,6 +325,9 @@ export default function ProviderApiConfig({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
   const [baseUrlUnlocked, setBaseUrlUnlocked] = useState(false);
+  // Last key value committed from this form, so blur after Enter doesn't
+  // save and refresh twice.
+  const lastCommittedApiKeyRef = useRef<{ providerId: string; value: string } | null>(null);
 
   const defaultBaseUrl = providerWebsites?.defaultBaseUrl?.trim() || "";
   const isBaseUrlEditableByDefault = provider.custom || EDITABLE_BASE_URL_PROVIDER_IDS.has(provider.id);
@@ -396,6 +402,10 @@ export default function ProviderApiConfig({
     setIsRefreshing(true);
     try {
       await providerClient.refreshModels(provider.id);
+      // Reload the renderer's model store right away so the Models tab and
+      // the Verify button see the new list (the daemon also broadcasts
+      // models.changed for other windows).
+      await refreshProviderModels(provider.id);
       toast({
         title: "Models refreshed",
         description: shouldRefreshProviderDbFirst
@@ -419,8 +429,24 @@ export default function ProviderApiConfig({
     setIsRefreshing(false);
   };
 
+  const commitApiKey = async (value: string) => {
+    const trimmed = value.trim();
+    const lastCommitted =
+      lastCommittedApiKeyRef.current?.providerId === provider.id
+        ? lastCommittedApiKeyRef.current.value
+        : provider.apiKey || "";
+    if (trimmed === lastCommitted.trim()) return;
+    lastCommittedApiKeyRef.current = { providerId: provider.id, value };
+    await onApiKeyChange?.(value);
+    // A new key is only useful once models load, so fetch them right away;
+    // the result toast doubles as key validation.
+    if (trimmed && provider.enable) {
+      await refreshModels();
+    }
+  };
+
   const openModelCheckDialog = () => {
-    if (!canVerifyProvider) {
+    if (!canVerifyProvider || !hasModels) {
       return;
     }
 
@@ -465,12 +491,12 @@ export default function ProviderApiConfig({
           showApiKey={showApiKey}
           isRefreshing={isRefreshing}
           canVerifyProvider={canVerifyProvider}
+          hasModels={hasModels}
           keyStatus={keyStatus}
           shouldRefreshProviderDbFirst={shouldRefreshProviderDbFirst}
           providerApiKeyUrl={providerApiKeyUrl}
           onApiKeyInputChange={setApiKey}
-          onApiKeyCommit={(value) => onApiKeyChange?.(value)}
-          onValidateKey={() => onValidateKey?.(apiKey)}
+          onApiKeyCommit={(value) => void commitApiKey(value)}
           onToggleShowApiKey={() => setShowApiKey(!showApiKey)}
           onVerify={openModelCheckDialog}
           onRefreshModels={refreshModels}
