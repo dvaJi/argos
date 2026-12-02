@@ -4,6 +4,35 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Argos</title>
+    <script>
+      // Paint with the last applied theme and font size (src/lib/appearanceCache.ts)
+      // so reloads, e.g. switching machines, don't flash light or rescale.
+      (function () {
+        try {
+          var root = document.documentElement;
+          var cached = {};
+          try {
+            cached = JSON.parse(localStorage.getItem("argos:appearance") || "{}") || {};
+          } catch (e) {}
+          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var mode = cached.themeMode;
+          var isDark = mode === "dark" || (mode !== "light" && prefersDark);
+          root.classList.add(isDark ? "dark" : "light");
+          var sizes = ["text-sm", "text-base", "text-lg", "text-xl", "text-2xl"];
+          var level = typeof cached.fontSizeLevel === "number" ? cached.fontSizeLevel : 1;
+          root.classList.add(sizes[Math.max(0, Math.min(level, sizes.length - 1))]);
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      /* Until the stylesheet loads: match --background so the reload isn't a white flash. */
+      html {
+        background: oklch(0.985 0 0);
+      }
+      html.dark {
+        background: oklch(0.195 0 0);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
