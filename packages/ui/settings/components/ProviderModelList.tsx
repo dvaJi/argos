@@ -475,6 +475,10 @@ function CustomModelsSection({ models, onEnabledChange, onDeleteModel, onConfigC
             reasoning={model.reasoning}
             enableSearch={model.enableSearch}
             isFree={model.isFree}
+            createdAt={model.createdAt}
+            contextLength={model.contextLength}
+            inputPrice={model.inputPrice}
+            outputPrice={model.outputPrice}
             type={model.type ?? ModelType.Chat}
             supportedEndpointTypes={model.supportedEndpointTypes}
             endpointType={model.endpointType}
@@ -559,6 +563,10 @@ function ProviderModelGroup({
             reasoning={model.reasoning}
             enableSearch={model.enableSearch}
             isFree={model.isFree}
+            createdAt={model.createdAt}
+            contextLength={model.contextLength}
+            inputPrice={model.inputPrice}
+            outputPrice={model.outputPrice}
             type={model.type ?? ModelType.Chat}
             supportedEndpointTypes={model.supportedEndpointTypes}
             endpointType={model.endpointType}

@@ -41,6 +41,30 @@ export function resolveDaemonProviderDbBuiltIn(): string | undefined {
   return undefined;
 }
 
+const TOKENS_PER_MILLION = 1_000_000;
+
+/** Parses a non-negative finite price; negative values mark variable-cost routers. */
+const parsePrice = (value: unknown): number | undefined => {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+};
+
+/**
+ * Reads OpenRouter-style per-token `pricing.prompt` / `pricing.completion`
+ * and converts them to USD per 1M tokens.
+ */
+export function deriveListedModelPricing(model: { pricing?: Record<string, unknown> }): {
+  inputPrice?: number;
+  outputPrice?: number;
+} {
+  const input = parsePrice(model.pricing?.prompt);
+  const output = parsePrice(model.pricing?.completion);
+  return {
+    inputPrice: input === undefined ? undefined : input * TOKENS_PER_MILLION,
+    outputPrice: output === undefined ? undefined : output * TOKENS_PER_MILLION,
+  };
+}
+
 /**
  * Derives capability flags from optional /models metadata (OpenRouter exposes
  * input modalities, supported parameters and pricing). Each flag stays
@@ -115,7 +139,7 @@ export function deriveListedModelType(model: {
  * Bump when remotely fetched model lists gain fields (capabilities, types,
  * dates, ...) so stored lists from older builds re-fetch automatically.
  */
-export const MODEL_LIST_SCHEMA_VERSION = 2;
+export const MODEL_LIST_SCHEMA_VERSION = 3;
 /** Stored remote model lists older than this re-fetch on next read. */
 export const MODEL_LIST_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 /** After a failed automatic re-fetch, wait this long before trying again. */
@@ -872,6 +896,9 @@ export class DaemonConfigPresenter {
       contextLength,
       maxTokens,
       createdAt: Number.isFinite(releasedAt) ? releasedAt : undefined,
+      // Provider-DB cost records are already USD per 1M tokens.
+      inputPrice: parsePrice(model.cost?.input),
+      outputPrice: parsePrice(model.cost?.output),
     };
   }
 
@@ -1136,6 +1163,7 @@ export class DaemonConfigPresenter {
         const type = deriveListedModelType(model);
         if (type === null) return [];
         const capabilities = deriveListedModelCapabilities(model);
+        const pricing = deriveListedModelPricing(model);
         // Tool calling and reasoning only apply to chat models.
         const isChat = type === undefined;
         return {
@@ -1152,6 +1180,8 @@ export class DaemonConfigPresenter {
           functionCall: isChat ? capabilities.functionCall : false,
           reasoning: isChat ? capabilities.reasoning : false,
           isFree: capabilities.isFree,
+          inputPrice: pricing.inputPrice,
+          outputPrice: pricing.outputPrice,
           createdAt:
             typeof model.created === "number" && Number.isFinite(model.created) && model.created > 0
               ? model.created * 1000

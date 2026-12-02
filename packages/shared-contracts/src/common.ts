@@ -212,6 +212,8 @@ export const ProviderModelSummarySchema = zod.object({
   ownedBy: zod.string().optional(),
   isFree: zod.boolean().optional(),
   createdAt: zod.number().optional(),
+  inputPrice: zod.number().optional(),
+  outputPrice: zod.number().optional(),
 });
 
 export const SessionWithStateSchema = zod.object({
