@@ -514,6 +514,9 @@ async function invokeOnMachine(workspaceId: string, routeName: string, input: un
     bridge =
       entry.mode === "remote" ? await connectToRemoteWorkspace(entry).catch(() => null) : await connectToLocalDaemon();
   }
+  // A dropped bridge retries on a slow probe loop; try once now (e.g. right
+  // after a remote daemon restarted for an update).
+  if (bridge && !bridge.isConnected()) await bridge.forceReconnect();
   if (!bridge || !bridge.isConnected()) throw new Error("Machine is offline");
   return await bridge.invoke(routeName as never, input as never);
 }

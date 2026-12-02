@@ -3,6 +3,7 @@ import { useSelector } from "@tanstack/react-store";
 import type { ArgosRouteInput, ArgosRouteName, ArgosRouteOutput } from "@argos/shared-contracts/routes";
 import type { DaemonUpdateStatus } from "@argos/shared-contracts";
 import type { AcpRegistryAgent } from "@argos/shared/presenter";
+import { isNewerVersion } from "@argos/shared/semver";
 import { LOCAL_WORKSPACE_ID, readWorkspaceConfig, type WorkspaceEntry } from "@argos/shared/workspaceConfig";
 import { getArgosBridge } from "#api/core";
 import { isBrowserMode } from "#api/runtimeKind";
@@ -36,6 +37,8 @@ export type ArgosTarget =
       canSelfUpdate: boolean;
       supervised: boolean;
       releaseUrl: string | null;
+      /** The daemon predates the update routes; it needs one manual `argos-daemon update`. */
+      legacy?: boolean;
     };
 
 export type AgentUpdate = { id: string; name: string; fromVersion: string | null; toVersion: string };
@@ -136,9 +139,49 @@ const daemonTarget = (status: DaemonUpdateStatus): ArgosTarget | null =>
       }
     : null;
 
+const isUnknownRouteError = (error: unknown): boolean =>
+  error instanceof Error && error.message.includes("Unknown route");
+
+type LatestRelease = { version: string; url: string | null } | null;
+
+/**
+ * Daemons released before `daemon.getUpdateStatus` reject it as an unknown
+ * route. Compare their reported version with the latest release instead (as
+ * seen by this app's own daemon), and flag them for a one-time manual update.
+ */
+async function loadDaemonTarget(
+  machineId: string,
+  force: boolean,
+  latestRelease: () => Promise<LatestRelease>,
+): Promise<ArgosTarget | null> {
+  try {
+    const { status } = await invokeOn(machineId, "daemon.getUpdateStatus", { force });
+    return daemonTarget(status);
+  } catch (error) {
+    if (!isUnknownRouteError(error)) throw error;
+  }
+  const environment = await invokeOn(machineId, "connection.describeEnvironment", {
+    protocolVersion: 1,
+    runtimeKind: "electron",
+  });
+  const latest = await latestRelease();
+  if (!latest || !isNewerVersion(latest.version, environment.serverVersion)) return null;
+  return {
+    kind: "daemon",
+    currentVersion: environment.serverVersion,
+    latestVersion: latest.version,
+    hasUpdate: true,
+    canSelfUpdate: false,
+    supervised: false,
+    releaseUrl: latest.url,
+    legacy: true,
+  };
+}
+
 async function loadRow(
   machine: Pick<WorkspaceEntry, "id" | "name"> & { isSelf: boolean },
   force: boolean,
+  latestRelease: () => Promise<LatestRelease>,
 ): Promise<MachineUpdateRow> {
   const base = { machineId: machine.id, name: machine.name, isSelf: machine.isSelf, run: { state: "idle" } as const };
   try {
@@ -149,7 +192,7 @@ async function loadRow(
             (environment) => readAppTarget(environment.serverVersion),
             () => readAppTarget(null),
           )
-        : invokeOn(machine.id, "daemon.getUpdateStatus", { force }).then(({ status }) => daemonTarget(status)),
+        : loadDaemonTarget(machine.id, force, latestRelease),
       loadAgentUpdates(machine.id).catch(() => [] as AgentUpdate[]),
     ]);
     return { ...base, online: true, argos, agents };
@@ -167,7 +210,15 @@ export function refreshUpdates(options: { force?: boolean } = {}): Promise<void>
   updateCenterStore.setState((prev) => ({ ...prev, checking: true }));
   refreshInFlight = (async () => {
     try {
-      const rows = await Promise.all(listMachines().map((machine) => loadRow(machine, Boolean(options.force))));
+      const force = Boolean(options.force);
+      let latest: Promise<LatestRelease> | null = null;
+      // Only needed for legacy remotes; asked once per refresh, from this app's daemon.
+      const latestRelease = () =>
+        (latest ??= invokeOn(LOCAL_WORKSPACE_ID, "daemon.getUpdateStatus", { force }).then(
+          ({ status }) => (status.latestVersion ? { version: status.latestVersion, url: status.releaseUrl } : null),
+          () => null,
+        ));
+      const rows = await Promise.all(listMachines().map((machine) => loadRow(machine, force, latestRelease)));
       updateCenterStore.setState((prev) => ({ ...prev, rows, lastCheckedAt: Date.now() }));
     } finally {
       updateCenterStore.setState((prev) => ({ ...prev, checking: false }));
@@ -314,6 +365,21 @@ export async function runAllUpdates(): Promise<void> {
       }
     });
     await Promise.all(tasks);
+
+    // In browser mode the page was served by the daemon that just updated its
+    // web UI; reload so it runs the matching client.
+    const browserRun = updateCenterStore.state.rows.find((row) => row.machineId === BROWSER_MACHINE_ID)?.run;
+    const browserRow = rows.find((row) => row.machineId === BROWSER_MACHINE_ID);
+    const browserDaemon = browserRow?.argos?.kind === "daemon" ? browserRow.argos : null;
+    if (
+      browserDaemon?.canSelfUpdate &&
+      browserDaemon.supervised &&
+      browserRun?.state === "done" &&
+      !browserRun.message
+    ) {
+      setRunState(BROWSER_MACHINE_ID, { state: "running", step: "Reloading…" });
+      setTimeout(() => window.location.reload(), 1500);
+    }
 
     const appState = appRow && updateCenterStore.state.rows.find((row) => row.machineId === appRow.machineId)?.run;
     if (appRow && appState?.state === "running" && desktopUpgrade.getUpdateState() === "ready_to_install") {

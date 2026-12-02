@@ -124,6 +124,37 @@ describe("update center", () => {
     expect(state.every(center.rowIsActionable)).toBe(true);
   });
 
+  it("flags daemons that predate the update routes for a manual update", async () => {
+    addRemote();
+    installBridge([], {
+      local: {
+        "connection.describeEnvironment": () => ({ serverVersion: "0.9.1" }),
+        "config.listAcpRegistryAgents": () => ({ agents: [] }),
+        "daemon.getUpdateStatus": () => daemonStatus("0.9.1", "0.9.1", { installKind: "bundled" }),
+      },
+      "ws-mini": {
+        "daemon.getUpdateStatus": () => {
+          throw new Error("Unknown route: daemon.getUpdateStatus");
+        },
+        "connection.describeEnvironment": () => ({ serverVersion: "0.9.0" }),
+        "config.listAcpRegistryAgents": () => ({ agents: [] }),
+      },
+    });
+    const center = await import("./updateCenter");
+    await center.refreshUpdates();
+    const mini = (await readRows(center)).find((row) => row.machineId === "ws-mini")!;
+    expect(mini.online).toBe(true);
+    expect(mini.argos).toMatchObject({
+      kind: "daemon",
+      currentVersion: "0.9.0",
+      latestVersion: "0.9.1",
+      canSelfUpdate: false,
+      legacy: true,
+    });
+    expect(center.rowHasUpdates(mini)).toBe(true);
+    expect(center.rowIsActionable(mini)).toBe(false);
+  });
+
   it("marks unreachable machines offline without failing the others", async () => {
     addRemote();
     installBridge([], {

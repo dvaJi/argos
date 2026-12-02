@@ -44,6 +44,12 @@ function ArgosCell({ row }: { row: MachineUpdateRow }) {
         : argos.phase === "ready"
           ? "Downloaded · restarts last"
           : "This app · restarts last";
+  } else if (argos.legacy) {
+    note = (
+      <>
+        Run <code className="font-mono">argos-daemon update</code> on it once
+      </>
+    );
   } else if (!argos.canSelfUpdate) {
     note = argos.releaseUrl ? (
       <a href={argos.releaseUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
