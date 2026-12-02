@@ -20,7 +20,9 @@ export default function AppBar() {
   const [isFullscreened, setIsFullscreened] = useState(false);
   const routeName = window.location.pathname;
   const isBrowser = isBrowserMode();
-  const showUpdateButton = !isBrowser || (routeName !== "/welcome" && upgrade.shouldShowTopbarInstallButton);
+  // Only when an update is actually downloaded and ready; `shouldShowTopbarInstallButton`
+  // is a getter, so it must be called (a bare function reference is always truthy).
+  const showUpdateButton = !isBrowser && routeName !== "/welcome" && upgrade.shouldShowTopbarInstallButton();
   const minimizeWindow = () => {
     void windowClient.minimizeCurrent();
   };
