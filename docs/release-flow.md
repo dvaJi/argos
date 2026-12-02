@@ -159,6 +159,7 @@ These settings are not stored in the repository and must be configured manually 
 - Routine feature, bugfix, docs, and test PRs target `master` and run the PR checks in [`.github/workflows/prcheck.yml`](../.github/workflows/prcheck.yml) (lint, format, typecheck/build of affected packages, daemon unit tests).
 - Release review PRs (`release/<version>` → `master`) exist for review and CI only; do not click "Update branch" on them.
 - Release tags must point to commits that are already reachable from `origin/master`. This is enforced by the `validate-main-ancestor` job in [`.github/workflows/release.yml`](../.github/workflows/release.yml).
+- Build caches (dependencies, Electron, electron-builder tooling) are saved only from `master`, by [`.github/workflows/build.yml`](../.github/workflows/build.yml) on dependency/packaging changes and weekly; release tags and PRs restore them read-only. See [`docs/architecture/release-ci-speedup/`](architecture/release-ci-speedup/).
 
 These rules keep the documented flow and the automation aligned.
 

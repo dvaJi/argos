@@ -132,6 +132,8 @@ jobs:
           fetch-depth: 1
 
       - uses: ./.github/actions/setup-build
+        with:
+          electron-cache: "false"
 
       - name: Validate release version metadata
         run: bun scripts/sync-release-version.mjs --check
@@ -299,6 +301,10 @@ jobs:
           VITE_PROVIDER_DB_URL: ${{ secrets.CDN_PROVIDER_DB_URL }}
           ARGOS_TARGET_OS: linux
           ARGOS_TARGET_ARCH: ${{ matrix.arch }}
+          # electron-builder gzips tar.gz with 7-Zip at -mx=9 (~7.5 min single-threaded
+          # for ~900 MB); level 5 is ~6x faster for ~1% size. Only the tar.gz reads it
+          # here: AppImage uses squashfs. Keep in sync with build.yml.
+          ELECTRON_BUILDER_COMPRESSION_LEVEL: "5"
 
       - name: Verify bundled plugins
         run: bun run plugin:verify -- --name cua --platform linux --arch ${{ matrix.arch }} --plugin-root "dist/linux-unpacked/resources/app.asar.unpacked/plugins"
