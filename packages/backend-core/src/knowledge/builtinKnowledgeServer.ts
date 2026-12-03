@@ -13,7 +13,7 @@ export interface BuiltinKnowledgeServerPorts {
 }
 
 export class BuiltinKnowledgeServer {
-  private server: Server;
+  readonly server: Server;
 
   constructor(private readonly ports: BuiltinKnowledgeServerPorts) {
     this.server = new Server(

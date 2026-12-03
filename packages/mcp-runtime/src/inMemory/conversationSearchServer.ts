@@ -44,7 +44,7 @@ export interface ConversationSearchServerPorts {
 }
 
 export class ConversationSearchServer {
-  private server: Server;
+  readonly server: Server;
 
   constructor(private readonly ports: ConversationSearchServerPorts) {
     this.server = new Server(

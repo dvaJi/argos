@@ -31,7 +31,9 @@ const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => 
   useEffect(() => {
     onUpdateSelectionsRef.current = onUpdateSelections;
   }, [onUpdateSelections]);
-  const selectableServers = availableServers.filter((server) => server.config.type !== "inmemory");
+  // Built-in (in-memory) servers reach agents over MCP-over-ACP; agents that
+  // don't support it simply don't receive them.
+  const selectableServers = availableServers;
   const selectionSet = new Set(selections);
   const persist = async (nextSelections: string[], previousSelections: string[] = selections) => {
     setSaving(true);
@@ -127,8 +129,18 @@ const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => 
                   disabled={saving}
                   onCheckedChange={(value) => toggleServer(server.name, Boolean(value))}
                 />
-                <div className="min-w-0 text-sm font-medium truncate" title={server.name}>
-                  {server.name}
+                <div className="min-w-0">
+                  <div className="text-sm font-medium truncate" title={server.name}>
+                    {server.name}
+                  </div>
+                  {server.config.type === "inmemory" && (
+                    <div
+                      className="text-xs text-muted-foreground truncate"
+                      title="Built-in server. Only agents that support MCP over ACP (such as Claude and Codex) receive it."
+                    >
+                      Built-in · MCP over ACP agents only
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

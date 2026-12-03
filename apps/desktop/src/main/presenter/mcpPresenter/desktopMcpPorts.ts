@@ -1,5 +1,5 @@
 import { app } from "electron";
-import type { McpHostPorts } from "@argos/mcp-runtime";
+import type { InMemoryMcpServer, McpHostPorts } from "@argos/mcp-runtime";
 import { eventBus, SendTarget } from "#/eventbus";
 import { RuntimeHelper } from "#/lib/runtimeHelper";
 import { proxyConfig } from "#/presenter/proxyConfig";
@@ -79,8 +79,7 @@ export function createDesktopMcpPorts(configPresenter: {
       getSession: (conversationId) => presenter.agentSessionPresenter.getSession(conversationId),
       getAcpAgents: () => presenter.configPresenter.getAcpAgents(),
       getAgentMcpSelections: (agentId) => presenter.configPresenter.getAgentMcpSelections(agentId),
-      getInMemoryServer: (name, args, env) =>
-        getInMemoryServer(name, args, env) as { startServer(transport: unknown): unknown },
+      getInMemoryServer: (name, args, env) => getInMemoryServer(name, args, env) as InMemoryMcpServer,
       getMcpServers: () => configPresenter.getMcpServers() as Promise<Record<string, never>>,
     },
   };

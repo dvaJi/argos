@@ -42,4 +42,22 @@ describe("AgentMcpSelector", () => {
     await act(async () => root.unmount());
     container.remove();
   });
+  it("lists built-in (in-memory) servers, labelled as MCP-over-ACP only", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    getMcpServers.mockResolvedValueOnce({ fs: { type: "stdio" }, Artifacts: { type: "inmemory" } });
+    const { default: AgentMcpSelector } = await import("./AgentMcpSelector");
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<AgentMcpSelector />));
+    for (let i = 0; i < 10; i++) await act(async () => await Promise.resolve());
+
+    expect(container.textContent).toContain("Artifacts");
+    expect(container.textContent).toContain("MCP over ACP agents only");
+    expect(container.querySelectorAll('[role="checkbox"]').length).toBe(2);
+
+    await act(async () => root.unmount());
+    container.remove();
+  });
 });

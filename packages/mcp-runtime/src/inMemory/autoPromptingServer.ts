@@ -41,7 +41,7 @@ export interface AutoPromptingServerPorts {
 }
 
 export class AutoPromptingServer {
-  private server: Server;
+  readonly server: Server;
 
   constructor(private readonly ports: AutoPromptingServerPorts) {
     this.server = new Server(

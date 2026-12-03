@@ -345,7 +345,7 @@ export class AcpSessionManager {
     detachHandlers?: Array<() => void>;
   }> {
     try {
-      const mcpServers = await this.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities);
+      const mcpServers = await this.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities, handle);
 
       const persistedSession = await this.sessionPersistence.getSessionData(conversationId, agent.id);
       const persistedSessionId = persistedSession?.sessionId?.trim() || null;
@@ -663,6 +663,7 @@ export class AcpSessionManager {
   async resolveMcpServersForAgent(
     agentId: string,
     mcpCapabilities?: schema.McpCapabilities,
+    handle?: AcpProcessHandle,
   ): Promise<schema.McpServer[]> {
     try {
       const selections = await this.configPresenter.getAgentMcpSelections(agentId);
@@ -676,6 +677,19 @@ export class AcpSessionManager {
         .map((name) => {
           const cfg = serverConfigs[name];
           if (!cfg) return null;
+          if (cfg.type === "inmemory") {
+            // Served over MCP-over-ACP when the agent supports it; dropped otherwise.
+            // The env is passed as configured: in-memory servers read structured
+            // values from it too (the knowledge servers' `configs` array).
+            return handle
+              ? this.processManager.declareInMemoryMcpServer(
+                  handle,
+                  name,
+                  Array.isArray(cfg.args) ? cfg.args : [],
+                  cfg.env && typeof cfg.env === "object" ? (cfg.env as Record<string, unknown>) : {},
+                )
+              : null;
+          }
           return convertMcpConfigToAcpFormat(name, cfg);
         })
         .filter((item): item is schema.McpServer => Boolean(item));

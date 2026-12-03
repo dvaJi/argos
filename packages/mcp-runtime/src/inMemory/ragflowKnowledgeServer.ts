@@ -46,7 +46,7 @@ interface RagflowSearchResponse {
 import type { MCPTextContent } from "@argos/shared/presenter";
 
 export class RagflowKnowledgeServer {
-  private server: Server;
+  readonly server: Server;
   private configs: Array<{
     apiKey: string;
     endpoint: string;

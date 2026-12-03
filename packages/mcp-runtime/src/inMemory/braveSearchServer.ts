@@ -4,6 +4,7 @@ import zod from "zod";
 import type { Transport } from "@modelcontextprotocol/client";
 import { ToolsCallParamsSchema, ToolsListParamsSchema } from "../protocol/v2-schemas";
 import axios from "axios";
+import type { InMemoryServerSharedState } from "./sharedState";
 
 // Schema definitions
 const BraveWebSearchArgsSchema = zod.object({
@@ -75,20 +76,23 @@ const RATE_LIMIT = {
 };
 
 export class BraveSearchServer {
-  private server: Server;
+  readonly server: Server;
   private apiKey: string;
-  private requestCount = {
-    second: 0,
-    month: 0,
-    lastReset: Date.now(),
-  };
+  private requestCount: { second: number; month: number; lastReset: number };
 
-  constructor(env?: Record<string, unknown>) {
+  constructor(env?: Record<string, unknown>, shared?: InMemoryServerSharedState) {
     const apiKey = String(env?.apiKey ?? "");
     if (!apiKey) {
       throw new Error("Brave API Key is required");
     }
     this.apiKey = apiKey;
+    // With a fresh instance per request (MCP-over-ACP) the rate limit only
+    // means something if the counters outlive the instance.
+    this.requestCount = shared?.get("requestCount", () => ({ second: 0, month: 0, lastReset: Date.now() })) ?? {
+      second: 0,
+      month: 0,
+      lastReset: Date.now(),
+    };
 
     // Create the server instance
     this.server = new Server(

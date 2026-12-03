@@ -1,5 +1,15 @@
 import type { MCPServerConfig } from "@argos/shared/presenter";
 import type { PluginOwnedServerRegistration, PluginRuntimeStartReason } from "@argos/backend-core";
+import type { InMemoryServerSharedState } from "../inMemory/sharedState";
+
+/** An in-memory MCP server built by the host. */
+export interface InMemoryMcpServer {
+  startServer(transport: unknown): unknown;
+  /** The low-level `Server`, for transports that drive it directly (MCP-over-ACP). */
+  readonly server: unknown;
+  /** Releases timers and other resources this instance holds. */
+  destroy?(): void;
+}
 
 /** Paths the MCP runtime needs (replaces `app.getPath`/`app.getVersion`). */
 export interface McpPathsPort {
@@ -77,12 +87,17 @@ export interface McpHostServices {
   getSession?(conversationId: string): unknown;
   getAcpAgents?(): Promise<unknown[]>;
   getAgentMcpSelections?(agentId: string): Promise<string[]>;
-  /** In-memory MCP servers supplied by the host. */
+  /**
+   * In-memory MCP servers supplied by the host. `shared` carries the state
+   * that must outlive a single instance when the caller builds a fresh server
+   * per request (MCP-over-ACP); a long-lived instance may ignore it.
+   */
   getInMemoryServer?(
     name: string,
     args: string[],
-    env: Record<string, string>,
-  ): { startServer(transport: unknown): unknown } | null;
+    env: Record<string, unknown>,
+    shared?: InMemoryServerSharedState,
+  ): InMemoryMcpServer | null;
   /** MCP servers map (source of truth, from config). */
   getMcpServers(): Promise<Record<string, MCPServerConfig>>;
 }

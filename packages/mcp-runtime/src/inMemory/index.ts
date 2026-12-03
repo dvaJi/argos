@@ -9,3 +9,4 @@ export { DifyKnowledgeServer } from "./difyKnowledgeServer";
 export { FastGptKnowledgeServer } from "./fastGptKnowledgeServer";
 export { DeepResearchServer } from "./deepResearchServer";
 export { RagflowKnowledgeServer } from "./ragflowKnowledgeServer";
+export type { InMemoryServerSharedState } from "./sharedState";

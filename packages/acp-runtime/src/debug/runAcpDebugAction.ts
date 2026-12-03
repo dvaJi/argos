@@ -217,7 +217,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
     if (typeof sessionManager?.resolveMcpServersForAgent !== "function") {
       return [];
     }
-    return sessionManager.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities);
+    return sessionManager.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities, handle);
   };
 
   try {

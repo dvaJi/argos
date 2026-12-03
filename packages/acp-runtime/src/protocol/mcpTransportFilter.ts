@@ -14,6 +14,9 @@ export function filterMcpServersByTransportSupport(
       if (server.type === "sse") {
         return Boolean(mcpCapabilities?.sse);
       }
+      if (server.type === "acp") {
+        return Boolean(mcpCapabilities?.acp);
+      }
       return false;
     }
 
