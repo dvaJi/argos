@@ -18,7 +18,9 @@ WORKDIR /app
 COPY . .
 
 # Install dependencies
-RUN bun install \
+# --libc=*: the daemon build embeds both the glibc and the musl DuckDB binding,
+# while Bun only installs the optional dependency matching the host's libc.
+RUN bun install --libc=* \
     && bun run installRuntime:linux:x64 \
     && bun install --cpu=wasm32 sharp
 

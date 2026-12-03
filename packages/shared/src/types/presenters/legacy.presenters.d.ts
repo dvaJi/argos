@@ -1065,7 +1065,14 @@ export interface AcpAgentConfig {
 }
 
 export interface AcpRegistryBinaryDistribution {
+  /** Download URL. An archive by default; the program itself when `format` is `executable`. */
   archive: string;
+  /**
+   * What the download is. `"archive"` (default) is extracted into the install
+   * dir; `"executable"` is saved there as the `cmd` file, for vendors that
+   * serve bare binaries instead of an archive.
+   */
+  format?: "archive" | "executable";
   cmd: string;
   args?: string[];
   env?: Record<string, string>;

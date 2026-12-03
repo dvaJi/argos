@@ -206,9 +206,13 @@ export class AcpLaunchSpecService {
       }
       ensureDir(installDir);
 
-      const archivePath = await this.downloadArchive(binaryConfig.archive, agent);
-      await this.extractArchive(archivePath, installDir);
-      fs.rmSync(archivePath, { force: true });
+      const downloadPath = await this.downloadArchive(binaryConfig.archive, agent);
+      if (binaryConfig.format === "executable") {
+        this.installStandaloneExecutable(downloadPath, installDir, binaryConfig.cmd);
+      } else {
+        await this.extractArchive(downloadPath, installDir);
+      }
+      fs.rmSync(downloadPath, { force: true });
 
       const installedCommand = this.resolveInstalledBinaryPath(installDir, binaryConfig.cmd);
       if (!installedCommand) {
@@ -360,12 +364,33 @@ export class AcpLaunchSpecService {
   private resolveInstalledBinaryPath(installDir: string, cmd: string): string | null {
     const normalized = sanitizeRelativePath(cmd);
     const directPath = path.join(installDir, normalized);
-    if (fs.existsSync(directPath)) {
-      return directPath;
+    // A standalone download is saved as `<cmd>.exe` on Windows when the
+    // registry's cmd has no extension.
+    const directCandidates =
+      process.platform === "win32" && !path.extname(directPath) ? [directPath, `${directPath}.exe`] : [directPath];
+    const direct = directCandidates.find((candidate) => fs.existsSync(candidate));
+    if (direct) {
+      return direct;
     }
 
     const basename = path.basename(normalized);
     return listFilesRecursive(installDir).find((file) => path.basename(file) === basename) ?? null;
+  }
+
+  /**
+   * A `format: "executable"` download is the program itself, not an archive
+   * (Muse Code serves bare binaries). Save it under the configured command's
+   * file name, which is what `resolveInstalledBinaryPath` looks for.
+   */
+  private installStandaloneExecutable(downloadPath: string, installDir: string, cmd: string): string {
+    let fileName = path.basename(sanitizeRelativePath(cmd));
+    if (process.platform === "win32" && !path.extname(fileName)) {
+      fileName += ".exe";
+    }
+    ensureDir(installDir);
+    const targetPath = path.join(installDir, fileName);
+    fs.copyFileSync(downloadPath, targetPath);
+    return targetPath;
   }
 
   private removeInstallDir(installDir: string): void {

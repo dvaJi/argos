@@ -23,7 +23,6 @@ export interface PiAgentSettings {
   defaultModel?: string;
   defaultThinkingLevel?: string;
   defaultProjectTrust?: "ask" | "always" | "never";
-  enableInstallTelemetry?: boolean;
   enableAnalytics?: boolean;
   compaction?: {
     enabled?: boolean;
@@ -107,7 +106,6 @@ export class PiAgentProfileManager {
       this.writeSettings(agentId, {
         packages: [],
         defaultProjectTrust: "ask",
-        enableInstallTelemetry: false,
         enableAnalytics: false,
         compaction: { enabled: true },
         retry: { enabled: true, maxRetries: 3, baseDelayMs: 2000 },

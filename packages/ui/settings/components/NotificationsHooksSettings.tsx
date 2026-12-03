@@ -407,12 +407,13 @@ export default function NotificationsHooksSettings() {
       const result = await configClient.testHookCommand(hookId);
       setTestResults((prev) => ({ ...prev, [hookId]: result }));
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
       setTestResults((prev) => ({
         ...prev,
         [hookId]: {
           success: false,
           durationMs: 0,
-          error: error instanceof Error ? error.message : String(error),
+          error: message,
         },
       }));
     }

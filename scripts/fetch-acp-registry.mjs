@@ -7,6 +7,7 @@
 import fs from 'fs/promises'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { ACP_CURATED_AGENT_RECORDS } from '../packages/acp-runtime/src/config/acpCuratedAgents.ts'
 
 const REGISTRY_URL = 'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json'
 // Anchor on the script location so the output lands in the tracked
@@ -74,7 +75,26 @@ const stageIcons = async (parsed) => {
     })
   )
 
-  return iconAgents.length
+  // Curated agents that upstream doesn't list yet ship a hand-added icon in the
+  // bundled snapshot; carry it over so a refresh doesn't delete it.
+  const upstreamIds = new Set(iconAgents.map((agent) => agent.id))
+  let preserved = 0
+  for (const record of ACP_CURATED_AGENT_RECORDS) {
+    if (upstreamIds.has(record.id)) {
+      continue
+    }
+    const iconName = `${sanitizeAgentId(record.id)}.svg`
+    try {
+      await fs.copyFile(path.join(ICON_OUTPUT_DIR, iconName), path.join(ICON_TMP_DIR, iconName))
+      preserved += 1
+    } catch (error) {
+      if (error?.code !== 'ENOENT') {
+        throw error
+      }
+    }
+  }
+
+  return iconAgents.length + preserved
 }
 
 const commitStagedIcons = async () => {

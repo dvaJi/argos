@@ -106,9 +106,10 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
       return result;
     } catch (error) {
       console.error("Tool call error:", error);
+      const message = String(error);
       setLocalToolResults((prev) => ({
         ...prev,
-        [toolName]: String(error),
+        [toolName]: message,
       }));
       return;
     }

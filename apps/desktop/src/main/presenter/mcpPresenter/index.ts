@@ -135,21 +135,19 @@ export class McpPresenter implements IMCPPresenter {
         }
       }
 
-      if (enabledServers.length > 0) {
-        for (const serverName of enabledServers) {
-          const serverConfig = servers[serverName];
-          if (serverConfig && (mcpEnabled || this.isPluginOwnedServerConfig(serverConfig))) {
-            log.info(`Attempting to start enabled server: ${serverName}`);
+      for (const serverName of enabledServers) {
+        const serverConfig = servers[serverName];
+        if (serverConfig && (mcpEnabled || this.isPluginOwnedServerConfig(serverConfig))) {
+          log.info(`Attempting to start enabled server: ${serverName}`);
 
-            try {
-              await this.serverManager.startServer(serverName);
-              log.info(`Enabled server ${serverName} started successfully`);
+          try {
+            await this.serverManager.startServer(serverName);
+            log.info(`Enabled server ${serverName} started successfully`);
 
-              // Notify renderer process that server has started
-              eventBus.send(MCP_EVENTS.SERVER_STARTED, SendTarget.ALL_WINDOWS, serverName);
-            } catch (error) {
-              log.error(`Failed to start enabled server ${serverName}:`, error);
-            }
+            // Notify renderer process that server has started
+            eventBus.send(MCP_EVENTS.SERVER_STARTED, SendTarget.ALL_WINDOWS, serverName);
+          } catch (error) {
+            log.error(`Failed to start enabled server ${serverName}:`, error);
           }
         }
       }

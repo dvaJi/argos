@@ -217,7 +217,8 @@ const useAcpSettingsController = () => {
       });
     } catch (error) {
       console.error("[ACP] settings load error:", error);
-      if (seq === loadSeq.current) setData((d) => ({ ...d, loadError: errorMessage(error), loaded: true }));
+      const loadError = errorMessage(error);
+      if (seq === loadSeq.current) setData((d) => ({ ...d, loadError, loaded: true }));
     }
   }, [configClient]);
 
