@@ -5,6 +5,7 @@
     "": {
       "name": "mobile",
       "dependencies": {
+        "app-richtext": "workspace:*",
         "nitro-keychain": "0.1.0",
         "nitro-mmkv": "0.3.0",
         "nitro-networking": "0.3.0",
@@ -18,6 +19,14 @@
       "devDependencies": {
         "@types/react": "19.3.0",
         "typescript": "7.0.2",
+      },
+    },
+    "Modules/RichText": {
+      "name": "app-richtext",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
       },
     },
   },
@@ -177,6 +186,8 @@
     "ansi-regex": ["ansi-regex@6.6.0", "", {}, "sha512-XZ5apbzreCbXSKwPjJstu8R0zOi247w3XYwWxtwBXgpZrCyc1Ka7p9/xY0A9/diMewmHbEKz+FIraWaEWjlN5g=="],
 
     "ansi-styles": ["ansi-styles@6.2.3", "", {}, "sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg=="],
+
+    "app-richtext": ["app-richtext@workspace:Modules/RichText"],
 
     "balanced-match": ["balanced-match@4.0.4", "", {}, "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA=="],
 

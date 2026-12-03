@@ -49,6 +49,7 @@
     ".commandcode",
     ".react-doctor",
     ".turbo",
-    "apps/mobile/.nitro"
+    "apps/mobile/.nitro",
+    "apps/mobile/Modules/*/nitrogen"
   ]
 }

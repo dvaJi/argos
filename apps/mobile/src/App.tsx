@@ -1,12 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createStackNavigator, NavigationContainer } from "nitro-ui-navigation";
 import { Appearance, View } from "nitro-ui-renderer";
 import { ArgosClient } from "./lib/argos";
+import { ServerProvider } from "./lib/server";
 import { clearConnection, loadConnection, loadToken, type StoredConnection } from "./lib/storage";
-import { Chat } from "./screens/Chat";
+import { ChatScreen } from "./screens/Chat";
+import { ChatsScreen } from "./screens/Chats";
 import { Onboarding } from "./screens/Onboarding";
+import type { Routes } from "./screens/routes";
 import { colors } from "./ui/theme";
 
 type Session = { connection: StoredConnection; token: string };
+
+const Stack = createStackNavigator<Routes>();
 
 export function App() {
   // The prototype is dark-only; native inputs follow the forced scheme too.
@@ -43,11 +49,23 @@ export function App() {
   if (session === undefined) return <View layout={{ flex: 1 }} style={{ background: colors.background }} />;
   if (!session || !client) return <Onboarding onPaired={(connection, token) => setSession({ connection, token })} />;
   return (
-    <Chat
-      client={client}
-      connection={session.connection}
-      onDisconnect={() => void signOut(true)}
-      onRevoked={() => void signOut(false)}
-    />
+    <ServerProvider client={client} connection={session.connection} onDisconnect={() => void signOut(true)}>
+      <RevocationWatcher client={client} onRevoked={() => void signOut(false)} />
+      <NavigationContainer>
+        <Stack.Navigator initialRouteName="Chats" screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Chats" component={ChatsScreen} />
+          <Stack.Screen name="Chat" component={ChatScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </ServerProvider>
   );
+}
+
+/** Returns to onboarding when the server revokes this device's session. */
+function RevocationWatcher({ client, onRevoked }: { client: ArgosClient; onRevoked: () => void }) {
+  const status = useSyncExternalStore(client.subscribeStatus, client.getStatus);
+  useEffect(() => {
+    if (status === "revoked") onRevoked();
+  }, [status, onRevoked]);
+  return null;
 }

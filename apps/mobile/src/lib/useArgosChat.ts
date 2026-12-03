@@ -1,93 +1,30 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ArgosError, type ArgosClient, type ConnectionStatus } from "./argos";
-import { loadChatSessionId, saveChatSessionId } from "./storage";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { resolveModel, type AgentSummary } from "./agents";
+import { ArgosError, type ArgosClient } from "./argos";
+import {
+  blocksToParts,
+  parseStoredMessage,
+  pendingInteractions,
+  replyText,
+  type ChatMessage,
+  type Interaction,
+  type ServerBlock,
+  type StoredMessage,
+} from "./chatModel";
 
-const AGENT_ID = "argos";
-export const CHAT_EVENTS = ["chat.stream.updated", "chat.stream.completed", "chat.stream.failed"];
+export const CHAT_EVENTS = ["chat.stream.updated", "chat.stream.completed", "chat.stream.failed", "sessions.updated"];
 
-export type ChatBlock = {
-  type: string;
-  content?: string;
-  status?: string;
-  tool_call?: { name?: string };
+export type NewChatOptions = {
+  agent: AgentSummary | null;
+  /** Manual approval: the agent asks before every change (Argos agents only). */
+  askBeforeChanges: boolean;
 };
 
-export type ChatMessage = {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  /** Assistant-only: the most recent tool the agent called, for a compact activity line. */
-  activity: string | null;
-  state: "streaming" | "done" | "error";
-};
+export type InteractionResponse =
+  | { kind: "permission"; granted: boolean }
+  | { kind: "question_option"; optionLabel: string };
 
-type ModelRef = { providerId: string; modelId: string };
-
-function summarizeBlocks(blocks: ChatBlock[]): { text: string; activity: string | null; error: string | null } {
-  let text = "";
-  let activity: string | null = null;
-  let error: string | null = null;
-  for (const block of blocks) {
-    if (block.type === "content" && block.content) text += block.content;
-    else if (block.type === "tool_call")
-      activity = block.tool_call?.name ? `Used ${block.tool_call.name}` : "Used a tool";
-    else if (block.type === "reasoning_content" && block.status === "loading") activity = "Thinking…";
-    else if (block.type === "error" && block.content) error = block.content;
-  }
-  return { text, activity, error };
-}
-
-function parseStoredMessage(record: { id: string; role: string; content: string; status: string }): ChatMessage {
-  if (record.role === "user") {
-    let text = record.content;
-    try {
-      const parsed = JSON.parse(record.content);
-      if (parsed && typeof parsed.text === "string") text = parsed.text;
-    } catch {
-      // plain-text content
-    }
-    return { id: record.id, role: "user", text, activity: null, state: "done" };
-  }
-  let blocks: ChatBlock[] = [];
-  try {
-    blocks = JSON.parse(record.content);
-  } catch {
-    blocks = [{ type: "content", content: record.content }];
-  }
-  const summary = summarizeBlocks(blocks);
-  return {
-    id: record.id,
-    role: "assistant",
-    text: summary.text || summary.error || "",
-    activity: null,
-    state: record.status === "error" || (summary.error && !summary.text) ? "error" : "done",
-  };
-}
-
-/** The model a new chat uses: the server's preferred/default model, else its first enabled chat model. */
-async function resolveModel(client: ArgosClient): Promise<ModelRef> {
-  const config = await client.route<{ values: { preferredModel?: ModelRef; defaultModel?: ModelRef } }>(
-    "config.getEntries",
-    { keys: ["preferredModel", "defaultModel"] },
-  );
-  const configured = config.values.preferredModel ?? config.values.defaultModel;
-  if (configured?.providerId && configured.modelId) return configured;
-
-  const { providers } = await client.route<{ providers: { id: string; enable?: boolean }[] }>(
-    "providers.listSummaries",
-  );
-  for (const provider of providers.filter((candidate) => candidate.enable)) {
-    const { models } = await client.route<{ models: { id: string; enabled?: boolean; type?: string }[] }>(
-      "models.listRuntime",
-      { providerId: provider.id },
-    );
-    const model = models.find(
-      (candidate) => candidate.enabled !== false && (!candidate.type || candidate.type === "chat"),
-    );
-    if (model) return { providerId: provider.id, modelId: model.id };
-  }
-  throw new ArgosError("no_model", "Your Argos server has no model set up yet. Add a provider in Argos settings.");
-}
+const RESTORE_LIMIT = 100;
 
 /** Applies `update` to the assistant message with this id, appending an empty one first if it is new. */
 function upsertAssistant(
@@ -97,7 +34,7 @@ function upsertAssistant(
 ): ChatMessage[] {
   const index = messages.findIndex((message) => message.id === messageId);
   if (index === -1) {
-    const fresh: ChatMessage = { id: messageId, role: "assistant", text: "", activity: null, state: "streaming" };
+    const fresh: ChatMessage = { id: messageId, role: "assistant", text: "", parts: [], state: "streaming" };
     return [...messages, update(fresh)];
   }
   const next = messages.slice();
@@ -105,24 +42,37 @@ function upsertAssistant(
   return next;
 }
 
+function markInteraction(messages: ChatMessage[], messageId: string, toolCallId: string): ChatMessage[] {
+  return upsertAssistant(messages, messageId, (message) => ({
+    ...message,
+    parts: message.parts.map((part) =>
+      part.kind === "interaction" && part.interaction.toolCallId === toolCallId
+        ? { ...part, interaction: { ...part.interaction, state: "answered" } }
+        : part,
+    ),
+  }));
+}
+
 /**
- * Sends one user turn, creating the chat session first when there is none.
- * The session is created without a message so the stream subscription is in
- * place before the first turn starts.
+ * Sends one user turn, creating the chat session first when there is none. The session is created
+ * without a message so the stream subscription is in place before the first turn starts.
  */
 async function startTurn(
   client: ArgosClient,
   sessionId: string | null,
   text: string,
+  options: NewChatOptions,
 ): Promise<{ sessionId: string; messageId: string | null }> {
   let activeSessionId = sessionId;
   if (!activeSessionId) {
-    const model = await resolveModel(client);
+    const model = await resolveModel(client, options.agent);
+    const isArgosAgent = options.agent?.type !== "acp";
     const { session } = await client.route<{ session: { id: string } }>("sessions.create", {
-      agentId: AGENT_ID,
+      agentId: options.agent?.id ?? "argos",
       message: "",
       providerId: model.providerId,
       modelId: model.modelId,
+      ...(isArgosAgent && options.askBeforeChanges ? { manualApproval: true } : {}),
     });
     activeSessionId = session.id;
   }
@@ -134,120 +84,126 @@ async function startTurn(
   return { sessionId: activeSessionId, messageId: result.messageId };
 }
 
-export function useArgosChat(client: ArgosClient) {
+async function fetchHistory(client: ArgosClient, sessionId: string): Promise<ChatMessage[] | null> {
+  const result = await client.route<{ session: { status?: string } | null; messages: StoredMessage[] }>(
+    "sessions.restore",
+    { sessionId, limit: RESTORE_LIMIT },
+  );
+  if (!result.session) return null;
+  const waiting = result.session.status === "generating" || result.session.status === "blocked";
+  return result.messages
+    .map((record) => parseStoredMessage(record, waiting))
+    .filter((message) => message.role === "user" || message.parts.length > 0 || message.state === "streaming");
+}
+
+export function useArgosChat(client: ArgosClient, initialSessionId: string | null, options: NewChatOptions) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [status, setStatus] = useState<ConnectionStatus>(client.status);
+  const [sessionId, setSessionId] = useState<string | null>(initialSessionId);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const sessionIdRef = useRef<string | null>(loadChatSessionId());
+  const [sending, setSending] = useState(false);
+  const status = useSyncExternalStore(client.subscribeStatus, client.getStatus);
+  const sessionIdRef = useRef(initialSessionId);
 
   const restore = useCallback(async () => {
-    const sessionId = sessionIdRef.current;
-    if (!sessionId) return;
+    const current = sessionIdRef.current;
+    if (!current) return;
     try {
-      const result = await client.route<{ session: unknown; messages: any[] }>("sessions.restore", {
-        sessionId,
-        limit: 100,
-      });
-      if (!result.session) {
-        sessionIdRef.current = null;
-        saveChatSessionId(null);
-        setMessages([]);
-        return;
-      }
-      setMessages(result.messages.map(parseStoredMessage).filter((message) => message.text || message.role === "user"));
+      const history = await fetchHistory(client, current);
+      if (history) setMessages(history);
     } catch (cause) {
       if (cause instanceof ArgosError && cause.code !== "endpoint_unreachable") setError(cause.message);
     }
   }, [client]);
 
   useEffect(() => {
+    // Snapshots heal missed stream updates, but a missed `completed` does not: resync on every (re)connect.
     const offStatus = client.onStatus((next) => {
-      setStatus(next);
-      // Snapshots heal missed stream updates; a missed `completed` does not, so resync on (re)connect.
       if (next === "online") void restore();
     });
     const offEvents = client.onEvent((name, payload) => {
       if (!payload || payload.sessionId !== sessionIdRef.current) return;
       if (name === "chat.stream.updated") {
-        const summary = summarizeBlocks(payload.blocks ?? []);
+        const parts = blocksToParts((payload.blocks ?? []) as ServerBlock[], true);
         setMessages((current) =>
           upsertAssistant(current, payload.messageId, (message) => ({
             ...message,
-            text: summary.text,
-            activity: summary.activity,
+            parts,
+            text: replyText(parts),
             state: "streaming",
           })),
         );
-      } else if (name === "chat.stream.completed") {
-        setMessages((current) =>
-          upsertAssistant(current, payload.messageId, (message) => ({ ...message, activity: null, state: "done" })),
-        );
-        setBusy(false);
-      } else if (name === "chat.stream.failed") {
-        setMessages((current) =>
-          upsertAssistant(current, payload.messageId, (message) => ({
-            ...message,
-            text: message.text || payload.error || "The agent hit an error.",
-            activity: null,
-            state: "error",
-          })),
-        );
-        setBusy(false);
+      } else if (name === "chat.stream.completed" || name === "chat.stream.failed") {
+        // The stored message is the final word on text, prompt states and errors.
+        void restore();
       }
     });
-    client.connect(CHAT_EVENTS);
+    if (client.getStatus() === "online") void restore();
     return () => {
       offStatus();
       offEvents();
-      client.close();
     };
   }, [client, restore]);
+
+  // A turn is still open while it streams or while it waits on one of the user's prompts.
+  const busy =
+    sending || messages.some((message) => message.state === "streaming") || pendingInteractions(messages).length > 0;
 
   const send = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
       if (!trimmed || busy) return;
       setError(null);
-      setBusy(true);
-      const pendingId = `local-${Date.now()}`;
+      setSending(true);
       setMessages((current) => [
         ...current,
-        { id: pendingId, role: "user", text: trimmed, activity: null, state: "done" },
+        { id: `local-${Date.now()}`, role: "user", text: trimmed, parts: [], state: "done" },
       ]);
       try {
-        const turn = await startTurn(client, sessionIdRef.current, trimmed);
+        const turn = await startTurn(client, sessionIdRef.current, trimmed, options);
         if (sessionIdRef.current !== turn.sessionId) {
           sessionIdRef.current = turn.sessionId;
-          saveChatSessionId(turn.sessionId);
+          setSessionId(turn.sessionId);
         }
         const { messageId } = turn;
         if (messageId) setMessages((current) => upsertAssistant(current, messageId, (message) => message));
       } catch (cause) {
-        setBusy(false);
         setError(cause instanceof Error ? cause.message : "Something went wrong.");
       }
+      setSending(false);
     },
-    [busy, client],
+    [busy, client, options],
   );
 
   const stop = useCallback(async () => {
-    if (!sessionIdRef.current) return;
+    const current = sessionIdRef.current;
+    if (!current) return;
     try {
-      await client.route("chat.stopStream", { sessionId: sessionIdRef.current });
+      await client.route("chat.stopStream", { sessionId: current });
     } catch {
-      // The turn may already have ended; either way the composer is free again.
+      // The turn may already have ended.
     }
-    setBusy(false);
-  }, [client]);
+    void restore();
+  }, [client, restore]);
 
-  const newChat = useCallback(() => {
-    sessionIdRef.current = null;
-    saveChatSessionId(null);
-    setMessages([]);
-    setError(null);
-    setBusy(false);
-  }, []);
+  const respond = useCallback(
+    async (messageId: string, interaction: Interaction, response: InteractionResponse) => {
+      const current = sessionIdRef.current;
+      if (!current) return;
+      setMessages((list) => markInteraction(list, messageId, interaction.toolCallId));
+      try {
+        await client.route("chat.respondToolInteraction", {
+          sessionId: current,
+          messageId,
+          toolCallId: interaction.toolCallId,
+          response,
+        });
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Couldn't send your answer.");
+        void restore();
+      }
+    },
+    [client, restore],
+  );
 
-  return { messages, status, error, busy, send, stop, newChat };
+  return { sessionId, messages, status, error, busy, send, stop, respond };
 }

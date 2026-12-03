@@ -13,6 +13,10 @@ export const colors = {
   danger: "#f07a6a",
   // NitroUI 0.3 draws Android TextInput text in fixed black, so inputs sit on light fields.
   inputField: "#e9ebef",
+  link: "#7cb7ff",
+  codeText: "#f0c987",
+  codeInline: "#262931",
+  codeBlock: "#16181c",
   online: "#6fcf8e",
   offline: "#8b919c",
 };

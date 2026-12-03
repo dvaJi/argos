@@ -15,7 +15,6 @@ export type StoredConnection = {
 const store = new MMKV({ id: "argos" });
 const KEYCHAIN_SERVICE = "argos.session";
 const CONNECTION_KEY = "connection";
-const CHAT_SESSION_KEY = "chatSessionId";
 
 export function loadConnection(): StoredConnection | null {
   const raw = store.getString(CONNECTION_KEY);
@@ -38,20 +37,9 @@ export async function saveConnection(connection: StoredConnection, token: string
     accessible: ACCESSIBLE.AFTER_FIRST_UNLOCK,
   });
   store.set(CONNECTION_KEY, JSON.stringify(connection));
-  store.remove(CHAT_SESSION_KEY);
 }
 
 export async function clearConnection(): Promise<void> {
   store.remove(CONNECTION_KEY);
-  store.remove(CHAT_SESSION_KEY);
   await Keychain.resetGenericPassword({ service: KEYCHAIN_SERVICE });
-}
-
-export function loadChatSessionId(): string | null {
-  return store.getString(CHAT_SESSION_KEY) ?? null;
-}
-
-export function saveChatSessionId(sessionId: string | null): void {
-  if (sessionId) store.set(CHAT_SESSION_KEY, sessionId);
-  else store.remove(CHAT_SESSION_KEY);
 }

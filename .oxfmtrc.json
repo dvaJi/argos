@@ -38,6 +38,7 @@
     "scripts/*",
     "src/shadcn/**/*",
     "**/routeTree.gen.ts",
-    "apps/mobile/.nitro"
+    "apps/mobile/.nitro",
+    "apps/mobile/Modules/*/nitrogen"
   ]
 }

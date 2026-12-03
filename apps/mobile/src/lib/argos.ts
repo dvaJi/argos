@@ -112,11 +112,15 @@ export class ArgosClient {
     return () => this.eventListeners.delete(listener);
   }
 
+  /** Calls `listener` on every later status change (not with the current one; read `status`). */
   onStatus(listener: StatusListener): () => void {
     this.statusListeners.add(listener);
-    listener(this.status);
     return () => this.statusListeners.delete(listener);
   }
+
+  /** `useSyncExternalStore`-shaped accessors for the connection status. */
+  readonly subscribeStatus = (onChange: () => void): (() => void) => this.onStatus(onChange);
+  readonly getStatus = (): ConnectionStatus => this.status;
 
   /** Open the event socket and keep it open (with backoff) until close(). */
   connect(events: string[]): void {
