@@ -138,13 +138,39 @@ void duckDbLibrary;
 `
         : `${workerBootstrap}\nconst { runDaemonCli } = await import("./src/index.ts");\nawait runDaemonCli();\n`;
 
+/**
+ * A binding package carries a `libc` field, so Bun installs only the variant
+ * matching the host while the Linux daemon embeds both. `bun install
+ * --frozen-lockfile --libc=*` installs every variant.
+ */
+const requireBindingFile = (file) => {
+  if (!existsSync(file)) {
+    throw new Error(
+      `Missing DuckDB binding ${file}. Run \`bun install --frozen-lockfile --libc=*\` (installs every libc variant), then build again.`,
+    );
+  }
+  return file;
+};
+
 if (targetOS === "win32") {
-  cpSync(join(duckDbBindingScope, `node-bindings-win32-${targetArch}`, "duckdb.dll"), generatedDuckDbDll);
+  cpSync(
+    requireBindingFile(join(duckDbBindingScope, `node-bindings-win32-${targetArch}`, "duckdb.dll")),
+    generatedDuckDbDll,
+  );
 } else if (targetOS === "linux") {
-  cpSync(join(duckDbBindingScope, `node-bindings-linux-${targetArch}`, "libduckdb.so"), generatedDuckDbGlibc);
-  cpSync(join(duckDbBindingScope, `node-bindings-linux-${targetArch}-musl`, "libduckdb.so"), generatedDuckDbMusl);
+  cpSync(
+    requireBindingFile(join(duckDbBindingScope, `node-bindings-linux-${targetArch}`, "libduckdb.so")),
+    generatedDuckDbGlibc,
+  );
+  cpSync(
+    requireBindingFile(join(duckDbBindingScope, `node-bindings-linux-${targetArch}-musl`, "libduckdb.so")),
+    generatedDuckDbMusl,
+  );
 } else if (targetOS === "darwin") {
-  cpSync(join(duckDbBindingScope, `node-bindings-darwin-${targetArch}`, "libduckdb.dylib"), generatedDuckDbDylib);
+  cpSync(
+    requireBindingFile(join(duckDbBindingScope, `node-bindings-darwin-${targetArch}`, "libduckdb.dylib")),
+    generatedDuckDbDylib,
+  );
 }
 writeFileSync(generatedEntry, entrySource);
 

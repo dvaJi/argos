@@ -102,4 +102,8 @@ runs:
       # TODO(include-landing): bun install has no exclusion filter, so the full
       # workspace is always installed; workerd platform failures are tolerated
       # by the CI build steps. The input is kept for callers' forward compat.
-      run: bun install --frozen-lockfile
+      #
+      # Linux: the daemon embeds both the glibc and the musl DuckDB binding, but
+      # Bun installs only the optional dependency matching the host's libc, so
+      # ask for every variant there (see apps/daemon/build.mjs).
+      run: bun install --frozen-lockfile ${{ runner.os == 'Linux' && '--libc=*' || '' }}
