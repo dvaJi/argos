@@ -544,7 +544,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       orchestrationTools: config.orchestrationTools.map((tool) => tool.function.name),
     });
     const existing = this.workers.get(sessionId);
-    if (existing?.signature === signature) {
+    if (existing && this.keepsWorker(existing, signature)) {
       await existing.ready;
       return existing;
     }
@@ -606,6 +606,20 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     this.send(child, config);
     await ready;
     return handle;
+  }
+
+  /**
+   * Whether the worker already serving `sessionId` answers this request too.
+   *
+   * A turn running on it keeps the worker until the turn settles, whatever
+   * changed in the config (model, tools, codemode, ...). A steer or follow-up
+   * has to reach the turn that is running; and replacing the worker mid-turn
+   * fails that turn, because the outgoing worker's exit rejects it, while the
+   * request ends up with a worker that runs no turn. The new config applies to
+   * the next request after the turn.
+   */
+  private keepsWorker(existing: PiWorkerHandle, signature: string): boolean {
+    return Boolean(existing.turn) || existing.signature === signature;
   }
 
   private async buildInit(sessionId: string): Promise<PiWorkerInit> {
