@@ -18,4 +18,6 @@
       case).
 - [x] 7. `bun run format`, `format:check`, `lint`, `knip`, `typecheck` (17/17),
       desktop 219 files + daemon 626 tests green.
-- [ ] 8. Commit to master; master "Build Application" green on the fix commit.
+- [x] 8. Commit to master (`2138ec02`); dispatched build.yml: build-mac (arm64)
+      green (run 47147781546) after two attempts lost to GitHub mac runner
+      capacity; win32 x64/arm64 + linux x64 green in run 47141061578.
