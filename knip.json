@@ -42,7 +42,7 @@
       }
     },
     "apps/daemon": {
-      "entry": ["src/host/piWorker.ts", "src/dev-bundle.ts"],
+      "entry": ["src/host/piWorker.ts", "src/extensions/codemode/worker.ts", "src/dev-bundle.ts"],
       "project": "src/**/*.ts"
     },
     "apps/landing": {
