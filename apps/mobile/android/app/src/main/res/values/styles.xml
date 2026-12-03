@@ -1,0 +1,8 @@
+<resources>
+  <!-- The prototype is dark-only: a Dark parent keeps native inputs (text, cursor, keyboard) readable on its dark surfaces. -->
+  <style name="NitroUITheme" parent="Theme.Material3.Dark.NoActionBar">
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+    <item name="android:windowBackground">@android:color/black</item>
+  </style>
+</resources>

@@ -15,6 +15,7 @@ The UI is extracted from the desktop shell (CodeNomad-style): the desktop app is
 - `apps/daemon/` (`@argos/daemon`): Backend server (Bun) that serves the `@argos/ui` build over HTTP and exposes `/api/v1/route` + `/api/v1/events`.
 - `apps/desktop/test/` (`test/main`, `test/renderer`) and `packages/ui`: Vitest suites with setup files.
 - `scripts/`: Build/signing/runtime installers, architecture guards, commit checks.
+- `apps/mobile/`: NitroUI (native, not Expo) mobile prototype that pairs with a remote daemon. Excluded from the bun workspace (`!apps/mobile`; it pins React 19.3.0 and has its own `bun.lock`), but follows the root oxfmt/oxlint rules. See `apps/mobile/README.md`.
 - Build outputs/assets: `build/`, `resources/`, `out/`, `dist/`.
 
 ## Build, Test, and Development Commands
@@ -77,6 +78,7 @@ kill $(cat /tmp/desktop-dev.pid)
 |---------|------|-------------|-------|
 | `@argos/desktop` | `apps/desktop/` | `bun run dev` | Electron **shell** only (main + preload); loads UI from the daemon (Vite 8 + vite-plugin-electron + Rolldown) |
 | `@argos/ui` | `packages/ui/` | `bun run --filter @argos/ui dev` | React 19 frontend; builds to `dist/`, served by the daemon (no electron dependency) |
+| `mobile` (not a workspace) | `apps/mobile/` | `cd apps/mobile && bun run start` | NitroUI Android/iOS app; `bun install` inside the folder; `bun run android --device <serial>` |
 | `@argos/daemon` | `apps/daemon/` | `cd apps/daemon && bun run dev` | Backend server (Bun); serves the UI + `/api/v1/route` + `/api/v1/events` |
 | `@argos/backend-core` | `packages/backend-core/` | — | Shared backend logic |
 | `@argos/acp-runtime` | `packages/acp-runtime/` | — | ACP runtime (process/session/registry, host-port injected) |

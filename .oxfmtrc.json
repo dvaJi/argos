@@ -37,6 +37,7 @@
     ".react-doctor",
     "scripts/*",
     "src/shadcn/**/*",
-    "**/routeTree.gen.ts"
+    "**/routeTree.gen.ts",
+    "apps/mobile/.nitro"
   ]
 }
