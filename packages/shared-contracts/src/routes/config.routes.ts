@@ -79,6 +79,7 @@ export const CONFIG_ENTRY_KEYS = [
   "thread_sidebar_enabled",
   "thread_sidebar_lifecycle",
   "pi_enable_powershell_tool",
+  "pi_enable_codemode",
   "input_enabledMcpTools",
   "remoteControl",
 ] as const;
@@ -100,6 +101,7 @@ export const ConfigEntryValuesSchema = zod.object({
   thread_sidebar_enabled: zod.boolean(),
   thread_sidebar_lifecycle: ThreadSidebarLifecycleSettingsSchema,
   pi_enable_powershell_tool: zod.boolean(),
+  pi_enable_codemode: zod.boolean(),
   input_enabledMcpTools: zod.array(zod.string()),
   // Remote-control config is a large nested blob owned/validated by
   // @argos/remote-control-runtime (normalizeRemoteControlConfig). Stored
@@ -162,6 +164,10 @@ export const ConfigEntryChangeSchema = zod.discriminatedUnion("key", [
   }),
   zod.object({
     key: zod.literal("pi_enable_powershell_tool"),
+    value: zod.boolean(),
+  }),
+  zod.object({
+    key: zod.literal("pi_enable_codemode"),
     value: zod.boolean(),
   }),
   zod.object({

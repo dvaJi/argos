@@ -149,6 +149,30 @@ function workerProvider(
   };
 }
 
+/**
+ * Argos providers whose ids match pi providers that serve decision or image
+ * models with an API key alone (Cloudflare Workers AI also needs an account id).
+ */
+const CODEMODE_MODEL_PROVIDER_IDS = new Set([
+  "openrouter",
+  "openai",
+  "vercel-ai-gateway",
+  "github-copilot",
+  "typesafe",
+  "opencode",
+]);
+
+/** Codemode config when the user turned it on: enabled providers' keys for its `models` API. */
+export function codemodeConfig(configPresenter: DaemonConfigPresenter): PiWorkerInit["codemode"] {
+  if (configPresenter.getSetting<boolean>("pi_enable_codemode") !== true) return undefined;
+  const providers = configPresenter
+    .getProviders()
+    .filter((provider) => provider.enable && CODEMODE_MODEL_PROVIDER_IDS.has(provider.id))
+    .map((provider) => ({ id: provider.id, apiKey: provider.apiKey || provider.oauthToken || "" }))
+    .filter((provider) => provider.apiKey);
+  return { providers };
+}
+
 function stringifyResult(value: unknown): string {
   if (typeof value === "string") return value;
   if (!value) return "";
@@ -508,6 +532,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       provider: config.provider,
       disabledTools: config.disabledTools,
       enablePowershellTool: config.enablePowershellTool === true,
+      codemode: config.codemode ?? null,
       projectTrusted: config.projectTrusted,
       permissionMode: config.permissionMode,
       planMode: config.planMode === true,
@@ -639,6 +664,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       disabledTools: await this.sessionRepository.getDisabledAgentTools(sessionId),
       enablePowershellTool:
         process.platform === "win32" && this.configPresenter.getSetting<boolean>("pi_enable_powershell_tool") === true,
+      codemode: codemodeConfig(this.configPresenter),
       tools: [
         ...availableTools.filter((tool) => tool.server.name !== "argos-orchestration"),
         ...(planMode ? [PLAN_TOOL_DEFINITION] : []),

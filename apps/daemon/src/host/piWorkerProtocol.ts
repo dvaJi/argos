@@ -37,6 +37,11 @@ export interface PiWorkerInit {
   disabledTools: string[];
   /** Opt-in native PowerShell tool (Windows only; see createPowerShellTool). */
   enablePowershellTool?: boolean;
+  /**
+   * Opt-in pi `codemode` tool. `providers` are extra credentials (pi provider
+   * id + key) that unlock decision and image models for its `models` API.
+   */
+  codemode?: { providers: Array<{ id: string; apiKey: string }> };
   tools: MCPToolDefinition[];
   orchestrationTools: MCPToolDefinition[];
   projectTrusted: boolean;

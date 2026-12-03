@@ -3,6 +3,7 @@ import os from "node:os";
 import { decideToolCall } from "./readOnlyCommand";
 import {
   createAgentSession,
+  createCodemodeExtension,
   createPowerShellTool,
   DefaultResourceLoader,
   defineTool,
@@ -299,6 +300,8 @@ function handleSessionEvent(event: AgentSessionEvent): void {
 
 async function initialize(config: PiWorkerInit): Promise<void> {
   init = config;
+  // Codemode can run any callable tool from a script; read-only runs never get it.
+  const codemode = config.codemode && !config.planMode && !config.restricted ? config.codemode : undefined;
   const settingsManager = SettingsManager.create(config.cwd, config.agentDir);
   const loader = new DefaultResourceLoader({
     cwd: config.cwd,
@@ -317,6 +320,7 @@ async function initialize(config: PiWorkerInit): Promise<void> {
             }),
           ]
         : []),
+      ...(codemode ? [createCodemodeExtension({ mode: "on" })] : []),
     ],
   });
   await loader.reload({ resolveProjectTrust: async () => config.projectTrusted });
@@ -326,6 +330,11 @@ async function initialize(config: PiWorkerInit): Promise<void> {
     modelsPath: `${config.agentDir}/models.json`,
     allowModelNetwork: false,
   });
+  // Overriding a provider replaces its built-in catalog; keep its decision and
+  // image models so codemode scripts can still reach them.
+  const nonChatModels = codemode
+    ? modelRuntime.getAllModels(config.provider.id).filter((m: { type?: string }) => m.type && m.type !== "chat")
+    : [];
   modelRuntime.registerProvider(config.provider.id, {
     name: config.provider.name,
     baseUrl: config.provider.baseUrl,
@@ -337,9 +346,15 @@ async function initialize(config: PiWorkerInit): Promise<void> {
         api: apiFor(config.provider.api),
         cost: config.provider.model.cost ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       },
+      ...(nonChatModels as any[]),
     ],
   });
   await modelRuntime.setRuntimeApiKey(config.provider.id, config.provider.apiKey);
+  for (const extra of codemode?.providers ?? []) {
+    if (extra.id !== config.provider.id && extra.apiKey) {
+      await modelRuntime.setRuntimeApiKey(extra.id, extra.apiKey);
+    }
+  }
   const model = modelRuntime.getModel(config.provider.id, config.provider.model.id);
   if (!model) throw new Error(`Pi could not register model ${config.provider.id}/${config.provider.model.id}`);
 
@@ -359,8 +374,12 @@ async function initialize(config: PiWorkerInit): Promise<void> {
   // custom tools for this mode (submit_plan, manual_search, ...), so they must
   // be on the allowlist or plan mode loses submit_plan.
   const allowedTools = config.allowedTools
-    ? [...new Set([...config.allowedTools, ...customTools.map((tool) => tool.name)])]
+    ? [...new Set([...config.allowedTools, ...customTools.map((tool) => tool.name), ...(codemode ? ["codemode"] : [])])]
     : undefined;
+  if (codemode && !allowedTools) {
+    // `+name` adds to the default tools instead of replacing them.
+    settingsManager.applyOverrides({ defaultTools: ["+codemode"] });
+  }
   const created = await createAgentSession({
     cwd: config.cwd,
     agentDir: config.agentDir,
