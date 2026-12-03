@@ -5,6 +5,11 @@ directories:
   buildResources: apps/desktop/build
 files:
   - "out/**"
+  # Icons imported with `?asset` resolve to app.getAppPath()/resources/<file>
+  # (see electronAssetPlugin in vite.config.ts, which serves that folder as
+  # the public dir and relies on the packager to ship it), so they have to be
+  # in the asar at that path: the tray stays blank without them.
+  - "resources/*.{png,ico}"
   - "!**/.claude/*"
   - "!**/.github/*"
   - "!**/.cursor/*"
