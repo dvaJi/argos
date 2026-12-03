@@ -126,5 +126,6 @@
     "vite-plugin-electron",
     "vite-plugin-electron-renderer"
   ],
+  "ignoreUnresolved": ["scripts/afterPack.js", "scripts/notarize.js"],
   "ignoreBinaries": ["explorer", "start", "vitest", "ffmpeg"]
 }
