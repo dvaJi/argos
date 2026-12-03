@@ -15,17 +15,17 @@
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@phosphor-icons/react": "^2.1.10",
-    "@sentry/browser": "^11.12.0",
-    "@sentry/cloudflare": "^11.12.0",
+    "@sentry/browser": "^11.21.0",
+    "@sentry/cloudflare": "^11.21.0",
     "@tanstack/react-router": "catalog:",
-    "@tanstack/react-start": "^1.169.5",
+    "@tanstack/react-start": "^1.170.0",
     "@vgpu/wgsl": "0.6.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "vgpu": "0.6.0"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.68.0",
+    "@cloudflare/vite-plugin": "^1.70.2",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
@@ -34,6 +34,6 @@
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "wrangler": "^4.160.0"
+    "wrangler": "^4.170.0"
   }
 }

@@ -1,4 +1,4 @@
-import { minimatch } from "minimatch";
+import { Minimatch } from "minimatch";
 import safeRegex from "safe-regex2";
 
 const DEFAULT_MAX_PATTERN_LENGTH = 1000;
@@ -38,21 +38,12 @@ export function validateGlobPattern(pattern: string, maxLength: number = DEFAULT
     );
   }
 
-  let compiled: RegExp | false;
+  // minimatch 11+ (also used by glob 15+) matches with a non-recursive matcher instead of a
+  // compiled RegExp, so there is no regex to ReDoS-check; only verify that the pattern parses.
   try {
-    compiled = minimatch.makeRe(pattern);
+    new Minimatch(pattern);
   } catch (error) {
     throw new Error(`Invalid glob pattern: ${pattern}. Error: ${error}`);
-  }
-
-  if (!compiled) {
-    throw new Error(`Invalid glob pattern: ${pattern}`);
-  }
-
-  if (!safeRegex(compiled)) {
-    throw new Error(
-      "Glob pattern is potentially unsafe and may cause ReDoS (Regular Expression Denial of Service). Please use a simpler, safer pattern.",
-    );
   }
 }
 

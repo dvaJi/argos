@@ -9,7 +9,7 @@
     "typecheck": "bun check"
   },
   "dependencies": {
-    "minimatch": "^10.2.6",
+    "minimatch": "^11.0.10",
     "safe-regex2": "^5.1.2",
     "zod": "catalog:"
   },
