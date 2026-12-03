@@ -1,5 +1,45 @@
 # Changelog
 
+## v0.10.0 (2026-12-03)
+
+### Mobile app and multi-device pairing
+- New mobile app under `apps/mobile` (NitroUI, Android-first; prototype) pairs with a remote Argos Server: a chats list with live refresh, new chats with any enabled agent (Argos or ACP), permission prompts answered from the phone (they survive a relaunch; stale ones show as "No longer waiting"), streaming-tolerant markdown, and the pairing token kept in the Android Keystore / iOS Keychain
+- Short pairing codes: each pairing gets a `XXXX-XXXX` code (single use, 5-minute TTL) that redeems the same pairing as the full token, and `argos-daemon pair` prints a fresh code plus the addresses other devices can actually dial, so more devices join without a restart
+- Sessions now record device name, platform and client kind (additive schema v5), each device can be signed out individually, and single-use event tickets authenticate WebSocket clients that cannot send headers (revocation still closes the socket)
+- Security fix: loopback trust now also requires a loopback socket peer, so a LAN client can no longer gain desktop trust by sending `Host: 127.0.0.1`
+- iOS is not built yet, and inline markdown styling is Android-only for now
+
+### Agents: codemode and built-in MCP over ACP
+- Pi sessions get opt-in codemode, with separate decision and image models
+- ACP agents that advertise MCP-over-ACP (claude-acp, codex-acp) now receive Argos' built-in in-memory servers (built-in knowledge, web search, deep research, Artifacts) and call them back over the ACP connection; servers with invalid config are skipped instead of breaking the agent
+
+### App updates
+- The update flow covers the app itself, remote machines and ACP agents, and the "Install Update" pill no longer shows when the app is already current
+
+### Desktop
+- The tray icon shows again in packaged builds
+- No duplicate window buttons when connected to a remote machine (Windows)
+- Remote machines show their real connection status, and menus stay clickable over drag regions
+- Switching machines no longer flashes or rescales the UI: the saved theme and font size apply before the first paint
+- The welcome tour works end to end: navigation, step guides and completion
+- macOS respects the system auto-play setting: animated GIFs start paused with a play badge and play on click or keyboard, including cached chat images
+- Providers: refreshed models appear immediately, and model rows show their metadata
+
+### CUA
+- CUA driver updated to 0.72.0, adding `agent_display` on macOS: create, list or remove a virtual display the agent works on (asks for permission)
+
+### Dev and packaging
+- Workspace dependencies updated; the daemon build now fails with an actionable error when the musl DuckDB binding is missing on Linux installs
+- Release CI warms its caches on master, and Linux `tar.gz` packaging is roughly 6x faster
+
+### Downloads
+**Argos Desktop (recommended):** pick the installer for your platform.
+- **Windows:** `argos-0.10.0-windows-x64.exe` / `argos-0.10.0-windows-arm64.exe`
+- **macOS (Apple Silicon):** `argos-0.10.0-mac-arm64.dmg` — unsigned build; right-click → **Open** on first launch
+- **Linux:** `argos-0.10.0-linux-x86_64.AppImage` / `argos-0.10.0-linux-x64.tar.gz`
+
+**Argos Server (advanced/headless):** run Argos on a remote machine with the matching `argos-daemon-<os>-<arch>` binary (SHA-256 checksums provided alongside each binary). Do not download the standalone daemon for local desktop use. See the [remote-machine guide](https://github.com/dvaJi/argos/blob/master/docs/guides/remote-machines.md) for install, pairing, and service setup (`argos-daemon update` keeps a server current). Desktop ↔ Server pairing uses **protocol version 1**; keep both sides on the same release to stay protocol-compatible. This release adds short pairing codes (`argos-daemon pair`) and per-device sign-out, so one server can serve desktop, browser and the first mobile prototype at once. For browser access, `argos-daemon --web` serves the UI from `argos-web.tar.gz`, which the install script places next to the binary.
+
 ## v0.9.0 (2026-12-01)
 
 ### Agent modes, plan mode and undo
