@@ -1,6 +1,6 @@
 import { tmpdir, homedir } from "node:os";
 import path from "node:path";
-import type { AcpHostPorts } from "@argos/acp-runtime";
+import type { AcpHostPorts, InMemoryMcpServerFactory } from "@argos/acp-runtime";
 import type { IEventPublisher } from "@argos/backend-core";
 import { shouldRejectAcpTextRead, buildBinaryReadGuidance } from "./acpBinaryGuard";
 import type { ToolchainService } from "./toolchains/service";
@@ -17,7 +17,7 @@ export function createDaemonAcpPorts(deps: {
   eventPublisher: IEventPublisher;
   toolchains: ToolchainService;
   /** In-memory MCP server factory, served to ACP agents over MCP-over-ACP. */
-  createInMemoryServer?: (name: string, args: string[], env: Record<string, string>) => unknown | null;
+  createInMemoryServer?: InMemoryMcpServerFactory;
 }): AcpHostPorts {
   return {
     paths: {

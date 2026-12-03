@@ -40,15 +40,6 @@ interface SessionHooks {
 
 type AcpConnectionWithUnstableSessionLifecycle = ClientConnection;
 
-const stringRecord = (value: unknown): Record<string, string> =>
-  value && typeof value === "object" && !Array.isArray(value)
-    ? Object.fromEntries(
-        Object.entries(value as Record<string, unknown>).filter(
-          (entry): entry is [string, string] => typeof entry[1] === "string",
-        ),
-      )
-    : {};
-
 const summarizeMcpServers = (mcpServers: schema.McpServer[]) =>
   mcpServers.map((server) => {
     const record = server as Record<string, unknown>;
@@ -688,12 +679,14 @@ export class AcpSessionManager {
           if (!cfg) return null;
           if (cfg.type === "inmemory") {
             // Served over MCP-over-ACP when the agent supports it; dropped otherwise.
+            // The env is passed as configured: in-memory servers read structured
+            // values from it too (the knowledge servers' `configs` array).
             return handle
               ? this.processManager.declareInMemoryMcpServer(
                   handle,
                   name,
                   Array.isArray(cfg.args) ? cfg.args : [],
-                  stringRecord(cfg.env),
+                  cfg.env && typeof cfg.env === "object" ? (cfg.env as Record<string, unknown>) : {},
                 )
               : null;
           }

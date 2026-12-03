@@ -1,4 +1,5 @@
 export * from "./host/ports";
+export * from "./mcp/inMemoryMcpBridge";
 export * from "./runtime";
 export * from "./process/acpProcessManager";
 export * from "./process/acpTerminalManager";

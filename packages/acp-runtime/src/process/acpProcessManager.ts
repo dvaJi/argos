@@ -336,7 +336,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
     handle: AcpProcessHandle,
     name: string,
     args: string[],
-    env: Record<string, string>,
+    env: Record<string, unknown>,
   ): schema.McpServer | null {
     if (!handle.mcpCapabilities?.acp || !this.inMemoryMcp.enabled) {
       return null;

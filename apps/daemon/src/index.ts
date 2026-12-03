@@ -43,14 +43,11 @@ import { checkForUpdate, registerRestartHandler, runSelfUpdate } from "./update"
 import { resolveDaemonVersion } from "./version";
 import { loadOrCreateEnvironmentId } from "./host/environment-identity";
 import type { ProviderExecutionPort } from "@argos/backend-core";
+import type { InMemoryMcpServerFactory } from "@argos/acp-runtime";
 import { formatRemoteMachinePairingCode } from "@argos/shared/remoteMachinePairing";
 import { parseArgs, mergeOptions, ensureDirectories, setupGracefulShutdown, resolveWebRoot } from "./lifecycle";
 
-type McpInMemoryServerLookup = (
-  name: string,
-  args: string[],
-  env: Record<string, string>,
-) => { server?: unknown } | null;
+type McpInMemoryServerLookup = InMemoryMcpServerFactory;
 
 type DaemonProviderExecutionPort = Required<
   Pick<
@@ -547,7 +544,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       appVersion: resolveDaemonVersion(),
       db,
       toolchains: toolchainService,
-      getInMemoryServer: (name, args, env) => getInMemoryMcpServer?.(name, args, env) ?? null,
+      getInMemoryServer: (name, args, env, shared) => getInMemoryMcpServer?.(name, args, env, shared) ?? null,
     },
     turnSnapshots,
   );
@@ -703,8 +700,8 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     db,
   });
   const mcpRuntime = new DaemonMcpRuntime(configPresenter, mcpPorts);
-  getInMemoryMcpServer = (name, args, env) =>
-    (mcpPorts.services.getInMemoryServer?.(name, args, env) as { server?: unknown } | null | undefined) ?? null;
+  getInMemoryMcpServer = (name, args, env, shared) =>
+    mcpPorts.services.getInMemoryServer?.(name, args, env, shared) ?? null;
   // Config writes: drop the runtime's cached tool definitions and tell every
   // window, so open settings pages and composers refresh without a reload.
   configPresenter.onMcpConfigChanged(() => {

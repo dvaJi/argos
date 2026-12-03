@@ -9,6 +9,7 @@ import type { Transport } from "@modelcontextprotocol/client";
 import { ToolsCallParamsSchema, ToolsListParamsSchema } from "../protocol/v2-schemas";
 import axios from "axios";
 import { nanoid } from "nanoid";
+import type { InMemoryServerSharedState } from "./sharedState";
 
 // === Schema definitions ===
 
@@ -172,7 +173,13 @@ interface BochaWebSearchResponse {
 export class DeepResearchServer {
   readonly server: Server;
   private bochaApiKey: string;
+  /**
+   * Research sessions. Kept in `shared` state when the caller builds a fresh
+   * instance per request (MCP-over-ACP), so a session started by one request
+   * is found by the next; on the instance otherwise.
+   */
   private researchSessions: Map<string, ResearchSession> = new Map();
+  private readonly ownsSessions: boolean;
   private readonly SESSION_TIMEOUT = 60 * 60 * 1000; // Session timeout: 1 hour
   private readonly MAX_SESSIONS = 50; // Maximum concurrent sessions
   private cleanupTimer: NodeJS.Timeout | null = null; // Session cleanup timer
@@ -182,6 +189,7 @@ export class DeepResearchServer {
     private readonly deps?: {
       getLanguage?(): string;
     },
+    shared?: InMemoryServerSharedState,
   ) {
     // Check if the Bocha API key is provided
     const bochaApiKey = String(env?.BOCHA_API_KEY ?? "");
@@ -189,6 +197,14 @@ export class DeepResearchServer {
       throw new Error("BOCHA_API_KEY is required");
     }
     this.bochaApiKey = bochaApiKey;
+    this.ownsSessions = !shared;
+    if (shared) {
+      this.researchSessions = shared.get("researchSessions", () => {
+        const sessions = new Map<string, ResearchSession>();
+        shared.onDispose(() => sessions.clear());
+        return sessions;
+      });
+    }
 
     this.server = new Server(
       {
@@ -203,7 +219,10 @@ export class DeepResearchServer {
     );
 
     this.setupRequestHandlers(); // Set up request handlers
-    this.startCleanupTimer(); // Start session cleanup timer
+    // A per-request instance (shared sessions) is released right after its
+    // request, so it would never fire; expired sessions are swept when a new
+    // one is created instead.
+    if (this.ownsSessions) this.startCleanupTimer(); // Start session cleanup timer
   }
 
   // Start the server and connect the transport layer
@@ -263,6 +282,7 @@ export class DeepResearchServer {
 
   // Create a new research session
   private createSession(question: string): ResearchSession {
+    if (!this.ownsSessions) this.cleanupExpiredSessions();
     const sessionId = nanoid(); // Generate a unique session ID
     const session: ResearchSession = {
       session_id: sessionId,
@@ -659,8 +679,11 @@ Please ensure:
       clearInterval(this.cleanupTimer);
       this.cleanupTimer = null;
     }
-    this.researchSessions.clear(); // Clean up all sessions
-    console.log("DeepResearchServer destroyed; all sessions cleared");
+    // Sessions in shared state outlive this instance; the owner disposes them.
+    if (this.ownsSessions) {
+      this.researchSessions.clear(); // Clean up all sessions
+      console.log("DeepResearchServer destroyed; all sessions cleared");
+    }
   }
 
   // Get session statistics (for debugging and monitoring)

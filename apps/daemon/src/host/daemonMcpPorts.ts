@@ -208,7 +208,7 @@ export function createDaemonMcpPorts(deps: {
         }
         return null;
       },
-      getInMemoryServer: (name, _args, env) => {
+      getInMemoryServer: (name, _args, env, shared) => {
         switch (name) {
           case "Artifacts":
             return new ArtifactsServer();
@@ -217,7 +217,7 @@ export function createDaemonMcpPorts(deps: {
             return new BochaSearchServer(env);
           case "braveSearch":
           case "argos-inmemory/brave-search-server":
-            return new BraveSearchServer(env);
+            return new BraveSearchServer(env, shared);
           case "difyKnowledge":
           case "argos-inmemory/dify-knowledge-server":
             return new DifyKnowledgeServer(env);
@@ -238,9 +238,13 @@ export function createDaemonMcpPorts(deps: {
             });
           case "deepResearch":
           case "argos-inmemory/deep-research-server":
-            return new DeepResearchServer(env, {
-              getLanguage: () => deps.configPresenter.getLanguage?.() || "zh-CN",
-            });
+            return new DeepResearchServer(
+              env,
+              {
+                getLanguage: () => deps.configPresenter.getLanguage?.() || "zh-CN",
+              },
+              shared,
+            );
           case "argos-inmemory/auto-prompting-server":
             return new AutoPromptingServer({
               getCustomPrompts: () => deps.configPresenter.getCustomPrompts(),

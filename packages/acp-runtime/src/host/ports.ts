@@ -6,6 +6,8 @@
  * Each host (desktop Electron, headless daemon) supplies its own implementation.
  */
 
+import type { InMemoryMcpServerFactory } from "../mcp/inMemoryMcpBridge";
+
 /** Filesystem and app-metadata paths (replaces `app.getPath` / `app.getVersion`). */
 export interface HostPathsPort {
   tempDir(): string;
@@ -73,12 +75,12 @@ export interface McpRuntimePort {
   getNpmRegistry?: () => Promise<string | null>;
   getUvRegistry?: () => Promise<string | null>;
   /**
-   * Builds a fresh in-memory MCP server (a low-level `@modelcontextprotocol/server`
-   * `Server`) for an `inmemory` MCP config, or null when the host has none for
-   * that name. Throws when the config is invalid. Enables MCP-over-ACP for
-   * in-memory servers; without it they are not offered to ACP agents.
+   * Builds an in-memory MCP server for an `inmemory` MCP config, or null when
+   * the host has none for that name. Throws when the config is invalid.
+   * Enables MCP-over-ACP for in-memory servers; without it they are not
+   * offered to ACP agents.
    */
-  createInMemoryServer?: (name: string, args: string[], env: Record<string, string>) => unknown | null;
+  createInMemoryServer?: InMemoryMcpServerFactory;
 }
 
 /** Aggregate host ports consumed by the ACP runtime. */

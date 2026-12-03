@@ -16,7 +16,12 @@ import {
   normalizeAcpConfigState,
   updateAcpConfigStateValue,
 } from "@argos/acp-runtime";
-import { createAcpRuntime, type AcpRuntime, type AcpCursorEntry } from "@argos/acp-runtime";
+import {
+  createAcpRuntime,
+  type AcpRuntime,
+  type AcpCursorEntry,
+  type InMemoryMcpServerFactory,
+} from "@argos/acp-runtime";
 import { runAcpDebugAction, computeAcpDiagnostics } from "@argos/acp-runtime";
 import { AcpSessionPersistence } from "@argos/acp-runtime/session/acpSessionPersistence";
 import type { AcpSessionRecord } from "@argos/acp-runtime/session/acpSessionManager";
@@ -105,10 +110,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       toolchains: ToolchainService;
       /**
        * Late-bound in-memory MCP server lookup (the daemon MCP ports are built
-       * after this port). Returns the wrapper whose `server` is served to ACP
-       * agents over MCP-over-ACP.
+       * after this port). Served to ACP agents over MCP-over-ACP.
        */
-      getInMemoryServer?: (name: string, args: string[], env: Record<string, string>) => { server?: unknown } | null;
+      getInMemoryServer?: InMemoryMcpServerFactory;
       db: {
         prepare(sql: string): {
           get(...p: unknown[]): unknown;
@@ -128,9 +132,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
           appVersion: this.deps.appVersion,
           eventPublisher: this.eventPublisher,
           toolchains: this.deps.toolchains,
-          createInMemoryServer: this.deps.getInMemoryServer
-            ? (name, args, env) => this.deps.getInMemoryServer?.(name, args, env)?.server ?? null
-            : undefined,
+          // The whole handle goes to the bridge: it serves `server` per request
+          // and needs `destroy` to release each build (timers).
+          createInMemoryServer: this.deps.getInMemoryServer,
         });
         const sessionPersistence = new AcpSessionPersistence(createDaemonAcpSqlitePresenter(this.deps.db), () =>
           ports.paths.homeDir(),
