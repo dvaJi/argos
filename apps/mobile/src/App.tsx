@@ -1,0 +1,71 @@
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createStackNavigator, NavigationContainer } from "nitro-ui-navigation";
+import { Appearance, View } from "nitro-ui-renderer";
+import { ArgosClient } from "./lib/argos";
+import { ServerProvider } from "./lib/server";
+import { clearConnection, loadConnection, loadToken, type StoredConnection } from "./lib/storage";
+import { ChatScreen } from "./screens/Chat";
+import { ChatsScreen } from "./screens/Chats";
+import { Onboarding } from "./screens/Onboarding";
+import type { Routes } from "./screens/routes";
+import { colors } from "./ui/theme";
+
+type Session = { connection: StoredConnection; token: string };
+
+const Stack = createStackNavigator<Routes>();
+
+export function App() {
+  // The prototype is dark-only; native inputs follow the forced scheme too.
+  useEffect(() => Appearance.setColorScheme("dark"), []);
+
+  // MMKV reads are synchronous; only the Keystore token needs an async load.
+  const [storedConnection] = useState(loadConnection);
+  const [session, setSession] = useState<Session | null | undefined>(storedConnection ? undefined : null);
+
+  useEffect(() => {
+    if (!storedConnection) return;
+    loadToken()
+      .then((token) => setSession(token ? { connection: storedConnection, token } : null))
+      .catch(() => setSession(null));
+  }, [storedConnection]);
+
+  const client = useMemo(() => (session ? new ArgosClient(session.connection.origin, session.token) : null), [session]);
+
+  const signOut = useCallback(
+    async (revokeOnServer: boolean) => {
+      if (revokeOnServer && session) {
+        // Best effort: the session also expires server-side, and can be revoked from the server.
+        fetch(`${session.connection.origin}/api/v1/sessions/${encodeURIComponent(session.connection.sessionId)}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${session.token}` },
+        }).catch(() => {});
+      }
+      await clearConnection().catch(() => {});
+      setSession(null);
+    },
+    [session],
+  );
+
+  if (session === undefined) return <View layout={{ flex: 1 }} style={{ background: colors.background }} />;
+  if (!session || !client) return <Onboarding onPaired={(connection, token) => setSession({ connection, token })} />;
+  return (
+    <ServerProvider client={client} connection={session.connection} onDisconnect={() => void signOut(true)}>
+      <RevocationWatcher client={client} onRevoked={() => void signOut(false)} />
+      <NavigationContainer>
+        <Stack.Navigator initialRouteName="Chats" screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Chats" component={ChatsScreen} />
+          <Stack.Screen name="Chat" component={ChatScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </ServerProvider>
+  );
+}
+
+/** Returns to onboarding when the server revokes this device's session. */
+function RevocationWatcher({ client, onRevoked }: { client: ArgosClient; onRevoked: () => void }) {
+  const status = useSyncExternalStore(client.subscribeStatus, client.getStatus);
+  useEffect(() => {
+    if (status === "revoked") onRevoked();
+  }, [status, onRevoked]);
+  return null;
+}

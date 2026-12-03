@@ -12,6 +12,7 @@
   "workspaces": {
     "packages": [
       "apps/*",
+      "!apps/mobile",
       "packages/*"
     ],
     "catalog": {

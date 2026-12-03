@@ -48,6 +48,8 @@
     ".claude",
     ".commandcode",
     ".react-doctor",
-    ".turbo"
+    ".turbo",
+    "apps/mobile/.nitro",
+    "apps/mobile/Modules/*/nitrogen"
   ]
 }

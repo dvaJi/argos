@@ -1,0 +1,4 @@
+# NitroUI's CLI resolves native packages from a hoisted node_modules; bun's
+# isolated linker (its default once Modules/* adds a workspace) breaks that.
+[install]
+linker = "hoisted"

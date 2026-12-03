@@ -45,11 +45,18 @@ function waitForPairingUrl(child, output) {
       rejectPairing(new Error("Argos Server did not emit a pairing URL within 30 seconds."));
     }, 30_000);
 
+    // The server prints the Desktop pairing code (`ARGOS1 <P|S> <host:port> <token>`)
+    // when it is reachable from other devices, and a browser link when bound to loopback.
     const inspect = () => {
-      const match = output.value.match(/Pairing URL:\s+(https?:\/\/\S+)/);
-      if (!match) return;
+      const code = output.value.match(/\bARGOS1\s+([PS])\s+(\S+)\s+(\S+)\r?\n/);
+      const link = output.value.match(/Browser link:\s+(https?:\/\/\S+)\r?\n/);
+      if (!code && !link) return;
       clearTimeout(timeout);
-      resolvePairing(new URL(match[1]));
+      resolvePairing(
+        code
+          ? new URL(`${code[1] === "S" ? "https" : "http"}://${code[2]}/pair?token=${encodeURIComponent(code[3])}`)
+          : new URL(link[1]),
+      );
     };
 
     child.stdout.on("data", (chunk) => {

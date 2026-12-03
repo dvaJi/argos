@@ -5,7 +5,19 @@ import type { RouteDispatcher } from "./transport/http";
 import { authorize } from "./transport/auth";
 import type { AuthGateConfig, ExposureMode } from "@argos/shared-contracts/auth";
 import { mcpConfigChangedEvent, sessionsStatusChangedEvent } from "@argos/shared-contracts";
-import { handlePair, handleListSessions, handleRevokeSession, handleIssuePairingToken } from "./transport/auth-routes";
+import { hostname as osHostname } from "node:os";
+import {
+  handlePair,
+  handleListSessions,
+  handleRevokeSession,
+  handleIssuePairingToken,
+  handleIssueEventTicket,
+  PairAttemptThrottle,
+} from "./transport/auth-routes";
+import { EventTicketStore } from "./transport/event-tickets";
+import { resolveReachableOrigins } from "./transport/reachable-origins";
+import { formatPairingInstructions } from "./transport/pairing-output";
+import { runPairCommand } from "./pairCommand";
 import { SessionAuthRepository } from "./host/session-auth-repository";
 import { BunPathResolver } from "./host/bun-paths";
 import { DaemonConfigPresenter } from "./host/daemonConfigPresenter";
@@ -44,7 +56,6 @@ import { resolveDaemonVersion } from "./version";
 import { loadOrCreateEnvironmentId } from "./host/environment-identity";
 import type { ProviderExecutionPort } from "@argos/backend-core";
 import type { InMemoryMcpServerFactory } from "@argos/acp-runtime";
-import { formatRemoteMachinePairingCode } from "@argos/shared/remoteMachinePairing";
 import { parseArgs, mergeOptions, ensureDirectories, setupGracefulShutdown, resolveWebRoot } from "./lifecycle";
 
 type McpInMemoryServerLookup = InMemoryMcpServerFactory;
@@ -1059,10 +1070,16 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     verifySession: (secret) => Promise.resolve(sessionAuthRepo.verifySession(secret)),
   };
 
+  const pairThrottle = new PairAttemptThrottle();
+  const eventTickets = new EventTicketStore();
+  const pairServerInfo = () => ({ environmentId, version: resolveDaemonVersion(), name: osHostname() });
+  const boundPort = () => ((early.server as any).port as number | undefined) ?? port;
+
   const server = early.server;
   early.activate({
     async fetch(request, server) {
       const url = new URL(request.url);
+      const peerAddress: string | null = (server as any)?.requestIP?.(request)?.address ?? null;
 
       if (url.pathname === "/health") {
         return Response.json({
@@ -1082,7 +1099,13 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       }
 
       if (url.pathname === "/api/v1/pair" && request.method === "POST") {
-        return withCors(await handlePair(request, sessionAuthRepo));
+        return withCors(
+          await handlePair(request, sessionAuthRepo, {
+            peerAddress,
+            throttle: pairThrottle,
+            server: pairServerInfo(),
+          }),
+        );
       }
 
       if (request.method === "POST" && url.pathname.startsWith("/api/v1/hooks/")) {
@@ -1090,7 +1113,34 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
         return withCors(await triggerRuntime.handleWebhook(triggerId, request));
       }
 
-      const authResult = await authorize(request, authConfig);
+      // Events socket opened with a single-use ticket (clients that cannot send
+      // auth headers or subprotocols). The ticket carries the issuing session's
+      // auth context, so revocation still applies.
+      const eventTicket = url.pathname === "/api/v1/events" ? url.searchParams.get("ticket") : null;
+      if (eventTicket) {
+        const ticketContext = eventTickets.consume(eventTicket);
+        if (!ticketContext || (ticketContext.sessionId && !sessionAuthRepo.isSessionActive(ticketContext.sessionId))) {
+          return withCors(
+            Response.json(
+              { ok: false, error: { code: "unauthorized", message: "Event ticket is invalid or expired." } },
+              { status: 401 },
+            ),
+          );
+        }
+        const upgraded = (server as any).upgrade(request, {
+          data: { subscriptions: new Set<string>(), authContext: ticketContext },
+        });
+        return upgraded
+          ? (undefined as unknown as Response)
+          : withCors(
+              Response.json(
+                { ok: false, error: { code: "upgrade_failed", message: "WebSocket upgrade failed" } },
+                { status: 500 },
+              ),
+            );
+      }
+
+      const authResult = await authorize(request, authConfig, peerAddress);
       if (!authResult.ok) {
         return withCors(
           Response.json(
@@ -1145,7 +1195,18 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       }
 
       if (url.pathname === "/api/v1/pair/token" && request.method === "POST") {
-        return withCors(await handleIssuePairingToken(sessionAuthRepo, url.origin));
+        return withCors(
+          handleIssuePairingToken(
+            sessionAuthRepo,
+            url.origin,
+            resolveReachableOrigins(host, boundPort()),
+            url.searchParams.get("issuedBy") === "cli" ? "cli" : "desktop",
+          ),
+        );
+      }
+
+      if (url.pathname === "/api/v1/events/ticket" && request.method === "POST") {
+        return withCors(handleIssueEventTicket(eventTickets, authResult.context));
       }
 
       if (url.pathname.startsWith("/api/v1/sessions/") && request.method === "DELETE") {
@@ -1267,18 +1328,16 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
 
   if (options?.pair) {
     const pairing = sessionAuthRepo.issuePairingToken("cli");
-    const scheme = webRoot ? "http" : "http";
-    const pairingUrl = `${scheme}://${host}:${serverPort}/pair?token=${pairing.token}`;
-    console.log(`\n  Pairing URL: ${pairingUrl}`);
-    if (host !== "0.0.0.0" && host !== "::") {
-      console.log(`  Pairing code: ${formatRemoteMachinePairingCode(pairingUrl)}\n`);
-    }
-    if (host === "0.0.0.0" || host === "::") {
-      console.log(
-        "  Replace the wildcard host in this URL with the machine's reachable LAN or private-network address.\n" +
-          "  The resulting URL is the pairing entry for Desktop.\n",
-      );
-    }
+    const originHost = host === "::1" ? "[::1]" : host;
+    console.log(
+      formatPairingInstructions({
+        token: pairing.token,
+        shortCode: pairing.code,
+        expiresAt: pairing.expiresAt,
+        reachableOrigins: resolveReachableOrigins(host, serverPort),
+        fallbackOrigin: `http://${originHost}:${serverPort}`,
+      }),
+    );
     logger.info(`[daemon] Pairing token expires at ${new Date(pairing.expiresAt).toISOString()}`);
   }
 
@@ -1381,6 +1440,10 @@ export async function runDaemonCli(): Promise<void> {
     process.exit(0);
   }
 
+  if (process.argv[2] === "pair") {
+    process.exit(await runPairCommand(process.argv.slice(3), process.env));
+  }
+
   if (process.argv.includes("--help") || process.argv.includes("-h")) {
     console.log(`
 Argos Daemon - Headless backend server
@@ -1388,6 +1451,8 @@ Argos Daemon - Headless backend server
 Usage:
   argos-daemon [options]          Start the server
   argos-daemon update [options]   Update to the latest release
+  argos-daemon pair [--port <p>] [--data-dir <d>]
+                                  Print a new one-time pairing code for another device
 
 Options:
   --version, -V       Print the daemon version and exit

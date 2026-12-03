@@ -1,0 +1,31 @@
+{
+  "dependencies": {
+    "nitro-keychain": "0.1.0",
+    "nitro-mmkv": "0.3.0",
+    "nitro-networking": "0.3.0",
+    "nitro-ui-cli": "0.3.0",
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-glass": "0.3.0",
+    "nitro-ui-navigation": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "react": "19.3.0",
+    "app-richtext": "workspace:*"
+  },
+  "workspaces": [
+    "Modules/*"
+  ],
+  "name": "mobile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "nitro-ui prepare",
+    "start": "nitro-ui start",
+    "ios": "nitro-ui ios",
+    "android": "nitro-ui android",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

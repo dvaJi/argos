@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "richtext"],
+  "apple": {
+    "moduleName": "RichText"
+  },
+  "android": {
+    "namespace": ["app", "richtext"],
+    "cxxLibName": "RichText"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

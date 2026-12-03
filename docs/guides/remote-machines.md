@@ -119,6 +119,37 @@ and receive identical expiry and redaction handling. The pairing entry is
 consumed once. If it expires or has already been consumed, restart the server
 with `--pair` and use the newly printed entry.
 
+### Pair more devices (phones, a second desktop)
+
+Every device gets its own revocable session, so pair each one separately. You
+don't need to restart the server: on the server machine, ask the running daemon
+for a fresh entry:
+
+```text
+argos-daemon pair                              # daemon on the default port
+argos-daemon pair --port 9531 --data-dir <dir> # match the running server's flags
+```
+
+The command asks the running daemon over loopback. If the server is bound to a
+single address (for example `--host 100.64.0.7`), there is no loopback
+listener, so it writes the pairing entry straight into the server database
+instead. Pass the same `--data-dir` (and `--host`, so the right address is
+printed) as the server, and run it as the same user.
+
+It prints a short **pairing code** (`XXXX-XXXX`), every address other devices
+can dial (LAN and overlay networks such as Tailscale, never `0.0.0.0`), and the
+`ARGOS1` code for Desktop. The short code redeems the same single-use, 5-minute
+pairing as the full code; typos are forgiving (case, dashes, and `O`/`I`/`L`
+look-alikes). Repeated wrong codes from one address are throttled.
+
+In the Argos mobile app, enter one of the printed addresses and the code. The
+server records each device's name and platform, so `GET /api/v1/sessions`
+shows which session belongs to which device, and `DELETE /api/v1/sessions/<id>`
+signs out just that device.
+
+The server must be reachable from the phone: start it with `--host 0.0.0.0`
+(or a specific LAN/overlay address) and keep it on a trusted network or tailnet.
+
 ## What runs where?
 
 When a remote machine is active:

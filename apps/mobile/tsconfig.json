@@ -1,0 +1,6 @@
+{
+  "extends": "nitro-ui-cli/tsconfig.json",
+  "include": ["src"],
+  // Unit tests run under `bun test`, which brings its own runtime types.
+  "exclude": ["src/**/*.test.ts"]
+}
