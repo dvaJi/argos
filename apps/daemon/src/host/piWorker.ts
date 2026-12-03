@@ -17,8 +17,16 @@ import {
   type ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import { unsafe } from "@earendil-works/pi-schema";
+// Codemode's QuickJS VM. Bun embeds a `type: "file"` import in the compiled
+// worker and evaluates it to a readable path; pi's own Bun entry hands that
+// path to pi the same way. `setEmbeddedQuickJSWasmPath` lives in pi's
+// config module, which the package does not export, so it is imported by path.
+import quickjsWasmPath from "quickjs-wasi/quickjs.wasm" with { type: "file" };
+import { setEmbeddedQuickJSWasmPath } from "../../node_modules/@earendil-works/pi-coding-agent/dist/config.js";
 import { createArgosOrchestratorExtension } from "@argos/pi-orchestrator-extension";
 import type { PiWorkerCommand, PiWorkerEvent, PiWorkerInit } from "./piWorkerProtocol";
+
+setEmbeddedQuickJSWasmPath(quickjsWasmPath);
 
 declare const __DAEMON_VERSION__: string | undefined;
 

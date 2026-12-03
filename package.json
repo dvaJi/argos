@@ -23,6 +23,7 @@
       "@ai-sdk/openai": "^4.0.127",
       "@ai-sdk/openai-compatible": "^3.0.98",
       "@aws-sdk/client-bedrock": "^3.1183.0",
+      "@earendil-works/pi-codemode": "1.7.0",
       "@earendil-works/pi-coding-agent": "1.7.0",
       "@earendil-works/pi-schema": "1.7.0",
       "@modelcontextprotocol/core": "2.4.0",
