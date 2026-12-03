@@ -810,6 +810,7 @@ describe.skipIf(!fs.existsSync(path.join(repoRoot, "plugins", "cua", "plugin.jso
     expect(manifestTools.click).toBe("ask");
     expect(manifestTools.type_text).toBe("ask");
     expect(manifestTools.set_agent_cursor_theme).toBe("ask");
+    expect(manifestTools.agent_display).toBe("ask");
     expect(manifestTools.kill_app).toBe("deny");
     expect(manifestTools.clipboard_read).toBe("deny");
     expect(manifestTools.mouse_drag).toBe("deny");
@@ -1014,5 +1015,8 @@ describe.skipIf(!fs.existsSync(path.join(repoRoot, "plugins", "cua", "plugin.jso
     expect(packageJson.scripts["build:mac:arm64"]).toContain("plugin:bundle -- --name cua --platform darwin");
     expect(packageScript).toContain("parts[0] === 'runtime'");
     expect(packageScript).toContain("parts[2] !== args.targetArch");
+    // The darwin-only agent_display policy entry must be carved out for
+    // win32/linux packaging (see test/main/scripts/packagePluginCuaPolicy).
+    expect(packageScript).toContain("agent_display: Object.freeze(['darwin'])");
   });
 });

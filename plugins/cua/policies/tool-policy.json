@@ -28,6 +28,7 @@
     "kill_app": "deny",
     "bring_to_front": "ask",
     "set_window_frame": "ask",
+    "agent_display": "ask",
     "click": "ask",
     "right_click": "ask",
     "double_click": "ask",

@@ -22,6 +22,7 @@ const CUA_EMBEDDED_ADAPTER_CONTRACT = Object.freeze({
   mcpProtocolVersion: '2025-06-18'
 })
 const CUA_PLATFORM_SPECIFIC_TOOL_PLATFORMS = Object.freeze({
+  agent_display: Object.freeze(['darwin']),
   debug_window_info: Object.freeze(['win32']),
   mouse_button_down: Object.freeze(['linux']),
   mouse_button_up: Object.freeze(['linux']),
@@ -299,7 +300,7 @@ function createPackageManifest(manifest, args) {
   return next
 }
 
-function scopeCuaToolPolicyToTarget(pluginDir, manifest, args) {
+export function scopeCuaToolPolicyToTarget(pluginDir, manifest, args) {
   if (manifest.id !== CUA_PLUGIN_ID) {
     return
   }
