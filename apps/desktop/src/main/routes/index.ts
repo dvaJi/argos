@@ -1,4 +1,4 @@
-import { BrowserWindow, type IpcMain, type IpcMainInvokeEvent, shell } from "electron";
+import { BrowserWindow, type IpcMain, type IpcMainInvokeEvent, shell, systemPreferences } from "electron";
 import type {
   IAgentSessionPresenter,
   IConfigPresenter,
@@ -214,6 +214,7 @@ import {
   syncUploadToCloudRoute,
   syncPullFromCloudRoute,
   systemOpenSettingsRoute,
+  systemGetAnimationSettingsRoute,
   systemConsumePendingProviderInstallRoute,
   systemSetPendingProviderInstallRoute,
   tabCaptureCurrentAreaRoute,
@@ -2600,6 +2601,16 @@ export async function dispatchArgosRoute(
       return chatRespondToolInteractionRoute.output.parse(
         await invokeDaemonRoute(chatRespondToolInteractionRoute.name, input),
       );
+    }
+
+    case systemGetAnimationSettingsRoute.name: {
+      systemGetAnimationSettingsRoute.input.parse(rawInput);
+      return systemGetAnimationSettingsRoute.output.parse({
+        // macOS "Auto-play animated images"; Electron reports false on other platforms.
+        prefersAnimatedImagesStartPaused:
+          process.platform === "darwin" &&
+          systemPreferences.getAnimationSettings().prefersAnimatedImagesStartPaused === true,
+      });
     }
 
     case systemOpenSettingsRoute.name: {

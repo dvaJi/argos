@@ -421,6 +421,7 @@ import {
 } from "./routes/sync.routes";
 import {
   systemOpenSettingsRoute,
+  systemGetAnimationSettingsRoute,
   systemConsumePendingProviderInstallRoute,
   systemSetPendingProviderInstallRoute,
 } from "./routes/system.routes";
@@ -919,6 +920,7 @@ export const ARGOS_ROUTE_CATALOG = {
   [dialogErrorRoute.name]: dialogErrorRoute,
   [toolsListDefinitionsRoute.name]: toolsListDefinitionsRoute,
   [systemOpenSettingsRoute.name]: systemOpenSettingsRoute,
+  [systemGetAnimationSettingsRoute.name]: systemGetAnimationSettingsRoute,
   [systemConsumePendingProviderInstallRoute.name]: systemConsumePendingProviderInstallRoute,
   [systemSetPendingProviderInstallRoute.name]: systemSetPendingProviderInstallRoute,
   [memoryListRoute.name]: memoryListRoute,

@@ -15,6 +15,7 @@ export const DESKTOP_ONLY_ROUTE_PREFIXES = [
   "dialog.",
   "upgrade.",
   "system.openSettings",
+  "system.getAnimationSettings",
   "settings.listSystemFonts",
   "settings.ready",
   "device.selectDirectory",
