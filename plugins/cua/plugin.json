@@ -31,8 +31,8 @@
     "integrityDescriptor": "runtime/${target.platform}/${arch}/integrity.json",
     "adapterContract": {
       "hostBundleId": "com.wefonk.argos.computeruse",
-      "driverVersion": "0.19.2",
-      "contractVersion": "0.6.0",
+      "driverVersion": "0.72.0",
+      "contractVersion": "0.9.0",
       "toolsListSchemaVersion": "1",
       "capabilityVersion": "1",
       "mcpProtocolVersion": "2025-06-18"
@@ -47,7 +47,7 @@
       "mode": "user-confirmed",
       "provider": "trycua",
       "strategy": "bundled-plugin-helper",
-      "minVersion": "0.19.2",
+      "minVersion": "0.72.0",
       "guideUrl": "https://cua.ai/docs/cua-driver/guide/getting-started/installation"
     }
   },
@@ -99,7 +99,10 @@
         "check_for_update": "allow",
         "health_report": "allow",
         "get_browser_state": "allow",
-        "get_session_state": "allow",
+        "get_session": "allow",
+        "list_sessions": "allow",
+        "get_guide": "allow",
+        "parse_visual_regions": "allow",
         "start_session": "allow",
         "end_session": "allow",
         "debug_window_info": "deny",
@@ -142,7 +145,12 @@
         "browser_set_input_files": "ask",
         "browser_download": "ask",
         "browser_pointer": "ask",
-        "escalate_session": "ask"
+        "set_agent_cursor_badge": "ask",
+        "browser_motion_policy": "ask",
+        "browser_select": "ask",
+        "run_steps": "ask",
+        "run_script": "ask",
+        "install_extension": "deny"
       }
     }
   ]

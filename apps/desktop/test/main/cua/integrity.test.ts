@@ -25,7 +25,7 @@ async function stageRuntime(options: { binaryContent?: string; catalogContent?: 
   const runtimeRoot = path.join(pluginRoot, "runtime", "linux", "x64");
   await mkdir(runtimeRoot, { recursive: true });
   const binaryContent = options.binaryContent ?? "#!/bin/sh\necho cua-driver\n";
-  const catalogContent = options.catalogContent ?? '{"version":"0.19.2","tools":[]}';
+  const catalogContent = options.catalogContent ?? '{"version":"0.72.0","tools":[]}';
   const binaryPath = path.join(runtimeRoot, "cua-driver");
   await writeFile(binaryPath, binaryContent);
   await chmod(binaryPath, options.binaryMode ?? 0o755);
@@ -40,7 +40,7 @@ async function stageRuntime(options: { binaryContent?: string; catalogContent?: 
       schemaVersion: 1,
       pluginId: CUA_PLUGIN_ID,
       runtimeId: "cua-driver",
-      runtimeVersion: "0.19.2",
+      runtimeVersion: "0.72.0",
       target: "linux/x64",
       runtimeRoot: "runtime/linux/x64",
       binaryPath: "cua-driver",
@@ -74,7 +74,7 @@ describe("CuaRuntimeIntegrityVerifier", () => {
       binaryPath,
       platform: "linux",
       arch: "x64",
-      runtimeVersion: "0.19.2",
+      runtimeVersion: "0.72.0",
       descriptor,
     });
 
@@ -87,7 +87,7 @@ describe("CuaRuntimeIntegrityVerifier", () => {
       binarySha256: sha256("#!/bin/sh\necho cua-driver\n"),
     });
     expect(fingerprint.value).toBeTypeOf("string");
-    expect(await verifier.verifyCatalog(catalogPath)).toBe('{"version":"0.19.2","tools":[]}');
+    expect(await verifier.verifyCatalog(catalogPath)).toBe('{"version":"0.72.0","tools":[]}');
   });
 
   it("rejects binaries outside the registered launch roots", async () => {
@@ -97,7 +97,7 @@ describe("CuaRuntimeIntegrityVerifier", () => {
       binaryPath: "/elsewhere/cua-driver",
       platform: "linux",
       arch: "x64",
-      runtimeVersion: "0.19.2",
+      runtimeVersion: "0.72.0",
       descriptor,
     });
 
@@ -112,7 +112,7 @@ describe("CuaRuntimeIntegrityVerifier", () => {
       binaryPath,
       platform: "linux",
       arch: "x64",
-      runtimeVersion: "0.19.2",
+      runtimeVersion: "0.72.0",
       descriptor,
     });
 
@@ -133,7 +133,7 @@ describe("CuaRuntimeIntegrityVerifier", () => {
         binaryPath,
         platform: "linux",
         arch: "x64",
-        runtimeVersion: "0.19.2",
+        runtimeVersion: "0.72.0",
         descriptor,
       });
 
@@ -151,7 +151,7 @@ describe("CuaRuntimeIntegrityVerifier", () => {
       binaryPath,
       platform: "linux",
       arch: "x64",
-      runtimeVersion: "0.19.2",
+      runtimeVersion: "0.72.0",
       descriptor,
     });
 
@@ -165,7 +165,7 @@ describe("CuaRuntimeIntegrityVerifier", () => {
       binaryPath,
       platform: "linux",
       arch: "x64",
-      runtimeVersion: "0.19.2",
+      runtimeVersion: "0.72.0",
       descriptor,
     });
 

@@ -391,17 +391,17 @@ export function buildCuaBrowserChromeCoverageProjection(
 
   const browserChrome = captureCoverage.browser_chrome;
   const recovery = captureCoverage.recovery;
-  if (!isRecord(browserChrome) || !isRecord(recovery) || !isRecord(recovery.escalate)) {
+  if (!isRecord(browserChrome) || !isRecord(recovery) || !isRecord(recovery.act_target)) {
     return undefined;
   }
 
+  const status = browserChrome.status;
   if (
-    browserChrome.status !== "not_observable_in_window_scope" ||
+    (status !== "not_observable_in_window_scope" && status !== "may_be_incomplete_in_window_scope") ||
     recovery.when !== "verified_window_action_ineffective" ||
-    recovery.escalate.tool !== "escalate_session" ||
-    recovery.escalate.reason !== "foreground_ineffective" ||
     recovery.inspect !== "get_desktop_state" ||
-    recovery.act_scope !== "desktop" ||
+    recovery.act_target.kind !== "desktop" ||
+    recovery.act_target.display_id !== "primary" ||
     recovery.verify !== "get_desktop_state"
   ) {
     return undefined;
@@ -409,12 +409,10 @@ export function buildCuaBrowserChromeCoverageProjection(
 
   return [
     "## CUA browser chrome coverage",
-    'browser_chrome.status="not_observable_in_window_scope"',
+    `browser_chrome.status=${JSON.stringify(status)}`,
     'recovery.when="verified_window_action_ineffective"',
-    'recovery.escalate.tool="escalate_session"',
-    'recovery.escalate.reason="foreground_ineffective"',
     'recovery.inspect="get_desktop_state"',
-    'recovery.act_scope="desktop"',
+    'recovery.act_target={"kind":"desktop","display_id":"primary"}',
     'recovery.verify="get_desktop_state"',
   ].join("\n");
 }

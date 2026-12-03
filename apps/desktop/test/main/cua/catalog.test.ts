@@ -13,9 +13,9 @@ const validTool = {
 
 describe("parsePluginToolCatalog", () => {
   it("parses a valid catalog and freezes it", () => {
-    const catalog = parsePluginToolCatalog({ version: "0.19.2", tools: [validTool] });
+    const catalog = parsePluginToolCatalog({ version: "0.72.0", tools: [validTool] });
 
-    expect(catalog.version).toBe("0.19.2");
+    expect(catalog.version).toBe("0.72.0");
     expect(catalog.tools).toHaveLength(1);
     expect(catalog.tools[0].name).toBe("click");
     expect(catalog.tools[0].annotations).toEqual({

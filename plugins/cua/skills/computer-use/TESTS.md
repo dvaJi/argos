@@ -9,7 +9,8 @@ Use these checks after enabling the CUA plugin:
 - `get_window_state` with `include_screenshot: true` returns a screenshot and accessibility tree
   for a selected `window_id`; `include_screenshot: false` returns the cheap tree-only path.
 - `get_desktop_state` returns a full-display snapshot where desktop-scope capture is supported.
-- `start_session` keeps `capture_scope: auto` window-only until an explicit `escalate_session`.
+- `start_session({ session })` creates or returns the named run; window or desktop modality is
+  chosen per action, not stored on the session.
 - A Chromium window snapshot projects browser-chrome coverage without claiming that a prompt is
   present; only a verified ineffective window action follows the declared desktop recovery path.
 - `click` or `set_value` works with a non-empty token from the latest same-window snapshot.

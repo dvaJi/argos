@@ -26,8 +26,8 @@ const baseManifest = (overrides: Partial<ArgosPluginManifest> = {}): ArgosPlugin
       adapter: "cua-embedded-v1",
       adapterContract: {
         hostBundleId: "com.wefonk.argos.computeruse",
-        driverVersion: "0.19.2",
-        contractVersion: "0.6.0",
+        driverVersion: "0.72.0",
+        contractVersion: "0.9.0",
         toolsListSchemaVersion: "1",
         capabilityVersion: "1",
         mcpProtocolVersion: "2025-06-18",

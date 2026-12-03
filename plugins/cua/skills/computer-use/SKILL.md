@@ -31,7 +31,8 @@ bundled Argos plugin.
 
 ## Required Loop
 
-1. Declare one stable run identity with `start_session({ session, capture_scope: "auto" })`. Reuse
+1. Declare one stable run identity with `start_session({ session })`. Do not pass `capture_scope`;
+   the driver treats it as deprecated and chooses window or desktop modality per action. Reuse
    that `session` value for every state and action call whose advertised schema declares it. Omit
    `cursor_theme` during normal session setup.
 2. Resolve the app with `list_apps`. Match localized names, English names, romanized names, bundle
@@ -46,7 +47,10 @@ bundled Argos plugin.
 6. Act with the matching Argos tool: `click`, `right_click`, `double_click`, `drag`, `scroll`,
    `type_text`, `press_key`, `hotkey`, `set_value`, `set_window_frame`, `invoke_menu`, or
    `launch_app` with URLs/files when supported by the platform. Follow `WEB_APPS.md` for browser
-   page content.
+   page content. When you already know several actions in a row, batch them with `run_steps`
+   (one approval, stops at the first failed step, optional `observe` read at the end). Use
+   `run_script` only when the flow needs loops or branches. Call `get_guide({ topic: "batching" })`
+   for the batching rules.
 7. When an ActionResult-contract tool appends `## CUA action result`, read it. Delivery describes
    dispatch, not effect or task completion. Do not continue as if the action succeeded when
    `effect` is `partial`, `unverifiable`, `suspected_noop`, or `refused`. Legacy lifecycle/app
@@ -100,16 +104,13 @@ screen asks for it.
 
 ## Capture Scope
 
-- `auto` starts window-only. Keep it there while an exact window target exists.
-- `window` is strict window-only operation.
-- `desktop` is an explicit choice for visible full-desktop input.
+- Work window-scoped while an exact window target exists. Desktop-scope input is an explicit,
+  per-action choice for visible full-desktop work.
 - A `## CUA browser chrome coverage` block means a Chromium window snapshot cannot rule out
   browser-owned chrome such as a permission bubble. It does not mean that a prompt is present.
-  Follow its recovery branch only after a window action was verified ineffective: escalate the
-  current session, inspect desktop state, act in desktop scope only if needed, then verify again.
-- In an `auto` session, call `escalate_session` only after the window accessibility, pixel, browser,
-  and foreground-delivery paths were attempted and verified. The transition is one-way for that
-  live session; do not infer it from a transport session id or a failed action.
+  Follow its recovery branch only after a window action was verified ineffective: inspect
+  `get_desktop_state`, act on the primary display's desktop target only if needed, then verify
+  again with `get_desktop_state`.
 
 ## Platform Notes
 

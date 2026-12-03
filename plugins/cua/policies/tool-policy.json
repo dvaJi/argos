@@ -16,7 +16,10 @@
     "check_for_update": "allow",
     "health_report": "allow",
     "get_browser_state": "allow",
-    "get_session_state": "allow",
+    "get_session": "allow",
+    "list_sessions": "allow",
+    "get_guide": "allow",
+    "parse_visual_regions": "allow",
     "start_session": "allow",
     "end_session": "allow",
     "debug_window_info": "deny",
@@ -59,6 +62,11 @@
     "browser_set_input_files": "ask",
     "browser_download": "ask",
     "browser_pointer": "ask",
-    "escalate_session": "ask"
+    "set_agent_cursor_badge": "ask",
+    "browser_motion_policy": "ask",
+    "browser_select": "ask",
+    "run_steps": "ask",
+    "run_script": "ask",
+    "install_extension": "deny"
   }
 }
