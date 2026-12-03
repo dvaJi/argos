@@ -75,7 +75,7 @@ const RATE_LIMIT = {
 };
 
 export class BraveSearchServer {
-  private server: Server;
+  readonly server: Server;
   private apiKey: string;
   private requestCount = {
     second: 0,

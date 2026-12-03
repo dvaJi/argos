@@ -76,9 +76,14 @@ vi.mock("@agentclientprotocol/sdk/unstable", () => {
           waitForExit: "terminal/wait_for_exit",
           kill: "terminal/kill",
         },
+        mcp: { message: "mcp/message" },
       },
     },
     client: () => app,
+    McpOverAcpProvider: class {
+      handleRequest = vi.fn<(...args: any[]) => any>();
+      registerServer = vi.fn<(...args: any[]) => any>();
+    },
   };
 });
 

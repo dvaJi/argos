@@ -38,7 +38,7 @@ interface FastGptSearchResponse {
 import type { MCPTextContent } from "@argos/shared/presenter";
 
 export class FastGptKnowledgeServer {
-  private server: Server;
+  readonly server: Server;
   private configs: Array<{
     apiKey: string;
     endpoint: string;

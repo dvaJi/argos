@@ -46,6 +46,12 @@ import type { ProviderExecutionPort } from "@argos/backend-core";
 import { formatRemoteMachinePairingCode } from "@argos/shared/remoteMachinePairing";
 import { parseArgs, mergeOptions, ensureDirectories, setupGracefulShutdown, resolveWebRoot } from "./lifecycle";
 
+type McpInMemoryServerLookup = (
+  name: string,
+  args: string[],
+  env: Record<string, string>,
+) => { server?: unknown } | null;
+
 type DaemonProviderExecutionPort = Required<
   Pick<
     ProviderExecutionPort,
@@ -530,6 +536,8 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     agentWorkspaceDir,
     turnSnapshots,
   );
+  // Bound once the MCP ports exist (below); the ACP runtime is created lazily on first use.
+  let getInMemoryMcpServer: McpInMemoryServerLookup | undefined;
   const acpProviderExecutionPort = new AcpProviderExecutionPort(
     configPresenter,
     sessionRepository,
@@ -539,6 +547,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       appVersion: resolveDaemonVersion(),
       db,
       toolchains: toolchainService,
+      getInMemoryServer: (name, args, env) => getInMemoryMcpServer?.(name, args, env) ?? null,
     },
     turnSnapshots,
   );
@@ -694,6 +703,8 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     db,
   });
   const mcpRuntime = new DaemonMcpRuntime(configPresenter, mcpPorts);
+  getInMemoryMcpServer = (name, args, env) =>
+    (mcpPorts.services.getInMemoryServer?.(name, args, env) as { server?: unknown } | null | undefined) ?? null;
   // Config writes: drop the runtime's cached tool definitions and tell every
   // window, so open settings pages and composers refresh without a reload.
   configPresenter.onMcpConfigChanged(() => {

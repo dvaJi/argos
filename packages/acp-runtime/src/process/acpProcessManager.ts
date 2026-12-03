@@ -40,6 +40,7 @@ import {
 } from "../protocol/acpConfigState";
 import type { AcpHostPorts } from "../host/ports";
 import { AcpDebugLog } from "../config/acpDebugLog";
+import { InMemoryMcpBridge } from "../mcp/inMemoryMcpBridge";
 import {
   DEFAULT_PERMISSION_RESOLVER_TIMEOUT_MS,
   resolveElicitationWithTimeout,
@@ -290,6 +291,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   private terminalManager!: AcpTerminalManager;
   private readonly sessionWorkdirs = new Map<string, string>();
   private readonly sessionConversations = new Map<string, string>();
+  private readonly inMemoryMcp: InMemoryMcpBridge;
   private readonly fsHandlers = new Map<string, AcpFsHandler>();
   private readonly agentLocks = new Map<string, Promise<void>>();
   private readonly preferredModes = new Map<string, string>();
@@ -315,6 +317,31 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
     this.getUvRegistry = options.getUvRegistry;
     this.canPresentTerminalAuth = options.canPresentTerminalAuth ?? true;
     this.terminalManager = new AcpTerminalManager(() => this.ports.paths.tempDir());
+    this.inMemoryMcp = new InMemoryMcpBridge({
+      createServer: this.ports.mcp?.createInMemoryServer,
+      isSessionOnConnection: (context, sessionId) => {
+        const conversationId = this.sessionConversations.get(sessionId);
+        const handle = conversationId ? this.boundHandles.get(conversationId) : undefined;
+        return handle?.connection.agent === context;
+      },
+    });
+  }
+
+  /**
+   * Declares an Argos in-memory MCP server to an agent over MCP-over-ACP.
+   * Returns null when the agent does not support it or the host cannot build
+   * the server; the caller then leaves the server out.
+   */
+  declareInMemoryMcpServer(
+    handle: AcpProcessHandle,
+    name: string,
+    args: string[],
+    env: Record<string, string>,
+  ): schema.McpServer | null {
+    if (!handle.mcpCapabilities?.acp || !this.inMemoryMcp.enabled) {
+      return null;
+    }
+    return this.inMemoryMcp.declare(handle.connection.agent, name, args, env);
   }
 
   /**
@@ -826,6 +853,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   }
 
   clearSession(sessionId: string): void {
+    this.inMemoryMcp.forgetSession(sessionId);
     this.sessionListeners.delete(sessionId);
     this.permissionResolvers.delete(sessionId);
     this.elicitationResolvers.delete(sessionId);
@@ -1674,7 +1702,8 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
       .onRequest(acpMethods.client.terminal.output, (ctx) => client.terminalOutput(ctx.params))
       .onRequest(acpMethods.client.terminal.waitForExit, (ctx) => client.waitForTerminalExit(ctx.params))
       .onRequest(acpMethods.client.terminal.kill, (ctx) => client.killTerminal(ctx.params))
-      .onRequest(acpMethods.client.terminal.release, (ctx) => client.releaseTerminal(ctx.params));
+      .onRequest(acpMethods.client.terminal.release, (ctx) => client.releaseTerminal(ctx.params))
+      .onRequest(acpMethods.client.mcp.message, (ctx) => this.inMemoryMcp.provider.handleRequest(ctx));
   }
 
   private createClientProxy(connection: ClientConnectionScope): AcpClientHandlers {
@@ -1727,6 +1756,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   }
 
   private dispatchSessionUpdate(notification: schema.SessionNotification): void {
+    if (notification.update.sessionUpdate === "subagent_update" && notification.update.sessionId) {
+      this.inMemoryMcp.recordChildSession(notification.sessionId, notification.update.sessionId);
+    }
     const entry = this.sessionListeners.get(notification.sessionId);
     if (!entry) {
       this.bufferSessionUpdate(notification);
@@ -2070,6 +2102,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   }
 
   private removeHandleReferences(handle: AcpProcessHandle): void {
+    void this.inMemoryMcp.disposeConnection(handle.connection.agent);
     for (const [key, warmupHandle] of this.handles.entries()) {
       if (warmupHandle === handle) {
         this.handles.delete(key);

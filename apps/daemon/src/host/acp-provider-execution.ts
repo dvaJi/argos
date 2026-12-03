@@ -103,6 +103,12 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       dataDir: string;
       appVersion: string;
       toolchains: ToolchainService;
+      /**
+       * Late-bound in-memory MCP server lookup (the daemon MCP ports are built
+       * after this port). Returns the wrapper whose `server` is served to ACP
+       * agents over MCP-over-ACP.
+       */
+      getInMemoryServer?: (name: string, args: string[], env: Record<string, string>) => { server?: unknown } | null;
       db: {
         prepare(sql: string): {
           get(...p: unknown[]): unknown;
@@ -122,6 +128,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
           appVersion: this.deps.appVersion,
           eventPublisher: this.eventPublisher,
           toolchains: this.deps.toolchains,
+          createInMemoryServer: this.deps.getInMemoryServer
+            ? (name, args, env) => this.deps.getInMemoryServer?.(name, args, env)?.server ?? null
+            : undefined,
         });
         const sessionPersistence = new AcpSessionPersistence(createDaemonAcpSqlitePresenter(this.deps.db), () =>
           ports.paths.homeDir(),

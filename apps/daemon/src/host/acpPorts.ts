@@ -16,6 +16,8 @@ export function createDaemonAcpPorts(deps: {
   appVersion: string;
   eventPublisher: IEventPublisher;
   toolchains: ToolchainService;
+  /** In-memory MCP server factory, served to ACP agents over MCP-over-ACP. */
+  createInMemoryServer?: (name: string, args: string[], env: Record<string, string>) => unknown | null;
 }): AcpHostPorts {
   return {
     paths: {
@@ -47,6 +49,7 @@ export function createDaemonAcpPorts(deps: {
         };
       },
     },
+    ...(deps.createInMemoryServer ? { mcp: { createInMemoryServer: deps.createInMemoryServer } } : {}),
     events: {
       broadcast: (name, payload) => deps.eventPublisher.publish(name, payload),
       broadcastToAll: (name, payload) => deps.eventPublisher.publish(name, payload),

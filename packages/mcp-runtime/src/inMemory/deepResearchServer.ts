@@ -170,7 +170,7 @@ interface BochaWebSearchResponse {
 }
 
 export class DeepResearchServer {
-  private server: Server;
+  readonly server: Server;
   private bochaApiKey: string;
   private researchSessions: Map<string, ResearchSession> = new Map();
   private readonly SESSION_TIMEOUT = 60 * 60 * 1000; // Session timeout: 1 hour

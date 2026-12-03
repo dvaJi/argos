@@ -40,6 +40,15 @@ interface SessionHooks {
 
 type AcpConnectionWithUnstableSessionLifecycle = ClientConnection;
 
+const stringRecord = (value: unknown): Record<string, string> =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(
+        Object.entries(value as Record<string, unknown>).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      )
+    : {};
+
 const summarizeMcpServers = (mcpServers: schema.McpServer[]) =>
   mcpServers.map((server) => {
     const record = server as Record<string, unknown>;
@@ -345,7 +354,7 @@ export class AcpSessionManager {
     detachHandlers?: Array<() => void>;
   }> {
     try {
-      const mcpServers = await this.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities);
+      const mcpServers = await this.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities, handle);
 
       const persistedSession = await this.sessionPersistence.getSessionData(conversationId, agent.id);
       const persistedSessionId = persistedSession?.sessionId?.trim() || null;
@@ -663,6 +672,7 @@ export class AcpSessionManager {
   async resolveMcpServersForAgent(
     agentId: string,
     mcpCapabilities?: schema.McpCapabilities,
+    handle?: AcpProcessHandle,
   ): Promise<schema.McpServer[]> {
     try {
       const selections = await this.configPresenter.getAgentMcpSelections(agentId);
@@ -676,6 +686,17 @@ export class AcpSessionManager {
         .map((name) => {
           const cfg = serverConfigs[name];
           if (!cfg) return null;
+          if (cfg.type === "inmemory") {
+            // Served over MCP-over-ACP when the agent supports it; dropped otherwise.
+            return handle
+              ? this.processManager.declareInMemoryMcpServer(
+                  handle,
+                  name,
+                  Array.isArray(cfg.args) ? cfg.args : [],
+                  stringRecord(cfg.env),
+                )
+              : null;
+          }
           return convertMcpConfigToAcpFormat(name, cfg);
         })
         .filter((item): item is schema.McpServer => Boolean(item));

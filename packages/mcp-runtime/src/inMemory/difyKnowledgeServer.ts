@@ -49,7 +49,7 @@ interface DifySearchResponse {
 import type { MCPTextContent } from "@argos/shared/presenter";
 
 export class DifyKnowledgeServer {
-  private server: Server;
+  readonly server: Server;
   private configs: Array<{
     apiKey: string;
     endpoint: string;

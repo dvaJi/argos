@@ -541,7 +541,7 @@ const GetArtifactInstructionsArgsSchema = zod.object({
 });
 
 export class ArtifactsServer {
-  private server: Server;
+  readonly server: Server;
 
   constructor() {
     // Create server instance

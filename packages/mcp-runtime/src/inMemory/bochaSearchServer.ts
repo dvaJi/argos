@@ -90,7 +90,7 @@ interface McpResource {
 }
 
 export class BochaSearchServer {
-  private server: Server;
+  readonly server: Server;
   private apiKey: string;
 
   constructor(env?: Record<string, unknown>) {
