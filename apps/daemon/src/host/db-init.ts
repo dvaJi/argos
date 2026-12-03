@@ -167,7 +167,10 @@ export const CORE_TABLES = [
     created_at INTEGER NOT NULL,
     last_seen_at INTEGER NOT NULL,
     expires_at INTEGER NOT NULL,
-    revoked INTEGER NOT NULL DEFAULT 0
+    revoked INTEGER NOT NULL DEFAULT 0,
+    device_name TEXT,
+    device_platform TEXT,
+    client_kind TEXT
   )`,
 
   `CREATE TABLE IF NOT EXISTS auth_pairing_tokens (
@@ -175,7 +178,8 @@ export const CORE_TABLES = [
     created_at INTEGER NOT NULL,
     expires_at INTEGER NOT NULL,
     consumed_at INTEGER,
-    issued_by TEXT NOT NULL DEFAULT 'cli'
+    issued_by TEXT NOT NULL DEFAULT 'cli',
+    code_hash TEXT
   )`,
 
   `CREATE TABLE IF NOT EXISTS acp_sessions (
@@ -246,9 +250,10 @@ export const INDEXES = [
   `CREATE INDEX IF NOT EXISTS idx_settings_activity_created ON settings_activity(created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_auth_sessions_kind ON auth_sessions(kind)`,
   `CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_auth_pairing_tokens_code ON auth_pairing_tokens(code_hash)`,
 ];
 
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 
 export async function initializeDatabase(dbPath: string): Promise<any> {
   logger.info(`[db] Opening database at ${dbPath}`);
@@ -503,6 +508,33 @@ export function runMigrations(db: BunDatabase, currentVersion: number): void {
       } catch {
         // non-fatal: fresh installs already have the TEXT id
       }
+    }
+  }
+
+  // v5: multi-device pairing. Pairing tokens gain a short, human-typeable code
+  // (stored hashed) and sessions record which device they belong to. Additive only.
+  if (currentVersion < 5) {
+    const addColumnsIfMissing = (table: string, additions: [string, string][]) => {
+      const existing = new Set(
+        db
+          .query<{ name: string }>(`PRAGMA table_info(${table})`)
+          .all()
+          .map((row) => row.name),
+      );
+      for (const [column, definition] of additions) {
+        if (!existing.has(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+      }
+    };
+    addColumnsIfMissing("auth_pairing_tokens", [["code_hash", "TEXT"]]);
+    addColumnsIfMissing("auth_sessions", [
+      ["device_name", "TEXT"],
+      ["device_platform", "TEXT"],
+      ["client_kind", "TEXT"],
+    ]);
+    try {
+      db.exec("CREATE INDEX IF NOT EXISTS idx_auth_pairing_tokens_code ON auth_pairing_tokens(code_hash)");
+    } catch {
+      // index may already exist
     }
   }
 }
