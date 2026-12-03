@@ -16,16 +16,16 @@ import type { CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
 
 const contract: CuaEmbeddedRuntimeContract = {
   hostBundleId: "com.wefonk.argos.computeruse",
-  driverVersion: "0.19.2",
-  contractVersion: "0.6.0",
+  driverVersion: "0.72.0",
+  contractVersion: "0.9.0",
   toolsListSchemaVersion: "1",
   capabilityVersion: "1",
   mcpProtocolVersion: "2025-06-18",
 };
 
 const metadata = (pid: number) => ({
-  driver_version: "0.19.2",
-  contract_version: "0.6.0",
+  driver_version: "0.72.0",
+  contract_version: "0.9.0",
   tools_list_schema_version: "1",
   capability_version: "1",
   mcp_protocol_version: "2025-06-18",

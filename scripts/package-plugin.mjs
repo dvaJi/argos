@@ -15,8 +15,8 @@ const CUA_PLUGIN_ID = 'com.argos.plugins.cua'
 const CUA_INTEGRITY_DESCRIPTOR_NAME = 'integrity.json'
 const CUA_EMBEDDED_ADAPTER_CONTRACT = Object.freeze({
   hostBundleId: 'com.wefonk.argos.computeruse',
-  driverVersion: '0.19.2',
-  contractVersion: '0.6.0',
+  driverVersion: '0.72.0',
+  contractVersion: '0.9.0',
   toolsListSchemaVersion: '1',
   capabilityVersion: '1',
   mcpProtocolVersion: '2025-06-18'

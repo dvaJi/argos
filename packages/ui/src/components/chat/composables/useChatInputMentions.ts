@@ -224,7 +224,7 @@ const buildComputerUseGuidance = (status: CuaPluginStatus): string => {
     "Control the user's desktop through the cua-driver Computer Use tools.",
     "",
     "Required loop:",
-    '1. start_session({ session: "cua-<task>", capture_scope: "auto" }) — reuse this session id for every call.',
+    '1. start_session({ session: "cua-<task>" }) - reuse this session id for every call. Do not pass capture_scope; the driver treats it as deprecated and picks window or desktop per action.',
     "2. list_apps to resolve the target app, then launch_app (reuse the returned pid).",
     "3. get_window_state({ pid, window_id, session }) before every action — include_screenshot: true when the tree is sparse or you need visual proof.",
     "4. Act with click / right_click / double_click / drag / scroll / type_text / press_key / hotkey / set_value / invoke_menu.",

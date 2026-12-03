@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   appendCuaResultProjections,
   buildCuaActionResultProjection,
+  buildCuaBrowserChromeCoverageProjection,
   buildCuaVerifyStateProjection,
   buildCuaWindowStateProjection,
   normalizeCuaToolArguments,
@@ -52,6 +53,50 @@ describe("buildCuaWindowStateProjection", () => {
 
   it("returns undefined for non-window-state tools", () => {
     expect(buildCuaWindowStateProjection("click", { snapshot_id: "s0a1b2c34" })).toBeUndefined();
+  });
+});
+
+describe("buildCuaBrowserChromeCoverageProjection", () => {
+  const coverage = (status: string) => ({
+    capture_coverage: {
+      browser_chrome: { status },
+      recovery: {
+        when: "verified_window_action_ineffective",
+        inspect: "get_desktop_state",
+        act_target: { kind: "desktop", display_id: "primary" },
+        verify: "get_desktop_state",
+      },
+    },
+  });
+
+  it("projects the driver's desktop recovery route for browser chrome", () => {
+    for (const status of ["not_observable_in_window_scope", "may_be_incomplete_in_window_scope"]) {
+      const projection = buildCuaBrowserChromeCoverageProjection("get_window_state", coverage(status));
+      expect(projection).toContain(`browser_chrome.status=${JSON.stringify(status)}`);
+      expect(projection).toContain('recovery.act_target={"kind":"desktop","display_id":"primary"}');
+      expect(projection).not.toContain("escalate_session");
+    }
+  });
+
+  it("ignores unknown statuses, other tools, and the removed escalate shape", () => {
+    expect(buildCuaBrowserChromeCoverageProjection("get_window_state", coverage("unknown"))).toBeUndefined();
+    expect(
+      buildCuaBrowserChromeCoverageProjection("click", coverage("not_observable_in_window_scope")),
+    ).toBeUndefined();
+    expect(
+      buildCuaBrowserChromeCoverageProjection("get_window_state", {
+        capture_coverage: {
+          browser_chrome: { status: "not_observable_in_window_scope" },
+          recovery: {
+            when: "verified_window_action_ineffective",
+            escalate: { tool: "escalate_session", reason: "foreground_ineffective" },
+            inspect: "get_desktop_state",
+            act_scope: "desktop",
+            verify: "get_desktop_state",
+          },
+        },
+      }),
+    ).toBeUndefined();
   });
 });
 

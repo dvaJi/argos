@@ -780,8 +780,8 @@ describe.skipIf(!fs.existsSync(path.join(repoRoot, "plugins", "cua", "plugin.jso
     expect(manifest.runtime.adapter).toBe("cua-embedded-v1");
     expect(manifest.runtime.adapterContract).toMatchObject({
       hostBundleId: "com.wefonk.argos.computeruse",
-      driverVersion: "0.19.2",
-      contractVersion: "0.6.0",
+      driverVersion: "0.72.0",
+      contractVersion: "0.9.0",
       mcpProtocolVersion: "2025-06-18",
     });
     expect(manifest.runtime.integrityDescriptor).toBe("runtime/${target.platform}/${arch}/integrity.json");
@@ -826,8 +826,8 @@ describe.skipIf(!fs.existsSync(path.join(repoRoot, "plugins", "cua", "plugin.jso
       sourceKind: "upstream-release",
       upstreamRepo: "https://github.com/trycua/cua.git",
       upstreamSubdir: "libs/cua-driver/rust",
-      tag: "cua-driver-rs-v0.19.2",
-      version: "0.19.2",
+      tag: "cua-driver-rs-v0.72.0",
+      version: "0.72.0",
     });
     expect(metadata.checksumsSha256).toMatch(/^[a-f0-9]{64}$/);
     for (const asset of Object.values<any>(metadata.assets)) {
@@ -875,7 +875,7 @@ describe.skipIf(!fs.existsSync(path.join(repoRoot, "plugins", "cua", "plugin.jso
     const runtimeRelativePath = `runtime/darwin/${process.arch}/${bundleRelativePath}`;
     const binaryContent = "#!/bin/sh\necho fixture-driver\n";
     const catalogContent = `${JSON.stringify({
-      version: "0.19.2",
+      version: "0.72.0",
       tools: [
         {
           name: "click",
@@ -891,7 +891,7 @@ describe.skipIf(!fs.existsSync(path.join(repoRoot, "plugins", "cua", "plugin.jso
       schemaVersion: 1,
       pluginId,
       runtimeId: "cua-driver",
-      runtimeVersion: "0.19.2",
+      runtimeVersion: "0.72.0",
       target: `darwin/${process.arch}`,
       runtimeRoot: `runtime/darwin/${process.arch}`,
       binaryPath: bundleRelativePath,
@@ -938,8 +938,8 @@ describe.skipIf(!fs.existsSync(path.join(repoRoot, "plugins", "cua", "plugin.jso
         adapter: "cua-embedded-v1",
         adapterContract: {
           hostBundleId: "com.wefonk.argos.computeruse",
-          driverVersion: "0.19.2",
-          contractVersion: "0.6.0",
+          driverVersion: "0.72.0",
+          contractVersion: "0.9.0",
           toolsListSchemaVersion: "1",
           capabilityVersion: "1",
           mcpProtocolVersion: "2025-06-18",
