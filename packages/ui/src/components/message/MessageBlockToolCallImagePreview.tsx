@@ -1,5 +1,6 @@
 import { type FC, useState, useRef } from "react";
 import { Icon } from "@iconify/react";
+import { PausableImage } from "./PausableImage";
 import { Button } from "#shadcn/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "#shadcn/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
@@ -71,8 +72,9 @@ export const MessageBlockToolCallImagePreview: FC<MessageBlockToolCallImagePrevi
               onClick={() => openPreview(index)}
             >
               <div className="flex aspect-video items-center justify-center bg-muted/40">
-                <img
+                <PausableImage
                   src={resolveImageSrc(preview)}
+                  mimeType={preview.mimeType === "argos/image-url" ? undefined : preview.mimeType}
                   alt={preview.title || "Image Preview"}
                   className="max-h-full max-w-full object-contain"
                   onError={() => handleImageError(preview.id || String(index))}
@@ -117,8 +119,9 @@ export const MessageBlockToolCallImagePreview: FC<MessageBlockToolCallImagePrevi
           <div className="flex items-center justify-center">
             {selectedPreview && (
               <ImageActionContextMenu source={selectedPreviewSrc} mimeType={selectedPreviewMimeType}>
-                <img
+                <PausableImage
                   src={selectedPreviewSrc}
+                  mimeType={selectedPreviewMimeType}
                   alt={selectedPreview.title || "Image Preview"}
                   className="rounded-md max-h-[80vh] max-w-full object-contain"
                 />

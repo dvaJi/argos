@@ -1,5 +1,6 @@
 import { type FC, useState } from "react";
 import { Icon } from "@iconify/react";
+import { PausableImage } from "./PausableImage";
 import { Button } from "#shadcn/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "#shadcn/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
@@ -134,9 +135,9 @@ export const MessageBlockImage: FC<MessageBlockImageProps> = ({ block }) => {
                   aria-label="Open full image"
                   onClick={openFullImage}
                 >
-                  <img
+                  <PausableImage
                     src={resolvedImageSrc}
-                    alt=""
+                    mimeType={resolvedImageMimeType}
                     className="max-w-[400px] rounded-md hover:shadow-md transition-shadow"
                     onError={() => setImageError(true)}
                   />
@@ -180,7 +181,11 @@ export const MessageBlockImage: FC<MessageBlockImageProps> = ({ block }) => {
           <div className="flex items-center justify-center">
             {resolvedImageData && (
               <ImageActionContextMenu source={resolvedImageSrc} mimeType={resolvedImageMimeType}>
-                <img src={resolvedImageSrc} alt="" className="rounded-md max-h-[80vh] max-w-full object-contain" />
+                <PausableImage
+                  src={resolvedImageSrc}
+                  mimeType={resolvedImageMimeType}
+                  className="rounded-md max-h-[80vh] max-w-full object-contain"
+                />
               </ImageActionContextMenu>
             )}
           </div>

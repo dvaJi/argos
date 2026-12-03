@@ -79,3 +79,16 @@ export const systemSetPendingProviderInstallRoute = defineRouteContract({
     success: zod.boolean(),
   }),
 });
+
+/**
+ * OS animation accessibility settings of the machine running the desktop app.
+ * `prefersAnimatedImagesStartPaused` is macOS's "Auto-play animated images"
+ * turned off (Electron 45.5+); always false on other platforms.
+ */
+export const systemGetAnimationSettingsRoute = defineRouteContract({
+  name: "system.getAnimationSettings",
+  input: zod.object({}).default({}),
+  output: zod.object({
+    prefersAnimatedImagesStartPaused: zod.boolean(),
+  }),
+});
