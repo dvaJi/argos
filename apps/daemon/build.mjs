@@ -182,6 +182,9 @@ const worker = spawnSync(
     "--define",
     `__DAEMON_VERSION__=${JSON.stringify(version)}`,
     "src/host/piWorker.ts",
+    // pi's codemode sandbox runs its QuickJS VM in a worker thread; inside the
+    // compiled executable pi loads it from this path (as pi's own binary does).
+    "src/extensions/codemode/worker.ts",
     "--outfile",
     workerOutfile,
   ],

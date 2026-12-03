@@ -394,29 +394,37 @@ const useAgentToolGroups = () => {
   return groups;
 };
 
-const usePowershellToolSetting = () => {
+/** A global on/off setting that applies to every agent's new sessions. */
+const useGlobalToggleSetting = (key: "pi_enable_powershell_tool" | "pi_enable_codemode", errorTitle: string) => {
   const [enabled, setEnabled] = useState(false);
   const [pending, setPending] = useState(false);
   useEffect(() => {
     void configClient
-      .getSetting("pi_enable_powershell_tool")
+      .getSetting(key)
       .then((value) => setEnabled(value === true))
       .catch(() => setEnabled(false));
-  }, []);
+  }, [key]);
   const change = async (value: boolean) => {
     if (pending) return;
     setPending(true);
     setEnabled(value);
     try {
-      await configClient.setSetting("pi_enable_powershell_tool", value);
+      await configClient.setSetting(key, value);
     } catch (error) {
       setEnabled(!value);
-      showError("PowerShell setting could not be saved", error);
+      showError(errorTitle, error);
     }
     setPending(false);
   };
   return { enabled, pending, change };
 };
+
+type GlobalToggleSetting = ReturnType<typeof useGlobalToggleSetting>;
+
+const usePowershellToolSetting = () =>
+  useGlobalToggleSetting("pi_enable_powershell_tool", "PowerShell setting could not be saved");
+
+const useCodemodeSetting = () => useGlobalToggleSetting("pi_enable_codemode", "Codemode setting could not be saved");
 
 const useDeleteFlow = (editor: Editor) => {
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
@@ -479,6 +487,7 @@ export default function ArgosAgentsSettings() {
   const editor = useAgentEditor();
   const toolGroups = useAgentToolGroups();
   const powershell = usePowershellToolSetting();
+  const codemode = useCodemodeSetting();
   const deleteFlow = useDeleteFlow(editor);
   const getModelLabel = useModelLabel();
 
@@ -616,7 +625,13 @@ export default function ArgosAgentsSettings() {
                     <BehaviorTab editor={editor} getModelLabel={getModelLabel} onGoToMemory={() => setTab("memory")} />
                   </TabsContent>
                   <TabsContent value="tools" className="flex flex-col gap-5" keepMounted>
-                    <ToolsTab editor={editor} groups={toolGroups} powershell={powershell} agentId={selectedAgent.id} />
+                    <ToolsTab
+                      editor={editor}
+                      groups={toolGroups}
+                      powershell={powershell}
+                      codemode={codemode}
+                      agentId={selectedAgent.id}
+                    />
                   </TabsContent>
                   <TabsContent value="memory" className="flex flex-col gap-5">
                     <MemoryTab
@@ -1645,11 +1660,13 @@ const ToolsTab = ({
   editor,
   groups,
   powershell,
+  codemode,
   agentId,
 }: {
   editor: Editor;
   groups: ToolGroup[];
-  powershell: ReturnType<typeof usePowershellToolSetting>;
+  powershell: GlobalToggleSetting;
+  codemode: GlobalToggleSetting;
   agentId: string;
 }) => {
   const { form, updateForm, patchForm } = editor;
@@ -1779,6 +1796,20 @@ const ToolsTab = ({
             checked={powershell.enabled}
             disabled={powershell.pending}
             onCheckedChange={(value) => void powershell.change(value)}
+          />
+        }
+      />
+
+      <Card
+        title="Codemode, decision and image models"
+        badge={<Badge variant="outline">All agents</Badge>}
+        description="Give agents pi's codemode tool: the model writes a sandboxed script that calls tools in one step and can run decision models (classify) and image models (generate images) from your OpenRouter, OpenAI, Vercel AI Gateway, GitHub Copilot, TypeSafe or OpenCode keys. Each tool a script calls still goes through approvals; decision and image model calls are billed to those providers. Not available in plan mode or read-only runs. Applies to new sessions."
+        action={
+          <Switch
+            aria-label="Enable codemode"
+            checked={codemode.enabled}
+            disabled={codemode.pending}
+            onCheckedChange={(value) => void codemode.change(value)}
           />
         }
       />

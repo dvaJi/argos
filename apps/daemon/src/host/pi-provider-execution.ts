@@ -149,6 +149,30 @@ function workerProvider(
   };
 }
 
+/**
+ * Argos providers whose ids match pi providers that serve decision or image
+ * models with an API key alone (Cloudflare Workers AI also needs an account id).
+ */
+const CODEMODE_MODEL_PROVIDER_IDS = new Set([
+  "openrouter",
+  "openai",
+  "vercel-ai-gateway",
+  "github-copilot",
+  "typesafe",
+  "opencode",
+]);
+
+/** Codemode config when the user turned it on: enabled providers' keys for its `models` API. */
+export function codemodeConfig(configPresenter: DaemonConfigPresenter): PiWorkerInit["codemode"] {
+  if (configPresenter.getSetting<boolean>("pi_enable_codemode") !== true) return undefined;
+  const providers = configPresenter
+    .getProviders()
+    .filter((provider) => provider.enable && CODEMODE_MODEL_PROVIDER_IDS.has(provider.id))
+    .map((provider) => ({ id: provider.id, apiKey: provider.apiKey || provider.oauthToken || "" }))
+    .filter((provider) => provider.apiKey);
+  return { providers };
+}
+
 function stringifyResult(value: unknown): string {
   if (typeof value === "string") return value;
   if (!value) return "";
@@ -508,6 +532,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       provider: config.provider,
       disabledTools: config.disabledTools,
       enablePowershellTool: config.enablePowershellTool === true,
+      codemode: config.codemode ?? null,
       projectTrusted: config.projectTrusted,
       permissionMode: config.permissionMode,
       planMode: config.planMode === true,
@@ -519,7 +544,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       orchestrationTools: config.orchestrationTools.map((tool) => tool.function.name),
     });
     const existing = this.workers.get(sessionId);
-    if (existing?.signature === signature) {
+    if (existing && this.keepsWorker(existing, signature)) {
       await existing.ready;
       return existing;
     }
@@ -583,6 +608,20 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     return handle;
   }
 
+  /**
+   * Whether the worker already serving `sessionId` answers this request too.
+   *
+   * A turn running on it keeps the worker until the turn settles, whatever
+   * changed in the config (model, tools, codemode, ...). A steer or follow-up
+   * has to reach the turn that is running; and replacing the worker mid-turn
+   * fails that turn, because the outgoing worker's exit rejects it, while the
+   * request ends up with a worker that runs no turn. The new config applies to
+   * the next request after the turn.
+   */
+  private keepsWorker(existing: PiWorkerHandle, signature: string): boolean {
+    return Boolean(existing.turn) || existing.signature === signature;
+  }
+
   private async buildInit(sessionId: string): Promise<PiWorkerInit> {
     const session = await this.sessionRepository.get(sessionId);
     if (!session) throw new Error(`Session not found: ${sessionId}`);
@@ -639,6 +678,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       disabledTools: await this.sessionRepository.getDisabledAgentTools(sessionId),
       enablePowershellTool:
         process.platform === "win32" && this.configPresenter.getSetting<boolean>("pi_enable_powershell_tool") === true,
+      codemode: codemodeConfig(this.configPresenter),
       tools: [
         ...availableTools.filter((tool) => tool.server.name !== "argos-orchestration"),
         ...(planMode ? [PLAN_TOOL_DEFINITION] : []),
