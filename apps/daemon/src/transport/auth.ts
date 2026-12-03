@@ -42,7 +42,7 @@ function clearFailures(ip: string): void {
 const LOOPBACK_URL_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 
 /** True for a socket peer address on the loopback interface (IPv4, IPv6, or IPv4-mapped IPv6). */
-export function isLoopbackPeerAddress(address: string): boolean {
+function isLoopbackPeerAddress(address: string): boolean {
   const normalized = address.toLowerCase();
   return (
     normalized === "::1" ||

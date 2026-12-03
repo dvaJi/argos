@@ -47,7 +47,7 @@ export class PairAttemptThrottle {
   }
 }
 
-export type PairServerInfo = {
+type PairServerInfo = {
   environmentId: string;
   version: string;
   name: string;

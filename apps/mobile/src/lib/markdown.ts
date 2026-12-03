@@ -210,7 +210,7 @@ function parseInlineWith(text: string, style: Style): Span[] {
 
     // Inline code: a run of backticks closed by the same run.
     if (char === "`") {
-      const run = rest.match(/^`+/)![0];
+      const run = rest.match(/^`+/)?.[0] ?? "`";
       const close = text.indexOf(run, index + run.length);
       if (close !== -1) {
         flush();
@@ -253,7 +253,7 @@ function parseInlineWith(text: string, style: Style): Span[] {
 
     // Bare URLs, minus trailing punctuation.
     if ((char === "h" || char === "H") && !style.link && /^https?:\/\//i.test(rest) && !/\w$/.test(buffer)) {
-      const url = rest.match(/^https?:\/\/[^\s<>)\]]+/i)![0].replace(/[.,;:!?'"]+$/, "");
+      const url = (rest.match(/^https?:\/\/[^\s<>)\]]+/i)?.[0] ?? "").replace(/[.,;:!?'"]+$/, "");
       flush();
       spans.push({ ...style, text: url, link: url });
       index += url.length;

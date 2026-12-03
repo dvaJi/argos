@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { runMigrations } from "../src/host/db-init";
+import { targetsSpecificServer } from "../src/pairCommand";
 import { normalizePairingCode, SessionAuthRepository } from "../src/host/session-auth-repository";
 import { handlePair, PairAttemptThrottle } from "../src/transport/auth-routes";
 import { authorize } from "../src/transport/auth";
@@ -193,5 +194,16 @@ describe("reachable origins", () => {
   test("specific and loopback binds", () => {
     expect(resolveReachableOrigins("192.168.1.20", 9527, interfaces)).toEqual(["http://192.168.1.20:9527"]);
     expect(resolveReachableOrigins("127.0.0.1", 9527, interfaces)).toEqual([]);
+  });
+});
+
+describe("pair command target", () => {
+  test("asks the loopback daemon only when no specific server is named", () => {
+    expect(targetsSpecificServer(undefined, undefined)).toBe(false);
+    expect(targetsSpecificServer("127.0.0.1", undefined)).toBe(false);
+    expect(targetsSpecificServer("0.0.0.0", undefined)).toBe(false);
+    expect(targetsSpecificServer("100.104.2.3", undefined)).toBe(true);
+    expect(targetsSpecificServer(undefined, "/srv/argos")).toBe(true);
+    expect(targetsSpecificServer("0.0.0.0", "/srv/argos")).toBe(true);
   });
 });

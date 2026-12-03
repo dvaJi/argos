@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { listAgents, type AgentSummary } from "./agents";
 import type { ArgosClient } from "./argos";
 import type { StoredConnection } from "./storage";
@@ -46,7 +46,11 @@ export function ServerProvider({
     };
   }, [client]);
 
-  return <ServerContext value={{ client, connection, agents, onDisconnect }}>{children}</ServerContext>;
+  const value = useMemo(
+    () => ({ client, connection, agents, onDisconnect }),
+    [client, connection, agents, onDisconnect],
+  );
+  return <ServerContext value={value}>{children}</ServerContext>;
 }
 
 export function useServer(): ServerContextValue {

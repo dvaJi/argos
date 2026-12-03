@@ -25,8 +25,12 @@ function parseFullEntry(value: string): ParseResult | null {
     return { ok: true, value: { origin: `${scheme}://${parts[2]}`, credential: parts[3] } };
   }
   const match = value.trim().match(/^(https?:\/\/[^/?#\s]+)\/(?:pair)?\?token=([^&#\s]+)/i);
-  if (match) return { ok: true, value: { origin: match[1], credential: decodeURIComponent(match[2]) } };
-  return null;
+  if (!match) return null;
+  try {
+    return { ok: true, value: { origin: match[1], credential: decodeURIComponent(match[2]) } };
+  } catch {
+    return { ok: false, message: "That pairing link is not valid." };
+  }
 }
 
 /** Normalizes `host`, `host:port` or `http(s)://host[:port]` into an origin. */

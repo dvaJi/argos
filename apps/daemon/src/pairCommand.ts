@@ -24,6 +24,10 @@ type PairTokenResponse = {
  * bind). A daemon bound to one specific address (e.g. a Tailscale IP) has no
  * loopback listener, so the command then writes the pairing token straight into
  * the server's database, which the running daemon reads when the code is redeemed.
+ *
+ * An explicit `--data-dir`, or a `--host` that is neither loopback nor a wildcard,
+ * names one specific server, so the command goes straight to that database: a
+ * different daemon answering on loopback must not receive the code instead.
  */
 export async function runPairCommand(args: string[], env: NodeJS.ProcessEnv): Promise<number> {
   const parsed = parseArgs(["", "", ...args]);
@@ -31,8 +35,10 @@ export async function runPairCommand(args: string[], env: NodeJS.ProcessEnv): Pr
   const port = opts.port ?? 9527;
   const loopbackOrigin = `http://127.0.0.1:${port}`;
 
-  const viaHttp = await issueViaLoopback(loopbackOrigin);
-  if (viaHttp) return viaHttp === "error" ? 1 : 0;
+  if (!targetsSpecificServer(parsed.host, parsed.dataDir)) {
+    const viaHttp = await issueViaLoopback(loopbackOrigin);
+    if (viaHttp) return viaHttp === "error" ? 1 : 0;
+  }
 
   const dbPath = new BunPathResolver(opts.dataDir).getDatabasePath();
   if (!existsSync(dbPath)) {
@@ -63,6 +69,14 @@ export async function runPairCommand(args: string[], env: NodeJS.ProcessEnv): Pr
   } finally {
     db.close?.();
   }
+}
+
+const LOOPBACK_OR_WILDCARD_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]", "0.0.0.0", "::", "[::]"]);
+
+/** Whether the CLI flags name one specific server rather than "whatever answers on loopback". */
+export function targetsSpecificServer(host: string | undefined, dataDir: string | undefined): boolean {
+  if (dataDir) return true;
+  return host !== undefined && host !== "" && !LOOPBACK_OR_WILDCARD_HOSTS.has(host.toLowerCase());
 }
 
 /** Returns "ok"/"error" when a daemon answered on loopback, or null when nothing is listening there. */
