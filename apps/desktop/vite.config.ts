@@ -7,12 +7,25 @@ import { createPathAliasPlugin } from './vite-plugins/path-alias.ts'
 
 /**
  * Minimal `?asset` import handler — replaces electron-vite built-in.
+ *
+ * Resolves to an absolute path at runtime (not a URL), which is what the main
+ * process needs for nativeImage.createFromPath. Files under `resources/` are
+ * expected to be shipped by the packager at `app.getAppPath()/resources/...`
+ * (see `files` in electron-builder.yml); anything else is emitted into the
+ * build output.
+ *
+ * It has to sit in the top-level Vite `plugins` and be scoped to the main
+ * environment: `main.plugins` in electronSimple() are raw Rolldown plugins,
+ * which Rolldown consults only after Vite's resolver, and Vite already claims
+ * .png/.ico imports as assets, so the `?asset` query would never be seen.
  */
 function electronAssetPlugin(projectRoot: string): Plugin {
   const publicDir = path.join(projectRoot, 'resources')
   return {
     name: 'argos:electron-asset',
     enforce: 'pre',
+    // Only the main process loads images from disk; the preload never uses `?asset`.
+    applyToEnvironment: (environment) => environment.name === 'electron_main',
     resolveId(source, importer) {
       if (!source.endsWith('?asset')) return null
       const cleanId = source.slice(0, -'?asset'.length)
@@ -87,7 +100,7 @@ export default defineConfig(({ mode }) => {
             index: resolve('src/main/index.ts'),
             backgroundExecUtilityHost: resolve('src/main/backgroundExecUtilityHostEntry.ts'),
           },
-          plugins: [pathAlias(), electronAssetPlugin(projectRoot)] as any,
+          plugins: [pathAlias()] as any,
           bundleDeps: { both: { exclude: externalDeps } },
           onstart({ startup }) {
             void startup(['.'], { cwd: projectRoot })
@@ -134,6 +147,8 @@ export default defineConfig(({ mode }) => {
           } as any,
         },
       }),
+      // Top level on purpose: see electronAssetPlugin().
+      electronAssetPlugin(projectRoot),
     ],
   }
 })

@@ -1,5 +1,7 @@
 import { Tray, Menu, app, nativeImage, NativeImage } from "electron";
-import * as path from "path";
+import macTrayIcon from "../../../resources/macTrayTemplate.png?asset";
+import winTrayIcon from "../../../resources/win_tray.ico?asset";
+import linuxTrayIcon from "../../../resources/linux_tray.png?asset";
 import { eventBus } from "#/eventbus";
 import { TRAY_EVENTS } from "#/events";
 
@@ -11,11 +13,6 @@ const trayMenuLabels = {
 
 export class TrayPresenter {
   private tray: Tray | null = null;
-  private iconPath: string;
-
-  constructor() {
-    this.iconPath = path.join(app.getAppPath(), "resources");
-  }
 
   private createTray() {
     // Choose an icon based on the platform
@@ -23,15 +20,15 @@ export class TrayPresenter {
 
     if (process.platform === "darwin") {
       // macOS platform
-      image = nativeImage.createFromPath(path.join(this.iconPath, "macTrayTemplate.png"));
+      image = nativeImage.createFromPath(macTrayIcon);
       image = image.resize({ width: 24, height: 24 });
       image.setTemplateImage(true);
     } else if (process.platform === "win32") {
       // Windows platform
-      image = nativeImage.createFromPath(path.join(this.iconPath, "win_tray.ico"));
+      image = nativeImage.createFromPath(winTrayIcon);
     } else {
       // Linux and other platforms
-      image = nativeImage.createFromPath(path.join(this.iconPath, "linux_tray.png"));
+      image = nativeImage.createFromPath(linuxTrayIcon);
       // Linux typically uses a smaller icon size
       image = image.resize({ width: 22, height: 22 });
     }
