@@ -30,9 +30,11 @@ export type CommandRunner = (
   options?: { cwd?: string; timeoutMs?: number },
 ) => Promise<CommandResult>;
 
-export const CLONE_TIMEOUT_MS = 10 * 60_000;
+const CLONE_TIMEOUT_MS = 10 * 60_000;
 const QUERY_TIMEOUT_MS = 20_000;
 const MAX_OUTPUT = 16 * 1024 * 1024;
+/** After a timeout kill, settle anyway if the pipes never close (orphaned helpers holding them). */
+const KILL_GRACE_MS = 5_000;
 
 /**
  * Environment for git/gh: never block on a prompt the user can't see
@@ -77,6 +79,7 @@ function spawnCommand(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearTimeout(graceTimer);
       resolve({ ...result, stdout, stderr, timedOut });
     };
     let child: ReturnType<typeof spawn>;
@@ -90,15 +93,23 @@ function spawnCommand(
         },
         windowsHide: true,
         stdio: ["ignore", "pipe", "pipe"],
+        // Own process group on Unix so a timeout can kill git's helpers too.
+        detached: process.platform !== "win32",
       });
     } catch (error) {
       stderr = error instanceof Error ? error.message : String(error);
       resolve({ code: null, stdout, stderr, notFound: isNotFound(error), timedOut });
       return;
     }
+    let graceTimer: ReturnType<typeof setTimeout> | undefined;
     const timer = setTimeout(() => {
       timedOut = true;
       killTree(child.pid);
+      graceTimer = setTimeout(() => {
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+        finish({ code: null, notFound: false });
+      }, KILL_GRACE_MS);
     }, options.timeoutMs ?? QUERY_TIMEOUT_MS);
     child.stdout?.on("data", (chunk: Buffer) => {
       if (stdout.length < MAX_OUTPUT) stdout += chunk.toString("utf8");
@@ -125,7 +136,8 @@ function killTree(pid: number | undefined): void {
       // git clone spawns helpers (git-remote-https); kill the whole tree.
       spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
     } else {
-      process.kill(pid, "SIGKILL");
+      // Negative pid: the whole process group (spawned with `detached`).
+      process.kill(-pid, "SIGKILL");
     }
   } catch {
     /* already gone */
@@ -293,11 +305,12 @@ export function sameRepository(originUrl: string, parsed: ParsedRepositoryInput)
   if (origin.kind === "github" && parsed.kind === "github") {
     return origin.nameWithOwner.toLowerCase() === parsed.nameWithOwner.toLowerCase();
   }
+  // Scheme and host are case-insensitive; the repository path may not be.
   const normalize = (url: string) =>
     url
       .replace(/\.git$/i, "")
       .replace(/\/+$/, "")
-      .toLowerCase();
+      .replace(/^([a-z+]+:\/\/[^/]+|[^@\s/]+@[^:/\s]+:)/i, (prefix) => prefix.toLowerCase());
   return normalize(origin.cloneUrl) === normalize(parsed.cloneUrl);
 }
 
@@ -308,9 +321,36 @@ export async function cloneRepository(
   const parsed = parseRepositoryInput(input.repository);
   if (!parsed) throw new Error(`Not a repository URL or owner/name: ${input.repository}`);
   const target = resolveTarget(input.parentDir, input.folderName);
+  const lockKey = process.platform === "win32" || process.platform === "darwin" ? target.toLowerCase() : target;
+  if (cloningTargets.has(lockKey)) throw new Error(`A clone into ${target} is already in progress`);
+  cloningTargets.add(lockKey);
+  try {
+    return await cloneInto(runner, parsed, target, input.useGh);
+  } finally {
+    cloningTargets.delete(lockKey);
+  }
+}
 
+/** Targets with a clone in flight in this daemon (two requests must not share a folder). */
+const cloningTargets = new Set<string>();
+
+async function cloneInto(
+  runner: CommandRunner,
+  parsed: ParsedRepositoryInput,
+  target: string,
+  useGh: boolean,
+): Promise<{ path: string; alreadyExisted: boolean }> {
+  mkdirSync(path.dirname(target), { recursive: true });
+  // Reserve the folder atomically: only a folder this request created is
+  // removed when the clone fails.
   let createdTarget = false;
-  if (existsSync(target)) {
+  try {
+    mkdirSync(target);
+    createdTarget = true;
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== "EEXIST") throw error;
+  }
+  if (!createdTarget) {
     if (!isDirectory(target)) throw new Error(`A file already exists at ${target}`);
     if (readdirSync(target).length > 0) {
       const origin = await runner("git", ["-C", target, "remote", "get-url", "origin"]);
@@ -319,15 +359,12 @@ export async function cloneRepository(
       }
       throw new Error(`Folder already exists and is not empty: ${target}`);
     }
-  } else {
-    mkdirSync(path.dirname(target), { recursive: true });
-    createdTarget = true;
   }
 
   // `gh repo clone` uses gh's stored credentials, so private repositories work
   // without `gh auth setup-git`. Plain git for everything else.
   const result =
-    parsed.kind === "github" && input.useGh
+    parsed.kind === "github" && useGh
       ? await runner("gh", ["repo", "clone", parsed.nameWithOwner, target, "--", "-c", "protocol.ext.allow=never"], {
           timeoutMs: CLONE_TIMEOUT_MS,
         })
@@ -344,7 +381,7 @@ export async function cloneRepository(
       }
     }
     if (result.notFound)
-      throw new Error(`${parsed.kind === "github" && input.useGh ? "gh" : "git"} is not installed on the daemon host`);
+      throw new Error(`${parsed.kind === "github" && useGh ? "gh" : "git"} is not installed on the daemon host`);
     throw commandError(result, "Clone failed");
   }
   return { path: target, alreadyExisted: false };

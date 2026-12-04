@@ -136,6 +136,12 @@ describe("sameRepository", () => {
     expect(sameRepository("git@github.com:dvaji/argos.git", parsed)).toBe(true);
     expect(sameRepository("https://github.com/dvaJi/other", parsed)).toBe(false);
   });
+
+  test("keeps path case for other hosts but not host case", () => {
+    const parsed = parseRepositoryInput("https://git.example.com/team/App.git")!;
+    expect(sameRepository("https://GIT.example.com/team/App", parsed)).toBe(true);
+    expect(sameRepository("https://git.example.com/team/app.git", parsed)).toBe(false);
+  });
 });
 
 describe("clone / create", () => {
@@ -228,6 +234,45 @@ describe("clone / create", () => {
       cloneRepository(runner, { repository: "dvaJi/argos", parentDir: root, folderName: "argos", useGh: true }),
     ).rejects.toThrow("Folder already exists");
     expect(fs.readFileSync(path.join(target, "mine.txt"), "utf8")).toBe("keep");
+  });
+
+  test("a second clone into the same folder is refused while the first runs", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const { runner } = recordingRunner(async () => {
+      await gate;
+      return fail("fatal: boom");
+    });
+    const input = { repository: "https://x.dev/lib.git", parentDir: root, folderName: "lib", useGh: false };
+    const first = cloneRepository(runner, input);
+    await expect(cloneRepository(runner, input)).rejects.toThrow("already in progress");
+    release();
+    await expect(first).rejects.toThrow("Clone failed");
+    expect(fs.existsSync(path.join(root, "lib"))).toBe(false);
+  });
+
+  test("a failed clone into a pre-existing empty folder leaves the folder", async () => {
+    fs.mkdirSync(path.join(root, "lib"));
+    const { runner } = recordingRunner(() => fail("fatal: boom"));
+    await expect(
+      cloneRepository(runner, {
+        repository: "https://x.dev/lib.git",
+        parentDir: root,
+        folderName: "lib",
+        useGh: false,
+      }),
+    ).rejects.toThrow("Clone failed");
+    expect(fs.existsSync(path.join(root, "lib"))).toBe(true);
+  });
+
+  test("the default runner settles at its deadline", async () => {
+    const started = Date.now();
+    const result = await defaultCommandRunner(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], {
+      timeoutMs: 300,
+    });
+    expect(result.timedOut).toBe(true);
+    expect(result.code).not.toBe(0);
+    expect(Date.now() - started).toBeLessThan(10_000);
   });
 
   test("rejects traversal in folder names and relative parents", async () => {

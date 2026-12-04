@@ -13,6 +13,7 @@ import {
   isValidProjectFolderName,
   parseRepositoryInput,
   projectFolderNameFromTitle,
+  type ParsedRepositoryInput,
 } from "@argos/shared/repositoryInput";
 import FolderPicker, { FolderPickerBody } from "#/components/FolderPicker";
 
@@ -35,6 +36,21 @@ interface AddProjectDialogProps {
 }
 
 const projectClient = createProjectClient();
+
+/**
+ * False once the component unmounts. A clone can outlive its tab or dialog
+ * (tab switch, dialog closed); its result must not pick a project then.
+ */
+function useMountedRef() {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  return mounted;
+}
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -206,6 +222,7 @@ function CloneTab(props: {
   const [folderName, setFolderName] = useState("");
   const [cloning, setCloning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const mounted = useMountedRef();
 
   const select = (next: CloneSelection) => {
     setSelection(next);
@@ -223,8 +240,9 @@ function CloneTab(props: {
         parentDir: props.parentDir,
         folderName: folderName.trim(),
       });
-      props.onDone(result.path);
+      if (mounted.current) props.onDone(result.path);
     } catch (cloneError) {
+      if (!mounted.current) return;
       setError(errorMessage(cloneError));
       setCloning(false);
     }
@@ -279,23 +297,28 @@ function CloneTab(props: {
   return <RepositorySearch status={props.status} query={query} onQueryChange={setQuery} onSelect={select} />;
 }
 
-function RepositorySearch(props: {
-  status: SourceControlStatus | null;
-  query: string;
-  onQueryChange: (query: string) => void;
-  onSelect: (selection: CloneSelection) => void;
-}) {
-  const { status, query } = props;
-  const ghReady = status?.gh.authenticated ?? false;
+const selectionFromRepository = (repository: GithubRepository): CloneSelection => ({
+  repository: repository.nameWithOwner,
+  title: repository.nameWithOwner,
+  description: repository.description,
+  isPrivate: repository.isPrivate,
+});
+
+const selectionFromParsed = (parsed: ParsedRepositoryInput): CloneSelection =>
+  parsed.kind === "github"
+    ? {
+        repository: parsed.nameWithOwner,
+        title: parsed.nameWithOwner,
+        description: "GitHub repository",
+        isPrivate: false,
+      }
+    : { repository: parsed.cloneUrl, title: parsed.cloneUrl, description: "Git repository", isPrivate: false };
+
+/** The user's own repositories (cached per window) plus a debounced GitHub search for `query`. */
+function useGithubRepositories(ghReady: boolean, query: string, parsed: ParsedRepositoryInput | null) {
   const [ownRepositories, setOwnRepositories] = useState<GithubRepository[] | null>(null);
   const [search, setSearch] = useState<{ query: string; results: GithubRepository[] } | null>(null);
   const [listError, setListError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const timer = setTimeout(() => inputRef.current?.focus(), 30);
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     if (!ghReady) return;
@@ -308,9 +331,7 @@ function RepositorySearch(props: {
     };
   }, [ghReady]);
 
-  const trimmed = query.trim();
-  const parsed = useMemo(() => parseRepositoryInput(trimmed), [trimmed]);
-  const searchQuery = ghReady && trimmed.length >= 2 && !parsed && !trimmed.includes("://") ? trimmed : "";
+  const searchQuery = ghReady && query.length >= 2 && !parsed && !query.includes("://") ? query : "";
 
   useEffect(() => {
     if (!searchQuery) return;
@@ -327,51 +348,62 @@ function RepositorySearch(props: {
     };
   }, [searchQuery]);
 
-  const loadingOwn = ghReady && ownRepositories === null && !listError;
-  const searching = Boolean(searchQuery) && search?.query !== searchQuery;
-  const searchResults = searchQuery && search?.query === searchQuery ? search.results : [];
-  const needle = trimmed.toLowerCase();
-  const ownMatches = (ownRepositories ?? []).filter(
+  const needle = query.toLowerCase();
+  const own = ownRepositories ?? [];
+  const ownMatches = own.filter(
     (repository) =>
       !needle ||
       repository.nameWithOwner.toLowerCase().includes(needle) ||
       (repository.description ?? "").toLowerCase().includes(needle),
   );
-  const ownNames = new Set((ownRepositories ?? []).map((repository) => repository.nameWithOwner.toLowerCase()));
-  const otherMatches = searchResults.filter((repository) => !ownNames.has(repository.nameWithOwner.toLowerCase()));
-
-  const pickRepository = (repository: GithubRepository) =>
-    props.onSelect({
-      repository: repository.nameWithOwner,
-      title: repository.nameWithOwner,
-      description: repository.description,
-      isPrivate: repository.isPrivate,
-    });
-
-  const pickParsed = () => {
-    if (!parsed) return;
-    props.onSelect({
-      repository: parsed.kind === "github" ? parsed.nameWithOwner : parsed.cloneUrl,
-      title: parsed.kind === "github" ? parsed.nameWithOwner : parsed.cloneUrl,
-      description: parsed.kind === "github" ? "GitHub repository" : "Git repository",
-      isPrivate: false,
-    });
+  const ownNames = new Set(own.map((repository) => repository.nameWithOwner.toLowerCase()));
+  const searchResults = search?.query === searchQuery ? search.results : [];
+  return {
+    loadingOwn: ghReady && ownRepositories === null && !listError,
+    listError,
+    ownMatches,
+    searchQuery,
+    searching: Boolean(searchQuery) && search?.query !== searchQuery,
+    otherMatches: searchResults.filter((repository) => !ownNames.has(repository.nameWithOwner.toLowerCase())),
   };
+}
 
-  const firstMatch = ownMatches[0] ?? otherMatches[0];
+function RepositorySearch(props: {
+  status: SourceControlStatus | null;
+  query: string;
+  onQueryChange: (query: string) => void;
+  onSelect: (selection: CloneSelection) => void;
+}) {
+  const { status } = props;
+  const ghReady = status?.gh.authenticated ?? false;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const trimmed = props.query.trim();
+  const parsed = useMemo(() => parseRepositoryInput(trimmed), [trimmed]);
+  const repositories = useGithubRepositories(ghReady, trimmed, parsed);
+
+  useEffect(() => {
+    const timer = setTimeout(() => inputRef.current?.focus(), 30);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const pick = (repository: GithubRepository) => props.onSelect(selectionFromRepository(repository));
+  const firstMatch = repositories.ownMatches[0] ?? repositories.otherMatches[0];
+  const submit = () => {
+    if (parsed) props.onSelect(selectionFromParsed(parsed));
+    else if (firstMatch) pick(firstMatch);
+  };
 
   return (
     <div className="flex flex-col gap-2">
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (parsed) pickParsed();
-          else if (firstMatch) pickRepository(firstMatch);
+          submit();
         }}
       >
         <Input
           ref={inputRef}
-          value={query}
+          value={props.query}
           onChange={(event) => props.onQueryChange(event.target.value)}
           placeholder={
             ghReady ? "Search your repositories, or paste owner/repo or a git URL" : "owner/repo or a git URL"
@@ -382,82 +414,41 @@ function RepositorySearch(props: {
           data-testid="add-project-repository-input"
         />
       </form>
-
-      {status && !ghReady && (
-        <div className="rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-          {status.gh.installed ? (
-            <>
-              Sign in to the GitHub CLI on the daemon host (<code className="font-mono">gh auth login</code>) to browse
-              and clone your repositories, including private ones.
-            </>
-          ) : (
-            <>
-              Install the GitHub CLI (<code className="font-mono">gh</code>) on the daemon host to browse your
-              repositories. Public repositories can still be cloned by URL or owner/repo.
-            </>
-          )}
-          {!status.git && <div className="mt-1 text-destructive">git was not found on the daemon host.</div>}
-        </div>
-      )}
-
+      {status && !ghReady && <GithubSetupHint status={status} />}
       <ScrollArea className="rounded-md border" style={{ height: "17rem" }}>
         <div className="w-full min-w-0 py-1">
           {parsed && (
             <ResultGroup label="Repository">
               <RepositoryButton
                 icon={parsed.kind === "github" ? "lucide:github" : "lucide:link"}
-                title={parsed.kind === "github" ? parsed.nameWithOwner : parsed.cloneUrl}
+                title={selectionFromParsed(parsed).title}
                 description={parsed.kind === "github" ? "Clone from GitHub" : "Clone from URL"}
-                onClick={pickParsed}
+                onClick={() => props.onSelect(selectionFromParsed(parsed))}
                 testId="add-project-parsed-repository"
               />
             </ResultGroup>
           )}
           {ghReady && (
-            <ResultGroup label={status?.gh.login ? `Your repositories (${status.gh.login})` : "Your repositories"}>
-              {loadingOwn && ownRepositories === null ? (
-                <LoadingRow label="Loading repositories…" />
-              ) : listError ? (
-                <div className="px-3 py-1.5 text-xs text-destructive">{listError}</div>
-              ) : ownMatches.length === 0 ? (
-                <div className="px-3 py-1.5 text-xs text-muted-foreground">No matching repositories.</div>
-              ) : (
-                ownMatches
-                  .slice(0, 50)
-                  .map((repository) => (
-                    <RepositoryButton
-                      key={repository.nameWithOwner}
-                      icon="lucide:github"
-                      title={repository.nameWithOwner}
-                      description={repository.description}
-                      isPrivate={repository.isPrivate}
-                      isFork={repository.isFork}
-                      onClick={() => pickRepository(repository)}
-                    />
-                  ))
-              )}
-            </ResultGroup>
+            <RepositoryResults
+              label={status?.gh.login ? `Your repositories (${status.gh.login})` : "Your repositories"}
+              loading={repositories.loadingOwn}
+              loadingLabel="Loading repositories…"
+              error={repositories.listError}
+              emptyLabel="No matching repositories."
+              repositories={repositories.ownMatches.slice(0, 50)}
+              onPick={pick}
+            />
           )}
-          {searchQuery && (
-            <ResultGroup label="On GitHub">
-              {searching ? (
-                <LoadingRow label="Searching GitHub…" />
-              ) : otherMatches.length === 0 ? (
-                <div className="px-3 py-1.5 text-xs text-muted-foreground">No other results.</div>
-              ) : (
-                otherMatches.map((repository) => (
-                  <RepositoryButton
-                    key={repository.nameWithOwner}
-                    icon="lucide:github"
-                    title={repository.nameWithOwner}
-                    description={repository.description}
-                    isPrivate={repository.isPrivate}
-                    isFork={repository.isFork}
-                    onClick={() => pickRepository(repository)}
-                  />
-                ))
-              )}
-            </ResultGroup>
+          {repositories.searchQuery && (
+            <RepositoryResults
+              label="On GitHub"
+              loading={repositories.searching}
+              loadingLabel="Searching GitHub…"
+              error={null}
+              emptyLabel="No other results."
+              repositories={repositories.otherMatches}
+              onPick={pick}
+            />
           )}
           {!parsed && !ghReady && (
             <div className="px-3 py-6 text-center text-xs text-muted-foreground">
@@ -468,6 +459,54 @@ function RepositorySearch(props: {
       </ScrollArea>
     </div>
   );
+}
+
+function GithubSetupHint({ status }: { status: SourceControlStatus }) {
+  return (
+    <div className="rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+      {status.gh.installed ? (
+        <>
+          Sign in to the GitHub CLI on the daemon host (<code className="font-mono">gh auth login</code>) to browse and
+          clone your repositories, including private ones.
+        </>
+      ) : (
+        <>
+          Install the GitHub CLI (<code className="font-mono">gh</code>) on the daemon host to browse your repositories.
+          Public repositories can still be cloned by URL or owner/repo.
+        </>
+      )}
+      {!status.git && <div className="mt-1 text-destructive">git was not found on the daemon host.</div>}
+    </div>
+  );
+}
+
+function RepositoryResults(props: {
+  label: string;
+  loading: boolean;
+  loadingLabel: string;
+  error: string | null;
+  emptyLabel: string;
+  repositories: GithubRepository[];
+  onPick: (repository: GithubRepository) => void;
+}) {
+  let body: React.ReactNode;
+  if (props.loading) body = <LoadingRow label={props.loadingLabel} />;
+  else if (props.error) body = <div className="px-3 py-1.5 text-xs text-destructive">{props.error}</div>;
+  else if (props.repositories.length === 0)
+    body = <div className="px-3 py-1.5 text-xs text-muted-foreground">{props.emptyLabel}</div>;
+  else
+    body = props.repositories.map((repository) => (
+      <RepositoryButton
+        key={repository.nameWithOwner}
+        icon="lucide:github"
+        title={repository.nameWithOwner}
+        description={repository.description}
+        isPrivate={repository.isPrivate}
+        isFork={repository.isFork}
+        onClick={() => props.onPick(repository)}
+      />
+    ));
+  return <ResultGroup label={props.label}>{body}</ResultGroup>;
 }
 
 function ResultGroup({ label, children }: { label: string; children: React.ReactNode }) {
@@ -537,6 +576,7 @@ function RepositoryButton(props: {
 function ExistingFolderTab(props: { initialPath?: string; onCancel: () => void; onDone: (path: string) => void }) {
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const mounted = useMountedRef();
   return (
     <div className="flex flex-col gap-2">
       <FolderPickerBody
@@ -551,8 +591,9 @@ function ExistingFolderTab(props: { initialPath?: string; onCancel: () => void; 
           setError(null);
           projectClient
             .addExisting(path)
-            .then(props.onDone)
+            .then((added) => mounted.current && props.onDone(added))
             .catch((addError) => {
+              if (!mounted.current) return;
               setError(errorMessage(addError));
               setAdding(false);
             });
@@ -576,6 +617,7 @@ function NewProjectTab(props: {
   const [folderNameEdited, setFolderNameEdited] = useState(false);
   const [initGit, setInitGit] = useState(true);
   const [creating, setCreating] = useState(false);
+  const mounted = useMountedRef();
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -596,8 +638,9 @@ function NewProjectTab(props: {
         folderName: effectiveFolderName.trim(),
         initGit: initGit && (props.status?.git ?? true),
       });
-      props.onDone(path);
+      if (mounted.current) props.onDone(path);
     } catch (createError) {
+      if (!mounted.current) return;
       setError(errorMessage(createError));
       setCreating(false);
     }
