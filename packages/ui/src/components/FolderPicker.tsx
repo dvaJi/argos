@@ -49,7 +49,7 @@ function useFolderBrowse(initialPath: string | undefined) {
     browse,
   };
 }
-interface FolderPickerBodyProps {
+export interface FolderPickerBodyProps {
   initialPath?: string;
   confirmLabel?: string;
   /** Max height of the directory listing (CSS value). */
@@ -60,7 +60,7 @@ interface FolderPickerBodyProps {
 }
 
 /** The inner picker UI (path input + nav + listing + confirm), container-agnostic. */
-function FolderPickerBody({
+export function FolderPickerBody({
   initialPath,
   confirmLabel = "Select",
   maxHeight = "14rem",

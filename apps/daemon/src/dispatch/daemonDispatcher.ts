@@ -37,6 +37,14 @@ import { resolveModelCost } from "../host/modelCost";
 import type { UsageStatRecord, UsageWindow } from "../host/bun-session-repository";
 import { usageWindowCutoffMs } from "../host/bun-session-repository";
 import { applyDaemonUpdate, getDaemonUpdateStatus } from "../update";
+import {
+  assertExistingDirectory,
+  cloneRepository,
+  createProject,
+  defaultCommandRunner,
+  getSourceControlStatus,
+  listGithubRepositories,
+} from "../project/projectImport";
 import { scanLocalUsage } from "../host/localUsageScanner";
 import { readUsageLimits } from "../host/localUsageLimits";
 import type {
@@ -147,6 +155,11 @@ import {
   projectListSettingsRoute,
   projectUpdateSettingsRoute,
   projectDescribeCheckoutsRoute,
+  projectSourceControlStatusRoute,
+  projectListGithubRepositoriesRoute,
+  projectCloneRepositoryRoute,
+  projectCreateRoute,
+  projectAddExistingRoute,
   sessionsCreateRoute,
   sessionsListRoute,
   sessionsListLightweightRoute,
@@ -2130,9 +2143,20 @@ export function createDaemonDispatcher(
 
     if (route === projectListRecentRoute.name) {
       const input = projectListRecentRoute.input.parse(rawInput);
-      // Derive recent projects from sessions' project_dir (most-recent-first).
-      // A project appears here once a chat session has used it.
-      const dirs = await sessionRepository.listRecentProjectDirs(input.limit ?? 20);
+      // Recent projects = sessions' project_dir plus folders added explicitly
+      // (clone / create / add folder register a settings row), most-recent-first.
+      const limit = input.limit ?? 20;
+      const sessionDirs = await sessionRepository.listRecentProjectDirs(limit);
+      const added = (await sessionRepository.listProjectSettings()) as Array<{
+        path: string;
+        archivedAt: number | null;
+        updatedAt: number;
+      }>;
+      const seen = new Set(sessionDirs.map((d) => normalizeProjectKey(d.path)));
+      const extra = added
+        .filter((p) => p.archivedAt === null && !seen.has(normalizeProjectKey(p.path)) && existsSync(p.path))
+        .map((p) => ({ path: p.path, lastAccessedAt: p.updatedAt }));
+      const dirs = [...sessionDirs, ...extra].sort((a, b) => b.lastAccessedAt - a.lastAccessedAt).slice(0, limit);
       return projectListRecentRoute.output.parse({
         projects: dirs.map((d) => ({
           path: d.path,
@@ -2168,6 +2192,46 @@ export function createDaemonDispatcher(
         return { path: checkoutPath, ...(await workspacePresenter.describeCheckout(checkoutPath)) };
       });
       return projectDescribeCheckoutsRoute.output.parse({ checkouts });
+    }
+
+    if (route === projectSourceControlStatusRoute.name) {
+      projectSourceControlStatusRoute.input.parse(rawInput);
+      const recent = await sessionRepository.listRecentProjectDirs(5);
+      return projectSourceControlStatusRoute.output.parse(
+        await getSourceControlStatus(
+          defaultCommandRunner,
+          recent.map((d) => d.path),
+        ),
+      );
+    }
+
+    if (route === projectListGithubRepositoriesRoute.name) {
+      const input = projectListGithubRepositoriesRoute.input.parse(rawInput);
+      return projectListGithubRepositoriesRoute.output.parse({
+        repositories: await listGithubRepositories(defaultCommandRunner, input),
+      });
+    }
+
+    if (route === projectCloneRepositoryRoute.name) {
+      const input = projectCloneRepositoryRoute.input.parse(rawInput);
+      const status = await getSourceControlStatus(defaultCommandRunner, []);
+      const result = await cloneRepository(defaultCommandRunner, { ...input, useGh: status.gh.authenticated });
+      await sessionRepository.updateProjectSettings(result.path, {});
+      return projectCloneRepositoryRoute.output.parse(result);
+    }
+
+    if (route === projectCreateRoute.name) {
+      const input = projectCreateRoute.input.parse(rawInput);
+      const result = await createProject(defaultCommandRunner, input);
+      await sessionRepository.updateProjectSettings(result.path, {});
+      return projectCreateRoute.output.parse(result);
+    }
+
+    if (route === projectAddExistingRoute.name) {
+      const input = projectAddExistingRoute.input.parse(rawInput);
+      const projectPath = assertExistingDirectory(input.path);
+      await sessionRepository.updateProjectSettings(projectPath, {});
+      return projectAddExistingRoute.output.parse({ path: projectPath });
     }
 
     if (route === projectListEnvironmentsRoute.name) {

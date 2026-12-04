@@ -268,6 +268,11 @@ import {
   projectListSettingsRoute,
   projectUpdateSettingsRoute,
   projectDescribeCheckoutsRoute,
+  projectSourceControlStatusRoute,
+  projectListGithubRepositoriesRoute,
+  projectCloneRepositoryRoute,
+  projectCreateRoute,
+  projectAddExistingRoute,
 } from "./routes/project.routes";
 import {
   pluginsDisableRoute,
@@ -980,6 +985,11 @@ export const ARGOS_ROUTE_CATALOG = {
   [projectListSettingsRoute.name]: projectListSettingsRoute,
   [projectUpdateSettingsRoute.name]: projectUpdateSettingsRoute,
   [projectDescribeCheckoutsRoute.name]: projectDescribeCheckoutsRoute,
+  [projectSourceControlStatusRoute.name]: projectSourceControlStatusRoute,
+  [projectListGithubRepositoriesRoute.name]: projectListGithubRepositoriesRoute,
+  [projectCloneRepositoryRoute.name]: projectCloneRepositoryRoute,
+  [projectCreateRoute.name]: projectCreateRoute,
+  [projectAddExistingRoute.name]: projectAddExistingRoute,
   [providersGetKeyStatusRoute.name]: providersGetKeyStatusRoute,
   [providersUpdateRateLimitRoute.name]: providersUpdateRateLimitRoute,
   [providersSyncModelScopeMcpServersRoute.name]: providersSyncModelScopeMcpServersRoute,

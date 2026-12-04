@@ -23,7 +23,7 @@ import ProjectIcon from "#/components/projects/ProjectIcon";
 import { getProjectSettingsForDir, projectSettingsStore, whenProjectSettingsLoaded } from "#/stores/ui/projectSettings";
 import { presentPickerProjects, presentProject, type ProjectIdentity } from "#/stores/ui/projectIdentity";
 import { BrandWordmark } from "#/components/brand/BrandWordmark";
-import { FolderPickerDialog } from "#/components/FolderPicker";
+import { AddProjectDialog, type AddProjectTab } from "#/components/projects/AddProjectDialog";
 import AgentSwitcher from "#/components/threads/AgentSwitcher";
 import { useToast } from "#/components/use-toast";
 import GuidedOnboardingOverlay from "#/components/onboarding/GuidedOnboardingOverlay";
@@ -32,7 +32,13 @@ import { COMPOSER_MODEL_SELECTED_EVENT } from "#/lib/composerModelSelection";
 import { useModelAwareAttachments, type ChatModelSelectionRef } from "#/composables/chat/useModelAwareAttachments";
 import { ENTRANCE_CLASS } from "#/lib/pageMotion";
 import { resolveEffectiveAgent } from "#/lib/effectiveAgent";
-import { projectStore, selectProject, selectProjectFolder, swapProjectForAgent } from "#/stores/ui/project";
+import {
+  fetchProjects,
+  projectStore,
+  selectProject,
+  selectProjectFolder,
+  swapProjectForAgent,
+} from "#/stores/ui/project";
 import { sessionStore, createSession, selectSession, sendMessage, fetchSessions } from "#/stores/ui/session";
 import { agentStore, selectedAgent as getSelectedAgent, inferAgentType } from "#/stores/ui/agent";
 import { modelStore, initialize, getChatSelectableModelGroups } from "#/stores/modelStore";
@@ -1030,7 +1036,7 @@ function NewThreadComposerBlock(input: {
   onClearProject: () => void;
   projects: NewThreadProjectOption[];
   isSelectedInvalidProjectPath: (projectPath: string | null | undefined) => boolean;
-  onOpenFolder: () => void;
+  onAddProject: (tab: AddProjectTab) => void;
   worktreeDraft: WorktreeDraftConfig;
   onWorktreeDraftChange: (draft: WorktreeDraftConfig) => void;
   worktreeSelectorDisabled: boolean;
@@ -1060,7 +1066,7 @@ function NewThreadComposerBlock(input: {
     onClearProject,
     projects,
     isSelectedInvalidProjectPath,
-    onOpenFolder,
+    onAddProject,
     worktreeDraft,
     onWorktreeDraftChange,
     worktreeSelectorDisabled,
@@ -1157,8 +1163,21 @@ function NewThreadComposerBlock(input: {
               ))}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="gap-2 text-xs py-1.5 px-2" onClick={onOpenFolder}>
-              <span>Open Folder</span>
+            <DropdownMenuItem
+              className="gap-2 text-xs py-1.5 px-2"
+              onClick={() => onAddProject("clone")}
+              data-testid="new-thread-add-project"
+            >
+              <Icon icon="lucide:github" className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Clone repository…</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem className="gap-2 text-xs py-1.5 px-2" onClick={() => onAddProject("folder")}>
+              <Icon icon="lucide:folder-open" className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Open Folder…</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem className="gap-2 text-xs py-1.5 px-2" onClick={() => onAddProject("new")}>
+              <Icon icon="lucide:folder-plus" className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>New Project…</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -1194,7 +1213,7 @@ function NewThreadPage() {
   const firstChatGuideHostRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<ThreadComposerHandle | null>(null);
   const [isCreatingWorktree, setIsCreatingWorktree] = useState(false);
-  const [folderPickerOpen, setFolderPickerOpen] = useState(false);
+  const [addProjectTab, setAddProjectTab] = useState<AddProjectTab | null>(null);
   const [worktreeDraft, setWorktreeDraft] = useState<WorktreeDraftConfig>(emptyWorktreeDraft);
   const selectedProjectDirectoryCheckSeqRef = useRef(0);
   const [selectedProjectDirectoryStatus, setSelectedProjectDirectoryStatus] = useState<
@@ -1392,7 +1411,7 @@ function NewThreadPage() {
       onClearProject={clearSelectedProject}
       projects={pickerProjects}
       isSelectedInvalidProjectPath={isSelectedInvalidProjectPath}
-      onOpenFolder={() => setFolderPickerOpen(true)}
+      onAddProject={setAddProjectTab}
       worktreeDraft={worktreeDraft}
       onWorktreeDraftChange={setWorktreeDraft}
       worktreeSelectorDisabled={selectedProjectDirectoryStatus !== "valid"}
@@ -1458,11 +1477,17 @@ function NewThreadPage() {
         onExpert={() => void handleActiveChatGuideExpert()}
         onPrimary={() => void handleActiveChatGuidePrimary()}
       />
-      <FolderPickerDialog
-        open={folderPickerOpen}
-        onOpenChange={setFolderPickerOpen}
-        initialPath={projectStore.state.selectedProjectPath ?? undefined}
-        onSelect={(path) => void selectProjectFolder(path, "manual")}
+      <AddProjectDialog
+        open={addProjectTab !== null}
+        onOpenChange={(open) => {
+          if (!open) setAddProjectTab(null);
+        }}
+        initialTab={addProjectTab ?? "clone"}
+        initialFolderPath={projectStore.state.selectedProjectPath ?? undefined}
+        onAdded={(path) => {
+          void selectProjectFolder(path, "manual");
+          void fetchProjects();
+        }}
       />
     </div>
   );

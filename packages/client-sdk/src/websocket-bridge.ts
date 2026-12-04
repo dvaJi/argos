@@ -1,6 +1,7 @@
 import {
   configUpdateAcpAgentRoute,
   daemonApplyUpdateRoute,
+  projectCloneRepositoryRoute,
   getArgosRouteContract,
   type ArgosRouteName,
   type ArgosRouteInput,
@@ -57,6 +58,8 @@ const REQUEST_TIMEOUT_MS = 30_000;
 const SLOW_ROUTE_TIMEOUT_MS: Partial<Record<ArgosRouteName, number>> = {
   [daemonApplyUpdateRoute.name]: 10 * 60_000,
   [configUpdateAcpAgentRoute.name]: 5 * 60_000,
+  // Cloning a large repository; the daemon enforces its own (shorter) deadline.
+  [projectCloneRepositoryRoute.name]: 11 * 60_000,
 };
 
 export const resolveRequestTimeoutMs = (routeName: ArgosRouteName): number =>

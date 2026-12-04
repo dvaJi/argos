@@ -151,7 +151,7 @@ test("Command Code ACP demo", async ({ app }) => {
     await demoClick(page, page.getByTestId("new-thread-project-trigger"));
     const recentProjects = page
       .getByRole("menuitem")
-      .filter({ hasNotText: /^(Open Folder|No project|Clear)/i })
+      .filter({ hasNotText: /^(Open Folder|Clone repository|New Project|No project|Clear)/i })
       .filter(PROJECT_QUERY ? { hasText: PROJECT_QUERY } : {});
     await expect(recentProjects.first(), "No recent project to pick — open one in Argos first.").toBeVisible();
     await demoHover(page, recentProjects.first(), { pause: 500 });
