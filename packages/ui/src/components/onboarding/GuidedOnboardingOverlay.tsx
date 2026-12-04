@@ -96,8 +96,14 @@ export default function GuidedOnboardingOverlay({
   if (!visible) return null;
   // z-40: below popups (z-50), so menus a step asks the user to open render
   // above the backdrop and panel; still above page chrome.
+  // window-no-drag-region: hosts render this inside a desktop drag region, and
+  // Electron then treats the full-window overlay as a title bar, so the OS eats
+  // every mouse click (only the keyboard still works). The overlay must opt out.
   return (
-    <div data-testid="guided-onboarding-overlay" className="pointer-events-none fixed inset-0 z-40">
+    <div
+      data-testid="guided-onboarding-overlay"
+      className="window-no-drag-region pointer-events-none fixed inset-0 z-40"
+    >
       <OnBoardingSpotlight
         pathD={pathD}
         cutoutPathD={cutoutPathD}
