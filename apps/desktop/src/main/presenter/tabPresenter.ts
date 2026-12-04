@@ -3,16 +3,8 @@ import { eventBus } from "#/eventbus";
 import { WINDOW_EVENTS, CONFIG_EVENTS, SYSTEM_EVENTS, TAB_EVENTS } from "#/events";
 import { is } from "@electron-toolkit/utils";
 import { ITabPresenter, TabCreateOptions, IWindowPresenter, TabData } from "@argos/shared/presenter";
-import {
-  BrowserWindow,
-  WebContentsView,
-  nativeImage,
-  webContents as electronWebContents,
-  type WebPreferences,
-} from "electron";
+import { BrowserWindow, WebContentsView, webContents as electronWebContents, type WebPreferences } from "electron";
 import contextMenu from "#/contextMenuHelper";
-import { addWatermarkToNativeImage } from "#/lib/watermark";
-import { stitchImagesVertically } from "#/lib/scrollCapture";
 import { openExternalUrl } from "#/lib/externalUrl";
 import { resolveUiUrl } from "#/lib/daemonUi";
 import { getPreloadPath } from "#/lib/paths";
@@ -1023,62 +1015,6 @@ export class TabPresenter implements ITabPresenter {
     log.info(`Thread ${threadId} activated in renderer`);
     // Notify other modules via the EventBus
     eventBus.sendToMain(TAB_EVENTS.RENDERER_TAB_ACTIVATED, threadId);
-  }
-
-  /**
-   * Stitch multiple screenshots into a tall image and add a watermark.
-   * @param imageDataList Array of base64 image data.
-   * @param options Watermark options.
-   * @returns Base64 image data after stitching and watermarking, or null on failure.
-   */
-  async stitchImagesWithWatermark(
-    imageDataList: string[],
-    options: {
-      isDark?: boolean;
-      version?: string;
-      texts?: {
-        brand?: string;
-        time?: string;
-        tip?: string;
-        model?: string;
-        provider?: string;
-      };
-    } = {},
-  ): Promise<string | null> {
-    try {
-      if (imageDataList.length === 0) {
-        log.error("stitchImagesWithWatermark: No images provided");
-        return null;
-      }
-
-      // With a single image, add the watermark directly
-      if (imageDataList.length === 1) {
-        const nativeImageInstance = nativeImage.createFromDataURL(imageDataList[0]);
-        const watermarkedImage = await addWatermarkToNativeImage(nativeImageInstance, options);
-        return watermarkedImage.toDataURL();
-      }
-
-      // Convert base64 images to NativeImage, then to Buffer
-      const imageBuffers = imageDataList.map((data) => {
-        const image = nativeImage.createFromDataURL(data);
-        return image.toPNG();
-      });
-
-      // Stitch the images
-      const stitchedImage = await stitchImagesVertically(imageBuffers);
-
-      // Add the watermark
-      const watermarkedImage = await addWatermarkToNativeImage(stitchedImage, options);
-
-      // Convert to base64 format
-      const base64Data = watermarkedImage.toDataURL();
-
-      log.info(`Successfully stitched ${imageDataList.length} images with watermark`);
-      return base64Data;
-    } catch (error) {
-      log.error("Stitch images with watermark error:", error);
-      return null;
-    }
   }
 
   /**

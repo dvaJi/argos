@@ -65,12 +65,19 @@ digests via `node:crypto` — swap is pure cosmetics), `Bun.Glob` (could replace
 hand-rolled recursive walks in guard scripts; churn > value while guards are
 stable).
 
+Adopted since the Bun 1.4.4 `Bun.Image` migration (see
+`docs/architecture/bun-image-migration`): `Bun.Image` powers the daemon's
+`image.process` route (`apps/daemon/src/dispatch/imageProcess.ts`), replacing
+`sharp` entirely. Limits to remember: no compositing, no GIF encode, no SVG
+input, no raw pixel access — the `composite`/`gif` route ops, capture stitching,
+and the screenshot watermark were removed for this reason. Desktop capture
+(`usePageCapture`) is capped to a single visible-viewport segment.
+
 Available but no usable site: `Bun.JSON5` (zero JSON5/JSONC usage; `jsonrepair`
 in mcp-runtime is a shared package with different repair semantics),
 `Bun.semver` (only Bun-runtime site is in shared mcp-runtime), `Bun.TOML`,
 `Bun.password`, `Bun.color`, `Bun.stringWidth`, `Bun.deepEquals`, `Bun.inspect`,
-global `HTMLRewriter`, `Bun.Image` (no equivalent for sharp's `composite`/`gif`/
-`mozjpeg` in the image route — keep sharp).
+global `HTMLRewriter`.
 
 Not present in Bun 1.3.14 (docs describe newer runtimes — do not use):
 `Bun.encodeBase64`/`decodeBase64` (keep `Buffer.from(...).toString("base64")`),

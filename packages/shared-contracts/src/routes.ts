@@ -459,7 +459,6 @@ import {
   tabCaptureCurrentAreaRoute,
   tabNotifyRendererActivatedRoute,
   tabNotifyRendererReadyRoute,
-  tabStitchImagesWithWatermarkRoute,
 } from "./routes/tab.routes";
 import {
   upgradeCheckRoute,
@@ -631,7 +630,6 @@ export const ARGOS_ROUTE_CATALOG = {
   [tabNotifyRendererReadyRoute.name]: tabNotifyRendererReadyRoute,
   [tabNotifyRendererActivatedRoute.name]: tabNotifyRendererActivatedRoute,
   [tabCaptureCurrentAreaRoute.name]: tabCaptureCurrentAreaRoute,
-  [tabStitchImagesWithWatermarkRoute.name]: tabStitchImagesWithWatermarkRoute,
   [configGetEntriesRoute.name]: configGetEntriesRoute,
   [configUpdateEntriesRoute.name]: configUpdateEntriesRoute,
   [configGetLanguageRoute.name]: configGetLanguageRoute,

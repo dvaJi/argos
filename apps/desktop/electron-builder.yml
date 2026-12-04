@@ -35,9 +35,6 @@ files:
   - "!**/{.DS_Store,Thumbs.db}"
   - "!*.md"
 
-asarUnpack:
-  - "**/node_modules/sharp/**/*"
-  - "**/node_modules/@img/**/*"
 extraResources:
   - from: ./runtime/
     to: app.asar.unpacked/runtime

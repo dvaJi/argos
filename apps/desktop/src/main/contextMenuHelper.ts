@@ -169,9 +169,9 @@ export default function contextMenu(options: ContextMenuOptions): () => void {
               throw new Error("Could not get image data");
             }
 
-            // Process the image format based on the target file extension
+            // GIF is not re-encoded; save the original bytes.
             const fileExt = path.extname(filePath).toLowerCase().substring(1);
-            let formatOp: { type: "toFormat"; format: "jpeg" | "png" | "webp" | "gif"; quality?: number } | undefined;
+            let formatOp: { type: "toFormat"; format: "jpeg" | "png" | "webp"; quality?: number } | undefined;
 
             if (fileExt === "jpg" || fileExt === "jpeg") {
               formatOp = { type: "toFormat", format: "jpeg", quality: 90 };
@@ -179,14 +179,17 @@ export default function contextMenu(options: ContextMenuOptions): () => void {
               formatOp = { type: "toFormat", format: "png" };
             } else if (fileExt === "webp") {
               formatOp = { type: "toFormat", format: "webp" };
-            } else if (fileExt === "gif") {
-              formatOp = { type: "toFormat", format: "gif" };
             }
 
-            const ops = formatOp ? [formatOp] : [];
+            if (!formatOp) {
+              await writeFile(filePath, imageBuffer);
+              console.log("contextMenu: pic saved (original bytes) ", filePath);
+              return;
+            }
+
             const result = await callDaemonRoute<{ imageBase64: string }>("image.process", {
               imageBase64: imageBuffer.toString("base64"),
-              operations: ops,
+              operations: [formatOp],
             });
             const outputBuffer = Buffer.from(result.imageBase64, "base64");
             await writeFile(filePath, outputBuffer);

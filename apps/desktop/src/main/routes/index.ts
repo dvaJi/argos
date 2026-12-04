@@ -220,7 +220,6 @@ import {
   tabCaptureCurrentAreaRoute,
   tabNotifyRendererActivatedRoute,
   tabNotifyRendererReadyRoute,
-  tabStitchImagesWithWatermarkRoute,
   toolsListDefinitionsRoute,
   upgradeCheckRoute,
   upgradeClearMockRoute,
@@ -1523,13 +1522,6 @@ export async function dispatchArgosRoute(
       const input = tabCaptureCurrentAreaRoute.input.parse(rawInput);
       return tabCaptureCurrentAreaRoute.output.parse({
         imageData: await runtime.tabPresenter.captureTabArea(context.webContentsId, input.rect),
-      });
-    }
-
-    case tabStitchImagesWithWatermarkRoute.name: {
-      const input = tabStitchImagesWithWatermarkRoute.input.parse(rawInput);
-      return tabStitchImagesWithWatermarkRoute.output.parse({
-        imageData: await runtime.tabPresenter.stitchImagesWithWatermark(input.images, input.watermark),
       });
     }
 

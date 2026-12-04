@@ -1,7 +1,6 @@
 import { type FC, useEffect, useRef } from "react";
 import { MessageBlockAction } from "#/components/message/MessageBlockAction";
 import { useMessageCapture } from "#/composables/message/useMessageCapture";
-import { useThemeStore } from "#/stores/theme";
 import { type DisplayAssistantMessageBlock, type DisplayMessage, type MessageListItem } from "./messageListItems";
 import MessageListRow from "./MessageListRow";
 import LoadingState from "../primitives/LoadingState";
@@ -44,7 +43,6 @@ const MessageList: FC<MessageListProps> = ({
   onEditSave,
   onMeasure,
 }) => {
-  const themeStore = useThemeStore();
   const traceMessageIdSet = new Set(traceMessageIds);
   const allRenderedMessages = messages;
   const displayMessages = allRenderedMessages;
@@ -52,7 +50,7 @@ const MessageList: FC<MessageListProps> = ({
   useEffect(() => {
     displayMessagesRef.current = displayMessages;
   });
-  const { isCapturing, captureMessage } = useMessageCapture(themeStore.isDark);
+  const { isCapturing, captureMessage } = useMessageCapture();
   const captureMessageRef = useRef(captureMessage);
   useEffect(() => {
     captureMessageRef.current = captureMessage;
@@ -71,21 +69,12 @@ const MessageList: FC<MessageListProps> = ({
     }
     return undefined;
   };
-  const handleCopyImage = async (
-    messageId: string,
-    parentId: string | undefined,
-    fromTop: boolean,
-    modelInfo: {
-      model_name: string;
-      model_provider: string;
-    },
-  ) => {
+  const handleCopyImage = async (messageId: string, parentId: string | undefined, fromTop: boolean) => {
     const resolvedParentId = resolveCaptureParentId(messageId, parentId);
     await captureMessageRef.current({
       messageId,
       parentId: resolvedParentId,
       fromTop,
-      modelInfo,
     });
   };
   return (

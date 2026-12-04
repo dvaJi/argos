@@ -5,11 +5,13 @@ const ImageOperationSchema = zod.discriminatedUnion("type", [
   zod.object({
     type: zod.literal("metadata"),
   }),
+  // fit "inside" preserves aspect ratio within the box, "fill" stretches;
+  // width is required (height may be omitted to preserve aspect ratio).
   zod.object({
     type: zod.literal("resize"),
-    width: zod.number().int().positive().optional(),
+    width: zod.number().int().positive(),
     height: zod.number().int().positive().optional(),
-    fit: zod.enum(["inside", "cover", "fill", "contain"]).optional().default("inside"),
+    fit: zod.enum(["inside", "fill"]).optional().default("inside"),
     withoutEnlargement: zod.boolean().optional().default(true),
   }),
   zod.object({
@@ -24,21 +26,8 @@ const ImageOperationSchema = zod.discriminatedUnion("type", [
     quality: zod.number().int().min(1).max(100).optional().default(80),
   }),
   zod.object({
-    type: zod.literal("gif"),
-  }),
-  zod.object({
-    type: zod.literal("composite"),
-    buffers: zod.array(
-      zod.object({
-        base64: zod.string().min(1),
-        top: zod.number().int().min(0),
-        left: zod.number().int().min(0),
-      }),
-    ),
-  }),
-  zod.object({
     type: zod.literal("toFormat"),
-    format: zod.enum(["jpeg", "png", "webp", "gif", "raw"]),
+    format: zod.enum(["jpeg", "png", "webp"]),
     quality: zod.number().int().min(1).max(100).optional(),
   }),
 ]);
