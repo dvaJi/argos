@@ -149,50 +149,53 @@ const performCapture = async (
       error: "Target area is outside capturable range",
     };
   }
-  // Single-segment capture: only the part of the target visible in the
-  // current viewport is captured.
+  // Single-segment capture: scroll the target's top into view, capture the
+  // visible part, then restore the original scroll position (in a finally, so
+  // the viewport is restored even when the capture fails).
   const scrollTopTarget = Math.max(0, Math.min(targetTopInContent, maxScrollTopVal));
   performScroll(scrollContainer, scrollTopTarget, isHTMLIframe);
   await new Promise((resolve) => setTimeout(resolve, captureDelay));
-  const actualScrollTop = getScrollTop(scrollContainer, isHTMLIframe);
-  const visibleBottomInContent = actualScrollTop + fixedCaptureWindow.height;
-  const captureTopInContent = Math.max(targetTopInContent, actualScrollTop);
-  const captureBottomInContent = Math.min(targetBottomInContent, visibleBottomInContent);
-  const heightToCapture = Math.max(0, captureBottomInContent - captureTopInContent);
-  performScroll(scrollContainer, containerOriginalScrollTop, isHTMLIframe);
-  if (heightToCapture < 1) {
-    return {
-      success: false,
-      error: "Capture failed, no image data captured",
-    };
-  }
-  const captureStartYInWindow = Math.max(0, Math.round(captureTopInContent - actualScrollTop));
-  const captureRect: CaptureRect = {
-    x: fixedCaptureWindow.x,
-    y: Math.round(fixedCaptureWindow.y + captureStartYInWindow),
-    width: fixedCaptureWindow.width,
-    height: Math.round(heightToCapture),
-  };
-  let imageData: string | null;
   try {
-    imageData = await tabClient.captureCurrentArea(captureRect);
-  } catch (captureError) {
-    console.error("[CAPTURE_DEBUG] Capture error:", captureError);
-    return {
-      success: false,
-      error: "Capture failed, no image data captured",
+    const actualScrollTop = getScrollTop(scrollContainer, isHTMLIframe);
+    const visibleBottomInContent = actualScrollTop + fixedCaptureWindow.height;
+    const captureTopInContent = Math.max(targetTopInContent, actualScrollTop);
+    const captureBottomInContent = Math.min(targetBottomInContent, visibleBottomInContent);
+    const heightToCapture = Math.max(0, captureBottomInContent - captureTopInContent);
+    if (heightToCapture < 1) {
+      return {
+        success: false,
+        error: "Capture failed, no image data captured",
+      };
+    }
+    const captureStartYInWindow = Math.max(0, Math.round(captureTopInContent - actualScrollTop));
+    const captureRect: CaptureRect = {
+      x: fixedCaptureWindow.x,
+      y: Math.round(fixedCaptureWindow.y + captureStartYInWindow),
+      width: fixedCaptureWindow.width,
+      height: Math.round(heightToCapture),
     };
+    try {
+      const imageData = await tabClient.captureCurrentArea(captureRect);
+      if (!imageData) {
+        return {
+          success: false,
+          error: "Capture failed, no image data captured",
+        };
+      }
+      return {
+        success: true,
+        imageData,
+      };
+    } catch (captureError) {
+      console.error("[CAPTURE_DEBUG] Capture error:", captureError);
+      return {
+        success: false,
+        error: "Capture failed, no image data captured",
+      };
+    }
+  } finally {
+    performScroll(scrollContainer, containerOriginalScrollTop, isHTMLIframe);
   }
-  if (!imageData) {
-    return {
-      success: false,
-      error: "Capture failed, no image data captured",
-    };
-  }
-  return {
-    success: true,
-    imageData,
-  };
 };
 export function usePageCapture() {
   const [isCapturing, setIsCapturing] = useState(false);
