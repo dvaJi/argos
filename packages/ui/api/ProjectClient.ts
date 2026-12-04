@@ -8,6 +8,11 @@ import {
   projectListSettingsRoute,
   projectUpdateSettingsRoute,
   projectDescribeCheckoutsRoute,
+  projectSourceControlStatusRoute,
+  projectListGithubRepositoriesRoute,
+  projectCloneRepositoryRoute,
+  projectCreateRoute,
+  projectAddExistingRoute,
 } from "@argos/shared-contracts/routes";
 import type { ProjectSettingsPatch } from "@argos/shared-contracts/routes";
 import { getArgosBridge } from "./core";
@@ -52,7 +57,35 @@ export function createProjectClient(bridge: ArgosBridge = getArgosBridge()) {
     return result.checkouts;
   }
 
+  async function sourceControlStatus() {
+    return await bridge.invoke(projectSourceControlStatusRoute.name, {});
+  }
+
+  async function listGithubRepositories(query?: string) {
+    const result = await bridge.invoke(projectListGithubRepositoriesRoute.name, query ? { query } : {});
+    return result.repositories;
+  }
+
+  async function cloneRepository(input: { repository: string; parentDir: string; folderName: string }) {
+    return await bridge.invoke(projectCloneRepositoryRoute.name, input);
+  }
+
+  async function createProject(input: { parentDir: string; folderName: string; initGit: boolean }) {
+    const result = await bridge.invoke(projectCreateRoute.name, input);
+    return result.path;
+  }
+
+  async function addExisting(path: string) {
+    const result = await bridge.invoke(projectAddExistingRoute.name, { path });
+    return result.path;
+  }
+
   return {
+    sourceControlStatus,
+    listGithubRepositories,
+    cloneRepository,
+    createProject,
+    addExisting,
     listSettings,
     updateSettings,
     describeCheckouts,

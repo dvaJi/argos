@@ -3,7 +3,6 @@ import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Input } from "#shadcn/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "#shadcn/components/ui/popover";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "#shadcn/components/ui/dialog";
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";
 import { createWorkspaceClient } from "#api/WorkspaceClient";
 interface FolderPickerEntry {
@@ -49,7 +48,7 @@ function useFolderBrowse(initialPath: string | undefined) {
     browse,
   };
 }
-interface FolderPickerBodyProps {
+export interface FolderPickerBodyProps {
   initialPath?: string;
   confirmLabel?: string;
   /** Max height of the directory listing (CSS value). */
@@ -60,7 +59,7 @@ interface FolderPickerBodyProps {
 }
 
 /** The inner picker UI (path input + nav + listing + confirm), container-agnostic. */
-function FolderPickerBody({
+export function FolderPickerBody({
   initialPath,
   confirmLabel = "Select",
   maxHeight = "14rem",
@@ -210,8 +209,8 @@ interface FolderPickerProps {
  * A filesystem folder picker for web/daemon mode (Popover variant). The host
  * filesystem is only visible to the daemon, so — like t3code's web app — this
  * navigates by typing a path and stepping through the subdirectories the daemon
- * lists (`workspace.browseDirectory`). See `FolderPickerDialog` for a modal
- * variant (e.g. the chat page "open folder" action).
+ * lists (`workspace.browseDirectory`). `FolderPickerBody` is the
+ * container-agnostic picker (used by the Add project dialog).
  */
 export default function FolderPicker({
   value,
@@ -256,48 +255,5 @@ export default function FolderPicker({
         />
       </PopoverContent>
     </Popover>
-  );
-}
-interface FolderPickerDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** Called with the selected absolute path when the user confirms. */
-  onSelect: (path: string) => void;
-  initialPath?: string;
-  title?: string;
-  confirmLabel?: string;
-  maxHeight?: string;
-}
-
-/** Modal variant of the folder picker — for actions like the chat page "open folder". */
-export function FolderPickerDialog({
-  open,
-  onOpenChange,
-  onSelect,
-  initialPath,
-  title = "Select folder",
-  confirmLabel = "Select",
-  maxHeight = "16rem",
-}: FolderPickerDialogProps) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[480px]">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <FolderPickerBody
-          key={open ? "open" : "closed"}
-          initialPath={initialPath}
-          confirmLabel={confirmLabel}
-          maxHeight={maxHeight}
-          autoFocus
-          onConfirm={(path) => {
-            onSelect(path);
-            onOpenChange(false);
-          }}
-          onCancel={() => onOpenChange(false)}
-        />
-      </DialogContent>
-    </Dialog>
   );
 }

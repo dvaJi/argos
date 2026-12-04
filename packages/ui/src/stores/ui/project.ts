@@ -228,7 +228,7 @@ export async function refreshEnvironmentData(): Promise<void> {
 
 /**
  * Add a folder path to the project list and select it. Shared by the desktop
- * native picker (`openFolderPicker`) and the web-mode `FolderPickerDialog`.
+ * native picker (`openFolderPicker`) and the Add project dialog.
  */
 export async function selectProjectFolder(
   selectedPath: string,

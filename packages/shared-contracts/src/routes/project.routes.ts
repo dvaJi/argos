@@ -135,3 +135,93 @@ export const projectDescribeCheckoutsRoute = defineRouteContract({
 export type ProjectSettings = zod.infer<typeof ProjectSettingsSchema>;
 export type ProjectSettingsPatch = zod.infer<typeof ProjectSettingsPatchSchema>;
 export type ProjectCheckout = zod.infer<typeof ProjectCheckoutSchema>;
+
+// --- Add project: clone / create (docs/features/add-project) ---
+
+export const SourceControlStatusSchema = zod.object({
+  /** `git` is on the daemon host's PATH. */
+  git: zod.boolean(),
+  gh: zod.object({
+    installed: zod.boolean(),
+    authenticated: zod.boolean(),
+    login: zod.string().nullable(),
+  }),
+  /** Daemon host home dir. */
+  home: zod.string(),
+  /** Suggested parent folder for new/cloned projects (on the daemon host). */
+  projectsRoot: zod.string(),
+});
+
+/** Where clones and new projects go; read once when the Add project dialog opens. */
+export const projectSourceControlStatusRoute = defineRouteContract({
+  name: "project.sourceControlStatus",
+  input: zod.object({}).default({}),
+  output: SourceControlStatusSchema,
+});
+
+export const GithubRepositorySchema = zod.object({
+  nameWithOwner: zod.string(),
+  description: zod.string().nullable(),
+  url: zod.string(),
+  isPrivate: zod.boolean(),
+  isFork: zod.boolean(),
+  updatedAt: zod.string().nullable(),
+});
+
+/**
+ * GitHub repositories via the daemon host's `gh`. Without a query: the signed-in
+ * user's repositories. With a query: a GitHub repository search.
+ */
+export const projectListGithubRepositoriesRoute = defineRouteContract({
+  name: "project.listGithubRepositories",
+  input: zod.object({
+    query: zod.string().max(200).optional(),
+    limit: zod.number().int().positive().max(1000).optional(),
+  }),
+  output: zod.object({
+    repositories: zod.array(GithubRepositorySchema),
+  }),
+});
+
+/** Clone a repository into `parentDir/folderName` and register it as a project. */
+export const projectCloneRepositoryRoute = defineRouteContract({
+  name: "project.cloneRepository",
+  input: zod.object({
+    /** `owner/repo`, a GitHub URL, or any https/ssh clone URL. */
+    repository: zod.string().min(1).max(2048),
+    parentDir: zod.string().min(1),
+    folderName: zod.string().min(1).max(255),
+  }),
+  output: zod.object({
+    path: zod.string(),
+    /** The folder already held a clone of this repository; it was added as-is. */
+    alreadyExisted: zod.boolean(),
+  }),
+});
+
+/** Create an empty project folder (optionally `git init`) and register it. */
+export const projectCreateRoute = defineRouteContract({
+  name: "project.create",
+  input: zod.object({
+    parentDir: zod.string().min(1),
+    folderName: zod.string().min(1).max(255),
+    initGit: zod.boolean().default(true),
+  }),
+  output: zod.object({
+    path: zod.string(),
+  }),
+});
+
+/** Register an existing folder as a project so it is listed even before a thread uses it. */
+export const projectAddExistingRoute = defineRouteContract({
+  name: "project.addExisting",
+  input: zod.object({
+    path: zod.string().min(1),
+  }),
+  output: zod.object({
+    path: zod.string(),
+  }),
+});
+
+export type SourceControlStatus = zod.infer<typeof SourceControlStatusSchema>;
+export type GithubRepository = zod.infer<typeof GithubRepositorySchema>;
