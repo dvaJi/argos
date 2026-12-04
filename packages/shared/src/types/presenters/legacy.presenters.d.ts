@@ -327,18 +327,6 @@ export interface ITabPresenter {
   reorderTabs(windowId: number, tabIds: number[]): Promise<boolean>;
   moveTabToNewWindow(tabId: number, screenX?: number, screenY?: number): Promise<boolean>;
   captureTabArea(tabId: number, rect: { x: number; y: number; width: number; height: number }): Promise<string | null>;
-  stitchImagesWithWatermark(
-    imageDataList: string[],
-    options?: {
-      isDark?: boolean;
-      version?: string;
-      texts?: {
-        brand?: string;
-        time?: string;
-        tip?: string;
-      };
-    },
-  ): Promise<string | null>;
   // Added renderer process Tab event handling methods
   onRendererTabReady(tabId: number): Promise<void>;
   onRendererTabActivated(threadId: string): Promise<void>;

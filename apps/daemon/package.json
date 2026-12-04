@@ -35,7 +35,6 @@
     "gray-matter": "^4.0.3",
     "nanoid": "catalog:",
     "quickjs-wasi": "3.6.2",
-    "sharp": "^0.35.6",
     "zod": "catalog:"
   },
   "devDependencies": {

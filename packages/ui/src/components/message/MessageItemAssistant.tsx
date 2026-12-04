@@ -113,15 +113,7 @@ interface MessageItemAssistantProps {
   isInGeneratingThread?: boolean;
   showTrace?: boolean;
   isReadOnly?: boolean;
-  onCopyImage?: (
-    messageId: string,
-    parentId: string | undefined,
-    fromTop: boolean,
-    modelInfo: {
-      model_name: string;
-      model_provider: string;
-    },
-  ) => void;
+  onCopyImage?: (messageId: string, parentId: string | undefined, fromTop: boolean) => void;
   onVariantChanged?: (messageId: string) => void;
   onTrace?: (messageId: string) => void;
   onRetry?: (messageId: string) => void;
@@ -285,15 +277,9 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
       setSelectedVariantId(newIndex > 0 ? (allVariants[newIndex - 1]?.id ?? null) : null);
       props.onVariantChanged?.(message.id);
     } else if (action === "copyImage") {
-      props.onCopyImage?.(message.id, currentMessage.parentId, false, {
-        model_name: currentMessage.model_name,
-        model_provider: currentMessage.model_provider,
-      });
+      props.onCopyImage?.(message.id, currentMessage.parentId, false);
     } else if (action === "copyImageFromTop") {
-      props.onCopyImage?.(message.id, currentMessage.parentId, true, {
-        model_name: currentMessage.model_name,
-        model_provider: currentMessage.model_provider,
-      });
+      props.onCopyImage?.(message.id, currentMessage.parentId, true);
     } else if (action === "fork") {
       if (useLegacyActions) setIsForkDialogOpen(true);
       else props.onFork?.(currentMessage.id);

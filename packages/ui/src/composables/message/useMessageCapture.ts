@@ -1,5 +1,4 @@
-import { useState, useRef, useEffect } from "react";
-import { createDeviceClient } from "#api/DeviceClient";
+import { useRef, useEffect } from "react";
 import { usePageCapture } from "#/composables/usePageCapture";
 import type { CaptureOptions } from "./types";
 
@@ -17,19 +16,11 @@ function restoreCaptureOverlays(captureHiddenElementsRef: { current: HTMLElement
   captureHiddenElementsRef.current = [];
 }
 
-export function useMessageCapture(isDark: boolean) {
+export function useMessageCapture() {
   const { isCapturing, captureAndCopy } = usePageCapture();
 
-  const [appVersion, setAppVersion] = useState("");
   const containerCacheRef = useRef<Element | null>(null);
   const captureHiddenElementsRef = useRef<HTMLElement[]>([]);
-
-  useEffect(() => {
-    const deviceClient = createDeviceClient();
-    deviceClient.getAppVersion().then((version) => {
-      setAppVersion(version);
-    });
-  }, []);
 
   const getContainer = () => {
     if (!containerCacheRef.current) {
@@ -139,7 +130,7 @@ export function useMessageCapture(isDark: boolean) {
   };
 
   const captureMessage = async (options: CaptureOptions): Promise<boolean> => {
-    const { messageId, parentId, fromTop = false, modelInfo } = options;
+    const { messageId, parentId, fromTop = false } = options;
 
     const getTargetRect = fromTop
       ? () => calculateFromTopToCurrentRect(messageId)
@@ -155,16 +146,6 @@ export function useMessageCapture(isDark: boolean) {
         container: ".message-list-container",
         getTargetRect,
         containerHeaderOffset: 0,
-        watermark: {
-          isDark,
-          version: appVersion,
-          texts: {
-            brand: "Argos",
-            tip: "Shared from Argos",
-            model: modelInfo?.model_name,
-            provider: modelInfo?.model_provider,
-          },
-        },
       });
       restoreCaptureOverlays(captureHiddenElementsRef);
     } catch (error) {

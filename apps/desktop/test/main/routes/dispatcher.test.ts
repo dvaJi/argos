@@ -505,7 +505,6 @@ function createRuntime() {
     onRendererTabReady: vi.fn<(...args: any[]) => any>().mockResolvedValue(undefined),
     onRendererTabActivated: vi.fn<(...args: any[]) => any>().mockResolvedValue(undefined),
     captureTabArea: vi.fn<(...args: any[]) => any>().mockResolvedValue("data:image/png;base64,capture"),
-    stitchImagesWithWatermark: vi.fn<(...args: any[]) => any>().mockResolvedValue("data:image/png;base64,stitched"),
   } as unknown as ITabPresenter;
 
   return {
@@ -1713,24 +1712,6 @@ describe("dispatchArgosRoute", () => {
         windowId: 3,
       },
     );
-    const stitchResult = await dispatchArgosRoute(
-      runtime,
-      "tab.stitchImagesWithWatermark",
-      {
-        images: ["data:image/png;base64,1", "data:image/png;base64,2"],
-        watermark: {
-          isDark: false,
-          version: "1.2.3",
-          texts: {
-            brand: "Argos",
-          },
-        },
-      },
-      {
-        webContentsId: 88,
-        windowId: 3,
-      },
-    );
 
     expect(tabPresenter.onRendererTabReady).toHaveBeenCalledWith(88);
     expect(readyResult).toEqual({ notified: true });
@@ -1744,19 +1725,6 @@ describe("dispatchArgosRoute", () => {
     });
     expect(captureResult).toEqual({
       imageData: "data:image/png;base64,capture",
-    });
-    expect(tabPresenter.stitchImagesWithWatermark).toHaveBeenCalledWith(
-      ["data:image/png;base64,1", "data:image/png;base64,2"],
-      {
-        isDark: false,
-        version: "1.2.3",
-        texts: {
-          brand: "Argos",
-        },
-      },
-    );
-    expect(stitchResult).toEqual({
-      imageData: "data:image/png;base64,stitched",
     });
   });
 

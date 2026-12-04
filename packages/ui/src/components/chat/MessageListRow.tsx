@@ -22,15 +22,7 @@ interface MessageListRowProps {
   onContinue: (conversationId: string, messageId: string) => void;
   onTrace: (messageId: string) => void;
   onEditSave: (payload: { messageId: string; text: string }) => void;
-  onCopyImage: (
-    messageId: string,
-    parentId: string | undefined,
-    fromTop: boolean,
-    modelInfo: {
-      model_name: string;
-      model_provider: string;
-    },
-  ) => void;
+  onCopyImage: (messageId: string, parentId: string | undefined, fromTop: boolean) => void;
   onMeasure: (payload: { messageId: string; height: number }) => void;
 }
 const MessageListRowBase: FC<MessageListRowProps> = ({

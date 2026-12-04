@@ -3,7 +3,6 @@ import {
   tabCaptureCurrentAreaRoute,
   tabNotifyRendererActivatedRoute,
   tabNotifyRendererReadyRoute,
-  tabStitchImagesWithWatermarkRoute,
 } from "@argos/shared-contracts/routes";
 import { getArgosBridge } from "./core";
 
@@ -21,31 +20,9 @@ export function createTabClient(bridge: ArgosBridge = getArgosBridge()) {
     return result.imageData;
   }
 
-  async function stitchImagesWithWatermark(
-    images: string[],
-    watermark?: {
-      isDark?: boolean;
-      version?: string;
-      texts?: {
-        brand?: string;
-        time?: string;
-        tip?: string;
-        model?: string;
-        provider?: string;
-      };
-    },
-  ) {
-    const result = await bridge.invoke(tabStitchImagesWithWatermarkRoute.name, {
-      images,
-      watermark,
-    });
-    return result.imageData;
-  }
-
   return {
     notifyRendererReady,
     notifyRendererActivated,
     captureCurrentArea,
-    stitchImagesWithWatermark,
   };
 }

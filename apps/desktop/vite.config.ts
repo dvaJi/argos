@@ -111,7 +111,7 @@ export default defineConfig(({ mode }) => {
               outDir: resolve('out/main'),
               emptyOutDir: true,
               rollupOptions: {
-                external: ['sharp', '@duckdb/node-api'],
+                external: ['@duckdb/node-api'],
                 output: {
                   entryFileNames: '[name].js',
                   chunkFileNames: 'chunks/[name]-[hash].js',
