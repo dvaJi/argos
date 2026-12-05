@@ -48,6 +48,38 @@ export default defineConfig({
     reportUnusedDisableDirectives: "off",
   },
   plugins: ["eslint", "import", "jsx-a11y", "oxc", "promise", "react", "typescript", "unicorn", "vitest"],
+  jsPlugins: [{ name: "shadcn", specifier: "@shadcn/lint" }],
+  settings: {
+    shadcn: {
+      ui: "#shadcn/components",
+    },
+  },
+  overrides: [
+    {
+      // Component definitions own their styling (D8).
+      files: ["packages/ui/shadcn/**"],
+      rules: {
+        "shadcn/no-arbitrary-values": "off",
+        "shadcn/no-inline-styles": "off",
+        "shadcn/no-raw-colors": "off",
+        "shadcn/no-restyle": "off",
+        "shadcn/no-unknown-classes": "off",
+        "shadcn/require-static-classes": "off",
+      },
+    },
+    {
+      // apps/mobile (NitroUI) is not part of the @argos/ui design system.
+      files: ["apps/mobile/**"],
+      rules: {
+        "shadcn/no-arbitrary-values": "off",
+        "shadcn/no-inline-styles": "off",
+        "shadcn/no-raw-colors": "off",
+        "shadcn/no-restyle": "off",
+        "shadcn/no-unknown-classes": "off",
+        "shadcn/require-static-classes": "off",
+      },
+    },
+  ],
   rules: {
     // === Adoption debts: enabled rule-by-rule in later phases ===
     // Sweep 2026-12-04 (Phase 0 adoption commit): 46 preset rules report ~6.1k
@@ -103,6 +135,15 @@ export default defineConfig({
 
     // === D6: partial floating-promise coverage (syntactic; `void fn()` fire-and-forget is allowed) ===
     "promise/catch-or-return": "error",
+
+    // === Design-system guardrails (Phase 3; definitions + apps/mobile exempt via overrides) ===
+    "shadcn/require-static-classes": "error",
+    // === Phase 3 ratchet backlog (counts from the 2026-12-04 sweep; only go down) ===
+    "shadcn/no-arbitrary-values": "off", // 509
+    "shadcn/no-inline-styles": "off", // 141
+    "shadcn/no-raw-colors": "off", // 103
+    "shadcn/no-restyle": "off", // 2393 — needs per-component contracts pass
+    "shadcn/no-unknown-classes": "off", // 156 — custom classes need @utility migration or allowlist
 
     // === Argos React rules not covered by the preset ===
     "react/capitalized-calls": "error",

@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { useState, useRef } from "react";
 import type { FC, MouseEventHandler, ReactNode } from "react";
 import { Icon } from "@iconify/react";
@@ -72,7 +73,7 @@ const ToolbarIconButton = ({
         <Button
           variant="ghost"
           size="icon"
-          className={[TOOLBAR_BUTTON_BASE_CLASS, className].filter(Boolean).join(" ")}
+          className={cn(TOOLBAR_BUTTON_BASE_CLASS, className)}
           onClick={onClick}
           disabled={disabled}
           onMouseDown={onMouseDown}

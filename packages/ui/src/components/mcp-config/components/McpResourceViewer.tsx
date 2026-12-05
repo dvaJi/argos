@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { useState, useEffect } from "react";
 import type { FC } from "react";
 import { Icon } from "@iconify/react";
@@ -223,10 +224,10 @@ const McpResourceViewer: FC<McpResourceViewerProps> = ({ serverName, open, onOpe
                       <Button
                         key={resource.uri}
                         variant="ghost"
-                        className={[
+                        className={cn(
                           "w-full justify-start h-auto p-3 text-left",
                           selectedResource === resource.uri ? "bg-accent text-accent-foreground" : "",
-                        ].join(" ")}
+                        )}
                         onClick={() => selectResource(resource)}
                       >
                         <div className="flex items-start space-x-2 w-full">

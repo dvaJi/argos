@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { useState, useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { Icon } from "@iconify/react";
@@ -532,7 +533,12 @@ function AgentToolGroupBlock({
             key={item.id}
             variant="outline"
             size="sm"
-            className={`h-7 rounded-md px-2.5 text-xs shadow-none transition-colors${isItemEnabled(item) ? " border-primary/40 bg-primary/10 text-foreground hover:bg-primary/15" : " border-border bg-background text-muted-foreground hover:bg-muted"}`}
+            className={cn(
+              "h-7 rounded-md px-2.5 text-xs shadow-none transition-colors",
+              isItemEnabled(item)
+                ? "border-primary/40 bg-primary/10 text-foreground hover:bg-primary/15"
+                : "border-border bg-background text-muted-foreground hover:bg-muted",
+            )}
             disabled={isItemPending(item)}
             onClick={() => void onToggleItem(item)}
           >

@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { useState, useReducer } from "react";
 import type { FC, FormEvent, Dispatch } from "react";
 import { Button } from "#shadcn/components/ui/button";
@@ -942,19 +943,17 @@ const McpServerExtraFields = ({
             onChange={(e) => dispatchForm({ type: "SET_CUSTOM_HEADERS", value: e.target.value })}
             rows={5}
             placeholder={customHeadersPlaceholder}
-            className={["transition-opacity duration-200", !isCustomHeadersFormatValid ? "border-red-500" : ""].join(
-              " ",
-            )}
+            className={cn("transition-opacity duration-200", !isCustomHeadersFormatValid && "border-red-500")}
             disabled={isFieldReadOnly}
             onFocus={onCustomHeadersFocus}
             onBlur={onCustomHeadersBlur}
           />
           {!customHeadersFocused && form.customHeaders.trim() && (
             <div
-              className={[
+              className={cn(
                 "absolute inset-0 bg-background rounded-md border pointer-events-none",
                 !isCustomHeadersFormatValid ? "border-red-500" : "",
-              ].join(" ")}
+              )}
             >
               <div
                 className="p-3 text-sm font-mono whitespace-pre-wrap text-muted-foreground select-none overflow-hidden break-all"

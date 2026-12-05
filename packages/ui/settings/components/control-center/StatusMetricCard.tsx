@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { Icon } from "@iconify/react";
 import { Badge } from "#shadcn/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#shadcn/components/ui/card";
@@ -29,7 +30,11 @@ export default function StatusMetricCard({
 
   return (
     <Card
-      className={`min-w-0${interactive ? " transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" : ""}`}
+      className={cn(
+        "min-w-0",
+        interactive &&
+          "transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      )}
       role={interactive ? "button" : undefined}
       tabIndex={interactive ? 0 : undefined}
       onClick={handleSelect}

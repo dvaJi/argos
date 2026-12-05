@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { Icon } from "@iconify/react";
 import type { UISession } from "#/stores/ui/session";
 import {
@@ -149,7 +150,11 @@ export default function WindowSideBarSessionItem({
         render={
           <div
             data-testid="sidebar-session-item"
-            className={`session-item group no-drag flex w-full select-none items-center rounded-lg px-2.5 text-left transition-colors duration-150${active ? " bg-accent text-accent-foreground" : " text-foreground/80 hover:bg-accent/50"}${heroHidden ? " is-hero-hidden" : ""}`}
+            className={cn(
+              "session-item group no-drag flex w-full select-none items-center rounded-lg px-2.5 text-left transition-colors duration-150",
+              active ? "bg-accent text-accent-foreground" : "text-foreground/80 hover:bg-accent/50",
+              heroHidden && "is-hero-hidden",
+            )}
             data-pin-fx={pinFeedbackMode ?? undefined}
             data-pin-placeholder={heroPlaceholder ? "true" : undefined}
             data-pin-state={pinState}

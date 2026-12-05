@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
@@ -9,14 +10,6 @@ import { createToolchainClient } from "#api/ToolchainClient";
 import type { ToolchainName, ToolchainSource, ToolchainStatus } from "@argos/shared-contracts/routes";
 
 const toolchainClient = createToolchainClient();
-
-const SOURCE_BADGE_CLASS: Record<ToolchainSource, string> = {
-  managed: "bg-green-600/15 text-green-700 dark:text-green-400 border-green-600/30",
-  bundled: "bg-blue-600/15 text-blue-700 dark:text-blue-400 border-blue-600/30",
-  system: "bg-violet-600/15 text-violet-700 dark:text-violet-400 border-violet-600/30",
-  custom: "bg-amber-600/15 text-amber-700 dark:text-amber-400 border-amber-600/30",
-  unconfigured: "bg-muted text-muted-foreground border-border",
-};
 
 const TOOL_DESCRIPTIONS: Record<ToolchainName, { title: string; description: string }> = {
   node: {
@@ -40,7 +33,21 @@ const MANAGEABLE: Array<ToolchainName> = ["node", "uv", "ripgrep"];
 function SourceBadge({ source }: { source: ToolchainSource }) {
   const label = source.charAt(0).toUpperCase() + source.slice(1);
   return (
-    <Badge variant="outline" className={`${SOURCE_BADGE_CLASS[source]} text-xs font-medium`}>
+    <Badge
+      variant="outline"
+      className={cn(
+        source === "managed"
+          ? "bg-green-600/15 text-green-700 dark:text-green-400 border-green-600/30"
+          : source === "bundled"
+            ? "bg-blue-600/15 text-blue-700 dark:text-blue-400 border-blue-600/30"
+            : source === "system"
+              ? "bg-violet-600/15 text-violet-700 dark:text-violet-400 border-violet-600/30"
+              : source === "custom"
+                ? "bg-amber-600/15 text-amber-700 dark:text-amber-400 border-amber-600/30"
+                : "bg-muted text-muted-foreground border-border",
+        "text-xs font-medium",
+      )}
+    >
       {label}
     </Badge>
   );

@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { useState, useEffect } from "react";
 import type { FC } from "react";
 import { Icon } from "@iconify/react";
@@ -292,10 +293,10 @@ const McpToolListPanel = ({
           <Button
             key={tool.function.name}
             variant="ghost"
-            className={[
+            className={cn(
               "w-full justify-start h-auto p-3 text-left",
               selectedToolName === tool.function.name ? "bg-accent text-accent-foreground" : "",
-            ].join(" ")}
+            )}
             onClick={() => onSelect(tool)}
           >
             <div className="flex items-start space-x-2 w-full">
@@ -338,10 +339,10 @@ const McpToolParametersSection = ({
               )}
               <Badge
                 variant={param.type === "enum" || param.type === "array[enum]" ? "default" : "outline"}
-                className={[
+                className={cn(
                   "text-xs px-1 py-0",
                   param.type === "enum" || param.type === "array[enum]" ? "bg-blue-500 text-white" : "",
-                ].join(" ")}
+                )}
               >
                 {param.type === "enum"
                   ? `enum(${param.originalType})`
@@ -401,10 +402,10 @@ const McpToolInputSection = ({
         value={value}
         onChange={(e) => onValueChange(toolName, e.target.value)}
         aria-label="Tool input parameters (JSON)"
-        className={[
+        className={cn(
           "flex h-32 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           hasJsonError ? "border-destructive" : "",
-        ].join(" ")}
+        )}
         placeholder="{}"
       />
       {hasJsonError && <div className="absolute right-3 top-3 text-xs text-destructive">Invalid JSON</div>}

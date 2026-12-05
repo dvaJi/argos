@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { useState } from "react";
 import { useSelector } from "@tanstack/react-store";
 import { Icon } from "@iconify/react";
@@ -127,7 +128,11 @@ export default function ModelChooser({
                       key={`${provider.id}-${model.id}`}
                       type="button"
                       variant="outline"
-                      className={`group w-full justify-start gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition${isSelected(provider.id, model.id) ? " border-primary bg-primary/10 text-foreground/90 dark:bg-primary/15" : ""}`}
+                      className={cn(
+                        "group w-full justify-start gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition",
+                        isSelected(provider.id, model.id) &&
+                          "border-primary bg-primary/10 text-foreground/90 dark:bg-primary/15",
+                      )}
                       role="option"
                       aria-selected={isSelected(provider.id, model.id)}
                       data-selected={isSelected(provider.id, model.id)}
