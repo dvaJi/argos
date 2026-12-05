@@ -55,7 +55,6 @@ export default defineConfig({
     // array-type (51952d62), no-unused-vars (18a057a1), style autofixes (next).
     // Phase 1/2 (small manual fixes):
     "@nkzw/require-use-effect-arguments": "off",
-    "@typescript-eslint/ban-ts-comment": "off",
     "@typescript-eslint/no-empty-object-type": "off",
     "@typescript-eslint/no-import-type-side-effects": "off",
     "@typescript-eslint/no-require-imports": "off",

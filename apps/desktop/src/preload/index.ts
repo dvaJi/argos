@@ -13,6 +13,16 @@ import {
   buildRemoteWsUrl as buildWsUrl,
 } from "@argos/shared/workspaceConfig";
 import type { WorkspaceEntry } from "@argos/shared/workspaceConfig";
+
+// Bridge surfaces attached to the preload window (see assignments in
+// installBridge). Optional: each is only present on its own surface.
+declare global {
+  interface Window {
+    api?: unknown;
+    argos?: unknown;
+    __argosDev?: unknown;
+  }
+}
 import { createBridge } from "./createBridge";
 import { HybridBridge } from "./hybridBridge";
 import { WebSocketBridge } from "@argos/client-sdk";
@@ -801,7 +811,6 @@ if (process.contextIsolated) {
     console.error("Preload: Failed to expose API via contextBridge:", error);
   }
 } else {
-  // @ts-ignore
   window.api = api;
   const argosSurface = {
     invoke: hybridBridge.invoke.bind(hybridBridge),
@@ -813,10 +822,8 @@ if (process.contextIsolated) {
     },
     workspace: buildWorkspaceApi(),
   };
-  // @ts-ignore
   window.argos = argosSurface;
   if (argosDevApi) {
-    // @ts-ignore
     window.__argosDev = argosDevApi;
   }
 }

@@ -993,8 +993,7 @@ export class ConfigPresenter implements IConfigPresenter {
             if (model.enabled) {
               this.setModelStatus(provider.id, model.id, true);
             }
-            // @ts-ignore - Need to delete enabled property for independent state storage
-            delete model.enabled;
+            delete (model as { enabled?: boolean }).enabled;
           });
           // Save model list to new storage
           store.set("models", oldModels);
@@ -1013,8 +1012,7 @@ export class ConfigPresenter implements IConfigPresenter {
             if (model.enabled) {
               this.setModelStatus(provider.id, model.id, true);
             }
-            // @ts-ignore - Need to delete enabled property for independent state storage
-            delete model.enabled;
+            delete (model as { enabled?: boolean }).enabled;
           });
           // Save custom model list to new storage
           store.set("custom_models", oldCustomModels);

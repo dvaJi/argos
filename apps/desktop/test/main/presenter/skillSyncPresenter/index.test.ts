@@ -588,11 +588,7 @@ describe("SkillSyncPresenter", () => {
       const result = await presenter.executeExport(previews, {});
 
       expect(result.exported).toBe(1);
-      expect(fs.promises.writeFile).toHaveBeenCalledWith(
-        "/project/.cursor/skills/skill1/SKILL.md",
-        "# Skill1",
-        "utf8",
-      );
+      expect(fs.promises.writeFile).toHaveBeenCalledWith("/project/.cursor/skills/skill1/SKILL.md", "# Skill1", "utf8");
     });
   });
 
