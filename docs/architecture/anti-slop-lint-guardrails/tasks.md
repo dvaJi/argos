@@ -13,10 +13,10 @@ Order matters: each task maps to one or more commits; `bun run lint` must pass a
 ## Phase 1 — Mechanical autofixes
 
 - [x] T1.1 `array-type` → `Array<T>` autofix commit (D3, ~3,613); format after; typecheck + spot build `@argos/ui`. *(Commit `51952d62`: 552 files, +3,546/−3,373; two `--fix` passes for nested generics; lint/typecheck/@argos/ui build green.)*
-- [ ] T1.2 Adopt nkzw `no-unused-vars` variant (D5): import autofix, `^_` renames, reach green.
-- [ ] T1.3 Batched autofix commits for preset style fallout (unicorn/curly/object-shorthand/prefer-node-protocol/…).
-- [ ] T1.4 `ban-ts-comment`: 5 `@ts-ignore` → `@ts-expect-error` + description.
-- [ ] T1.5 Enable `promise/catch-or-return`; triage findings.
+- [x] T1.2 Adopt nkzw `no-unused-vars` variant (D5): import autofix, `^_` renames, reach green. *(Commit `18a057a1`: single finding — dropped unused `reactCompilerPreset` binding in packages/ui/vite.config.ts.)*
+- [x] T1.3 Batched autofix commits for preset style fallout. *(Commit `783bd8bc`: 22 rules enabled, 693 files, ~5.3k findings fixed. Hand-fixed fixer damage: Set literals keeping Array<T> annotations (mcpServerForm, onboardingResume), `.at(-1)` undefined leakage (deepResearchServer, useMessageWindow, text_splitter, injectionPort), push merges (contextMenuHelper, mcp.ts), 13 stale `"utf-8"` test assertions (encoding-identifier fixer changes real call args; Node accepts both). `consistent-type-imports` re-offed with reason: 40 `import("m").Type` annotations, mostly ambient .d.ts.)*
+- [x] T1.4 `ban-ts-comment`: 5 `@ts-ignore` → typed fixes. *(Commit `fc616e7c`: preload window bridges declared via `declare global { interface Window }`; config-migration deletes use optional-property cast.)*
+- [x] T1.5 Enable `promise/catch-or-return`; triage findings. *(Commit `fc950612`: 20 dropped-promise sites converted to the repo-standard `void` convention; `reportUnusedDisableDirectives` deferred to T2.8 since most stale directives suppress Phase 2 rules.)*
 
 ## Phase 2 — Debt burn-down (one rule per commit)
 
