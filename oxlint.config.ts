@@ -26,7 +26,12 @@ export default defineConfig({
     "**/scripts/**",
     "**/runtime/**",
     "**/docs/**",
-    // Phase 4 D9: re-lands with the landmines enablement once test-dir fallout is triaged.
+    // D9 (deferred slice): re-lands once the test-dir fallout is triaged.
+    // Measured 2026-12-05 pre-fix: 4023 findings (array-type 3115 and
+    // ~600 more autofixable; chained 158; landmines cold-start 38 /
+    // fixed-sleep 32 / unsignaled-poll 23 / conditional-expect 18; small
+    // ~46). Autofix + codemod attempt broke 109+6 test assertions via
+    // semantic fixers — per-failure triage required. See tasks.md T4.2.
     "**/test/**",
 
     "**/src/shared/**",

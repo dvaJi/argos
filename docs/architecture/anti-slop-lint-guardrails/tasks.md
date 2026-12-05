@@ -27,7 +27,7 @@ Order matters: each task maps to one or more commits; `bun run lint` must pass a
 - [ ] T2.4 `quality/no-unsafe-dictionary-type`: 648 `Record<string, unknown>` dictionaries — backlog.
 - [ ] T2.5 `quality/no-unknown-returns`: 176 findings — backlog.
 - [ ] T2.6 `quality/no-known-value-widening`: 377 findings — backlog.
-- [ ] T2.x backlog also includes: `no-conditional-empty-object-spread` (192), `quality/no-array-filter-map` (48), `typescript/consistent-type-imports` (40).
+- [x] T2.x backlog also includes: `no-conditional-empty-object-spread` (192), `quality/no-array-filter-map` — **done** (commit `54d461e1`: 35 filter/map chains → single-pass flatMap; rule enforced at zero findings), `typescript/consistent-type-imports` (40).
 - [ ] T2.8 Re-enable every Phase 0 temp-off (or document its permanent `off` in this file). *Style/small-fix rules re-enabled in Phase 1 commits; `reportUnusedDisableDirectives` deferred to the end of T2.2–T2.6 backlog work (most stale directives suppress `no-explicit-any`/`no-require-imports` that return then).*
 
 **Phase 2 backlog policy (recorded 2026-12-04):** the 8 rules above stay `off` with exact counts pinned as comments in `oxlint.config.ts`; counts only go down. Each rule gets its own enable+fix commit — they are domain-by-domain refactors (typed records, real error types, boundary parsing), not mechanical fixes. Lint is green at every commit in between.
@@ -42,7 +42,7 @@ Order matters: each task maps to one or more commits; `bun run lint` must pass a
 ## Phase 4 — landmines
 
 - [x] T4.1 Install + pin `@interfere/landmines@0.4.0`; loads under Bun via `jsPlugins` (the TS-config `extends` form with string paths is not supported by oxlint 1.96 — rules are enabled explicitly instead).
-- [ ] T4.2 Un-ignore `**/test/**` (D9): measured — deferred. Co-located `*.test.tsx` files in `packages/ui/src` are already linted; the `test/` directories' fallout is unknown and is a dedicated slice.
+- [ ] T4.2 Un-ignore `**/test/**` (D9): **measured 2026-12-05, deferred as a dedicated slice.** Pre-fix fallout: 4,023 findings (array-type 3,115 + ~600 more autofixable; chained 158; landmines no-cold-start-in-test 38, no-fixed-sleep 32, no-unsignaled-poll 23, no-conditional-expect 18; small ~46). An autofix + codemod attempt cleared ~3,700 but semantic fixers (prefer-at, encoding-identifier, string-replace) broke 109 desktop + 6 daemon test assertions — per-failure triage required. Baseline numbers and the measured per-rule breakdown are recorded in the `oxlint.config.ts` ignorePatterns comment. Landmines rules arm automatically when this lands.
 - [x] T4.3/T4.4 Enable the landmines subset that is green over production code: `no-conditional-expect`, `strict-msw`, `no-stale-render-assertion`, `no-project-max-workers`, `no-self-container-query`, `no-parameter-branch`, `no-imported-mutation`, `no-elapsed-time-bound`, `no-cold-start-in-test`, `no-styling-class-assertion`, `no-clipboard-read-text`, `no-fixed-sleep`, `no-unsignaled-poll`, `no-shared-signal`. Fixed 3 real `no-silent-catch` findings it surfaced immediately (ChatPage ×2, apps/mobile) and documented the legitimate deferred-rejection pattern in daemon/index with a justified disable.
 - [ ] T4.5 Phase 4 ratchet backlog (counts in `oxlint.config.ts`): `no-silent-catch` 44, `no-cold-import-in-test` 38 (co-located tests), `no-flake-masking` 2 (Playwright CI retries), `no-test-doubles` 84 (deferred per D10).
 - [ ] T4.6 Restriction/pedantic/style categories: not adopted (D7).
