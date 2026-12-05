@@ -55,7 +55,6 @@ export default defineConfig({
     "@typescript-eslint/consistent-type-imports": "off",
     curly: "off",
     "import/consistent-type-specifier-style": "off",
-    "no-unused-vars": "off",
     "object-shorthand": "off",
     "prefer-const": "off",
     "unicorn/catch-error-name": "off",

@@ -12,7 +12,7 @@ Order matters: each task maps to one or more commits; `bun run lint` must pass a
 
 ## Phase 1 — Mechanical autofixes
 
-- [ ] T1.1 `array-type` → `Array<T>` autofix commit (D3, ~3,613); format after; typecheck + spot build `@argos/ui`.
+- [x] T1.1 `array-type` → `Array<T>` autofix commit (D3, ~3,613); format after; typecheck + spot build `@argos/ui`. *(Commit `51952d62`: 552 files, +3,546/−3,373; two `--fix` passes for nested generics; lint/typecheck/@argos/ui build green.)*
 - [ ] T1.2 Adopt nkzw `no-unused-vars` variant (D5): import autofix, `^_` renames, reach green.
 - [ ] T1.3 Batched autofix commits for preset style fallout (unicorn/curly/object-shorthand/prefer-node-protocol/…).
 - [ ] T1.4 `ban-ts-comment`: 5 `@ts-ignore` → `@ts-expect-error` + description.
