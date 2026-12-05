@@ -89,7 +89,7 @@ function isUniqueConstraintError(error: unknown): boolean {
   return /UNIQUE constraint failed/i.test(message);
 }
 
-function createdIdsFromOutcome(outcome: MemoryWriteOutcome): string[] {
+function createdIdsFromOutcome(outcome: MemoryWriteOutcome): Array<string> {
   switch (outcome.action) {
     case "created":
       return [outcome.id];
@@ -172,14 +172,14 @@ export class MemoryPresenter {
     this.deps.onMemoryChanged?.(agentId, reason);
   }
 
-  writeMemoriesSync(candidates: MemoryCandidate[], options: WriteMemoriesOptions): string[] {
+  writeMemoriesSync(candidates: Array<MemoryCandidate>, options: WriteMemoriesOptions): Array<string> {
     if (!candidates.length) {
       return [];
     }
 
     const sourceSession = options.sourceSession ?? null;
     const sourceEntryIds = sourceSession ? (options.sourceEntryIds ?? null) : null;
-    const created: string[] = [];
+    const created: Array<string> = [];
 
     for (const candidate of candidates) {
       const content = candidate.content.trim();
@@ -256,7 +256,7 @@ export class MemoryPresenter {
       return;
     }
 
-    let vectors: number[][];
+    let vectors: Array<Array<number>>;
     try {
       vectors = await this.deps.getEmbeddings(
         embedding.providerId,
@@ -272,7 +272,7 @@ export class MemoryPresenter {
 
     try {
       const dim = vectors.find((vector) => vector?.length)?.length ?? 0;
-      const records: MemoryVectorRecord[] = [];
+      const records: Array<MemoryVectorRecord> = [];
       for (let i = 0; i < pending.length; i += 1) {
         const vector = vectors[i];
         if (dim > 0 && vector?.length === dim) {
@@ -389,7 +389,7 @@ export class MemoryPresenter {
     }
   }
 
-  async recall(agentId: string, query: string, now = Date.now()): Promise<MemoryRecallItem[]> {
+  async recall(agentId: string, query: string, now = Date.now()): Promise<Array<MemoryRecallItem>> {
     const config = await this.deps.resolveAgentConfig(agentId);
     const { topK, rrfK, similarityThreshold, weights } = resolveRetrieval(config?.memoryRetrieval);
     const normalizedQuery = query.trim();
@@ -402,7 +402,7 @@ export class MemoryPresenter {
       .search(agentId, normalizedQuery, candidateLimit)
       .filter((row) => row.kind !== "persona");
 
-    const vecMatches: { row: AgentMemoryRow; similarity: number }[] = [];
+    const vecMatches: Array<{ row: AgentMemoryRow; similarity: number }> = [];
     const embedding = config?.memoryEmbedding;
     if (embedding?.providerId && embedding?.modelId) {
       try {
@@ -451,7 +451,7 @@ export class MemoryPresenter {
     return results;
   }
 
-  async retrieve(agentId: string, query: string, now = Date.now()): Promise<MemoryRecallItem[]> {
+  async retrieve(agentId: string, query: string, now = Date.now()): Promise<Array<MemoryRecallItem>> {
     return this.recall(agentId, query, now);
   }
 
@@ -531,7 +531,7 @@ export class MemoryPresenter {
       return { ok: true, createdIds: [] };
     }
 
-    let candidates: MemoryCandidate[];
+    let candidates: Array<MemoryCandidate>;
     try {
       const extractionPrompt = buildExtractionPrompt(trimmed);
       const extractionRaw = await this.deps.generateText(
@@ -548,7 +548,7 @@ export class MemoryPresenter {
       return { ok: false };
     }
 
-    const createdIds: string[] = [];
+    const createdIds: Array<string> = [];
     const now = Date.now();
     for (const candidate of candidates) {
       if (!(await this.canContinueAgentMemoryTask(agentId))) {
@@ -589,7 +589,7 @@ export class MemoryPresenter {
     agentId: string,
     candidate: MemoryCandidate,
     model: { providerId: string; modelId: string },
-    options: { sourceSession?: string | null; sourceEntryIds?: number[] | null },
+    options: { sourceSession?: string | null; sourceEntryIds?: Array<number> | null },
     now: number,
   ): Promise<MemoryWriteOutcome> {
     const normalized = normalizeMemoryCandidate(candidate);
@@ -712,7 +712,7 @@ export class MemoryPresenter {
     candidate: MemoryCandidate,
     content: string,
     provenanceKey: string,
-    options: { sourceSession?: string | null; sourceEntryIds?: number[] | null },
+    options: { sourceSession?: string | null; sourceEntryIds?: Array<number> | null },
   ): string | null {
     const id = `mem-${nanoid()}`;
     try {
@@ -882,7 +882,7 @@ export class MemoryPresenter {
   private async resolveWriteDecision(
     agentId: string,
     normalized: NormalizedMemoryCandidate,
-    neighbors: MemoryRecallItem[],
+    neighbors: Array<MemoryRecallItem>,
     fallbackModel: { providerId: string; modelId: string },
   ): Promise<MemoryDecision> {
     const decisionsModel = await this.resolveDecisionsModel(agentId);
@@ -958,7 +958,7 @@ export class MemoryPresenter {
       let llmCalls = 0;
       let inputTokens = 0;
 
-      const pairs: MemoryConflictPair[] = [];
+      const pairs: Array<MemoryConflictPair> = [];
       for (let i = 0; i < memories.length && pairs.length < CONSOLIDATION_MAX_LLM_CALLS; i++) {
         for (let j = i + 1; j < memories.length && pairs.length < CONSOLIDATION_MAX_LLM_CALLS; j++) {
           const a = memories[i];
@@ -1078,7 +1078,7 @@ export class MemoryPresenter {
 
     const memoriesText = selected.map((m) => m.content);
 
-    let insights: string[];
+    let insights: Array<string>;
     try {
       const prompt = buildReflectionInsightsPrompt(memoriesText);
       const raw = await this.deps.generateText(model.providerId, model.modelId, prompt);
@@ -1091,7 +1091,7 @@ export class MemoryPresenter {
       return null;
     }
 
-    const reflectionIds: string[] = [];
+    const reflectionIds: Array<string> = [];
     for (const insight of insights) {
       const id = `mem-${nanoid()}`;
       const provenanceKey = buildMemoryProvenanceKey(agentId, "semantic", insight);
@@ -1279,11 +1279,11 @@ export class MemoryPresenter {
     });
   }
 
-  listPersonaVersions(agentId: string): AgentMemoryRow[] {
+  listPersonaVersions(agentId: string): Array<AgentMemoryRow> {
     return this.deps.repository.listPersonaVersions(agentId);
   }
 
-  listPersonaDrafts(agentId: string): { row: AgentMemoryRow; needsReview: boolean }[] {
+  listPersonaDrafts(agentId: string): Array<{ row: AgentMemoryRow; needsReview: boolean }> {
     const versions = this.deps.repository.listPersonaVersions(agentId);
     return versions
       .filter((v) => v.superseded_by === null)
@@ -1311,7 +1311,7 @@ export class MemoryPresenter {
     });
   }
 
-  listMemories(agentId: string): AgentMemoryRow[] {
+  listMemories(agentId: string): Array<AgentMemoryRow> {
     return this.deps.repository.listByAgent(agentId, { includeSuperseded: true });
   }
 

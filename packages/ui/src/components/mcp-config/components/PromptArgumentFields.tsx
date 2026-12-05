@@ -14,7 +14,7 @@ interface PromptArgumentFieldDef {
 interface PromptArgumentFieldProps {
   serverName: string;
   promptName: string;
-  args: PromptArgumentFieldDef[];
+  args: Array<PromptArgumentFieldDef>;
   disabled: boolean;
   values: Record<string, string>;
   onValuesChange: (values: Record<string, string>) => void;
@@ -33,7 +33,7 @@ export const PromptArgumentFields: FC<PromptArgumentFieldProps> = ({
   values,
   onValuesChange,
 }) => {
-  const [openSuggestions, setOpenSuggestions] = useState<Record<string, string[]>>({});
+  const [openSuggestions, setOpenSuggestions] = useState<Record<string, Array<string>>>({});
   const debounceTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export const PromptArgumentFields: FC<PromptArgumentFieldProps> = ({
             ref: { type: "ref/prompt", name: promptName },
             argument: { name: argName, value: currentValue },
           });
-          const completion = (result as { completion?: { values?: string[] } })?.completion;
+          const completion = (result as { completion?: { values?: Array<string> } })?.completion;
           const suggestionValues = completion?.values;
           if (Array.isArray(suggestionValues) && suggestionValues.length > 0) {
             setOpenSuggestions((prev) => ({ ...prev, [argName]: suggestionValues }));

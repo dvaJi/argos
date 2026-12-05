@@ -290,7 +290,7 @@ function SpendView({
 const usageClient = createUsageClient();
 
 type LoadResult =
-  | { stats: UsageStatsOutput; limits: UsageLimitProvider[] | null; limitsError: string | null }
+  | { stats: UsageStatsOutput; limits: Array<UsageLimitProvider> | null; limitsError: string | null }
   | { error: string };
 
 async function loadUsage(window: UsageWindow): Promise<LoadResult> {
@@ -317,7 +317,7 @@ export default function UsageView() {
   const [metric, setMetric] = useState<Metric>("cost");
   const [provider, setProvider] = useState<string>(ALL);
   const [data, setData] = useState<UsageStatsOutput | null>(null);
-  const [limits, setLimits] = useState<UsageLimitProvider[] | null>(null);
+  const [limits, setLimits] = useState<Array<UsageLimitProvider> | null>(null);
   const [limitsError, setLimitsError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");

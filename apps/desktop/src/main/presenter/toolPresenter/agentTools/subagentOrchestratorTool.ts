@@ -108,7 +108,7 @@ type MutableRunState = {
   mode: NonNullable<SubagentOrchestratorArgs["mode"]>;
   background: boolean;
   toolCallId: string;
-  tasks: MutableTaskState[];
+  tasks: Array<MutableTaskState>;
   status: SubagentTerminalStatus;
   createdAt: number;
   updatedAt: number;
@@ -148,14 +148,14 @@ const summarizeResult = (value: string): string | undefined => {
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-const hasTapeFinalizeError = (tasks: MutableTaskState[]): boolean =>
+const hasTapeFinalizeError = (tasks: Array<MutableTaskState>): boolean =>
   tasks.some((task) => Boolean(task.tapeFinalizeError?.trim()));
 
 const renderProgressMarkdown = (
   mode: NonNullable<SubagentOrchestratorArgs["mode"]>,
-  tasks: MutableTaskState[],
+  tasks: Array<MutableTaskState>,
 ): string => {
-  const lines: string[] = [`${mode} · ${tasks.length} subagents`, ""];
+  const lines: Array<string> = [`${mode} · ${tasks.length} subagents`, ""];
 
   for (const task of tasks) {
     lines.push(`### ${task.index + 1}. ${task.title}`);
@@ -188,9 +188,9 @@ const renderProgressMarkdown = (
 
 const renderFinalMarkdown = (
   mode: NonNullable<SubagentOrchestratorArgs["mode"]>,
-  tasks: MutableTaskState[],
+  tasks: Array<MutableTaskState>,
 ): string => {
-  const lines: string[] = [`${mode} · ${tasks.length} subagents`, ""];
+  const lines: Array<string> = [`${mode} · ${tasks.length} subagents`, ""];
 
   for (const task of tasks) {
     lines.push(`## ${task.index + 1}. ${task.title}`);
@@ -252,7 +252,7 @@ export class SubagentOrchestratorTool {
 
   constructor(private readonly runtimePort: AgentToolRuntimePort) {}
 
-  private resolveRunStatus(tasks: MutableTaskState[]): SubagentTerminalStatus {
+  private resolveRunStatus(tasks: Array<MutableTaskState>): SubagentTerminalStatus {
     if (tasks.some((task) => task.status === "waiting_permission")) {
       return "waiting_permission";
     }
@@ -579,7 +579,7 @@ export class SubagentOrchestratorTool {
     return Boolean(await this.getAvailableSession(conversationId));
   }
 
-  private buildSlotIdParameter(slots: ArgosSubagentSlot[]) {
+  private buildSlotIdParameter(slots: Array<ArgosSubagentSlot>) {
     const normalizedSlots = [...slots]
       .map((slot) => ({
         ...slot,

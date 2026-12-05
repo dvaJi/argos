@@ -40,7 +40,7 @@ function useSessionPlan(sessionId: string): SessionPlan | null {
 /** Composer prefill for Edit: stay in plan mode and ask for a revised plan. */
 const REVISE_PLAN_PREFILL = "Revise the plan: ";
 
-function PlanSection({ title, items }: { title: string; items: string[] }) {
+function PlanSection({ title, items }: { title: string; items: Array<string> }) {
   if (items.length === 0) return null;
   return (
     <section className="space-y-1.5">
@@ -59,7 +59,7 @@ function PlanSection({ title, items }: { title: string; items: string[] }) {
 
 const DISMISSED_KEY = "plan-card-dismissed:v1";
 
-function readDismissed(): string[] {
+function readDismissed(): Array<string> {
   try {
     const raw = localStorage.getItem(DISMISSED_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
@@ -71,7 +71,7 @@ function readDismissed(): string[] {
 
 /** Plans the user closed, per session and revision; a new revision shows again. */
 function useDismissedPlans() {
-  const [dismissed, setDismissed] = useState<string[]>(readDismissed);
+  const [dismissed, setDismissed] = useState<Array<string>>(readDismissed);
   const dismiss = (key: string) => {
     const next = [...dismissed.filter((item) => item !== key), key].slice(-200);
     setDismissed(next);

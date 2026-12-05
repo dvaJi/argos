@@ -26,7 +26,7 @@ export type RENDERER_MODEL_META = {
   contextLength?: number;
   maxTokens?: number;
   description?: string;
-  supportedEndpointTypes?: NewApiEndpointType[];
+  supportedEndpointTypes?: Array<NewApiEndpointType>;
   endpointType?: NewApiEndpointType;
   ownedBy?: string;
   isFree?: boolean;
@@ -53,7 +53,7 @@ export type MODEL_META = {
   contextLength?: number;
   maxTokens?: number;
   description?: string;
-  supportedEndpointTypes?: NewApiEndpointType[];
+  supportedEndpointTypes?: Array<NewApiEndpointType>;
   endpointType?: NewApiEndpointType;
   ownedBy?: string;
   isFree?: boolean;
@@ -75,15 +75,15 @@ export type LLM_PROVIDER = {
   apiKey: string;
   copilotClientId?: string;
   baseUrl: string;
-  models?: MODEL_META[];
+  models?: Array<MODEL_META>;
   /** When `models` was last fetched from the provider (epoch ms). */
   modelsFetchedAt?: number;
   /** MODEL_LIST_SCHEMA_VERSION of the fetch that produced `models`. */
   modelsSchemaVersion?: number;
-  customModels?: MODEL_META[];
+  customModels?: Array<MODEL_META>;
   enable: boolean;
-  enabledModels?: string[];
-  disabledModels?: string[];
+  enabledModels?: Array<string>;
+  disabledModels?: Array<string>;
   custom?: boolean;
   oauthToken?: string;
   websites?: {
@@ -106,14 +106,14 @@ export type LLM_PROVIDER = {
 };
 
 export type LLM_PROVIDER_BASE = Omit<LLM_PROVIDER, "models" | "customModels" | "enabledModels" | "disabledModels"> & {
-  models?: MODEL_META[];
+  models?: Array<MODEL_META>;
   /** When `models` was last fetched from the provider (epoch ms). */
   modelsFetchedAt?: number;
   /** MODEL_LIST_SCHEMA_VERSION of the fetch that produced `models`. */
   modelsSchemaVersion?: number;
-  customModels?: MODEL_META[];
-  enabledModels?: string[];
-  disabledModels?: string[];
+  customModels?: Array<MODEL_META>;
+  enabledModels?: Array<string>;
+  disabledModels?: Array<string>;
   websites?: {
     official: string;
     apiKey: string;
@@ -180,7 +180,7 @@ export interface OllamaModel {
   details: {
     format: string;
     family: string;
-    families?: string[];
+    families?: Array<string>;
     parameter_size: string;
     quantization_level: string;
   };
@@ -197,7 +197,7 @@ export interface OllamaModel {
       quantization_version?: number;
     };
   };
-  capabilities?: string[];
+  capabilities?: Array<string>;
 }
 
 export interface ModelScopeMcpSyncOptions {
@@ -211,7 +211,7 @@ export interface ModelScopeMcpSyncResult {
   synced: number;
   imported: number;
   skipped: number;
-  errors: string[];
+  errors: Array<string>;
 }
 
 export type RateLimitQueueSnapshot = {
@@ -237,30 +237,30 @@ export type AcpConfigOption = {
   type: "select" | "boolean";
   category?: string | null;
   currentValue: string | boolean;
-  options?: AcpConfigOptionValue[];
+  options?: Array<AcpConfigOptionValue>;
 };
 
 export type AcpConfigState = {
   source: "configOptions" | "legacy";
-  options: AcpConfigOption[];
+  options: Array<AcpConfigOption>;
 };
 
 export interface ILlmProviderPresenter {
-  setProviders(provider: LLM_PROVIDER[]): void;
-  getProviders(): LLM_PROVIDER[];
+  setProviders(provider: Array<LLM_PROVIDER>): void;
+  getProviders(): Array<LLM_PROVIDER>;
   getProviderById(id: string): LLM_PROVIDER;
   getProviderInstance(providerId: string): unknown;
   getExistingProviderInstance(providerId: string): unknown;
-  getModelList(providerId: string): Promise<MODEL_META[]>;
+  getModelList(providerId: string): Promise<Array<MODEL_META>>;
   updateModelStatus(providerId: string, modelId: string, enabled: boolean): Promise<void>;
-  batchUpdateModelStatus(providerId: string, updates: { modelId: string; enabled: boolean }[]): Promise<void>;
+  batchUpdateModelStatus(providerId: string, updates: Array<{ modelId: string; enabled: boolean }>): Promise<void>;
   addCustomModel(providerId: string, model: Omit<MODEL_META, "providerId" | "isCustom" | "group">): Promise<MODEL_META>;
   removeCustomModel(providerId: string, modelId: string): Promise<boolean>;
   updateCustomModel(providerId: string, modelId: string, updates: Partial<MODEL_META>): Promise<boolean>;
-  getCustomModels(providerId: string): Promise<MODEL_META[]>;
+  getCustomModels(providerId: string): Promise<Array<MODEL_META>>;
   generateCompletion(
     providerId: string,
-    messages: { role: "system" | "user" | "assistant"; content: string }[],
+    messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -277,15 +277,15 @@ export interface ILlmProviderPresenter {
   getKeyStatus(providerId: string): Promise<KeyStatus | null>;
   refreshModels(providerId: string): Promise<void>;
   summaryTitles(
-    messages: { role: "system" | "user" | "assistant"; content: string }[],
+    messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
     providerId: string,
     modelId: string,
   ): Promise<string>;
-  listOllamaModels(providerId: string): Promise<OllamaModel[]>;
+  listOllamaModels(providerId: string): Promise<Array<OllamaModel>>;
   showOllamaModelInfo(providerId: string, modelName: string): Promise<ShowResponse>;
-  listOllamaRunningModels(providerId: string): Promise<OllamaModel[]>;
+  listOllamaRunningModels(providerId: string): Promise<Array<OllamaModel>>;
   pullOllamaModels(providerId: string, modelName: string): Promise<boolean>;
-  getEmbeddings(providerId: string, modelId: string, texts: string[]): Promise<number[][]>;
+  getEmbeddings(providerId: string, modelId: string, texts: Array<string>): Promise<Array<Array<number>>>;
   getDimensions(providerId: string, modelId: string): Promise<{ data: LLM_EMBEDDING_ATTRS; errorMsg?: string }>;
   updateProviderRateLimit(providerId: string, enabled: boolean, qpsLimit: number): void;
   getProviderRateLimitStatus(providerId: string): {
@@ -317,7 +317,7 @@ export interface ILlmProviderPresenter {
 
   generateCompletionStandalone(
     providerId: string,
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,

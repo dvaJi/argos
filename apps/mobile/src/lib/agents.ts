@@ -24,8 +24,8 @@ type RawAgent = {
 export const DEFAULT_AGENT_ID = "argos";
 
 /** Enabled agents, the built-in Argos agent first. ACP agents that failed to install are hidden. */
-export async function listAgents(client: ArgosClient): Promise<AgentSummary[]> {
-  const { agents } = await client.route<{ agents: RawAgent[] }>("sessions.getAgents", {});
+export async function listAgents(client: ArgosClient): Promise<Array<AgentSummary>> {
+  const { agents } = await client.route<{ agents: Array<RawAgent> }>("sessions.getAgents", {});
   return agents
     .filter((agent) => agent.enabled && agent.installState?.status !== "error")
     .map((agent): AgentSummary => {
@@ -57,12 +57,12 @@ export async function resolveModel(client: ArgosClient, agent: AgentSummary | nu
   const configured = config.values.preferredModel ?? config.values.defaultModel;
   if (configured?.providerId && configured.modelId) return configured;
 
-  const { providers } = await client.route<{ providers: { id: string; enable?: boolean }[] }>(
+  const { providers } = await client.route<{ providers: Array<{ id: string; enable?: boolean }> }>(
     "providers.listSummaries",
     {},
   );
   for (const provider of providers.filter((candidate) => candidate.enable)) {
-    const { models } = await client.route<{ models: { id: string; enabled?: boolean; type?: string }[] }>(
+    const { models } = await client.route<{ models: Array<{ id: string; enabled?: boolean; type?: string }> }>(
       "models.listRuntime",
       { providerId: provider.id },
     );

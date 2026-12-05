@@ -6,7 +6,7 @@
  * logging can wrap/replace this; the method surface mirrors electron-log.
  */
 
-type LogArgs = unknown[];
+type LogArgs = Array<unknown>;
 
 function format(level: string, args: LogArgs): LogArgs {
   if (args.length > 0 && typeof args[0] === "string") {

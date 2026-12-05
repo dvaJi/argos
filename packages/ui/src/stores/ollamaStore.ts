@@ -8,8 +8,8 @@ import { providerStore } from "#/stores/providerStore";
 
 interface OllamaState {
   initializedProviderIds: Set<string>;
-  runningModels: Record<string, OllamaModel[]>;
-  localModels: Record<string, OllamaModel[]>;
+  runningModels: Record<string, Array<OllamaModel>>;
+  localModels: Record<string, Array<OllamaModel>>;
   pullingProgress: Record<string, Record<string, number>>;
 }
 
@@ -26,14 +26,14 @@ const ollamaStore = new Store<OllamaState>({
   pullingProgress: {},
 });
 
-const setRunningModels = (providerId: string, models: OllamaModel[]) => {
+const setRunningModels = (providerId: string, models: Array<OllamaModel>) => {
   ollamaStore.setState((prev) => ({
     ...prev,
     runningModels: { ...prev.runningModels, [providerId]: models },
   }));
 };
 
-const setLocalModels = (providerId: string, models: OllamaModel[]) => {
+const setLocalModels = (providerId: string, models: Array<OllamaModel>) => {
   ollamaStore.setState((prev) => ({
     ...prev,
     localModels: { ...prev.localModels, [providerId]: models },
@@ -60,9 +60,11 @@ const updatePullingProgress = (providerId: string, modelName: string, progress?:
   });
 };
 
-const getOllamaRunningModels = (providerId: string): OllamaModel[] => ollamaStore.state.runningModels[providerId] || [];
+const getOllamaRunningModels = (providerId: string): Array<OllamaModel> =>
+  ollamaStore.state.runningModels[providerId] || [];
 
-const getOllamaLocalModels = (providerId: string): OllamaModel[] => ollamaStore.state.localModels[providerId] || [];
+const getOllamaLocalModels = (providerId: string): Array<OllamaModel> =>
+  ollamaStore.state.localModels[providerId] || [];
 
 const getOllamaPullingModels = (providerId: string): Record<string, number> =>
   ollamaStore.state.pullingProgress[providerId] || {};
@@ -79,7 +81,7 @@ const isLatestRuntimeSync = (providerId: string, version: number) => {
 
 const syncOllamaRuntimeModels = async (
   providerId: string,
-): Promise<{ running: OllamaModel[]; local: OllamaModel[] }> => {
+): Promise<{ running: Array<OllamaModel>; local: Array<OllamaModel> }> => {
   const version = getNextRuntimeSyncVersion(providerId);
 
   const [running, local] = await Promise.all([

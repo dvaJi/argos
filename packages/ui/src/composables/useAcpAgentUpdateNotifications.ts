@@ -16,7 +16,7 @@ let recheckRequested = false;
 const describeUpdate = (agent: AcpRegistryAgent) =>
   `${agent.name} v${getInstalledVersion(agent) ?? "?"} → v${agent.version}`;
 
-async function runUpdates(agents: AcpRegistryAgent[]): Promise<void> {
+async function runUpdates(agents: Array<AcpRegistryAgent>): Promise<void> {
   const configClient = createConfigClient();
   const progress = toast({
     title: agents.length === 1 ? `Updating ${agents[0].name}…` : `Updating ${agents.length} agents…`,

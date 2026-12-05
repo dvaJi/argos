@@ -74,7 +74,7 @@ export class ShortcutPresenter implements IShortcutPresenter {
 
   private installApplicationMenu(): void {
     const labels = defaultMenuLabels;
-    const template: MenuItemConstructorOptions[] = [];
+    const template: Array<MenuItemConstructorOptions> = [];
 
     if (process.platform === "darwin") {
       template.push({

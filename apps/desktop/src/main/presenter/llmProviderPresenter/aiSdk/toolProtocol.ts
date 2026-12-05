@@ -47,7 +47,10 @@ export function tryParseJson(value: string): unknown {
   }
 }
 
-export function parseLegacyFunctionCalls(response: string, fallbackIdPrefix = "tool-call"): ParsedLegacyToolCall[] {
+export function parseLegacyFunctionCalls(
+  response: string,
+  fallbackIdPrefix = "tool-call",
+): Array<ParsedLegacyToolCall> {
   const functionCallMatches = [...response.matchAll(/<function_call>([\s\S]*?)<\/function_call>/g)].map(
     (match) => match[1],
   );
@@ -139,7 +142,7 @@ export function buildFunctionCallRecordContent(name: string, args: unknown, resp
   })}</function_call>`;
 }
 
-export function splitMergedToolContent(content: string, expectedParts: number): string[] | null {
+export function splitMergedToolContent(content: string, expectedParts: number): Array<string> | null {
   if (!content || expectedParts <= 1) {
     return null;
   }
@@ -149,7 +152,7 @@ export function splitMergedToolContent(content: string, expectedParts: number): 
     return null;
   }
 
-  const splitByDelimiter = (delimiter: RegExp): string[] | null => {
+  const splitByDelimiter = (delimiter: RegExp): Array<string> | null => {
     const parts = trimmed
       .split(delimiter)
       .map((part) => part.trim())
@@ -158,7 +161,7 @@ export function splitMergedToolContent(content: string, expectedParts: number): 
     return parts.length === expectedParts ? parts : null;
   };
 
-  const tryJsonArray = (): string[] | null => {
+  const tryJsonArray = (): Array<string> | null => {
     if (!trimmed.startsWith("[")) {
       return null;
     }
@@ -171,7 +174,7 @@ export function splitMergedToolContent(content: string, expectedParts: number): 
     return parsed.map((part) => (typeof part === "string" ? part : JSON.stringify(part)));
   };
 
-  const strategies: Array<() => string[] | null> = [
+  const strategies: Array<() => Array<string> | null> = [
     tryJsonArray,
     () => splitByDelimiter(/\n-{3,}\n+/g),
     () => splitByDelimiter(/\n={3,}\n+/g),

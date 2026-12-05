@@ -121,7 +121,7 @@ export function decayScore(
   return recencyScore(anchor, now, halfLifeMs);
 }
 
-export function parseSourceEntryIds(raw: string | null | undefined): number[] | null {
+export function parseSourceEntryIds(raw: string | null | undefined): Array<number> | null {
   if (!raw) {
     return null;
   }
@@ -158,10 +158,10 @@ function toRecallItem(
 }
 
 export function fuse(
-  fts: AgentMemoryRow[],
-  vec: { row: AgentMemoryRow; similarity: number }[],
+  fts: Array<AgentMemoryRow>,
+  vec: Array<{ row: AgentMemoryRow; similarity: number }>,
   opts: FuseOptions,
-): MemoryRecallItem[] {
+): Array<MemoryRecallItem> {
   const baseline = opts.ftsBaseline ?? FTS_SIMILARITY_BASELINE;
   const candidates = new Map<
     string,

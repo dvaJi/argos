@@ -5,7 +5,7 @@ import { createConfigClient } from "../../api/ConfigClient";
 const configClient = createConfigClient();
 
 export const systemPromptStore = new Store({
-  prompts: [] as SystemPrompt[],
+  prompts: [] as Array<SystemPrompt>,
   defaultPromptId: "default",
 });
 

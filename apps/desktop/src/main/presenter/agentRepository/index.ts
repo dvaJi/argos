@@ -90,8 +90,8 @@ export class AgentRepository {
     });
   }
 
-  listAgents(filters?: { agentType?: "argos" | "acp"; enabled?: boolean }): Agent[] {
-    const agents: Agent[] = [];
+  listAgents(filters?: { agentType?: "argos" | "acp"; enabled?: boolean }): Array<Agent> {
+    const agents: Array<Agent> = [];
     for (const agent of this.agents.values()) {
       if (filters?.agentType !== undefined && agent.agentType !== filters.agentType) {
         continue;

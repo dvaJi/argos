@@ -89,7 +89,7 @@ export default function FontSettingsSection() {
     setPopoverOpen: (v: boolean) => void,
     query: string,
     setQuery: (v: string) => void,
-    filteredFonts: string[],
+    filteredFonts: Array<string>,
     currentFont: string,
     previewFont: string,
     label: string,

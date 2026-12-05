@@ -56,7 +56,7 @@ export class ModelScopeSyncManager {
           return result;
         }
 
-        const mcpServers = mcpResponse.data.mcp_server_list as ModelScopeMcpServer[];
+        const mcpServers = mcpResponse.data.mcp_server_list as Array<ModelScopeMcpServer>;
         console.log(`[ModelScope MCP Sync] Fetched ${mcpServers.length} MCP servers from API`);
 
         interface ConvertedServer {

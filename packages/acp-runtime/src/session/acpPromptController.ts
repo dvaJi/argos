@@ -15,7 +15,7 @@ export interface AcpPromptTurn {
 
 export class AcpPromptController {
   private readonly activeTurns = new Map<string, AcpPromptTurn>();
-  private readonly completedTurns: AcpPromptTurn[] = [];
+  private readonly completedTurns: Array<AcpPromptTurn> = [];
 
   begin(input: { sessionId: string; conversationId: string; userMessageId?: string | null }): AcpPromptTurn {
     const existing = this.activeTurns.get(input.sessionId);
@@ -53,7 +53,7 @@ export class AcpPromptController {
     return this.activeTurns.get(sessionId) ?? null;
   }
 
-  listCompletedTurns(): AcpPromptTurn[] {
+  listCompletedTurns(): Array<AcpPromptTurn> {
     return [...this.completedTurns];
   }
 

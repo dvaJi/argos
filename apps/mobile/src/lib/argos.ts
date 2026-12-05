@@ -79,7 +79,7 @@ export class ArgosClient {
   private socket: WebSocket | null = null;
   private eventListeners = new Set<EventListener>();
   private statusListeners = new Set<StatusListener>();
-  private subscribedEvents: string[] = [];
+  private subscribedEvents: Array<string> = [];
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempt = 0;
   private closed = false;
@@ -123,7 +123,7 @@ export class ArgosClient {
   readonly getStatus = (): ConnectionStatus => this.status;
 
   /** Open the event socket and keep it open (with backoff) until close(). */
-  connect(events: string[]): void {
+  connect(events: Array<string>): void {
     this.subscribedEvents = events;
     this.closed = false;
     void this.openSocket();

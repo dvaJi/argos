@@ -26,11 +26,11 @@ type WorkspaceDraft = {
   environmentId?: string;
   protocolVersion?: number;
   runtimeKind?: "daemon";
-  capabilities?: string[];
+  capabilities?: Array<string>;
 };
 
 type RemoteWorkspaceSetupProps = {
-  existingRemoteUrls?: string[];
+  existingRemoteUrls?: Array<string>;
   initialRemoteUrl?: string;
   onAddWorkspace: (workspace: WorkspaceDraft) => void | Promise<void>;
   onSaveAndSwitch?: (workspace: WorkspaceDraft) => void | Promise<void>;
@@ -305,7 +305,7 @@ export function RemoteWorkspaceSetup({
   );
 }
 
-const VIEW_TOGGLE_ITEMS: { value: View; label: string; icon: string }[] = [
+const VIEW_TOGGLE_ITEMS: Array<{ value: View; label: string; icon: string }> = [
   { value: "form", label: "Form", icon: "lucide:square-pen" },
   { value: "instructions", label: "Instructions", icon: "lucide:book-open" },
 ];

@@ -24,7 +24,10 @@ export function useModelAwareAttachments(
   const modelClient = createModelClient();
   const { toast } = useToast();
   const filterTokenRef = useRef(0);
-  const notifyUnsupportedAudioAttachments = (selection: ChatModelSelectionRef, rejectedAudioFiles: MessageFile[]) => {
+  const notifyUnsupportedAudioAttachments = (
+    selection: ChatModelSelectionRef,
+    rejectedAudioFiles: Array<MessageFile>,
+  ) => {
     if (rejectedAudioFiles.length === 0) return;
     const modelLabel =
       findChatSelectableModel(selection.providerId, selection.modelId)?.model.name ?? selection.modelId;
@@ -33,7 +36,7 @@ export function useModelAwareAttachments(
       description: `${rejectedAudioFiles.length} audio file(s) not supported by ${modelLabel}.`,
     });
   };
-  const prepareFiles = async (files: MessageFile[]): Promise<MessageFile[]> => {
+  const prepareFiles = async (files: Array<MessageFile>): Promise<Array<MessageFile>> => {
     if (files.length === 0) return files;
     const selection = await getSelection();
     if (!selection) return files;
@@ -48,7 +51,7 @@ export function useModelAwareAttachments(
       return files;
     }
   };
-  const handleFilesChange = async (files: MessageFile[], setFiles: (next: MessageFile[]) => void) => {
+  const handleFilesChange = async (files: Array<MessageFile>, setFiles: (next: Array<MessageFile>) => void) => {
     const token = ++filterTokenRef.current;
     const filteredFiles = await prepareFiles(files);
     if (token !== filterTokenRef.current) return;

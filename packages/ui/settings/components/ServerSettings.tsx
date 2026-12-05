@@ -251,7 +251,7 @@ function RenameMachineDialog({
 
 export default function ServerSettings() {
   const { toast } = useToast();
-  const [workspaces, setWorkspaces] = useState<WorkspaceEntry[]>(() => readWorkspaceConfig().workspaces);
+  const [workspaces, setWorkspaces] = useState<Array<WorkspaceEntry>>(() => readWorkspaceConfig().workspaces);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState(() => readWorkspaceConfig().activeWorkspaceId);
   useEffect(
     () =>

@@ -959,12 +959,12 @@ export class Presenter implements IPresenter {
     log.info(`[Startup][Main] startup.provider.warmup.deferred done providers=${enabledProviders.length}`);
   }
 
-  async callRemoteControl(method: keyof IRemoteControlPresenter, ...payloads: unknown[]): Promise<unknown> {
+  async callRemoteControl(method: keyof IRemoteControlPresenter, ...payloads: Array<unknown>): Promise<unknown> {
     if (!Presenter.REMOTE_CONTROL_METHODS.has(method)) {
       throw new Error(`Method "${String(method)}" is not allowed on "remoteControlPresenter"`);
     }
 
-    const handler = this.#remoteControlBridge[method] as (...args: unknown[]) => unknown;
+    const handler = this.#remoteControlBridge[method] as (...args: Array<unknown>) => unknown;
     return await Reflect.apply(handler, this.#remoteControlBridge, payloads);
   }
 
@@ -1068,14 +1068,14 @@ if (!_alreadyRegistered) {
 
   // Check whether an object property is a function (used for dynamic dispatch)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function isFunction(obj: any, prop: string): obj is { [key: string]: (...args: any[]) => any } {
+  function isFunction(obj: any, prop: string): obj is { [key: string]: (...args: Array<any>) => any } {
     return typeof obj[prop] === "function";
   }
 
   // IPC main-process handler: dynamically invokes Presenter methods (supports window/webContents context)
   ipcMain.handle(
     "presenter:call",
-    (event: IpcMainInvokeEvent, name: string, method: string, ...payloads: unknown[]) => {
+    (event: IpcMainInvokeEvent, name: string, method: string, ...payloads: Array<unknown>) => {
       const webContentsId = event.sender.id;
       try {
         // Build the invocation context
@@ -1142,7 +1142,7 @@ if (!_alreadyRegistered) {
 
   ipcMain.handle(
     "remoteControlPresenter:call",
-    async (event: IpcMainInvokeEvent, method: string, ...payloads: unknown[]) => {
+    async (event: IpcMainInvokeEvent, method: string, ...payloads: Array<unknown>) => {
       const webContentsId = event.sender.id;
       try {
         const windowId = BrowserWindow.fromWebContents(event.sender)?.id;

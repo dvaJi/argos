@@ -11,7 +11,7 @@ import "./remote-channels.css";
 export type ChannelConfigHandlers = {
   saving: boolean;
   pairBusy: boolean;
-  agents: { id: string; name: string }[];
+  agents: Array<{ id: string; name: string }>;
   onSave: (channel: ChannelKey) => void;
   onToggle: (channel: ChannelKey, enabled: boolean) => void;
   onTokenChange: (token: string) => void;

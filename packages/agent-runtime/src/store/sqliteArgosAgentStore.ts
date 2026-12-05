@@ -31,16 +31,16 @@ const mapRow = (row: Record<string, unknown>): ArgosAgentRow => ({
 export class SqliteArgosAgentStore {
   constructor(private readonly db: SqliteLikeDb) {}
 
-  list(filters?: { enabled?: boolean }): ArgosAgentRow[] {
+  list(filters?: { enabled?: boolean }): Array<ArgosAgentRow> {
     const conditions = ["agent_type = ?"];
-    const params: unknown[] = ["argos"];
+    const params: Array<unknown> = ["argos"];
     if (typeof filters?.enabled === "boolean") {
       conditions.push("enabled = ?");
       params.push(filters.enabled ? 1 : 0);
     }
     const sql = `SELECT ${SELECT_COLUMNS} FROM agents WHERE ${conditions.join(" AND ")}
       ORDER BY protected DESC, updated_at DESC, created_at ASC`;
-    return (this.db.prepare(sql).all(...params) as Record<string, unknown>[]).map(mapRow);
+    return (this.db.prepare(sql).all(...params) as Array<Record<string, unknown>>).map(mapRow);
   }
 
   get(id: string): ArgosAgentRow | undefined {
@@ -110,8 +110,8 @@ export class SqliteArgosAgentStore {
   }
 
   update(id: string, fields: Partial<Omit<ArgosAgentRow, "id" | "created_at">>): void {
-    const sets: string[] = [];
-    const params: unknown[] = [];
+    const sets: Array<string> = [];
+    const params: Array<unknown> = [];
 
     if (Object.prototype.hasOwnProperty.call(fields, "source")) {
       sets.push("source = ?");

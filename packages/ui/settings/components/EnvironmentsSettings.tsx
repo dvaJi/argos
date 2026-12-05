@@ -28,7 +28,7 @@ export default function EnvironmentsSettings() {
   const [showMissing, setShowMissing] = useState(false);
   const [syntheticDefaultExists, setSyntheticDefaultExists] = useState(true);
   const defaultProjectPath = projectStore.defaultProjectPath;
-  const sortEnvironments = (list: EnvironmentListItem[]) =>
+  const sortEnvironments = (list: Array<EnvironmentListItem>) =>
     list.toSorted((left, right) => {
       const leftDefault = left.path === defaultProjectPath;
       const rightDefault = right.path === defaultProjectPath;

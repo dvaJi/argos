@@ -53,7 +53,7 @@ type ImageGenerationRequestOptions = {
 
 type AiSdkSystemPromptSplit = {
   system?: string;
-  messages: ModelMessage[];
+  messages: Array<ModelMessage>;
 };
 
 type VideoGenerationRequestBody = {
@@ -95,7 +95,7 @@ export interface AiSdkRuntimeContext {
   supportsOfficialAnthropicReasoning?: boolean;
   configPresenter: IConfigPresenter;
   defaultHeaders: Record<string, string>;
-  buildLegacyFunctionCallPrompt?: (tools: MCPToolDefinition[]) => string;
+  buildLegacyFunctionCallPrompt?: (tools: Array<MCPToolDefinition>) => string;
   emitRequestTrace?: (
     modelConfig: ModelConfig,
     payload: {
@@ -230,14 +230,14 @@ function resolveVideoGenerationRequestOptions(
   });
 }
 
-function extractImagePrompt(messages: ChatMessage[]): string {
+function extractImagePrompt(messages: Array<ChatMessage>): string {
   return messages
     .map((message) => (message.role === "user" ? normalizePromptValue(message.content) : ""))
     .filter((content) => content.trim().length > 0)
     .join("\n\n");
 }
 
-function extractVideoPrompt(messages: ChatMessage[]): string {
+function extractVideoPrompt(messages: Array<ChatMessage>): string {
   return extractImagePrompt(messages);
 }
 
@@ -365,7 +365,7 @@ function normalizeGeminiTtsResponseAudio(
 /**
  * Extracts the text to be synthesized from the last user message in the conversation.
  */
-function extractTtsText(messages: ChatMessage[]): string {
+function extractTtsText(messages: Array<ChatMessage>): string {
   for (let i = messages.length - 1; i >= 0; i--) {
     const msg = messages[i];
     if (msg.role === "user") {
@@ -774,7 +774,7 @@ function buildVideoGenerationContent(
     return undefined;
   }
 
-  const content: Record<string, unknown>[] = [];
+  const content: Array<Record<string, unknown>> = [];
 
   for (const reference of options.references ?? []) {
     const url = normalizeVideoReferenceDataUrl(reference);
@@ -1070,10 +1070,10 @@ async function executeOpenAICompatibleVideoGeneration(
 
 async function buildPromptRuntime(
   context: AiSdkRuntimeContext,
-  messages: ChatMessage[],
+  messages: Array<ChatMessage>,
   modelId: string,
   modelConfig: ModelConfig,
-  tools: MCPToolDefinition[],
+  tools: Array<MCPToolDefinition>,
 ) {
   const supportsNativeTools = resolveSupportsNativeTools(context, modelId, modelConfig);
   const capabilityProviderId = resolveCapabilityProviderId(context, modelId);
@@ -1116,8 +1116,8 @@ async function buildPromptRuntime(
   };
 }
 
-function splitLeadingSystemMessagesForAiSdk(messages: ModelMessage[]): AiSdkSystemPromptSplit {
-  const systemContent: string[] = [];
+function splitLeadingSystemMessagesForAiSdk(messages: Array<ModelMessage>): AiSdkSystemPromptSplit {
+  const systemContent: Array<string> = [];
   let firstConversationIndex = 0;
 
   while (firstConversationIndex < messages.length) {
@@ -1161,7 +1161,7 @@ function usageToLlmResponse(
 
 export async function runAiSdkGenerateText(
   context: AiSdkRuntimeContext,
-  messages: ChatMessage[],
+  messages: Array<ChatMessage>,
   modelId: string,
   modelConfig: ModelConfig,
   temperature?: number,
@@ -1211,12 +1211,12 @@ export async function runAiSdkGenerateText(
 
 export async function* runAiSdkCoreStream(
   context: AiSdkRuntimeContext,
-  messages: ChatMessage[],
+  messages: Array<ChatMessage>,
   modelId: string,
   modelConfig: ModelConfig,
   temperature: number,
   maxTokens: number,
-  tools: MCPToolDefinition[],
+  tools: Array<MCPToolDefinition>,
 ): AsyncGenerator<LLMCoreStreamEvent> {
   const normalizedModelConfig = normalizeRuntimeModelConfig(context, modelId, modelConfig);
   const timeout = resolveRequestTimeout(normalizedModelConfig);
@@ -1410,8 +1410,8 @@ export async function* runAiSdkCoreStream(
 export async function runAiSdkEmbeddings(
   context: AiSdkRuntimeContext,
   modelId: string,
-  texts: string[],
-): Promise<number[][]> {
+  texts: Array<string>,
+): Promise<Array<Array<number>>> {
   const providerContext = createAiSdkProviderContext({
     providerKind: context.providerKind,
     provider: context.provider,

@@ -26,7 +26,7 @@ interface PreCheckedPermissionResult {
   serverName: string;
   permissionType: "read" | "write" | "all" | "command";
   description: string;
-  paths?: string[];
+  paths?: Array<string>;
   command?: string;
   commandSignature?: string;
   commandInfo?: {
@@ -48,18 +48,18 @@ interface PreCheckedPermissionResult {
 
 interface IToolPresenter {
   getAllToolDefinitions(context: {
-    enabledMcpTools?: string[];
-    disabledAgentTools?: string[];
+    enabledMcpTools?: Array<string>;
+    disabledAgentTools?: Array<string>;
     chatMode?: "agent" | "acp agent";
     supportsVision?: boolean;
     agentWorkspacePath?: string | null;
     conversationId?: string;
-    enabledMcpServerIds?: string[];
-    enabledPluginIds?: string[];
-    enabledSkillNames?: string[];
-    activeSkillNames?: string[];
+    enabledMcpServerIds?: Array<string>;
+    enabledPluginIds?: Array<string>;
+    enabledSkillNames?: Array<string>;
+    activeSkillNames?: Array<string>;
     agentId?: string;
-  }): Promise<MCPToolDefinition[]>;
+  }): Promise<Array<MCPToolDefinition>>;
   syncAgentToolContext?(context: { chatMode?: "agent" | "acp agent"; agentWorkspacePath?: string | null }): void;
   callTool(
     request: MCPToolCall,
@@ -67,15 +67,15 @@ interface IToolPresenter {
       onProgress?: (update: AgentToolProgressUpdate) => void;
       signal?: AbortSignal;
       permissionMode?: PermissionMode;
-      activeSkillNames?: string[];
+      activeSkillNames?: Array<string>;
     },
   ): Promise<{ content: unknown; rawData: MCPToolResponse }>;
   preCheckToolPermission?(
     request: MCPToolCall,
-    options?: { permissionMode?: PermissionMode; activeSkillNames?: string[] },
+    options?: { permissionMode?: PermissionMode; activeSkillNames?: Array<string> },
   ): Promise<PreCheckedPermissionResult | null>;
   clearConversationToolMapping?(conversationId: string): void;
-  buildToolSystemPrompt(context: { conversationId?: string; toolDefinitions?: MCPToolDefinition[] }): string;
+  buildToolSystemPrompt(context: { conversationId?: string; toolDefinitions?: Array<MCPToolDefinition> }): string;
 }
 
 interface ToolPresenterOptions {
@@ -94,13 +94,13 @@ const RESERVED_AGENT_TOOL_NAMES = new Set<string>([
   ...Object.values(TAPE_TOOL_NAMES),
 ]);
 
-const withToolSource = (tools: MCPToolDefinition[], source: "mcp" | "agent"): MCPToolDefinition[] =>
+const withToolSource = (tools: Array<MCPToolDefinition>, source: "mcp" | "agent"): Array<MCPToolDefinition> =>
   tools.map((tool) => ({
     ...tool,
     source,
   }));
 
-const normalizeToolNames = (toolNames?: string[]): string[] => {
+const normalizeToolNames = (toolNames?: Array<string>): Array<string> => {
   if (!Array.isArray(toolNames)) {
     return [];
   }
@@ -115,7 +115,7 @@ const normalizeToolNames = (toolNames?: string[]): string[] => {
   );
 };
 
-const normalizeAccessList = (values?: string[]): string[] | undefined => {
+const normalizeAccessList = (values?: Array<string>): Array<string> | undefined => {
   if (values === undefined) {
     return undefined;
   }
@@ -157,19 +157,19 @@ export class ToolPresenter implements IToolPresenter {
    * Returns unified MCP-format tool definitions
    */
   async getAllToolDefinitions(context: {
-    enabledMcpTools?: string[];
-    disabledAgentTools?: string[];
+    enabledMcpTools?: Array<string>;
+    disabledAgentTools?: Array<string>;
     chatMode?: "agent" | "acp agent";
     supportsVision?: boolean;
     agentWorkspacePath?: string | null;
     conversationId?: string;
-    enabledMcpServerIds?: string[];
-    enabledPluginIds?: string[];
-    enabledSkillNames?: string[];
-    activeSkillNames?: string[];
+    enabledMcpServerIds?: Array<string>;
+    enabledPluginIds?: Array<string>;
+    enabledSkillNames?: Array<string>;
+    activeSkillNames?: Array<string>;
     agentId?: string;
-  }): Promise<MCPToolDefinition[]> {
-    const defs: MCPToolDefinition[] = [];
+  }): Promise<Array<MCPToolDefinition>> {
+    const defs: Array<MCPToolDefinition> = [];
     const mapper = this.resolveMapper(context.conversationId);
     this.mapper.clear();
     if (mapper !== this.mapper) {
@@ -254,7 +254,7 @@ export class ToolPresenter implements IToolPresenter {
       onProgress?: (update: AgentToolProgressUpdate) => void;
       signal?: AbortSignal;
       permissionMode?: PermissionMode;
-      activeSkillNames?: string[];
+      activeSkillNames?: Array<string>;
     },
   ): Promise<{ content: unknown; rawData: MCPToolResponse }> {
     const toolName = request.function.name;
@@ -331,7 +331,7 @@ export class ToolPresenter implements IToolPresenter {
    */
   async preCheckToolPermission(
     request: MCPToolCall,
-    options?: { permissionMode?: PermissionMode; activeSkillNames?: string[] },
+    options?: { permissionMode?: PermissionMode; activeSkillNames?: Array<string> },
   ): Promise<PreCheckedPermissionResult | null> {
     const toolName = request.function.name;
     const source = this.getToolSource(toolName, request.conversationId);
@@ -416,7 +416,10 @@ export class ToolPresenter implements IToolPresenter {
     };
   }
 
-  private resolveAccessContext(conversationId?: string, activeSkillNamesOverride?: string[]): AgentToolAccessContext {
+  private resolveAccessContext(
+    conversationId?: string,
+    activeSkillNamesOverride?: Array<string>,
+  ): AgentToolAccessContext {
     const normalizedConversationId = conversationId?.trim();
     const stored = normalizedConversationId ? this.conversationAccessContexts.get(normalizedConversationId) : undefined;
     const merged: AgentToolAccessContext = {
@@ -429,7 +432,7 @@ export class ToolPresenter implements IToolPresenter {
     return this.normalizeAccessContext(merged);
   }
 
-  private registerToolsForMapper(mapper: ToolMapper, tools: MCPToolDefinition[], source: ToolSource): void {
+  private registerToolsForMapper(mapper: ToolMapper, tools: Array<MCPToolDefinition>, source: ToolSource): void {
     mapper.registerTools(tools, source);
     if (mapper !== this.mapper) {
       this.mapper.registerTools(tools, source);
@@ -449,14 +452,14 @@ export class ToolPresenter implements IToolPresenter {
     return this.mapper.getToolSource(toolName);
   }
 
-  buildToolSystemPrompt(context: { conversationId?: string; toolDefinitions?: MCPToolDefinition[] }): string {
+  buildToolSystemPrompt(context: { conversationId?: string; toolDefinitions?: Array<MCPToolDefinition> }): string {
     const conversationId = context.conversationId || "<conversationId>";
     const offloadPath =
       resolveToolOffloadTemplatePath(conversationId) ?? "~/.argos/sessions/<conversationId>/tool_<toolCallId>.offload";
     const toolDefinitions =
       context.toolDefinitions?.filter((tool) => tool.source === "agent") ?? this.getFallbackTools();
     const toolNames = new Set(toolDefinitions.map((tool) => tool.function.name));
-    const groupedTools = new Map<string, MCPToolDefinition[]>();
+    const groupedTools = new Map<string, Array<MCPToolDefinition>>();
 
     for (const tool of toolDefinitions) {
       const existing = groupedTools.get(tool.server.name) ?? [];
@@ -478,7 +481,7 @@ export class ToolPresenter implements IToolPresenter {
     return sections.filter(Boolean).join("\n\n");
   }
 
-  private getFallbackTools(): MCPToolDefinition[] {
+  private getFallbackTools(): Array<MCPToolDefinition> {
     return FILESYSTEM_TOOL_ORDER.map((name) => ({
       type: "function" as const,
       source: "agent" as const,
@@ -633,7 +636,7 @@ export class ToolPresenter implements IToolPresenter {
     ].join("\n");
   }
 
-  private buildTapePrompt(tools: MCPToolDefinition[]): string {
+  private buildTapePrompt(tools: Array<MCPToolDefinition>): string {
     if (tools.length === 0) {
       return "";
     }
@@ -662,7 +665,7 @@ export class ToolPresenter implements IToolPresenter {
     return lines.join("\n");
   }
 
-  private buildSettingsPrompt(tools: MCPToolDefinition[]): string {
+  private buildSettingsPrompt(tools: Array<MCPToolDefinition>): string {
     if (tools.length === 0) {
       return "";
     }
@@ -675,7 +678,7 @@ export class ToolPresenter implements IToolPresenter {
     ].join("\n");
   }
 
-  private buildYoBrowserPrompt(tools: MCPToolDefinition[]): string {
+  private buildYoBrowserPrompt(tools: Array<MCPToolDefinition>): string {
     if (tools.length === 0) {
       return "";
     }

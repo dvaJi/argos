@@ -11,7 +11,7 @@ import { Reveal } from "~/components/Reveal";
 
 const CHANNELS = ["Telegram", "Discord", "Feishu / Lark", "QQBot", "WeChat iLink"];
 
-const DETAILS: { icon: Icon; label: string }[] = [
+const DETAILS: Array<{ icon: Icon; label: string }> = [
   { icon: LinkSimple, label: "Pair over a one-time URL" },
   { icon: ChatCenteredDots, label: "Answer pending prompts" },
   { icon: ArrowsLeftRight, label: "Switch models remotely" },

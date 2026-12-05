@@ -27,11 +27,11 @@ const ExportWizard: FC<ExportWizardProps> = ({ currentStep, onStepChange, onComp
   const [scanningTools, setScanningTools] = useState(false);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [selectedSkills, setSelectedSkills] = useState<Array<string>>([]);
   const [skillCheckedState, setSkillCheckedState] = useState<Record<string, boolean>>({});
-  const [availableTools, setAvailableTools] = useState<ExternalToolConfig[]>([]);
+  const [availableTools, setAvailableTools] = useState<Array<ExternalToolConfig>>([]);
   const [selectedToolId, setSelectedToolId] = useState<string | null>(null);
-  const [exportPreviews, setExportPreviews] = useState<ExportPreview[]>([]);
+  const [exportPreviews, setExportPreviews] = useState<Array<ExportPreview>>([]);
   const [conflictStrategies, setConflictStrategies] = useState<Record<string, ConflictStrategy>>({});
   const [exportProgress, setExportProgress] = useState({
     current: 0,
@@ -67,7 +67,7 @@ const ExportWizard: FC<ExportWizardProps> = ({ currentStep, onStepChange, onComp
     }
   }
   const allSkillsSelected = localSkills.length > 0 && selectedSkills.length === localSkills.length;
-  const conflictItems = ((): ConflictItem[] => {
+  const conflictItems = ((): Array<ConflictItem> => {
     return exportPreviews.flatMap((p) =>
       p.conflict
         ? [
@@ -80,7 +80,7 @@ const ExportWizard: FC<ExportWizardProps> = ({ currentStep, onStepChange, onComp
     );
   })();
   const allWarnings = (() => {
-    const warnings: string[] = [];
+    const warnings: Array<string> = [];
     for (const preview of exportPreviews) {
       if (preview.warnings.length > 0) {
         warnings.push(...preview.warnings.map((w) => `${preview.skillName}: ${w}`));
@@ -338,7 +338,7 @@ function ExportWizardStepIndicator({ currentStep }: ExportWizardStepIndicatorPro
 }
 interface ExportSkillsStepProps {
   loading: boolean;
-  skills: { name: string; description?: string }[];
+  skills: Array<{ name: string; description?: string }>;
   selectedCount: number;
   checkedState: Record<string, boolean>;
   allSelected: boolean;
@@ -402,7 +402,7 @@ function ExportSkillsStep({
 }
 interface ExportToolStepProps {
   scanning: boolean;
-  tools: ExternalToolConfig[];
+  tools: Array<ExternalToolConfig>;
   selectedToolId: string | null;
   onSelectTool: (toolId: string) => void;
   kiroInclusion: KiroInclusionMode;
@@ -558,8 +558,8 @@ interface ExportPreviewStepProps {
   loading: boolean;
   exporting: boolean;
   progress: { current: number; total: number; currentSkill: string };
-  warnings: string[];
-  conflicts: ConflictItem[];
+  warnings: Array<string>;
+  conflicts: Array<ConflictItem>;
   strategies: Record<string, ConflictStrategy>;
   onStrategiesChange: (strategies: Record<string, ConflictStrategy>) => void;
   selectedCount: number;

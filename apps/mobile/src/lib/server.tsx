@@ -7,7 +7,7 @@ import { CHAT_EVENTS } from "./useArgosChat";
 type ServerContextValue = {
   client: ArgosClient;
   connection: StoredConnection;
-  agents: AgentSummary[];
+  agents: Array<AgentSummary>;
   onDisconnect: () => void;
 };
 
@@ -28,7 +28,7 @@ export function ServerProvider({
   onDisconnect: () => void;
   children: ReactNode;
 }) {
-  const [agents, setAgents] = useState<AgentSummary[]>([]);
+  const [agents, setAgents] = useState<Array<AgentSummary>>([]);
 
   useEffect(() => {
     const load = () => {

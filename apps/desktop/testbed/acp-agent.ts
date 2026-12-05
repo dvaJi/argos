@@ -31,7 +31,7 @@ const TITLE_DELAY_MS = Number(process.env.TESTBED_ACP_TITLE_DELAY_MS ?? 4000);
 const REQUIRE_AUTH = process.env.TESTBED_ACP_REQUIRE_AUTH === "1";
 const LOG_FILE = path.join(tmpdir(), "argos-acp-testbed.log");
 
-function log(...parts: unknown[]) {
+function log(...parts: Array<unknown>) {
   const line = `${new Date().toISOString()} ${parts
     .map((part) => (typeof part === "string" ? part : JSON.stringify(part)))
     .join(" ")}`;
@@ -77,7 +77,7 @@ const COMMANDS: Array<{ name: string; description: string }> = [
   { name: "fail", description: "The prompt fails with an error" },
 ];
 
-const configOptions = (values: ConfigValues): schema.SessionConfigOption[] => [
+const configOptions = (values: ConfigValues): Array<schema.SessionConfigOption> => [
   {
     id: "model",
     name: "Model",
@@ -291,7 +291,7 @@ const scenarios: Record<string, Scenario> = {
   },
 
   async plan({ send, signal }) {
-    const entries = (done: number): schema.PlanEntry[] =>
+    const entries = (done: number): Array<schema.PlanEntry> =>
       ["Read the code", "Write the fix", "Run the tests"].map((content, index) => ({
         content,
         priority: index === 1 ? "high" : "medium",

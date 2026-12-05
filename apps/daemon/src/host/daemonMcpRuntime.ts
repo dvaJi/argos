@@ -40,14 +40,17 @@ export class DaemonMcpRuntime {
     await this.serverManager.startServer(serverName);
   }
 
-  async startEnabledServers(): Promise<{ started: string[]; failed: Array<{ serverName: string; error: string }> }> {
+  async startEnabledServers(): Promise<{
+    started: Array<string>;
+    failed: Array<{ serverName: string; error: string }>;
+  }> {
     if (!(await this.configPresenter.getMcpEnabled())) return { started: [], failed: [] };
 
     const servers = (await this.configPresenter.getMcpServers()) as Record<string, MCPServerConfig>;
     const candidates = Object.entries(servers).filter(
       ([, config]) => config.enabled && !config.ownerPluginId && config.source !== "plugin",
     );
-    const started: string[] = [];
+    const started: Array<string> = [];
     const failed: Array<{ serverName: string; error: string }> = [];
 
     await Promise.all(
@@ -74,7 +77,7 @@ export class DaemonMcpRuntime {
     return this.serverManager.isServerRunning(serverName);
   }
 
-  async listToolDefinitions(enabledMcpTools?: string[]) {
+  async listToolDefinitions(enabledMcpTools?: Array<string>) {
     return this.toolManager.getAllToolDefinitions(enabledMcpTools);
   }
 
@@ -82,7 +85,7 @@ export class DaemonMcpRuntime {
     return await this.serverManager.refreshNpmRegistry();
   }
 
-  async getClients(): Promise<McpClient[]> {
+  async getClients(): Promise<Array<McpClient>> {
     const enabled = await this.configPresenter.getMcpEnabled();
     const servers = (await this.configPresenter.getMcpServers()) as Record<string, MCPServerConfig>;
     const clients = (await this.toolManager.getRunningClients()).filter(
@@ -97,7 +100,7 @@ export class DaemonMcpRuntime {
     return await Promise.all(
       clients.map(async (client) => {
         const tools = await client.listTools();
-        const toolDefinitions: MCPToolDefinition[] = (tools ?? []).map((tool) => {
+        const toolDefinitions: Array<MCPToolDefinition> = (tools ?? []).map((tool) => {
           const properties = Object.fromEntries(
             Object.entries(tool.inputSchema.properties ?? {}).map(([name, property]) => {
               const normalizedProperty =

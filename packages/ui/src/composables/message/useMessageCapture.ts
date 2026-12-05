@@ -3,7 +3,7 @@ import { usePageCapture } from "#/composables/usePageCapture";
 import type { CaptureOptions } from "./types";
 
 /** Restores display styles for elements hidden during capture (module-scope: safe for the React Compiler). */
-function restoreCaptureOverlays(captureHiddenElementsRef: { current: HTMLElement[] }): void {
+function restoreCaptureOverlays(captureHiddenElementsRef: { current: Array<HTMLElement> }): void {
   for (const element of captureHiddenElementsRef.current) {
     const original = element.dataset.captureOriginalDisplay;
     if (original !== undefined) {
@@ -20,7 +20,7 @@ export function useMessageCapture() {
   const { isCapturing, captureAndCopy } = usePageCapture();
 
   const containerCacheRef = useRef<Element | null>(null);
-  const captureHiddenElementsRef = useRef<HTMLElement[]>([]);
+  const captureHiddenElementsRef = useRef<Array<HTMLElement>>([]);
 
   const getContainer = () => {
     if (!containerCacheRef.current) {
@@ -30,7 +30,7 @@ export function useMessageCapture() {
   };
 
   const hideCaptureOverlays = () => {
-    const elements = Array.from(document.querySelectorAll(".chat-capture-hide")) as HTMLElement[];
+    const elements = Array.from(document.querySelectorAll(".chat-capture-hide")) as Array<HTMLElement>;
     captureHiddenElementsRef.current = elements;
     elements.forEach((element) => {
       element.dataset.captureOriginalDisplay = element.style.display;

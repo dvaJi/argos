@@ -33,7 +33,7 @@ export class RemoteControlRouteClient implements IRemoteControlPresenter {
     return result[key] as T;
   }
 
-  listRemoteChannels(): Promise<RemoteChannelDescriptor[]> {
+  listRemoteChannels(): Promise<Array<RemoteChannelDescriptor>> {
     return this.output("remote.listChannels", {}, "channels");
   }
 
@@ -57,7 +57,7 @@ export class RemoteControlRouteClient implements IRemoteControlPresenter {
     return this.output("remote.getChannelStatus", { channel }, "status");
   }
 
-  getChannelBindings(channel: RemoteChannel): Promise<RemoteBindingSummary[]> {
+  getChannelBindings(channel: RemoteChannel): Promise<Array<RemoteBindingSummary>> {
     return this.output("remote.getChannelBindings", { channel }, "bindings");
   }
 
@@ -101,8 +101,8 @@ export class RemoteControlRouteClient implements IRemoteControlPresenter {
     return this.getChannelStatus("telegram") as Promise<TelegramRemoteStatus>;
   }
 
-  getTelegramBindings(): Promise<TelegramRemoteBindingSummary[]> {
-    return this.getChannelBindings("telegram") as unknown as Promise<TelegramRemoteBindingSummary[]>;
+  getTelegramBindings(): Promise<Array<TelegramRemoteBindingSummary>> {
+    return this.getChannelBindings("telegram") as unknown as Promise<Array<TelegramRemoteBindingSummary>>;
   }
 
   removeTelegramBinding(endpointKey: string): Promise<void> {

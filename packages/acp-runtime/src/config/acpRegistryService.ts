@@ -28,7 +28,7 @@ type RegistryCacheMeta = {
 
 type RegistryManifest = {
   version: string;
-  agents: AcpRegistryAgent[];
+  agents: Array<AcpRegistryAgent>;
 };
 
 type AcpRegistryServiceOptions = {
@@ -43,7 +43,7 @@ type AcpRegistryServiceOptions = {
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-const normalizeArgs = (value: unknown): string[] | undefined => {
+const normalizeArgs = (value: unknown): Array<string> | undefined => {
   if (!Array.isArray(value)) {
     return undefined;
   }
@@ -252,7 +252,7 @@ export class AcpRegistryService {
     await this.refreshIfNeeded(false, { automatic: true });
   }
 
-  listAgents(): AcpRegistryAgent[] {
+  listAgents(): Array<AcpRegistryAgent> {
     return clone(this.getManifest().agents);
   }
 
@@ -261,7 +261,7 @@ export class AcpRegistryService {
     return agent ? clone(agent) : null;
   }
 
-  async refresh(force = false): Promise<AcpRegistryAgent[]> {
+  async refresh(force = false): Promise<Array<AcpRegistryAgent>> {
     await this.refreshIfNeeded(force);
     return this.listAgents();
   }
@@ -476,8 +476,8 @@ export class AcpRegistryService {
     }
   }
 
-  private getBuiltInResourceRoots(): string[] {
-    const roots: string[] = [];
+  private getBuiltInResourceRoots(): Array<string> {
+    const roots: Array<string> = [];
     if (this.appPath) {
       roots.push(path.join(this.appPath(), ...ACP_REGISTRY_RESOURCE_DIR));
     }
@@ -485,13 +485,13 @@ export class AcpRegistryService {
     return roots;
   }
 
-  private getBuiltInManifestCandidatePaths(): string[] {
+  private getBuiltInManifestCandidatePaths(): Array<string> {
     return this.getBuiltInResourceRoots().map((root) =>
       path.join(root, path.basename(ACP_REGISTRY_RESOURCE_PATH.at(-1)!)),
     );
   }
 
-  private getBuiltInIconCandidatePaths(agentId: string): string[] {
+  private getBuiltInIconCandidatePaths(agentId: string): Array<string> {
     const filename = getAcpRegistryIconFileName(agentId);
     return this.getBuiltInResourceRoots().map((root) =>
       path.join(root, path.basename(ACP_REGISTRY_ICON_RESOURCE_DIR.at(-1)!), filename),

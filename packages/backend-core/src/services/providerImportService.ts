@@ -35,17 +35,17 @@ type SourceDefinition = {
 
 type SourceReadResult = {
   source: ProviderImportSourceScan;
-  providers: ProviderImportRawProvider[];
+  providers: Array<ProviderImportRawProvider>;
 };
 
 type ScanSession = ProviderImportScanResult & {
-  rawProviders: ProviderImportRawProvider[];
+  rawProviders: Array<ProviderImportRawProvider>;
   createdAt: number;
 };
 
 type ProviderImportProviderOptions = NonNullable<ProviderImportSelection["providerOptions"]>[string];
 
-const SOURCE_DEFINITIONS: SourceDefinition[] = [
+const SOURCE_DEFINITIONS: Array<SourceDefinition> = [
   {
     id: "cc-switch",
     name: "CC Switch",
@@ -219,9 +219,9 @@ const toBooleanValue = (value: unknown, fallback: boolean): boolean => {
   return fallback;
 };
 
-const uniqueStrings = (values: string[]): string[] => {
+const uniqueStrings = (values: Array<string>): Array<string> => {
   const seen = new Set<string>();
-  const result: string[] = [];
+  const result: Array<string> = [];
   for (const value of values) {
     const trimmed = value.trim();
     if (!trimmed || seen.has(trimmed)) continue;
@@ -247,7 +247,7 @@ const isImportableApiKey = (value: string): boolean => {
   return !API_KEY_PLACEHOLDERS.has(trimmed.toLowerCase());
 };
 
-const normalizeModels = (models: unknown): ProviderImportRawModel[] => {
+const normalizeModels = (models: unknown): Array<ProviderImportRawModel> => {
   if (!Array.isArray(models)) return [];
 
   return models
@@ -273,7 +273,7 @@ const normalizeModels = (models: unknown): ProviderImportRawModel[] => {
     .filter((model, index, list) => list.findIndex((item) => item.id === model.id) === index);
 };
 
-const normalizeModelCollection = (models: unknown): ProviderImportRawModel[] => {
+const normalizeModelCollection = (models: unknown): Array<ProviderImportRawModel> => {
   if (Array.isArray(models)) {
     return normalizeModels(models);
   }
@@ -298,7 +298,7 @@ const normalizeModelCollection = (models: unknown): ProviderImportRawModel[] => 
     .filter((model, index, list) => list.findIndex((item) => item.id === model.id) === index);
 };
 
-const modelFromStrings = (values: string[]): ProviderImportRawModel[] =>
+const modelFromStrings = (values: Array<string>): Array<ProviderImportRawModel> =>
   normalizeModels(uniqueStrings(values).map((id) => ({ id, name: id })));
 
 const buildUnixDisplayPath = (relativePath: string): string => `~/${relativePath}`;
@@ -373,7 +373,7 @@ export class ProviderImportService {
     return this.toPublicSession(session);
   }
 
-  apply(selections: { sessionId: string; selections: ProviderImportSelection[] }): ProviderImportApplyResult {
+  apply(selections: { sessionId: string; selections: Array<ProviderImportSelection> }): ProviderImportApplyResult {
     this.pruneSessions();
 
     const session = this.sessions.get(selections.sessionId);
@@ -469,8 +469,8 @@ export class ProviderImportService {
   }
 
   private createSession(
-    sources: ProviderImportSourceScan[],
-    rawProviders: ProviderImportRawProvider[],
+    sources: Array<ProviderImportSourceScan>,
+    rawProviders: Array<ProviderImportRawProvider>,
     providers = rawProviders.map((provider) => this.toPreview(provider)),
   ): ScanSession {
     const session: ScanSession = {
@@ -561,7 +561,10 @@ export class ProviderImportService {
     }
   }
 
-  private async readProviders(definition: SourceDefinition, sourcePath: string): Promise<ProviderImportRawProvider[]> {
+  private async readProviders(
+    definition: SourceDefinition,
+    sourcePath: string,
+  ): Promise<Array<ProviderImportRawProvider>> {
     switch (definition.id) {
       case "alma":
         return this.readAlma(definition, sourcePath);
@@ -576,7 +579,7 @@ export class ProviderImportService {
     }
   }
 
-  private readAlma(definition: SourceDefinition, dbPath: string): ProviderImportRawProvider[] {
+  private readAlma(definition: SourceDefinition, dbPath: string): Array<ProviderImportRawProvider> {
     if (!this.sqliteReader) return [];
     const db = this.sqliteReader(dbPath);
     try {
@@ -591,7 +594,7 @@ export class ProviderImportService {
             "WHERE type != 'acp'",
           ].join(" "),
         )
-        .all() as Record<string, unknown>[];
+        .all() as Array<Record<string, unknown>>;
 
       return rows.flatMap((row, index) => {
         const apiKey = toStringValue(row.api_key);
@@ -621,7 +624,10 @@ export class ProviderImportService {
     }
   }
 
-  private async readCherryStudio(definition: SourceDefinition, dbPath: string): Promise<ProviderImportRawProvider[]> {
+  private async readCherryStudio(
+    definition: SourceDefinition,
+    dbPath: string,
+  ): Promise<Array<ProviderImportRawProvider>> {
     const { Level } = await import("level");
     const snapshotPath = this.createLevelDbSnapshot(dbPath);
     const db = new Level(snapshotPath ?? dbPath, {
@@ -697,7 +703,7 @@ export class ProviderImportService {
   }
 
   private parseCherryPersistedValue(value: Buffer): Record<string, unknown> | null {
-    const cleanBytes: number[] = [];
+    const cleanBytes: Array<number> = [];
     for (const byte of value) {
       if (byte !== 0) {
         cleanBytes.push(byte);
@@ -709,19 +715,19 @@ export class ProviderImportService {
     return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
   }
 
-  private readHermes(definition: SourceDefinition, configPath: string): ProviderImportRawProvider[] {
+  private readHermes(definition: SourceDefinition, configPath: string): Array<ProviderImportRawProvider> {
     const config = parseYaml(fs.readFileSync(configPath, "utf8"));
     const providers = config?.llm?.providers;
     return this.readYamlProviders(definition, Array.isArray(providers) ? providers : []);
   }
 
-  private readOpenClaw(definition: SourceDefinition, configPath: string): ProviderImportRawProvider[] {
+  private readOpenClaw(definition: SourceDefinition, configPath: string): Array<ProviderImportRawProvider> {
     const config = parseYaml(fs.readFileSync(configPath, "utf8"));
     const providers = config?.providers;
     return this.readYamlProviders(definition, Array.isArray(providers) ? providers : []);
   }
 
-  private readYamlProviders(definition: SourceDefinition, providers: unknown[]): ProviderImportRawProvider[] {
+  private readYamlProviders(definition: SourceDefinition, providers: Array<unknown>): Array<ProviderImportRawProvider> {
     return providers.flatMap((provider, index) => {
       if (!provider || typeof provider !== "object") return [];
       const item = provider as Record<string, unknown>;
@@ -745,7 +751,7 @@ export class ProviderImportService {
     });
   }
 
-  private readCcSwitch(definition: SourceDefinition, dbPath: string): ProviderImportRawProvider[] {
+  private readCcSwitch(definition: SourceDefinition, dbPath: string): Array<ProviderImportRawProvider> {
     if (!this.sqliteReader) return [];
     const db = this.sqliteReader(dbPath);
     try {
@@ -760,7 +766,7 @@ export class ProviderImportService {
             `WHERE app_type IN (${CC_SWITCH_APP_TYPES.map(() => "?").join(", ")})`,
           ].join(" "),
         )
-        .all(...CC_SWITCH_APP_TYPES) as Record<string, unknown>[];
+        .all(...CC_SWITCH_APP_TYPES) as Array<Record<string, unknown>>;
 
       return rows.flatMap((row, index) => this.readCcSwitchProvider(definition, row, index));
     } finally {
@@ -772,7 +778,7 @@ export class ProviderImportService {
     definition: SourceDefinition,
     row: Record<string, unknown>,
     index: number,
-  ): ProviderImportRawProvider[] {
+  ): Array<ProviderImportRawProvider> {
     const appType = normalizeToken(toStringValue(row.app_type));
     if (!CC_SWITCH_APP_TYPES.includes(appType as (typeof CC_SWITCH_APP_TYPES)[number])) {
       return [];
@@ -818,7 +824,7 @@ export class ProviderImportService {
     apiKey: string;
     baseUrl: string;
     type: string;
-    models: ProviderImportRawModel[];
+    models: Array<ProviderImportRawModel>;
   } | null {
     switch (appType) {
       case "claude":
@@ -855,7 +861,7 @@ export class ProviderImportService {
     };
   }
 
-  private readCcSwitchClaudeDesktopRouteModels(meta: Record<string, unknown>): string[] {
+  private readCcSwitchClaudeDesktopRouteModels(meta: Record<string, unknown>): Array<string> {
     const routes = toObjectValue(meta.claudeDesktopModelRoutes);
     return Object.values(routes).flatMap((route) => {
       const item = toObjectValue(route);
@@ -1242,7 +1248,7 @@ export class ProviderImportService {
   private resolveCustomProviderId(
     rawProvider: ProviderImportRawProvider,
     mapping: ProviderImportMapping,
-    providers: LLM_PROVIDER[],
+    providers: Array<LLM_PROVIDER>,
     reservedProviderIds: Set<string>,
     plannedCustomFingerprints: Map<string, string>,
   ): string {
@@ -1268,7 +1274,7 @@ export class ProviderImportService {
     return providerId;
   }
 
-  private buildModelMeta(providerId: string, models: ProviderImportRawModel[]): MODEL_META[] {
+  private buildModelMeta(providerId: string, models: Array<ProviderImportRawModel>): Array<MODEL_META> {
     return uniqueStrings(models.map((model) => model.id)).map((modelId) => {
       const sourceModel = models.find((model) => model.id === modelId);
       return {
@@ -1286,7 +1292,9 @@ export class ProviderImportService {
     });
   }
 
-  private applyPlannedProviders(plannedProviders: ProviderImportPlannedProvider[]): ProviderImportApplyResultItem[] {
+  private applyPlannedProviders(
+    plannedProviders: Array<ProviderImportPlannedProvider>,
+  ): Array<ProviderImportApplyResultItem> {
     if (plannedProviders.length === 0) {
       return [];
     }
@@ -1294,8 +1302,8 @@ export class ProviderImportService {
     const currentProviders = this.configPresenter.getProviders();
     const providerIndex = new Map(currentProviders.map((provider, index) => [provider.id, index]));
     const nextProviders = [...currentProviders];
-    const changes: ProviderChange[] = [];
-    const results: ProviderImportApplyResultItem[] = [];
+    const changes: Array<ProviderChange> = [];
+    const results: Array<ProviderImportApplyResultItem> = [];
 
     for (const planned of plannedProviders) {
       const existingIndex = providerIndex.get(planned.targetProviderId);
@@ -1429,7 +1437,7 @@ export class ProviderImportService {
     return null;
   }
 
-  private readCherryStudioConfiguredDataDirs(): string[] {
+  private readCherryStudioConfiguredDataDirs(): Array<string> {
     const configPath = path.join(this.homeDir, CHERRY_STUDIO_CONFIG_RELATIVE_PATH);
     if (!fs.existsSync(configPath)) {
       return [];
@@ -1532,8 +1540,8 @@ export class ProviderImportService {
     return path.isAbsolute(trimmed) ? trimmed : path.resolve(this.homeDir, trimmed);
   }
 
-  private normalizeDetectedPaths(values: string[]): string[] {
-    const result: string[] = [];
+  private normalizeDetectedPaths(values: Array<string>): Array<string> {
+    const result: Array<string> = [];
     const seen = new Set<string>();
     for (const value of values) {
       const resolvedPath = this.resolveDetectedPath(value);

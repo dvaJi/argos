@@ -12,7 +12,7 @@ import { uiSettingsStore } from "#/stores/uiSettingsStore";
 // ---------------------------------------------------------------------------
 
 interface MessageTurnFoldProps {
-  blocks: DisplayAssistantMessageBlock[];
+  blocks: Array<DisplayAssistantMessageBlock>;
   messageId: string;
   threadId: string;
   durationMs: number;
@@ -30,7 +30,7 @@ const blockKey = (block: DisplayAssistantMessageBlock): string =>
   block.tool_call?.id ??
   `${block.type}:${block.timestamp ?? "no-ts"}:${block.tool_call?.name ?? "anonymous"}:${Array.isArray(block.content) ? block.content.join("").length : (block.content?.length ?? 0)}`;
 const buildGroupItems = (
-  blocks: DisplayAssistantMessageBlock[],
+  blocks: Array<DisplayAssistantMessageBlock>,
 ): Array<{
   key: string;
   item:

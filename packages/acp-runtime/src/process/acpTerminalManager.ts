@@ -29,7 +29,7 @@ interface BunPtyApi {
     data: (terminal: unknown, data: string | Uint8Array) => void;
   }) => PtyTerminal;
   spawn: (
-    argv: readonly string[],
+    argv: ReadonlyArray<string>,
     options: { terminal: PtyTerminal; cwd: string; env: Record<string, string | undefined> },
   ) => PtySubprocess;
 }

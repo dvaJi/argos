@@ -29,7 +29,7 @@ export class ProviderInstanceManager {
     this.replaceProviders(this.options.configPresenter.getProviders());
   }
 
-  setProviders(providers: LLM_PROVIDER[]): void {
+  setProviders(providers: Array<LLM_PROVIDER>): void {
     this.replaceProviders(providers);
   }
 
@@ -75,7 +75,7 @@ export class ProviderInstanceManager {
     return this.providerInstances.get(providerId);
   }
 
-  getProviders(): LLM_PROVIDER[] {
+  getProviders(): Array<LLM_PROVIDER> {
     return Array.from(this.providers.values());
   }
 
@@ -228,11 +228,11 @@ export class ProviderInstanceManager {
     }
   }
 
-  private onProvidersUpdated(providers: LLM_PROVIDER[]): void {
+  private onProvidersUpdated(providers: Array<LLM_PROVIDER>): void {
     this.options.rateLimitManager.syncProviders(providers);
   }
 
-  private replaceProviders(providers: LLM_PROVIDER[]): void {
+  private replaceProviders(providers: Array<LLM_PROVIDER>): void {
     const nextProviders = new Map(providers.map((provider) => [provider.id, provider]));
 
     for (const providerId of Array.from(this.providerInstances.keys())) {

@@ -195,8 +195,8 @@ type ModelSelection = { providerId: string; modelId: string };
 type ProviderModelSettingKey = "defaultModel" | "assistantModel" | "preferredModel";
 type AnthropicModelSettingKey = "defaultModel" | "assistantModel";
 
-const ANTHROPIC_MODEL_SETTING_KEYS: AnthropicModelSettingKey[] = ["defaultModel", "assistantModel"];
-const DEPRECATED_PROVIDER_MODEL_SETTING_KEYS: ProviderModelSettingKey[] = [
+const ANTHROPIC_MODEL_SETTING_KEYS: Array<AnthropicModelSettingKey> = ["defaultModel", "assistantModel"];
+const DEPRECATED_PROVIDER_MODEL_SETTING_KEYS: Array<ProviderModelSettingKey> = [
   "defaultModel",
   "assistantModel",
   "preferredModel",
@@ -247,12 +247,12 @@ const normalizeModelSelection = (value: unknown): ModelSelection | null => {
 
 const isDeprecatedBuiltinProviderId = (
   providerId: string,
-  deprecatedProviderIds: readonly string[] = DEPRECATED_BUILTIN_PROVIDER_IDS,
+  deprecatedProviderIds: ReadonlyArray<string> = DEPRECATED_BUILTIN_PROVIDER_IDS,
 ): boolean => deprecatedProviderIds.includes(normalizeKnownProviderId(providerId));
 
 const isDeprecatedBuiltinModelSelection = (
   selection: unknown,
-  deprecatedProviderIds: readonly string[] = DEPRECATED_BUILTIN_PROVIDER_IDS,
+  deprecatedProviderIds: ReadonlyArray<string> = DEPRECATED_BUILTIN_PROVIDER_IDS,
 ): boolean => {
   const normalizedSelection = normalizeModelSelection(selection);
   return Boolean(
@@ -262,14 +262,14 @@ const isDeprecatedBuiltinModelSelection = (
 
 const shouldReplaceBuiltinModelSelection = (
   builtinSelection: unknown,
-  deprecatedProviderIds: readonly string[] = DEPRECATED_BUILTIN_PROVIDER_IDS,
+  deprecatedProviderIds: ReadonlyArray<string> = DEPRECATED_BUILTIN_PROVIDER_IDS,
 ): boolean =>
   normalizeModelSelection(builtinSelection) === null ||
   isDeprecatedBuiltinModelSelection(builtinSelection, deprecatedProviderIds);
 
 const getLiveLegacyModelSelection = (
   value: unknown,
-  deprecatedProviderIds: readonly string[] = DEPRECATED_BUILTIN_PROVIDER_IDS,
+  deprecatedProviderIds: ReadonlyArray<string> = DEPRECATED_BUILTIN_PROVIDER_IDS,
 ): ModelSelection | null => {
   const normalizedSelection = normalizeModelSelection(value);
   if (!normalizedSelection) {
@@ -345,24 +345,24 @@ export const getAnthropicModelSelectionKeysToClear = (
   settings: Partial<
     Record<AnthropicModelSettingKey | "preferredModel", { providerId: string; modelId: string } | undefined>
   >,
-): AnthropicModelSettingKey[] =>
+): Array<AnthropicModelSettingKey> =>
   ANTHROPIC_MODEL_SETTING_KEYS.filter((key) => {
     const selection = settings[key];
     return isModelSelection(selection) && selection.providerId === "anthropic";
   });
 
 export const removeDeprecatedBuiltinProviders = (
-  providers: LLM_PROVIDER[],
-  deprecatedProviderIds: readonly string[] = DEPRECATED_BUILTIN_PROVIDER_IDS,
-): LLM_PROVIDER[] => {
+  providers: Array<LLM_PROVIDER>,
+  deprecatedProviderIds: ReadonlyArray<string> = DEPRECATED_BUILTIN_PROVIDER_IDS,
+): Array<LLM_PROVIDER> => {
   const deprecatedProviderIdSet = new Set(deprecatedProviderIds);
   return providers.filter((provider) => !deprecatedProviderIdSet.has(provider.id));
 };
 
 export const getDeprecatedProviderModelSelectionKeysToClear = (
   settings: Partial<Record<ProviderModelSettingKey, { providerId: string; modelId: string } | undefined>>,
-  deprecatedProviderIds: readonly string[] = DEPRECATED_BUILTIN_PROVIDER_IDS,
-): ProviderModelSettingKey[] => {
+  deprecatedProviderIds: ReadonlyArray<string> = DEPRECATED_BUILTIN_PROVIDER_IDS,
+): Array<ProviderModelSettingKey> => {
   const deprecatedProviderIdSet = new Set(deprecatedProviderIds);
 
   return DEPRECATED_PROVIDER_MODEL_SETTING_KEYS.filter((key) => {
@@ -396,8 +396,8 @@ export const normalizeAnthropicProviderForApiOnly = (
 
 export class ConfigPresenter implements IConfigPresenter {
   private store: ElectronStore<IAppSettings>;
-  private customPromptsStore: ElectronStore<{ prompts: Prompt[] }>;
-  private systemPromptsStore: ElectronStore<{ prompts: SystemPrompt[] }>;
+  private customPromptsStore: ElectronStore<{ prompts: Array<Prompt> }>;
+  private systemPromptsStore: ElectronStore<{ prompts: Array<SystemPrompt> }>;
   private userDataPath: string;
   private currentAppVersion: string;
   private mcpConfHelper: McpConfHelper; // Use MCP configuration helper
@@ -414,11 +414,11 @@ export class ConfigPresenter implements IConfigPresenter {
   private readonly providersMirror = registerMirror(createProvidersMirror(defaultProviders));
   private readonly modelStatusMirror = registerMirror(createModelStatusMirror());
   private readonly promptsCustomMirror = registerMirror(
-    new DaemonMirrorStore<{ prompts: Prompt[] }>({
+    new DaemonMirrorStore<{ prompts: Array<Prompt> }>({
       name: "custom-prompts",
       defaults: { prompts: [] },
       hydrate: async () => {
-        const result = await invokeDaemonRoute<{ prompts?: Prompt[] }>(configListCustomPromptsRoute.name, {});
+        const result = await invokeDaemonRoute<{ prompts?: Array<Prompt> }>(configListCustomPromptsRoute.name, {});
         return { prompts: result.prompts ?? [] };
       },
       persist: ({ next }) => {
@@ -430,7 +430,7 @@ export class ConfigPresenter implements IConfigPresenter {
     }),
   );
   private readonly promptsSystemMirror = registerMirror(
-    new DaemonMirrorStore<{ prompts: SystemPrompt[] }>({
+    new DaemonMirrorStore<{ prompts: Array<SystemPrompt> }>({
       name: "system-prompts",
       defaults: {
         prompts: [
@@ -445,7 +445,7 @@ export class ConfigPresenter implements IConfigPresenter {
         ],
       },
       hydrate: async () => {
-        const result = await invokeDaemonRoute<{ prompts: SystemPrompt[] }>(configGetSystemPromptsRoute.name, {});
+        const result = await invokeDaemonRoute<{ prompts: Array<SystemPrompt> }>(configGetSystemPromptsRoute.name, {});
         if (result.prompts && result.prompts.length > 0) {
           return { prompts: result.prompts };
         }
@@ -474,7 +474,7 @@ export class ConfigPresenter implements IConfigPresenter {
     Record<string, unknown>
   >;
   // Custom prompts cache for high-frequency read operations
-  private customPromptsCache: Prompt[] | null = null;
+  private customPromptsCache: Array<Prompt> | null = null;
 
   constructor() {
     this.userDataPath = app.getPath("userData");
@@ -540,10 +540,10 @@ export class ConfigPresenter implements IConfigPresenter {
     this.initTheme();
 
     // Initialize custom prompts storage (daemon-backed mirror)
-    this.customPromptsStore = this.promptsCustomMirror as unknown as ElectronStore<{ prompts: Prompt[] }>;
+    this.customPromptsStore = this.promptsCustomMirror as unknown as ElectronStore<{ prompts: Array<Prompt> }>;
 
     this.systemPromptsStore = this.promptsSystemMirror as unknown as ElectronStore<{
-      prompts: SystemPrompt[];
+      prompts: Array<SystemPrompt>;
     }>;
 
     this.systemPromptHelper = new SystemPromptHelper({
@@ -618,7 +618,7 @@ export class ConfigPresenter implements IConfigPresenter {
     this.migrateAnthropicProviderToApiOnly();
     this.cleanupDeprecatedBuiltinProviders();
 
-    const existingProviders = this.getSetting<LLM_PROVIDER[]>(PROVIDERS_STORE_KEY) || [];
+    const existingProviders = this.getSetting<Array<LLM_PROVIDER>>(PROVIDERS_STORE_KEY) || [];
     const newProviders = defaultProviders.filter(
       (defaultProvider) => !existingProviders.some((existingProvider) => existingProvider.id === defaultProvider.id),
     );
@@ -682,7 +682,7 @@ export class ConfigPresenter implements IConfigPresenter {
     try {
       const localConfigs = this.getKnowledgeConfigs() ?? [];
       if (localConfigs.length > 0) {
-        const current = await invokeDaemonRoute<{ configs: BuiltinKnowledgeConfig[] }>(
+        const current = await invokeDaemonRoute<{ configs: Array<BuiltinKnowledgeConfig> }>(
           configGetKnowledgeConfigsRoute.name,
           {},
         );
@@ -841,7 +841,7 @@ export class ConfigPresenter implements IConfigPresenter {
     modelId: string,
   ): {
     endpointType?: NewApiEndpointType;
-    supportedEndpointTypes?: NewApiEndpointType[];
+    supportedEndpointTypes?: Array<NewApiEndpointType>;
     type?: ModelType;
     providerApiType?: string;
     ownedBy?: string;
@@ -991,7 +991,7 @@ export class ConfigPresenter implements IConfigPresenter {
 
         // Migrate provider models
         const oldProviderModelsKey = `${provider.id}_models`;
-        const oldModels = this.getSetting<(MODEL_META & { enabled: boolean })[]>(oldProviderModelsKey);
+        const oldModels = this.getSetting<Array<MODEL_META & { enabled: boolean }>>(oldProviderModelsKey);
 
         if (oldModels && oldModels.length > 0) {
           const store = this.providerModelHelper.getProviderModelStore(provider.id);
@@ -1011,7 +1011,7 @@ export class ConfigPresenter implements IConfigPresenter {
 
         // Migrate custom models
         const oldCustomModelsKey = `custom_models_${provider.id}`;
-        const oldCustomModels = this.getSetting<(MODEL_META & { enabled: boolean })[]>(oldCustomModelsKey);
+        const oldCustomModels = this.getSetting<Array<MODEL_META & { enabled: boolean }>>(oldCustomModelsKey);
 
         if (oldCustomModels && oldCustomModels.length > 0) {
           const store = this.providerModelHelper.getProviderModelStore(provider.id);
@@ -1058,7 +1058,7 @@ export class ConfigPresenter implements IConfigPresenter {
           legacyDefault.trim() &&
           legacyDefault.trim() !== DEFAULT_SYSTEM_PROMPT.trim()
         ) {
-          const prompts = (this.systemPromptsStore.get("prompts") || []) as SystemPrompt[];
+          const prompts = (this.systemPromptsStore.get("prompts") || []) as Array<SystemPrompt>;
           const now = Date.now();
           const idx = prompts.findIndex((p) => p.id === "default");
           if (idx !== -1) {
@@ -1259,7 +1259,7 @@ export class ConfigPresenter implements IConfigPresenter {
       }
 
       if (key === "providers") {
-        this.providersMirror.set("providers", value as unknown as LLM_PROVIDER[]);
+        this.providersMirror.set("providers", value as unknown as Array<LLM_PROVIDER>);
         eventBus.sendToMain(CONFIG_EVENTS.SETTING_CHANGED, key, value);
         return;
       }
@@ -1293,11 +1293,11 @@ export class ConfigPresenter implements IConfigPresenter {
     }
   }
 
-  getProviders(): LLM_PROVIDER[] {
+  getProviders(): Array<LLM_PROVIDER> {
     return this.providerHelper.getProviders();
   }
 
-  setProviders(providers: LLM_PROVIDER[]): void {
+  setProviders(providers: Array<LLM_PROVIDER>): void {
     this.providerHelper.setProviders(providers);
   }
 
@@ -1347,7 +1347,7 @@ export class ConfigPresenter implements IConfigPresenter {
    * Atomic operation: reorder providers
    * @param providers The new provider ordering
    */
-  reorderProvidersAtomic(providers: LLM_PROVIDER[]): void {
+  reorderProvidersAtomic(providers: Array<LLM_PROVIDER>): void {
     this.providerHelper.reorderProvidersAtomic(providers);
   }
 
@@ -1355,7 +1355,7 @@ export class ConfigPresenter implements IConfigPresenter {
     return this.modelStatusHelper.getModelStatus(providerId, modelId);
   }
 
-  getBatchModelStatus(providerId: string, modelIds: string[]): Record<string, boolean> {
+  getBatchModelStatus(providerId: string, modelIds: Array<string>): Record<string, boolean> {
     return this.modelStatusHelper.getBatchModelStatus(providerId, modelIds);
   }
 
@@ -1391,7 +1391,7 @@ export class ConfigPresenter implements IConfigPresenter {
     this.modelStatusHelper.batchSetModelStatusQuiet(providerId, modelStatusMap);
   }
 
-  getProviderModels(providerId: string): MODEL_META[] {
+  getProviderModels(providerId: string): Array<MODEL_META> {
     const models = this.providerModelHelper.getProviderModels(providerId);
     return models.map((model) => {
       const capabilityProviderId = resolveProviderCapabilityProviderId(
@@ -1418,7 +1418,7 @@ export class ConfigPresenter implements IConfigPresenter {
   }
 
   // Canonical models derived from the aggregated Provider DB (read-only mapping, not persisted)
-  getDbProviderModels(providerId: string): RENDERER_MODEL_META[] {
+  getDbProviderModels(providerId: string): Array<RENDERER_MODEL_META> {
     const db = providerDbLoader.getDb();
     const resolvedId = modelCapabilities.resolveProviderId(providerId.toLowerCase()) || providerId.toLowerCase();
     const provider = db?.providers?.[resolvedId];
@@ -1454,15 +1454,15 @@ export class ConfigPresenter implements IConfigPresenter {
     };
   }
 
-  setProviderModels(providerId: string, models: MODEL_META[]): void {
+  setProviderModels(providerId: string, models: Array<MODEL_META>): void {
     this.providerModelHelper.setProviderModels(providerId, models);
   }
 
-  getEnabledProviders(): LLM_PROVIDER[] {
+  getEnabledProviders(): Array<LLM_PROVIDER> {
     return this.providerHelper.getEnabledProviders();
   }
 
-  getAllEnabledModels(): Promise<{ providerId: string; models: RENDERER_MODEL_META[] }[]> {
+  getAllEnabledModels(): Promise<Array<{ providerId: string; models: Array<RENDERER_MODEL_META> }>> {
     const enabledProviders = this.getEnabledProviders();
     return Promise.all(
       enabledProviders.map(async (provider) => {
@@ -1493,7 +1493,7 @@ export class ConfigPresenter implements IConfigPresenter {
     );
   }
 
-  getCustomModels(providerId: string): MODEL_META[] {
+  getCustomModels(providerId: string): Array<MODEL_META> {
     return this.providerModelHelper.getCustomModels(providerId);
   }
 
@@ -1516,7 +1516,7 @@ export class ConfigPresenter implements IConfigPresenter {
     );
   }
 
-  setCustomModels(providerId: string, models: MODEL_META[]): void {
+  setCustomModels(providerId: string, models: Array<MODEL_META>): void {
     this.providerModelHelper.setCustomModels(providerId, models);
   }
 
@@ -1606,7 +1606,7 @@ export class ConfigPresenter implements IConfigPresenter {
     return "en-US";
   }
 
-  public getDefaultProviders(): LLM_PROVIDER[] {
+  public getDefaultProviders(): Array<LLM_PROVIDER> {
     return this.providerHelper.getDefaultProviders();
   }
 
@@ -1869,7 +1869,7 @@ export class ConfigPresenter implements IConfigPresenter {
   }
 
   // Get custom search engines
-  async getCustomSearchEngines(): Promise<SearchEngineTemplate[]> {
+  async getCustomSearchEngines(): Promise<Array<SearchEngineTemplate>> {
     try {
       const customEnginesJson = this.store.get("customSearchEngines");
       if (customEnginesJson) {
@@ -1883,7 +1883,7 @@ export class ConfigPresenter implements IConfigPresenter {
   }
 
   // Set custom search engines
-  async setCustomSearchEngines(engines: SearchEngineTemplate[]): Promise<void> {
+  async setCustomSearchEngines(engines: Array<SearchEngineTemplate>): Promise<void> {
     try {
       this.store.set("customSearchEngines", JSON.stringify(engines));
       // Send event to notify search engine update (need to notify all tabs)
@@ -2052,7 +2052,7 @@ export class ConfigPresenter implements IConfigPresenter {
     this.uiSettingsHelper.resetFontSettings();
   }
 
-  async getSystemFonts(): Promise<string[]> {
+  async getSystemFonts(): Promise<Array<string>> {
     return this.uiSettingsHelper.getSystemFonts();
   }
 
@@ -2113,7 +2113,7 @@ export class ConfigPresenter implements IConfigPresenter {
     return this.mcpConfHelper.setMcpServers(servers);
   }
 
-  getEnabledMcpServers(): Promise<string[]> {
+  getEnabledMcpServers(): Promise<Array<string>> {
     return this.mcpSettingsMirror.whenHydrated().then(() => this.mcpConfHelper.getEnabledMcpServers());
   }
 
@@ -2178,13 +2178,16 @@ export class ConfigPresenter implements IConfigPresenter {
   // ===================== ACP configuration methods =====================
   // ACP configuration state is daemon-owned; these methods proxy to it.
   // See docs/archives/acp-daemon-state-ownership.
-  async listAcpRegistryAgents(): Promise<AcpRegistryAgent[]> {
-    const result = await invokeDaemonRoute<{ agents: AcpRegistryAgent[] }>(configListAcpRegistryAgentsRoute.name, {});
+  async listAcpRegistryAgents(): Promise<Array<AcpRegistryAgent>> {
+    const result = await invokeDaemonRoute<{ agents: Array<AcpRegistryAgent> }>(
+      configListAcpRegistryAgentsRoute.name,
+      {},
+    );
     return result.agents ?? [];
   }
 
-  async refreshAcpRegistry(force = true): Promise<AcpRegistryAgent[]> {
-    const result = await invokeDaemonRoute<{ agents: AcpRegistryAgent[] }>(configRefreshAcpRegistryRoute.name, {
+  async refreshAcpRegistry(force = true): Promise<Array<AcpRegistryAgent>> {
+    const result = await invokeDaemonRoute<{ agents: Array<AcpRegistryAgent> }>(configRefreshAcpRegistryRoute.name, {
       force,
     });
     this.notifyAcpAgentsChanged();
@@ -2263,8 +2266,8 @@ export class ConfigPresenter implements IConfigPresenter {
     return agents.find((entry) => entry.id === resolveAcpAgentAlias(agentId))?.installState ?? null;
   }
 
-  async listManualAcpAgents(): Promise<AcpManualAgent[]> {
-    const result = await invokeDaemonRoute<{ agents: AcpManualAgent[] }>(configListManualAcpAgentsRoute.name, {});
+  async listManualAcpAgents(): Promise<Array<AcpManualAgent>> {
+    const result = await invokeDaemonRoute<{ agents: Array<AcpManualAgent> }>(configListManualAcpAgentsRoute.name, {});
     return result.agents ?? [];
   }
 
@@ -2299,10 +2302,10 @@ export class ConfigPresenter implements IConfigPresenter {
     return result.removed;
   }
 
-  async getAcpAgents(): Promise<AcpAgentConfig[]> {
+  async getAcpAgents(): Promise<Array<AcpAgentConfig>> {
     const state = await invokeDaemonRoute<{
       enabled: boolean;
-      agents: AcpAgentConfig[];
+      agents: Array<AcpAgentConfig>;
     }>(configGetAcpStateRoute.name, {});
     if (!state.enabled) {
       return [];
@@ -2310,20 +2313,23 @@ export class ConfigPresenter implements IConfigPresenter {
     return state.agents ?? [];
   }
 
-  async getAcpSharedMcpSelections(): Promise<string[]> {
-    const result = await invokeDaemonRoute<{ selections: string[] }>(configGetAcpSharedMcpSelectionsRoute.name, {});
+  async getAcpSharedMcpSelections(): Promise<Array<string>> {
+    const result = await invokeDaemonRoute<{ selections: Array<string> }>(
+      configGetAcpSharedMcpSelectionsRoute.name,
+      {},
+    );
     return result.selections ?? [];
   }
 
-  async setAcpSharedMcpSelections(mcpIds: string[]): Promise<void> {
+  async setAcpSharedMcpSelections(mcpIds: Array<string>): Promise<void> {
     await invokeDaemonRoute(configSetAcpSharedMcpSelectionsRoute.name, { selections: mcpIds });
     this.handleAcpAgentsMutated();
   }
 
-  async listAgents(): Promise<Agent[]> {
+  async listAgents(): Promise<Array<Agent>> {
     // All agents (Argos + ACP) are daemon-owned.
     try {
-      const result = await invokeDaemonRoute<{ agents: Agent[] }>(configListAgentsRoute.name, {});
+      const result = await invokeDaemonRoute<{ agents: Array<Agent> }>(configListAgentsRoute.name, {});
       return result.agents ?? [];
     } catch (error) {
       log.warn("Failed to list agents from daemon:", error);
@@ -2333,7 +2339,7 @@ export class ConfigPresenter implements IConfigPresenter {
 
   async getAgent(agentId: string): Promise<Agent | null> {
     try {
-      const result = await invokeDaemonRoute<{ agents: Agent[] }>(configListAgentsRoute.name, {
+      const result = await invokeDaemonRoute<{ agents: Array<Agent> }>(configListAgentsRoute.name, {
         ids: [agentId],
       });
       return result.agents?.[0] ?? null;
@@ -2439,24 +2445,24 @@ export class ConfigPresenter implements IConfigPresenter {
     return result.removed;
   }
 
-  async getAgentMcpSelections(agentId: string): Promise<string[]> {
-    const result = await invokeDaemonRoute<{ selections: string[] }>(configGetAgentMcpSelectionsRoute.name, {
+  async getAgentMcpSelections(agentId: string): Promise<Array<string>> {
+    const result = await invokeDaemonRoute<{ selections: Array<string> }>(configGetAgentMcpSelectionsRoute.name, {
       agentId,
     });
     return result.selections ?? [];
   }
 
-  private handleAcpAgentsMutated(agentIds?: string[]) {
+  private handleAcpAgentsMutated(agentIds?: Array<string>) {
     this.clearProviderModelStatusCache("acp");
     this.notifyAcpAgentsChanged(agentIds);
     void this.refreshAcpProviderAgents(agentIds);
   }
 
-  private async refreshAcpProviderAgents(_agentIds?: string[]): Promise<void> {
+  private async refreshAcpProviderAgents(_agentIds?: Array<string>): Promise<void> {
     // ACP process lifecycle is now daemon-owned; no desktop-side refresh needed.
   }
 
-  private notifyAcpAgentsChanged(agentIds?: string[]) {
+  private notifyAcpAgentsChanged(agentIds?: Array<string>) {
     log.info("[ACP] notifyAcpAgentsChanged: sending MODEL_LIST_CHANGED event for provider acp");
     eventBus.send(CONFIG_EVENTS.MODEL_LIST_CHANGED, SendTarget.ALL_WINDOWS, "acp");
     eventBus.send(CONFIG_EVENTS.AGENTS_CHANGED, SendTarget.ALL_WINDOWS, { agentIds });
@@ -2619,7 +2625,7 @@ export class ConfigPresenter implements IConfigPresenter {
   }
 
   // Get all custom prompts (with cache)
-  async getCustomPrompts(): Promise<Prompt[]> {
+  async getCustomPrompts(): Promise<Array<Prompt>> {
     // Check cache first
     if (this.customPromptsCache !== null) {
       return this.customPromptsCache;
@@ -2639,7 +2645,7 @@ export class ConfigPresenter implements IConfigPresenter {
   }
 
   // Save custom prompts (with cache update)
-  async setCustomPrompts(prompts: Prompt[]): Promise<void> {
+  async setCustomPrompts(prompts: Array<Prompt>): Promise<void> {
     await this.customPromptsStore.set("prompts", prompts);
     this.clearCustomPromptsCache();
     log.info(`Custom prompts cache updated: ${prompts.length} prompts`);
@@ -2712,11 +2718,11 @@ export class ConfigPresenter implements IConfigPresenter {
     return this.systemPromptHelper.clearSystemPrompt();
   }
 
-  async getSystemPrompts(): Promise<SystemPrompt[]> {
+  async getSystemPrompts(): Promise<Array<SystemPrompt>> {
     return this.systemPromptHelper.getSystemPrompts();
   }
 
-  async setSystemPrompts(prompts: SystemPrompt[]): Promise<void> {
+  async setSystemPrompts(prompts: Array<SystemPrompt>): Promise<void> {
     return this.systemPromptHelper.setSystemPrompts(prompts);
   }
 
@@ -2785,7 +2791,7 @@ export class ConfigPresenter implements IConfigPresenter {
   }
 
   // Get knowledge base configuration
-  getKnowledgeConfigs(): BuiltinKnowledgeConfig[] {
+  getKnowledgeConfigs(): Array<BuiltinKnowledgeConfig> {
     const configs = this.knowledgeConfHelper.getKnowledgeConfigs();
     const migratedConfigs = this.mcpConfHelper.migrateBuiltinKnowledgeConfigsFromEnv(configs);
 
@@ -2797,7 +2803,7 @@ export class ConfigPresenter implements IConfigPresenter {
   }
 
   // Set knowledge base configuration
-  setKnowledgeConfigs(configs: BuiltinKnowledgeConfig[]): void {
+  setKnowledgeConfigs(configs: Array<BuiltinKnowledgeConfig>): void {
     this.knowledgeConfHelper.setKnowledgeConfigs(configs);
     void Promise.all([this.getMcpServers(), this.getMcpEnabled()])
       .then(([mcpServers, mcpEnabled]) => {
@@ -2857,7 +2863,7 @@ export class ConfigPresenter implements IConfigPresenter {
   }
 
   // Diff knowledge base configuration changes
-  diffKnowledgeConfigs(newConfigs: BuiltinKnowledgeConfig[]) {
+  diffKnowledgeConfigs(newConfigs: Array<BuiltinKnowledgeConfig>) {
     return KnowledgeConfHelper.diffKnowledgeConfigs(this.getKnowledgeConfigs(), newConfigs);
   }
 
@@ -2869,7 +2875,7 @@ export class ConfigPresenter implements IConfigPresenter {
       package: string;
       version?: string;
       type?: any;
-      args?: string[];
+      args?: Array<string>;
       env?: Record<string, string>;
       enabled?: boolean;
       source?: string;
@@ -2880,7 +2886,7 @@ export class ConfigPresenter implements IConfigPresenter {
       enableByDefault?: boolean;
       overwriteExisting?: boolean;
     } = {},
-  ): Promise<{ imported: number; skipped: number; errors: string[] }> {
+  ): Promise<{ imported: number; skipped: number; errors: Array<string> }> {
     return this.mcpConfHelper.batchImportMcpServers(servers, options);
   }
 

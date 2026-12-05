@@ -50,7 +50,7 @@ interface ActiveTurn {
   requestId: string;
   messageId: string;
   userMessageId?: string;
-  blocks: AssistantMessageBlock[];
+  blocks: Array<AssistantMessageBlock>;
   resolve: () => void;
   reject: (error: Error) => void;
   /** Timestamp (ms) when thinking/reasoning started, if any. */
@@ -91,7 +91,7 @@ const SNAPSHOT_PERSIST_MIN_INTERVAL_MS = 1_000;
  */
 const PERMISSION_GATE_TIMEOUT_MS = 8_000;
 
-function resolveWorkerCommand(): { command: string; args: string[] } {
+function resolveWorkerCommand(): { command: string; args: Array<string> } {
   const embeddedWorker = process.env.ARGOS_PI_WORKER_PATH;
   if (embeddedWorker) {
     return { command: embeddedWorker, args: [] };
@@ -212,7 +212,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     private readonly profiles: PiAgentProfileManager,
     private readonly eventPublisher: IEventPublisher,
     private readonly mcp: {
-      listTools(sessionId: string): Promise<MCPToolDefinition[]>;
+      listTools(sessionId: string): Promise<Array<MCPToolDefinition>>;
       callTool(request: MCPToolCall, options?: { signal?: AbortSignal }): Promise<MCPToolResponse>;
     },
     /** Argos-owned scratch workspace used when a session has no project dir. */
@@ -457,9 +457,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     }
     const message = messages.find((item) => item.id === messageId);
     if (!message) return;
-    let blocks: AssistantMessageBlock[];
+    let blocks: Array<AssistantMessageBlock>;
     try {
-      const parsed = JSON.parse(message.content) as AssistantMessageBlock[];
+      const parsed = JSON.parse(message.content) as Array<AssistantMessageBlock>;
       if (!Array.isArray(parsed)) return;
       blocks = parsed;
     } catch {
@@ -625,7 +625,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   private async buildInit(sessionId: string): Promise<PiWorkerInit> {
     const session = await this.sessionRepository.get(sessionId);
     if (!session) throw new Error(`Session not found: ${sessionId}`);
-    const provider = (this.configPresenter.getProviders() as LLM_PROVIDER[]).find(
+    const provider = (this.configPresenter.getProviders() as Array<LLM_PROVIDER>).find(
       (item) => item.id === session.providerId,
     );
     if (!provider) throw new Error(`Provider not found: ${session.providerId}`);
@@ -1062,7 +1062,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       const providerId = agent?.decisionModel?.providerId?.trim();
       const modelId = agent?.decisionModel?.modelId?.trim();
       if (!providerId || !modelId) return null;
-      const provider = (this.configPresenter.getProviders() as LLM_PROVIDER[]).find((item) => item.id === providerId);
+      const provider = (this.configPresenter.getProviders() as Array<LLM_PROVIDER>).find(
+        (item) => item.id === providerId,
+      );
       if (!provider?.apiKey || provider.enable === false || !isOpenRouterDecisionsBaseUrl(provider.baseUrl)) {
         return null;
       }
@@ -1178,6 +1180,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
  * block and its permission/question action share one toolCallId. Interaction
  * lookups must target the action block, not the tool_call sibling.
  */
-function findInteractionBlock(blocks: AssistantMessageBlock[], blockId: string): AssistantMessageBlock | undefined {
+function findInteractionBlock(
+  blocks: Array<AssistantMessageBlock>,
+  blockId: string,
+): AssistantMessageBlock | undefined {
   return blocks.find((item) => item.type === "action" && item.id === blockId);
 }

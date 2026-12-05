@@ -32,7 +32,7 @@ export interface SessionGroup {
   id: string;
   label: string;
   labelKey?: string;
-  sessions: UISession[];
+  sessions: Array<UISession>;
 }
 
 export type GroupMode = "time" | "project";
@@ -85,13 +85,13 @@ function startOfDay(timestamp: number): number {
   return date.getTime();
 }
 
-function groupByTime(sessions: UISession[]): SessionGroup[] {
+function groupByTime(sessions: Array<UISession>): Array<SessionGroup> {
   const now = Date.now();
   const today = startOfDay(now);
   const yesterday = startOfDay(now - 86400000);
   const lastWeek = startOfDay(now - 7 * 86400000);
 
-  const groups: Record<string, UISession[]> = {
+  const groups: Record<string, Array<UISession>> = {
     "common.time.today": [],
     "common.time.yesterday": [],
     "common.time.lastWeek": [],
@@ -131,8 +131,8 @@ function getProjectGroupLabel(projectGroupId: string): { label: string; labelKey
   return { label };
 }
 
-function groupByProject(sessions: UISession[]): SessionGroup[] {
-  const projectMap = new Map<string, UISession[]>();
+function groupByProject(sessions: Array<UISession>): Array<SessionGroup> {
+  const projectMap = new Map<string, Array<UISession>>();
   for (const session of sessions) {
     const projectGroupId = normalizeProjectGroupId(session.projectDir);
     if (!projectMap.has(projectGroupId)) {
@@ -172,13 +172,13 @@ function compareSessions(left: UISession, right: UISession): number {
   return left.id.localeCompare(right.id);
 }
 
-function sortSessions(items: UISession[]): UISession[] {
+function sortSessions(items: Array<UISession>): Array<UISession> {
   return items.toSorted((left, right) => {
     return compareSessions(left, right);
   });
 }
 
-function mergeSessions(current: UISession[], updates: UISession[]): UISession[] {
+function mergeSessions(current: Array<UISession>, updates: Array<UISession>): Array<UISession> {
   const next = new Map(current.map((session) => [session.id, session]));
 
   for (const update of updates) {
@@ -210,7 +210,7 @@ let initialPageRequestId = 0;
 let nextPageRequestId = 0;
 
 export const sessionStore = new Store({
-  sessions: [] as UISession[],
+  sessions: [] as Array<UISession>,
   bootstrapActiveSession: null as UISession | null,
   activeSessionSummary: null as UIActiveSessionSummary | null,
   activeSessionId: null as string | null,
@@ -279,11 +279,11 @@ const updateBootstrapActiveSession = (session: UISession | null) => {
   sessionStore.setState((prev) => ({ ...prev, bootstrapActiveSession: session }));
 };
 
-const upsertSessions = (updates: UISession[]): void => {
+const upsertSessions = (updates: Array<UISession>): void => {
   sessionStore.setState((prev) => ({ ...prev, sessions: mergeSessions(prev.sessions, updates) }));
 };
 
-const removeSessions = (sessionIds: string[]): void => {
+const removeSessions = (sessionIds: Array<string>): void => {
   const targetIds = new Set(sessionIds);
   sessionStore.setState((prev) => {
     const nextSessions = prev.sessions.filter((session) => !targetIds.has(session.id));
@@ -353,7 +353,7 @@ export const getNewConversationTargetAgentId = (
   return fallbackId || null;
 };
 
-const syncSelectedAgentToSession = (sessionId: string | null, availableSessions?: UISession[]): void => {
+const syncSelectedAgentToSession = (sessionId: string | null, availableSessions?: Array<UISession>): void => {
   if (!sessionId) {
     return;
   }
@@ -539,7 +539,7 @@ async function loadNextPage(): Promise<void> {
   await loadSessionPage({ reset: false });
 }
 
-async function refreshSessionsByIds(sessionIds: string[]): Promise<void> {
+async function refreshSessionsByIds(sessionIds: Array<string>): Promise<void> {
   const normalizedIds = Array.from(
     new Set(
       sessionIds.flatMap((sessionId) => {
@@ -967,7 +967,7 @@ async function toggleGroupMode(): Promise<void> {
   await groupModeWritePromise;
 }
 
-function getPinnedSessions(agentId: string | null): UISession[] {
+function getPinnedSessions(agentId: string | null): Array<UISession> {
   const pinned = sortSessions(
     sessionStore.state.sessions.filter((session) => isRegularSession(session) && session.isPinned && !session.isDraft),
   );
@@ -977,7 +977,7 @@ function getPinnedSessions(agentId: string | null): UISession[] {
   return pinned.filter((session) => session.agentId === agentId);
 }
 
-function getFilteredGroups(agentId: string | null): SessionGroup[] {
+function getFilteredGroups(agentId: string | null): Array<SessionGroup> {
   const visibleSessions = sortSessions(
     sessionStore.state.sessions.filter((session) => isRegularSession(session) && !session.isDraft && !session.isPinned),
   );

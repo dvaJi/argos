@@ -51,7 +51,7 @@ const renderCodeBlock = (lang: string, body: string): string => {
 
 const renderInlineCode = (body: string): string => `<code>${escapeHtml(body)}</code>`;
 
-const parseMarkdownTableRow = (line: string): string[] | null => {
+const parseMarkdownTableRow = (line: string): Array<string> | null => {
   const trimmed = line.trim();
   if (!trimmed.includes("|")) {
     return null;
@@ -63,7 +63,7 @@ const parseMarkdownTableRow = (line: string): string[] | null => {
   return cells.length >= 2 ? cells : null;
 };
 
-const isMarkdownTableSeparator = (cells: string[]): boolean =>
+const isMarkdownTableSeparator = (cells: Array<string>): boolean =>
   cells.length >= 2 &&
   cells.every((cell) => {
     const normalized = cell.replace(/\s/g, "");
@@ -75,14 +75,14 @@ const getCellWidth = (cell: string): number => Array.from(cell).length;
 const padCell = (cell: string, width: number): string =>
   `${cell}${" ".repeat(Math.max(0, width - getCellWidth(cell)))}`;
 
-const formatMarkdownTableAsText = (rows: string[][]): string => {
+const formatMarkdownTableAsText = (rows: Array<Array<string>>): string => {
   const columnCount = rows.reduce((max, row) => Math.max(max, row.length), 0);
   const normalizedRows = rows.map((row) => Array.from({ length: columnCount }, (_, index) => row[index] ?? ""));
   const widths = Array.from({ length: columnCount }, (_, index) =>
     Math.max(2, ...normalizedRows.map((row) => getCellWidth(row[index] ?? ""))),
   );
 
-  const formatRow = (row: string[]): string =>
+  const formatRow = (row: Array<string>): string =>
     row
       .map((cell, index) => padCell(cell, widths[index] ?? 2))
       .join(" | ")
@@ -96,7 +96,7 @@ const formatMarkdownTableAsText = (rows: string[][]): string => {
 
 const convertMarkdownTablesToCodeBlocks = (text: string): string => {
   const lines = text.split("\n");
-  const output: string[] = [];
+  const output: Array<string> = [];
   let index = 0;
   let fenceMarker: string | null = null;
 
@@ -125,7 +125,7 @@ const convertMarkdownTablesToCodeBlocks = (text: string): string => {
     const separator = parseMarkdownTableRow(lines[index + 1] ?? "");
 
     if (header && separator && isMarkdownTableSeparator(separator)) {
-      const rows: string[][] = [header];
+      const rows: Array<Array<string>> = [header];
       index += 2;
 
       while (index < lines.length) {
@@ -170,7 +170,7 @@ const extractFencedCodeBlocks = (text: string, store: Array<{ lang: string; body
   return result;
 };
 
-const extractInlineCode = (text: string, store: string[]): string =>
+const extractInlineCode = (text: string, store: Array<string>): string =>
   text.replace(/`([^`\n]+)`/g, (_match, body: string) => {
     const index = store.push(body) - 1;
     return `${INLINE_PLACEHOLDER_PREFIX}${index}${PLACEHOLDER_SUFFIX}`;
@@ -215,7 +215,11 @@ const renderLine = (line: string): { content: string; isBlockquote: boolean } =>
   return { content: escaped, isBlockquote };
 };
 
-const restoreCodeBlocks = (text: string, blocks: Array<{ lang: string; body: string }>, inlines: string[]): string => {
+const restoreCodeBlocks = (
+  text: string,
+  blocks: Array<{ lang: string; body: string }>,
+  inlines: Array<string>,
+): string => {
   const blockPattern = new RegExp(`${PLACEHOLDER_PREFIX}(\\d+)${PLACEHOLDER_SUFFIX}`, "g");
   const inlinePattern = new RegExp(`${INLINE_PLACEHOLDER_PREFIX}(\\d+)${PLACEHOLDER_SUFFIX}`, "g");
 
@@ -255,13 +259,13 @@ export const convertMarkdownToTelegramHtml = (input: string): string => {
     const normalized = convertMarkdownTablesToCodeBlocks(input.replace(/\r\n/g, "\n").replace(/\r/g, "\n"));
 
     const codeBlocks: Array<{ lang: string; body: string }> = [];
-    const codeInlines: string[] = [];
+    const codeInlines: Array<string> = [];
 
     const withoutFenced = extractFencedCodeBlocks(normalized, codeBlocks);
     const withoutInline = extractInlineCode(withoutFenced, codeInlines);
 
     const lines = withoutInline.split("\n");
-    const out: string[] = [];
+    const out: Array<string> = [];
     let openBlockquote = false;
 
     for (const rawLine of lines) {

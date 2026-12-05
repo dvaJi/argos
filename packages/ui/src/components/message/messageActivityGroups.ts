@@ -9,14 +9,14 @@ export type AssistantRenderItem =
   | {
       kind: "turn-fold";
       key: string;
-      blocks: DisplayAssistantMessageBlock[];
+      blocks: Array<DisplayAssistantMessageBlock>;
       startedAt: number;
       endedAt: number;
       durationMs: number;
     };
 
 export type BuildAssistantRenderItemsOptions = {
-  blocks: DisplayAssistantMessageBlock[];
+  blocks: Array<DisplayAssistantMessageBlock>;
   messageId: string;
   messageUpdatedAt: number;
   shouldGroup: boolean;
@@ -105,9 +105,9 @@ const buildBlockKey = (block: DisplayAssistantMessageBlock, messageId: string, i
  * id-less plan block on every plan update notification (one per status
  * transition). Without this, history shows one plan card per update.
  */
-const deduplicateBlocks = (blocks: DisplayAssistantMessageBlock[]): DisplayAssistantMessageBlock[] => {
+const deduplicateBlocks = (blocks: Array<DisplayAssistantMessageBlock>): Array<DisplayAssistantMessageBlock> => {
   const keyToIndex = new Map<string, number>();
-  const result: DisplayAssistantMessageBlock[] = [];
+  const result: Array<DisplayAssistantMessageBlock> = [];
 
   for (const block of blocks) {
     const stableId = block.id ?? block.tool_call?.id ?? (block.type === "plan" ? "__plan__" : undefined);
@@ -155,8 +155,8 @@ const compareByTimestamp = (a: OrderedBlock, b: OrderedBlock): number => {
  * in the final item list, and unwrap a fold that covers a single block — chrome
  * around one item is pure overhead.
  */
-const compactRenderItems = (items: AssistantRenderItem[]): AssistantRenderItem[] => {
-  const merged: AssistantRenderItem[] = [];
+const compactRenderItems = (items: Array<AssistantRenderItem>): Array<AssistantRenderItem> => {
+  const merged: Array<AssistantRenderItem> = [];
 
   for (const item of items) {
     const prev = merged[merged.length - 1];
@@ -178,7 +178,7 @@ const compactRenderItems = (items: AssistantRenderItem[]): AssistantRenderItem[]
   );
 };
 
-const buildFoldKey = (messageId: string, buffer: BufferedFoldBlock[]): string => {
+const buildFoldKey = (messageId: string, buffer: Array<BufferedFoldBlock>): string => {
   const first = buffer[0]?.index ?? 0;
   const last = buffer[buffer.length - 1]?.index ?? first;
   return `turnfold:${messageId}:${first}:${last}`;
@@ -187,13 +187,13 @@ const buildFoldKey = (messageId: string, buffer: BufferedFoldBlock[]): string =>
 const buildTurnFoldItem = (
   messageId: string,
   messageUpdatedAt: number,
-  buffer: BufferedFoldBlock[],
+  buffer: Array<BufferedFoldBlock>,
 ): AssistantRenderItem | null => {
   if (buffer.length === 0) {
     return null;
   }
 
-  const activityTimestamps: number[] = [];
+  const activityTimestamps: Array<number> = [];
   for (const { block } of buffer) {
     if (isCompletedActivityBlock(block)) {
       activityTimestamps.push(block.timestamp);
@@ -234,15 +234,15 @@ export const buildAssistantRenderItems = ({
   messageUpdatedAt,
   shouldGroup,
   isInternalToolCall,
-}: BuildAssistantRenderItemsOptions): AssistantRenderItem[] => {
+}: BuildAssistantRenderItemsOptions): Array<AssistantRenderItem> => {
   const blocks = deduplicateBlocks(rawBlocks);
-  const ordered: OrderedBlock[] = blocks.map((block, index) => ({ block, index }));
+  const ordered: Array<OrderedBlock> = blocks.map((block, index) => ({ block, index }));
   if (shouldGroup) {
     ordered.sort(compareByTimestamp);
   }
 
-  const items: AssistantRenderItem[] = [];
-  let foldBuffer: BufferedFoldBlock[] = [];
+  const items: Array<AssistantRenderItem> = [];
+  let foldBuffer: Array<BufferedFoldBlock> = [];
 
   const flushFoldBuffer = () => {
     if (foldBuffer.length === 0) {

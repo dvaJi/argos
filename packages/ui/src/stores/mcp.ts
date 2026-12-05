@@ -31,15 +31,15 @@ interface McpState {
   configLoading: boolean;
   toolLoadingStates: Record<string, boolean>;
   toolInputs: Record<string, Record<string, string>>;
-  toolResults: Record<string, string | { type: string; text: string }[]>;
-  enabledToolNames: string[];
-  tools: MCPToolDefinition[];
+  toolResults: Record<string, string | Array<{ type: string; text: string }>>;
+  enabledToolNames: Array<string>;
+  tools: Array<MCPToolDefinition>;
   toolsLoading: boolean;
   toolsError: boolean;
   toolsErrorMessage: string;
-  clients: McpRuntimeClient[];
-  resources: ResourceListEntry[];
-  prompts: PromptListEntry[];
+  clients: Array<McpRuntimeClient>;
+  resources: Array<ResourceListEntry>;
+  prompts: Array<PromptListEntry>;
 }
 
 export const mcpStore = new Store<McpState>({
@@ -66,7 +66,7 @@ export const mcpStore = new Store<McpState>({
   prompts: [],
 });
 
-const normalizeEnabledToolNames = (value: unknown): string[] => {
+const normalizeEnabledToolNames = (value: unknown): Array<string> => {
   if (!Array.isArray(value)) return [];
   return Array.from(
     new Set(
@@ -79,12 +79,12 @@ const normalizeEnabledToolNames = (value: unknown): string[] => {
   );
 };
 
-const hasSameToolList = (left: string[], right: string[]): boolean => {
+const hasSameToolList = (left: Array<string>, right: Array<string>): boolean => {
   if (left.length !== right.length) return false;
   return left.every((item, index) => item === right[index]);
 };
 
-const persistEnabledToolNames = async (names: string[]) => {
+const persistEnabledToolNames = async (names: Array<string>) => {
   try {
     await configClient.setSetting(ENABLED_MCP_TOOLS_KEY, [...names]);
   } catch (error) {
@@ -92,7 +92,7 @@ const persistEnabledToolNames = async (names: string[]) => {
   }
 };
 
-const setEnabledToolNames = async (names: string[], persist = true): Promise<void> => {
+const setEnabledToolNames = async (names: Array<string>, persist = true): Promise<void> => {
   const normalized = normalizeEnabledToolNames(names);
   if (hasSameToolList(mcpStore.state.enabledToolNames, normalized)) return;
   mcpStore.setState((s) => ({ ...s, enabledToolNames: normalized }));
@@ -119,9 +119,9 @@ export const isPluginOwnedServerName = (serverName?: string | null): boolean => 
 
 export const isVisibleServerName = (serverName?: string | null): boolean => !isPluginOwnedServerName(serverName);
 
-const loadCustomPromptsData = async (): Promise<PromptListEntry[]> => {
+const loadCustomPromptsData = async (): Promise<Array<PromptListEntry>> => {
   try {
-    const configPrompts: Prompt[] = await configClient.getCustomPrompts();
+    const configPrompts: Array<Prompt> = await configClient.getCustomPrompts();
     return configPrompts.map((prompt) => ({
       name: prompt.name,
       description: prompt.description,
@@ -135,7 +135,7 @@ const loadCustomPromptsData = async (): Promise<PromptListEntry[]> => {
   }
 };
 
-const loadMcpPromptsData = async (): Promise<PromptListEntry[]> => {
+const loadMcpPromptsData = async (): Promise<Array<PromptListEntry>> => {
   try {
     return await mcpClient.getAllPrompts();
   } catch (error) {
@@ -144,7 +144,7 @@ const loadMcpPromptsData = async (): Promise<PromptListEntry[]> => {
   }
 };
 
-const applyToolsSnapshot = (toolDefs: MCPToolDefinition[] = []) => {
+const applyToolsSnapshot = (toolDefs: Array<MCPToolDefinition> = []) => {
   const nextInputs = { ...mcpStore.state.toolInputs };
   toolDefs.forEach((tool) => {
     if (!nextInputs[tool.function.name]) {
@@ -168,7 +168,7 @@ const applyToolsSnapshot = (toolDefs: MCPToolDefinition[] = []) => {
   mcpStore.setState((s) => ({ ...s, toolInputs: nextInputs }));
 };
 
-const syncEnabledToolsWithDefinitions = async (toolDefs: MCPToolDefinition[] = []) => {
+const syncEnabledToolsWithDefinitions = async (toolDefs: Array<MCPToolDefinition> = []) => {
   const allToolNames = toolDefs.map((tool) => tool.function.name);
   const availableSet = new Set(allToolNames);
   const filtered = mcpStore.state.enabledToolNames.filter((name) => availableSet.has(name));
@@ -642,7 +642,7 @@ export const getPrompt = async (prompt: PromptListEntry, args?: Record<string, u
     const isCustomPrompt = prompt.client?.name === "argos/custom-prompts-server";
 
     if (isCustomPrompt) {
-      const customPrompts: Prompt[] = await configClient.getCustomPrompts();
+      const customPrompts: Array<Prompt> = await configClient.getCustomPrompts();
       const matchedPrompt = customPrompts.find((p) => p.name === prompt.name);
 
       if (!matchedPrompt) throw new Error(`Prompt not found: ${prompt.name}`);

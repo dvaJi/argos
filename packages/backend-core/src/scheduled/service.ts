@@ -41,7 +41,7 @@ export interface NotificationPort {
 }
 
 export interface WindowPort {
-  sendToWindow(windowId: number, channel: string, ...args: unknown[]): void;
+  sendToWindow(windowId: number, channel: string, ...args: Array<unknown>): void;
   focusMainWindow(): void;
   mainWindow: { id: number; isDestroyed(): boolean } | null;
 }

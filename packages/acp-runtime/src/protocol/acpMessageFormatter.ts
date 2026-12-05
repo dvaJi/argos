@@ -8,7 +8,7 @@ interface FormatOptions {
 }
 
 interface FormatResult {
-  blocks: schema.ContentBlock[];
+  blocks: Array<schema.ContentBlock>;
   includedSystemPrompt: boolean;
 }
 
@@ -22,8 +22,8 @@ type NormalizedContent =
 const DATA_URL_PATTERN = /^data:([^;,]+);base64,(.*)$/s;
 
 export class AcpMessageFormatter {
-  format(messages: ChatMessage[], options: FormatOptions = {}): FormatResult {
-    const blocks: schema.ContentBlock[] = [];
+  format(messages: Array<ChatMessage>, options: FormatOptions = {}): FormatResult {
+    const blocks: Array<schema.ContentBlock> = [];
     const systemPrompt = options.includeSystemPrompt ? this.extractSystemPrompt(messages) : null;
     if (systemPrompt) {
       blocks.push({
@@ -49,7 +49,7 @@ export class AcpMessageFormatter {
     };
   }
 
-  private findLastUserMessage(messages: ChatMessage[]): ChatMessage | null {
+  private findLastUserMessage(messages: Array<ChatMessage>): ChatMessage | null {
     for (let index = messages.length - 1; index >= 0; index -= 1) {
       if (messages[index]?.role === "user") {
         return messages[index];
@@ -58,7 +58,7 @@ export class AcpMessageFormatter {
     return null;
   }
 
-  private extractSystemPrompt(messages: ChatMessage[]): string | null {
+  private extractSystemPrompt(messages: Array<ChatMessage>): string | null {
     const systemMessage = messages.find((message) => message.role === "system");
     if (!systemMessage) return null;
 
@@ -71,8 +71,8 @@ export class AcpMessageFormatter {
     return text || null;
   }
 
-  private normalizeContent(message: ChatMessage): NormalizedContent[] {
-    const normalized: NormalizedContent[] = [];
+  private normalizeContent(message: ChatMessage): Array<NormalizedContent> {
+    const normalized: Array<NormalizedContent> = [];
     const content = message.content as unknown;
 
     if (typeof content === "string") {
@@ -207,8 +207,8 @@ export class AcpMessageFormatter {
    * still works without unsupported multimodal content. This intentionally
    * sends only the current turn — conversation history is owned by the agent.
    */
-  static mapInput(input: SendMessageInput, capabilities?: schema.PromptCapabilities): schema.ContentBlock[] {
-    const normalized: NormalizedContent[] = [];
+  static mapInput(input: SendMessageInput, capabilities?: schema.PromptCapabilities): Array<schema.ContentBlock> {
+    const normalized: Array<NormalizedContent> = [];
     const text = typeof input.text === "string" && input.text.trim().length > 0 ? input.text.trim() : "";
     if (text) {
       normalized.push({ type: "text", text });

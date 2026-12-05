@@ -57,7 +57,7 @@ export function buildExtractionPrompt(spanText: string): string {
 }
 
 export type MemoryCandidateParseResult =
-  | { ok: true; candidates: MemoryCandidate[] }
+  | { ok: true; candidates: Array<MemoryCandidate> }
   | { ok: false; reason: "empty-response" | "missing-json-array" | "invalid-json" | "non-array" };
 
 export function parseMemoryCandidates(raw: string): MemoryCandidateParseResult {
@@ -73,7 +73,7 @@ export function parseMemoryCandidates(raw: string): MemoryCandidateParseResult {
   }
   if (!Array.isArray(parsed)) return { ok: false, reason: "non-array" };
 
-  const candidates: MemoryCandidate[] = [];
+  const candidates: Array<MemoryCandidate> = [];
   let sawTaskOutcome = false;
   for (const entry of parsed) {
     if (!entry || typeof entry !== "object") continue;
@@ -111,7 +111,7 @@ function extractJsonArray(raw: string): string | null {
 
 const SELF_MODEL_MAX_CHARS = 1500;
 
-export function buildReflectionPrompt(previousSelfModel: string | null, memories: string[]): string {
+export function buildReflectionPrompt(previousSelfModel: string | null, memories: Array<string>): string {
   const memoryList = memories.map((memory) => `- ${memory}`).join("\n");
   return [
     "You maintain a stable self-model: a concise description of who this user is to you and how you tend to work with them.",
@@ -128,7 +128,7 @@ export function buildReflectionPrompt(previousSelfModel: string | null, memories
 
 const MAX_REFLECTION_INSIGHTS = 3;
 
-export function buildReflectionInsightsPrompt(memories: string[]): string {
+export function buildReflectionInsightsPrompt(memories: Array<string>): string {
   const memoryList = memories.map((memory) => `- ${memory}`).join("\n");
   return [
     "You synthesize a few durable, high-level insights about the user from their accumulated memories.",
@@ -144,7 +144,7 @@ export function buildReflectionInsightsPrompt(memories: string[]): string {
   ].join("\n");
 }
 
-export function parseReflectionInsights(raw: string): string[] {
+export function parseReflectionInsights(raw: string): Array<string> {
   if (!raw) return [];
   const jsonText = extractJsonArray(raw);
   if (!jsonText) return [];
@@ -155,7 +155,7 @@ export function parseReflectionInsights(raw: string): string[] {
     return [];
   }
   if (!Array.isArray(parsed)) return [];
-  const insights: string[] = [];
+  const insights: Array<string> = [];
   for (const entry of parsed) {
     const text = typeof entry === "string" ? entry.trim() : "";
     if (!text) continue;

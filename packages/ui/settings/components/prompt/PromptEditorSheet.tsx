@@ -36,15 +36,15 @@ export interface PromptForm {
   name: string;
   description: string;
   content: string;
-  parameters: PromptParameter[];
-  files: FileItem[];
+  parameters: Array<PromptParameter>;
+  files: Array<FileItem>;
   enabled: boolean;
   source: "local" | "imported" | "builtin";
   createdAt?: number;
   updatedAt?: number;
 }
 interface EditablePromptForm extends PromptForm {
-  parameters: EditablePromptParameter[];
+  parameters: Array<EditablePromptParameter>;
 }
 interface PromptEditorSheetProps {
   open: boolean;
@@ -155,7 +155,7 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
       const files = (event.target as HTMLInputElement).files;
       if (!files) return;
       try {
-        const newFiles: FileItem[] = [];
+        const newFiles: Array<FileItem> = [];
         await Promise.all(
           Array.from(files).map(async (file) => {
             const path = getRuntimePathForFile(file);
@@ -354,7 +354,7 @@ function PromptBasicInfoSection({
   );
 }
 interface PromptParametersSectionProps {
-  parameters: EditablePromptParameter[];
+  parameters: Array<EditablePromptParameter>;
   onAdd: () => void;
   onRemove: (index: number) => void;
   onUpdate: (index: number, field: keyof PromptParameter, value: string | boolean) => void;
@@ -442,7 +442,7 @@ function PromptParameterRow({ param, index, onRemove, onUpdate }: PromptParamete
   );
 }
 interface PromptFilesSectionProps {
-  files: FileItem[];
+  files: Array<FileItem>;
   onUpload: () => void;
   onRemove: (index: number) => void;
 }

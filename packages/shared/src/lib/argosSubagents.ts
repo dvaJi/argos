@@ -13,7 +13,7 @@ export const createDefaultArgosSelfSubagentSlot = (): ArgosSubagentSlot => ({
   description: "Inherit the current parent session agent logic with an isolated context.",
 });
 
-export const createDefaultArgosSubagentSlots = (): ArgosSubagentSlot[] => [
+export const createDefaultArgosSubagentSlots = (): Array<ArgosSubagentSlot> => [
   {
     id: ARGOS_EXPLORER_SUBAGENT_SLOT_ID,
     targetType: "self",
@@ -44,8 +44,8 @@ const normalizeDescription = (value: string | undefined, fallback: string): stri
   return normalized ? normalized : fallback;
 };
 
-export const normalizeArgosSubagentSlots = (slots?: ArgosSubagentSlot[] | null): ArgosSubagentSlot[] => {
-  const normalized: ArgosSubagentSlot[] = [];
+export const normalizeArgosSubagentSlots = (slots?: Array<ArgosSubagentSlot> | null): Array<ArgosSubagentSlot> => {
+  const normalized: Array<ArgosSubagentSlot> = [];
   const seenIds = new Set<string>();
 
   const pushSlot = (slot: ArgosSubagentSlot) => {

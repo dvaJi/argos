@@ -233,10 +233,10 @@ type McpToolParameterDescription = {
   originalType: string;
   required: boolean;
   annotations: unknown;
-  enum: string[] | null;
+  enum: Array<string> | null;
   items: {
     type?: string;
-    enum?: string[];
+    enum?: Array<string>;
   } | null;
 };
 
@@ -245,7 +245,7 @@ const McpToolTopSelect = ({
   value,
   onValueChange,
 }: {
-  tools: MCPToolDefinition[];
+  tools: Array<MCPToolDefinition>;
   value: string;
   onValueChange: (value: string) => void;
 }) => (
@@ -271,7 +271,7 @@ const McpToolListPanel = ({
   selectedToolName,
   onSelect,
 }: {
-  tools: MCPToolDefinition[];
+  tools: Array<MCPToolDefinition>;
   selectedToolName: string;
   onSelect: (tool: MCPToolDefinition) => void;
 }) => (
@@ -309,7 +309,7 @@ const McpToolParametersSection = ({
   expanded,
   onToggle,
 }: {
-  parameters: McpToolParameterDescription[];
+  parameters: Array<McpToolParameterDescription>;
   expanded: boolean;
   onToggle: () => void;
 }) => (

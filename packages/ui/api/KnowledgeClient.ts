@@ -20,7 +20,7 @@ export interface KnowledgeFileValidation {
   mimeType?: string;
   adapterType?: string;
   error?: string;
-  suggestedExtensions?: string[];
+  suggestedExtensions?: Array<string>;
 }
 
 export interface KnowledgeTaskQueueStatus {
@@ -56,12 +56,12 @@ export function createKnowledgeClient() {
       return result.result;
     },
 
-    async listFiles(id: string): Promise<KnowledgeFileMessage[]> {
+    async listFiles(id: string): Promise<Array<KnowledgeFileMessage>> {
       const result = await bridge.invoke(knowledgeListFilesRoute.name, { id });
       return result.files;
     },
 
-    async similarityQuery(id: string, query: string): Promise<QueryResult[]> {
+    async similarityQuery(id: string, query: string): Promise<Array<QueryResult>> {
       const result = await bridge.invoke(knowledgeSimilarityQueryRoute.name, { id, query });
       return result.results;
     },
@@ -71,7 +71,7 @@ export function createKnowledgeClient() {
       return result.result;
     },
 
-    async getSupportedFileExtensions(): Promise<string[]> {
+    async getSupportedFileExtensions(): Promise<Array<string>> {
       const result = await bridge.invoke(knowledgeGetSupportedFileExtensionsRoute.name, {});
       return result.extensions;
     },

@@ -8,20 +8,20 @@ interface ContextMenuOptions {
   shouldShowMenu?: (event: Electron.Event, params: Electron.ContextMenuParams) => boolean;
   labels?: Record<string, string>;
   prepend?: (
-    defaultActions: MenuItemConstructorOptions[],
+    defaultActions: Array<MenuItemConstructorOptions>,
     params: Electron.ContextMenuParams,
     webContents: WebContents,
-  ) => MenuItemConstructorOptions[];
+  ) => Array<MenuItemConstructorOptions>;
   append?: (
-    defaultActions: MenuItemConstructorOptions[],
+    defaultActions: Array<MenuItemConstructorOptions>,
     params: Electron.ContextMenuParams,
     webContents: WebContents,
-  ) => MenuItemConstructorOptions[];
+  ) => Array<MenuItemConstructorOptions>;
   menu?: (
-    defaultActions: MenuItemConstructorOptions[],
+    defaultActions: Array<MenuItemConstructorOptions>,
     params: Electron.ContextMenuParams,
     webContents: WebContents,
-  ) => MenuItemConstructorOptions[] | Menu;
+  ) => Array<MenuItemConstructorOptions> | Menu;
 }
 
 /**
@@ -29,7 +29,7 @@ interface ContextMenuOptions {
  * Provides only basic functionality, ensuring correct lifecycle handling and listener cleanup
  */
 export default function contextMenu(options: ContextMenuOptions): () => void {
-  const disposables: (() => void)[] = [];
+  const disposables: Array<() => void> = [];
   let isDisposed = false;
 
   console.log("contextMenu: initializing context menu", options.webContents.id);
@@ -54,7 +54,7 @@ export default function contextMenu(options: ContextMenuOptions): () => void {
     }
 
     // Prepare default menu items - provides basic entries
-    let menuItems: MenuItemConstructorOptions[] = [];
+    let menuItems: Array<MenuItemConstructorOptions> = [];
 
     // Handle image right-click menu
     if (params.mediaType === "image") {
@@ -319,7 +319,9 @@ export default function contextMenu(options: ContextMenuOptions): () => void {
   };
 
   // Remove redundant separators
-  const removeUnusedMenuItems = (menuTemplate: MenuItemConstructorOptions[]): MenuItemConstructorOptions[] => {
+  const removeUnusedMenuItems = (
+    menuTemplate: Array<MenuItemConstructorOptions>,
+  ): Array<MenuItemConstructorOptions> => {
     let notDeletedPreviousElement: MenuItemConstructorOptions | undefined;
 
     return (

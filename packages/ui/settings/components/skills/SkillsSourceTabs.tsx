@@ -8,12 +8,12 @@ interface SourceTab {
 }
 
 interface SkillsSourceTabsProps {
-  skills: SkillMetadata[];
+  skills: Array<SkillMetadata>;
   activeTab: string;
   onTabChange: (tabId: string) => void;
 }
 
-function getSourceTabs(skills: SkillMetadata[]): SourceTab[] {
+function getSourceTabs(skills: Array<SkillMetadata>): Array<SourceTab> {
   const sourceMap = new Map<string, { label: string; count: number }>();
 
   for (const skill of skills) {
@@ -27,7 +27,7 @@ function getSourceTabs(skills: SkillMetadata[]): SourceTab[] {
     }
   }
 
-  const tabs: SourceTab[] = [];
+  const tabs: Array<SourceTab> = [];
   for (const [id, { label, count }] of sourceMap) {
     tabs.push({ id, label, count });
   }

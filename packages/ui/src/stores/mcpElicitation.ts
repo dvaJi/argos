@@ -6,7 +6,7 @@ import { createMcpClient } from "#api/McpClient";
 
 const mcpClient = createMcpClient();
 
-type ElicitationFieldValue = string | number | boolean | string[];
+type ElicitationFieldValue = string | number | boolean | Array<string>;
 
 export type ElicitationPropertyView = ElicitationChoiceProperty & {
   type?: string;
@@ -15,7 +15,7 @@ export type ElicitationPropertyView = ElicitationChoiceProperty & {
 };
 
 /** A field's in-progress value: scalars as strings, multi-choice as a list. */
-type ElicitationInputValue = string | string[];
+type ElicitationInputValue = string | Array<string>;
 
 const hasInput = (value: ElicitationInputValue | undefined): boolean =>
   Array.isArray(value) ? value.length > 0 : typeof value === "string" && value.trim().length > 0;
@@ -24,7 +24,7 @@ type McpElicitationState = {
   /** The request currently shown in the dialog (head of the queue). */
   request: McpElicitationRequestPayload | null;
   /** Requests waiting behind the visible one, oldest first. */
-  queue: McpElicitationRequestPayload[];
+  queue: Array<McpElicitationRequestPayload>;
   /** Per-field values keyed by property name (scalars as strings until submit). */
   values: Record<string, ElicitationInputValue>;
   error: string | null;
@@ -51,7 +51,7 @@ function schemaProperties(request: McpElicitationRequestPayload | null): Record<
 }
 
 function requiredFields(request: McpElicitationRequestPayload | null): Set<string> {
-  const schema = request?.requestedSchema as { required?: string[] } | undefined;
+  const schema = request?.requestedSchema as { required?: Array<string> } | undefined;
   return new Set(schema?.required ?? []);
 }
 

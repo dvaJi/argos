@@ -104,12 +104,12 @@ export async function retryRuntimeConnection(): Promise<void> {
   }
 }
 
-type IpcListener = (...args: any[]) => void;
+type IpcListener = (...args: Array<any>) => void;
 
 type IpcRendererLike = {
-  invoke(channel: string, ...args: unknown[]): Promise<unknown>;
+  invoke(channel: string, ...args: Array<unknown>): Promise<unknown>;
   on(channel: string, listener: IpcListener): unknown;
-  send(channel: string, ...args: unknown[]): void;
+  send(channel: string, ...args: Array<unknown>): void;
 };
 
 function getIpcRenderer(): IpcRendererLike | null {

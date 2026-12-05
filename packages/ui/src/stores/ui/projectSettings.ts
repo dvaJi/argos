@@ -83,7 +83,7 @@ const fetchedAtByKey = new Map<string, number>();
  * Make sure checkout info exists (and branches are fresh) for these project
  * dirs. Cheap to call on every render pass: cached + deduped.
  */
-export async function ensureCheckouts(paths: readonly (string | null | undefined)[]): Promise<void> {
+export async function ensureCheckouts(paths: ReadonlyArray<string | null | undefined>): Promise<void> {
   if (typeof document !== "undefined" && document.hidden) return;
   const now = Date.now();
   const cache = projectSettingsStore.state.checkoutByKey;

@@ -37,7 +37,7 @@ export class DaemonMirrorStore<T extends Record<string, unknown>> implements Sto
       defaults: T;
       hydrate: () => Promise<T>;
       /** Fire-and-forget persistence of changed/deleted keys. */
-      persist?: (context: { next: T; changedKeys: string[]; deletedKeys: string[] }) => void;
+      persist?: (context: { next: T; changedKeys: Array<string>; deletedKeys: Array<string> }) => void;
     },
   ) {
     this.snapshot = { ...options.defaults };
@@ -134,12 +134,14 @@ function fireAndForget(name: string, promise: Promise<unknown>): void {
   fireAndForgetDaemonWrite(name, promise);
 }
 
-export function createProvidersMirror(defaults: LLM_PROVIDER[]): DaemonMirrorStore<{ providers: LLM_PROVIDER[] }> {
-  return new DaemonMirrorStore<{ providers: LLM_PROVIDER[] }>({
+export function createProvidersMirror(
+  defaults: Array<LLM_PROVIDER>,
+): DaemonMirrorStore<{ providers: Array<LLM_PROVIDER> }> {
+  return new DaemonMirrorStore<{ providers: Array<LLM_PROVIDER> }>({
     name: "providers",
     defaults: { providers: defaults },
     hydrate: async () => {
-      const result = await invokeDaemonRoute<{ providers: LLM_PROVIDER[] }>(providersListRoute.name, {});
+      const result = await invokeDaemonRoute<{ providers: Array<LLM_PROVIDER> }>(providersListRoute.name, {});
       // Keep defaults merged in so first-run/desktop-only defaults stay visible.
       return { providers: result.providers ?? [] };
     },
@@ -167,8 +169,8 @@ export function createModelStatusMirror(): DaemonMirrorStore<Record<string, bool
 }
 
 export interface ProviderModelMirrorData extends Record<string, unknown> {
-  models: MODEL_META[];
-  custom_models: MODEL_META[];
+  models: Array<MODEL_META>;
+  custom_models: Array<MODEL_META>;
 }
 
 export function createProviderModelsMirror(providerId: string): DaemonMirrorStore<ProviderModelMirrorData> {
@@ -177,8 +179,8 @@ export function createProviderModelsMirror(providerId: string): DaemonMirrorStor
     defaults: { models: [], custom_models: [] },
     hydrate: async () => {
       const result = await invokeDaemonRoute<{
-        providerModels: MODEL_META[];
-        customModels: MODEL_META[];
+        providerModels: Array<MODEL_META>;
+        customModels: Array<MODEL_META>;
       }>(providersListModelsRoute.name, { providerId });
       return {
         models: result.providerModels ?? [],
@@ -207,7 +209,7 @@ export function createModelConfigMirror(): DaemonMirrorStore<Record<string, unkn
         configs: Record<string, { id: string; providerId: string; config: unknown; source?: string }>;
       }>(modelsExportConfigsRoute.name, {});
       const snapshot: Record<string, unknown> = {};
-      const userConfigKeys: string[] = [];
+      const userConfigKeys: Array<string> = [];
       for (const [key, entry] of Object.entries(result.configs ?? {})) {
         const config = (entry.config ?? {}) as Record<string, unknown>;
         snapshot[key] = { ...config, __source: entry.source };
@@ -266,7 +268,7 @@ export function createMcpSettingsMirror(): DaemonMirrorStore<Record<string, unkn
 }
 
 /** All live mirrors, for startup hydration and forced refreshes. */
-const mirrors: DaemonMirrorStore<Record<string, unknown>>[] = [];
+const mirrors: Array<DaemonMirrorStore<Record<string, unknown>>> = [];
 
 export function registerMirror<T extends Record<string, unknown>>(store: DaemonMirrorStore<T>): DaemonMirrorStore<T> {
   mirrors.push(store as unknown as DaemonMirrorStore<Record<string, unknown>>);

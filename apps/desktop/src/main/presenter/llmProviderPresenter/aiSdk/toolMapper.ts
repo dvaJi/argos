@@ -8,7 +8,7 @@ function isObjectSchema(value: unknown): value is JsonSchema {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function intersectRequiredKeys(variants: JsonSchema[]): string[] | undefined {
+function intersectRequiredKeys(variants: Array<JsonSchema>): Array<string> | undefined {
   if (!variants.length) {
     return undefined;
   }
@@ -23,7 +23,7 @@ function intersectRequiredKeys(variants: JsonSchema[]): string[] | undefined {
   return intersection.length > 0 ? intersection : undefined;
 }
 
-function unionRequiredKeys(variants: JsonSchema[]): string[] | undefined {
+function unionRequiredKeys(variants: Array<JsonSchema>): Array<string> | undefined {
   const union = Array.from(
     new Set(
       variants.flatMap((variant) =>
@@ -56,7 +56,7 @@ function mergePropertySchemas(existing: unknown, incoming: unknown): unknown {
   };
 }
 
-function mergeVariantProperties(variants: JsonSchema[]): Record<string, unknown> | undefined {
+function mergeVariantProperties(variants: Array<JsonSchema>): Record<string, unknown> | undefined {
   const propertyMaps = variants
     .map((variant) => (isObjectSchema(variant.properties) ? variant.properties : undefined))
     .filter((value): value is Record<string, unknown> => Boolean(value));
@@ -115,7 +115,7 @@ export function normalizeToolInputSchema(schema: Record<string, unknown>): Recor
 
   const branchKey = ["anyOf", "oneOf", "allOf"].find((key) => Array.isArray(normalized[key]));
   const variants = branchKey
-    ? (normalized[branchKey] as unknown[]).filter(isObjectSchema).filter((item) => item.type === "object")
+    ? (normalized[branchKey] as Array<unknown>).filter(isObjectSchema).filter((item) => item.type === "object")
     : [];
 
   if (!variants.length) {
@@ -150,7 +150,7 @@ export function normalizeToolInputSchema(schema: Record<string, unknown>): Recor
   };
 }
 
-export function mcpToolsToAISDKTools(tools: MCPToolDefinition[]): ToolSet {
+export function mcpToolsToAISDKTools(tools: Array<MCPToolDefinition>): ToolSet {
   return tools.reduce<ToolSet>(
     (acc, toolDef) => {
       const name = toolDef.function.name;

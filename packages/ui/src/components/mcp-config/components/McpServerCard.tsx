@@ -17,7 +17,7 @@ interface ServerInfo {
   icons: string;
   descriptions: string;
   command: string;
-  args: string[];
+  args: Array<string>;
   enabled: boolean;
   isRunning: boolean;
   type?: string;

@@ -127,7 +127,7 @@ const extractPromptPreview = (content: unknown): string => {
   return "";
 };
 
-const redactSensitiveText = (text: string, secrets: string[]): string => {
+const redactSensitiveText = (text: string, secrets: Array<string>): string => {
   if (!text) {
     return "";
   }

@@ -19,7 +19,7 @@ import {
 
 export const GUIDED_ONBOARDING_STATE_KEY = "guidedOnboardingState";
 
-export const GUIDED_ONBOARDING_STEP_IDS: GuidedOnboardingStepId[] = [...guidedOnboardingStepIds];
+export const GUIDED_ONBOARDING_STEP_IDS: Array<GuidedOnboardingStepId> = [...guidedOnboardingStepIds];
 
 type LegacyGuidedOnboardingStepState = Omit<GuidedOnboardingStepState, "id" | "required"> & {
   id: LegacyGuidedOnboardingStepId;
@@ -89,7 +89,7 @@ const PREVIOUS_GUIDED_ONBOARDING_STEP_IDS = [
   "switch-agent",
   "switch-model",
   "first-chat",
-] as const satisfies readonly PreviousGuidedOnboardingStepId[];
+] as const satisfies ReadonlyArray<PreviousGuidedOnboardingStepId>;
 
 const VERSION3_GUIDED_ONBOARDING_STEP_IDS = [
   "select-provider",
@@ -99,7 +99,7 @@ const VERSION3_GUIDED_ONBOARDING_STEP_IDS = [
   "switch-agent",
   "switch-model",
   "first-chat",
-] as const satisfies readonly Version3GuidedOnboardingStepId[];
+] as const satisfies ReadonlyArray<Version3GuidedOnboardingStepId>;
 
 const isPreviousGuidedOnboardingStepId = (value: unknown): value is PreviousGuidedOnboardingStepId =>
   typeof value === "string" && PREVIOUS_GUIDED_ONBOARDING_STEP_IDS.includes(value as PreviousGuidedOnboardingStepId);
@@ -118,7 +118,7 @@ const createDefaultState = (now: number): GuidedOnboardingState => ({
 });
 
 const resolveStepMap = <TStepId extends string>(
-  stepIds: readonly TStepId[],
+  stepIds: ReadonlyArray<TStepId>,
   storedSteps: unknown,
 ): Map<TStepId, Partial<GuidedOnboardingStepState>> => {
   if (!Array.isArray(storedSteps)) {
@@ -745,7 +745,7 @@ export function startGuidedOnboarding(
       ? findNextPendingStepId(baseState)
       : candidateStepId;
 
-  const steps: GuidedOnboardingStepState[] = baseState.steps.map((step) => {
+  const steps: Array<GuidedOnboardingStepState> = baseState.steps.map((step) => {
     if (step.id !== nextStepId) {
       return step;
     }

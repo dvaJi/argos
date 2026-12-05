@@ -22,7 +22,7 @@ type KnowledgeSearchState = {
   open: boolean;
   loading: boolean;
   key: string;
-  result: any[];
+  result: Array<any>;
   copyId: string;
 };
 type KnowledgeSearchAction =
@@ -30,7 +30,7 @@ type KnowledgeSearchAction =
   | { type: "SET_OPEN"; value: boolean }
   | { type: "SET_KEY"; value: string }
   | { type: "SET_LOADING"; value: boolean }
-  | { type: "SET_RESULT"; value: any[] }
+  | { type: "SET_RESULT"; value: Array<any> }
   | { type: "SET_COPY_ID"; value: string };
 const initialKnowledgeSearch: KnowledgeSearchState = {
   open: false,
@@ -56,8 +56,8 @@ const knowledgeSearchReducer = (state: KnowledgeSearchState, action: KnowledgeSe
   }
 };
 export default function KnowledgeFile({ builtinKnowledgeDetail, onHideKnowledgeFile }: KnowledgeFileProps) {
-  const [fileList, setFileList] = useState<KnowledgeFileMessage[]>([]);
-  const [acceptExts, setAcceptExts] = useState<string[]>([]);
+  const [fileList, setFileList] = useState<Array<KnowledgeFileMessage>>([]);
+  const [acceptExts, setAcceptExts] = useState<Array<string>>([]);
   const [search, dispatchSearch] = useReducer(knowledgeSearchReducer, initialKnowledgeSearch);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Liveness flag flipped by the load effect; post-await state writes are skipped
@@ -94,7 +94,7 @@ export default function KnowledgeFile({ builtinKnowledgeDetail, onHideKnowledgeF
     }
     loadList();
   };
-  const handleFileUpload = async (files: File[]) => {
+  const handleFileUpload = async (files: Array<File>) => {
     for (const file of files) {
       try {
         const path = getRuntimePathForFile(file);
@@ -329,7 +329,7 @@ const FileUploadZone = ({
   onFileChange,
   onDrop,
 }: {
-  acceptExts: string[];
+  acceptExts: Array<string>;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onDrop: (e: React.DragEvent) => void;

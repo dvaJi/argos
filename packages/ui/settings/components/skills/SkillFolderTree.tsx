@@ -10,7 +10,7 @@ interface SkillFolderTreeProps {
 
 export default function SkillFolderTree({ skillName }: SkillFolderTreeProps) {
   const skillsStore = useSkillsStore();
-  const [nodes, setNodes] = useState<SkillFolderNode[]>([]);
+  const [nodes, setNodes] = useState<Array<SkillFolderNode>>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {

@@ -13,16 +13,16 @@ export type Span = {
   link?: string;
 };
 
-export type ListItem = { spans: Span[]; depth: number; checked: boolean | null };
+export type ListItem = { spans: Array<Span>; depth: number; checked: boolean | null };
 export type TableAlign = "left" | "center" | "right" | null;
 
 export type Block =
-  | { type: "heading"; level: number; spans: Span[] }
-  | { type: "paragraph"; spans: Span[] }
-  | { type: "list"; ordered: boolean; start: number; items: ListItem[] }
+  | { type: "heading"; level: number; spans: Array<Span> }
+  | { type: "paragraph"; spans: Array<Span> }
+  | { type: "list"; ordered: boolean; start: number; items: Array<ListItem> }
   | { type: "code"; lang: string; text: string }
-  | { type: "quote"; blocks: Block[] }
-  | { type: "table"; header: Span[][]; align: TableAlign[]; rows: Span[][][] }
+  | { type: "quote"; blocks: Array<Block> }
+  | { type: "table"; header: Array<Array<Span>>; align: Array<TableAlign>; rows: Array<Array<Array<Span>>> }
   | { type: "rule" };
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^`\s]*)/;
@@ -33,13 +33,13 @@ const LIST_ITEM = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
 const TASK = /^\[([ xX])\]\s+/;
 const TABLE_SEPARATOR = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 
-export function parseMarkdown(source: string): Block[] {
+export function parseMarkdown(source: string): Array<Block> {
   return parseLines(source.replace(/\r\n?/g, "\n").split("\n"));
 }
 
-function parseLines(lines: string[]): Block[] {
-  const blocks: Block[] = [];
-  let paragraph: string[] = [];
+function parseLines(lines: Array<string>): Array<Block> {
+  const blocks: Array<Block> = [];
+  let paragraph: Array<string> = [];
   const flushParagraph = () => {
     if (paragraph.length > 0) blocks.push({ type: "paragraph", spans: parseInline(paragraph.join("\n")) });
     paragraph = [];
@@ -56,7 +56,7 @@ function parseLines(lines: string[]): Block[] {
     if (fence) {
       flushParagraph();
       const marker = fence[1];
-      const body: string[] = [];
+      const body: Array<string> = [];
       index++;
       while (index < lines.length && !isClosingFence(lines[index], marker)) body.push(lines[index++]);
       blocks.push({ type: "code", lang: fence[2] ?? "", text: body.join("\n") });
@@ -80,7 +80,7 @@ function parseLines(lines: string[]): Block[] {
       flushParagraph();
       const header = splitRow(line);
       const align = splitRow(lines[index + 1]).map(parseAlign);
-      const rows: Span[][][] = [];
+      const rows: Array<Array<Array<Span>>> = [];
       index += 2;
       while (index < lines.length && lines[index].includes("|") && lines[index].trim()) {
         rows.push(splitRow(lines[index]).map(parseInline));
@@ -93,7 +93,7 @@ function parseLines(lines: string[]): Block[] {
 
     if (QUOTE.test(line)) {
       flushParagraph();
-      const quoted: string[] = [];
+      const quoted: Array<string> = [];
       while (index < lines.length && QUOTE.test(lines[index])) quoted.push(lines[index++].replace(QUOTE, ""));
       index--;
       blocks.push({ type: "quote", blocks: parseLines(quoted) });
@@ -150,12 +150,12 @@ function isClosingFence(line: string, marker: string): boolean {
   return trimmed.startsWith(marker) && trimmed.replace(/[`~]/g, "") === "" && trimmed.length >= marker.length;
 }
 
-function splitRow(line: string): string[] {
+function splitRow(line: string): Array<string> {
   let row = line.trim();
   if (row.startsWith("|")) row = row.slice(1);
   if (row.endsWith("|") && !row.endsWith("\\|")) row = row.slice(0, -1);
   // Split on unescaped pipes (no regex lookbehind, to stay portable across JS engines).
-  const cells: string[] = [];
+  const cells: Array<string> = [];
   let cell = "";
   for (let index = 0; index < row.length; index++) {
     if (row[index] === "\\" && row[index + 1] === "|") {
@@ -184,12 +184,12 @@ function parseAlign(cell: string): TableAlign {
 type Style = Omit<Span, "text">;
 
 /** Parses inline markdown into styled runs. Unmatched markers stay literal text. */
-export function parseInline(text: string): Span[] {
+export function parseInline(text: string): Array<Span> {
   return mergeSpans(parseInlineWith(text, {}));
 }
 
-function parseInlineWith(text: string, style: Style): Span[] {
-  const spans: Span[] = [];
+function parseInlineWith(text: string, style: Style): Array<Span> {
+  const spans: Array<Span> = [];
   let buffer = "";
   const flush = () => {
     if (buffer) spans.push({ ...style, text: buffer });
@@ -323,8 +323,8 @@ function sameStyle(a: Span, b: Span): boolean {
   return a.bold === b.bold && a.italic === b.italic && a.code === b.code && a.strike === b.strike && a.link === b.link;
 }
 
-function mergeSpans(spans: Span[]): Span[] {
-  const merged: Span[] = [];
+function mergeSpans(spans: Array<Span>): Array<Span> {
+  const merged: Array<Span> = [];
   for (const span of spans) {
     if (!span.text) continue;
     const last = merged[merged.length - 1];
@@ -335,6 +335,6 @@ function mergeSpans(spans: Span[]): Span[] {
 }
 
 /** Plain text of a run list (iOS fallback, accessibility). */
-export function spansToText(spans: Span[]): string {
+export function spansToText(spans: Array<Span>): string {
   return spans.map((span) => span.text).join("");
 }

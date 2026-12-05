@@ -25,7 +25,7 @@ export interface AcpCapabilitySnapshot {
   agentCapabilities?: schema.AgentCapabilities;
   sessionCapabilities?: schema.SessionCapabilities;
   promptCapabilities?: schema.PromptCapabilities;
-  authMethods: schema.AuthMethod[];
+  authMethods: Array<schema.AuthMethod>;
   mcpCapabilities?: schema.McpCapabilities;
   supports: AcpCapabilitySupport;
 }

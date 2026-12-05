@@ -9,13 +9,13 @@ import SyncStatusCard from "./SyncStatusCard";
 const skillSyncClient = createSkillSyncClient();
 
 interface SyncStatusSectionProps {
-  onImport: (toolId: string, skills: string[]) => void;
+  onImport: (toolId: string, skills: Array<string>) => void;
 }
 
 export default function SyncStatusSection({ onImport }: SyncStatusSectionProps) {
   const { toast } = useToast();
 
-  const [tools, setTools] = useState<ScanResult[]>([]);
+  const [tools, setTools] = useState<Array<ScanResult>>([]);
   // Starts true so the initial scan (kicked off by the mount effect below)
   // shows the scanning indicator from the first paint.
   const [scanning, setScanning] = useState(true);

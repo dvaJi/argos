@@ -83,7 +83,7 @@ export interface DecisionStateNeighbor {
 
 export function buildWriteDecisionRequest(
   candidate: NormalizedMemoryCandidate | MemoryCandidate,
-  neighbors: DecisionStateNeighbor[],
+  neighbors: Array<DecisionStateNeighbor>,
 ): MemoryDecisionsRequest {
   const targetCriteria: Record<string, string | null> = {
     none: "The action does not target a known memory.",

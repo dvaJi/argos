@@ -201,7 +201,7 @@ type RemotePairingResult = {
   serverVersion?: string;
   protocolVersion?: number;
   runtimeKind?: "daemon";
-  capabilities?: string[];
+  capabilities?: Array<string>;
   error?: { code?: string; message?: string };
 };
 
@@ -472,7 +472,7 @@ let appliedWorkspaceId: string | null = null;
 let applyInFlight: Promise<void> | null = null;
 
 async function applyActiveWorkspace(config?: {
-  workspaces: WorkspaceEntry[];
+  workspaces: Array<WorkspaceEntry>;
   activeWorkspaceId: string;
 }): Promise<void> {
   const wc = config ?? readWorkspaceConfig();
@@ -588,7 +588,7 @@ function buildWorkspaceApi() {
       };
     },
 
-    list: (): WorkspaceEntry[] => {
+    list: (): Array<WorkspaceEntry> => {
       return readWorkspaceConfig().workspaces;
     },
 

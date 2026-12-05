@@ -11,7 +11,7 @@ type PairTokenResponse = {
   ok: boolean;
   pairingUrl?: string;
   shortCode?: string;
-  reachableOrigins?: string[];
+  reachableOrigins?: Array<string>;
   expiresAt?: number;
   error?: { message?: string };
 };
@@ -29,7 +29,7 @@ type PairTokenResponse = {
  * names one specific server, so the command goes straight to that database: a
  * different daemon answering on loopback must not receive the code instead.
  */
-export async function runPairCommand(args: string[], env: NodeJS.ProcessEnv): Promise<number> {
+export async function runPairCommand(args: Array<string>, env: NodeJS.ProcessEnv): Promise<number> {
   const parsed = parseArgs(["", "", ...args]);
   const opts = mergeOptions(parsed, env);
   const port = opts.port ?? 9527;

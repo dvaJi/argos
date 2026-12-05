@@ -29,8 +29,8 @@ export async function fetchProviderEmbeddings(
   resolveProvider: ProviderResolver,
   providerId: string,
   modelId: string,
-  texts: string[],
-): Promise<number[][]> {
+  texts: Array<string>,
+): Promise<Array<Array<number>>> {
   const provider = resolveProvider(providerId);
   const response = await fetch(embeddingsUrl(provider.baseUrl), {
     method: "POST",
@@ -41,6 +41,6 @@ export async function fetchProviderEmbeddings(
     const body = await response.text().catch(() => "");
     throw new Error(`Embeddings API error (${response.status}): ${body.slice(0, 300)}`);
   }
-  const data = (await response.json()) as { data: Array<{ embedding: number[] }> };
+  const data = (await response.json()) as { data: Array<{ embedding: Array<number> }> };
   return data.data.map((d) => d.embedding);
 }

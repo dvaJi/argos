@@ -121,14 +121,14 @@ interface GrepMatch {
   file: string;
   line: number;
   content: string;
-  beforeContext?: string[];
-  afterContext?: string[];
+  beforeContext?: Array<string>;
+  afterContext?: Array<string>;
 }
 
 interface GrepResult {
   totalMatches: number;
-  files: string[];
-  matches: GrepMatch[];
+  files: Array<string>;
+  matches: Array<GrepMatch>;
 }
 
 interface TextReplaceResult {
@@ -158,7 +158,7 @@ type DiffToolResponse = DiffToolSuccessResponse | DiffToolErrorResponse;
 interface TreeEntry {
   name: string;
   type: "file" | "directory";
-  children?: TreeEntry[];
+  children?: Array<TreeEntry>;
 }
 
 interface GlobMatch {
@@ -179,13 +179,16 @@ interface PathValidationOptions {
 }
 
 export class AgentFileSystemHandler {
-  private allowedDirectories: string[];
-  private readonly allowedDirectoryRoots: string[];
+  private allowedDirectories: Array<string>;
+  private readonly allowedDirectoryRoots: Array<string>;
   private conversationId?: string;
   private readonly sessionsRoot: string;
   private readonly allowExternalAccess: boolean;
 
-  constructor(allowedDirectories: string[], options: { conversationId?: string; allowExternalAccess?: boolean } = {}) {
+  constructor(
+    allowedDirectories: Array<string>,
+    options: { conversationId?: string; allowExternalAccess?: boolean } = {},
+  ) {
     if (allowedDirectories.length === 0) {
       throw new Error("At least one allowed directory must be provided");
     }
@@ -216,7 +219,7 @@ export class AgentFileSystemHandler {
     return text.replace(/\r\n/g, "\n");
   }
 
-  private pathAliases(inputPath: string): string[] {
+  private pathAliases(inputPath: string): Array<string> {
     const normalized = this.normalizePath(inputPath);
     const aliases = [normalized];
 
@@ -350,20 +353,20 @@ export class AgentFileSystemHandler {
     return value.endsWith("\n") ? lineCount - 1 : lineCount;
   }
 
-  private addContextRange(ranges: LineRange[], index: number, totalLines: number): void {
+  private addContextRange(ranges: Array<LineRange>, index: number, totalLines: number): void {
     if (totalLines <= 0) return;
     const clamped = Math.min(Math.max(index, 0), totalLines - 1);
     ranges.push({ start: clamped, end: clamped });
   }
 
-  private expandRanges(ranges: LineRange[], totalLines: number, contextLines: number): LineRange[] {
+  private expandRanges(ranges: Array<LineRange>, totalLines: number, contextLines: number): Array<LineRange> {
     if (totalLines <= 0 || ranges.length === 0) return [];
     const expanded = ranges.map((range) => ({
       start: Math.max(0, range.start - contextLines),
       end: Math.min(totalLines - 1, range.end + contextLines),
     }));
     expanded.sort((a, b) => a.start - b.start);
-    const merged: LineRange[] = [];
+    const merged: Array<LineRange> = [];
     for (const range of expanded) {
       const last = merged[merged.length - 1];
       if (!last || range.start > last.end + 1) {
@@ -379,12 +382,12 @@ export class AgentFileSystemHandler {
     return `... [No changes: ${count} lines] ...`;
   }
 
-  private buildCollapsedText(lines: string[], ranges: LineRange[]): string {
+  private buildCollapsedText(lines: Array<string>, ranges: Array<LineRange>): string {
     if (lines.length === 0) return "";
     if (ranges.length === 0) {
       return this.formatNoChanges(lines.length);
     }
-    const output: string[] = [];
+    const output: Array<string> = [];
     let cursor = 0;
     for (const range of ranges) {
       if (range.start > cursor) {
@@ -414,8 +417,8 @@ export class AgentFileSystemHandler {
     const normalizedUpdated = this.normalizeLineEndings(updatedContent);
     const originalLines = normalizedOriginal.split("\n");
     const updatedLines = normalizedUpdated.split("\n");
-    const originalRanges: LineRange[] = [];
-    const updatedRanges: LineRange[] = [];
+    const originalRanges: Array<LineRange> = [];
+    const updatedRanges: Array<LineRange> = [];
 
     let originalIndex = 0;
     let updatedIndex = 0;
@@ -567,7 +570,7 @@ export class AgentFileSystemHandler {
     const rgExecutable = process.platform === "win32" ? path.join(ripgrepPath, "rg.exe") : path.join(ripgrepPath, "rg");
 
     // Build ripgrep arguments
-    const args: string[] = [];
+    const args: Array<string> = [];
 
     // Search pattern
     args.push("-e", pattern);
@@ -640,7 +643,7 @@ export class AgentFileSystemHandler {
           // 0 = matches found, 1 = no matches (both are OK)
           // Parse ripgrep output
           const lines = stdout.split("\n").filter((line) => line.trim());
-          const currentFileMatches = new Map<string, GrepMatch[]>();
+          const currentFileMatches = new Map<string, Array<GrepMatch>>();
           const uniqueFiles = new Set<string>();
 
           for (const line of lines) {
@@ -727,7 +730,7 @@ export class AgentFileSystemHandler {
       try {
         const content = await fs.readFile(filePath, "utf-8");
         const lines = content.split("\n");
-        const fileMatches: GrepMatch[] = [];
+        const fileMatches: Array<GrepMatch> = [];
 
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
@@ -1185,13 +1188,13 @@ export class AgentFileSystemHandler {
     }
 
     const depth = parsed.data.depth;
-    const buildTree = async (currentPath: string, currentDepth: number): Promise<TreeEntry[]> => {
+    const buildTree = async (currentPath: string, currentDepth: number): Promise<Array<TreeEntry>> => {
       const validPath = await this.validatePath(currentPath, baseDirectory, {
         enforceAllowed: false,
         accessType: "read",
       });
       const entries = await fs.readdir(validPath, { withFileTypes: true });
-      const result: TreeEntry[] = [];
+      const result: Array<TreeEntry> = [];
 
       for (const entry of entries) {
         const entryData: TreeEntry = {
@@ -1275,7 +1278,7 @@ export class AgentFileSystemHandler {
       const filteredMatches = validMatches.filter((match): match is string => match !== null);
 
       // Get file stats for sorting
-      const matchesWithStats: GlobMatch[] = await Promise.all(
+      const matchesWithStats: Array<GlobMatch> = await Promise.all(
         filteredMatches.slice(0, maxResults).map(async (filePath) => {
           try {
             const stats = await fs.stat(filePath);

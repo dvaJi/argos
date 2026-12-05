@@ -38,8 +38,8 @@ const buildModelMetaParts = ({
   contextLength,
   inputPrice,
   outputPrice,
-}: ModelMetaInput): ModelMetaPart[] => {
-  const parts: ModelMetaPart[] = [];
+}: ModelMetaInput): Array<ModelMetaPart> => {
+  const parts: Array<ModelMetaPart> = [];
   if (createdAt !== undefined && Number.isFinite(createdAt) && createdAt > 0) {
     const date = releaseDateFormatter.format(new Date(createdAt));
     parts.push({ short: date, long: `Released ${date}` });
@@ -79,7 +79,7 @@ interface ModelConfigItemProps {
   /** USD per 1M output tokens. */
   outputPrice?: number;
   type?: ModelType;
-  supportedEndpointTypes?: NewApiEndpointType[];
+  supportedEndpointTypes?: Array<NewApiEndpointType>;
   endpointType?: NewApiEndpointType;
   changeable?: boolean;
   hideEnableToggle?: boolean;

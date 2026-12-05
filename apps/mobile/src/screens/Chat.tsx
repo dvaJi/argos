@@ -187,7 +187,7 @@ function NewChatPanel({
   onToggleAsk,
   onPick,
 }: {
-  agents: AgentSummary[];
+  agents: Array<AgentSummary>;
   agentId: string;
   onSelectAgent: (id: string) => void;
   askBeforeChanges: boolean;

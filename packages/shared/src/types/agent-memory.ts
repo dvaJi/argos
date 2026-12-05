@@ -17,5 +17,5 @@ export const CATEGORY_IMPORTANCE_FLOOR: Record<AgentMemoryCategory, number> = {
 };
 
 export function isAgentMemoryCategory(value: unknown): value is AgentMemoryCategory {
-  return typeof value === "string" && (AGENT_MEMORY_CATEGORIES as readonly string[]).includes(value);
+  return typeof value === "string" && (AGENT_MEMORY_CATEGORIES as ReadonlyArray<string>).includes(value);
 }

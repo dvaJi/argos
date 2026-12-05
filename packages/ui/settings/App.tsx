@@ -71,7 +71,7 @@ const normalizeRouteParams = (params?: Record<string, string>) =>
 type QueuedError = { id: string; title: string; message: string; type: string };
 
 const createErrorToastQueue = () => {
-  const queue: QueuedError[] = [];
+  const queue: Array<QueuedError> = [];
   let currentId: string | null = null;
   let displayTimer: number | null = null;
 

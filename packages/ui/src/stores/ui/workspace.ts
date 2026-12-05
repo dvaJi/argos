@@ -74,7 +74,7 @@ export function getConnectionStates(): Record<string, ConnectionState> {
   return connectionStore.state.connections;
 }
 
-export function getWorkspaces(): WorkspaceEntry[] {
+export function getWorkspaces(): Array<WorkspaceEntry> {
   return workspaceStore.state.workspaces;
 }
 

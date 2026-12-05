@@ -47,7 +47,7 @@ export function serializeTable(table: HTMLTableElement): string {
       .replace(/[^\S\r\n]+/g, " ")
       .trim()
       .replace(/\|/g, "\\|");
-  const pad = (cells: HTMLTableCellElement[]): HTMLTableCellElement[] => {
+  const pad = (cells: Array<HTMLTableCellElement>): Array<HTMLTableCellElement> => {
     const padded = [...cells];
     while (padded.length < width) {
       padded.push(undefined as unknown as HTMLTableCellElement);

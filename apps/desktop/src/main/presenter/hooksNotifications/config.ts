@@ -23,7 +23,7 @@ const HooksNotificationsSchema = z.object({
 
 type LooseHookCommandItem = z.infer<typeof HookCommandItemSchema>;
 
-const sanitizeEvents = (events?: string[] | null): HookEventName[] => {
+const sanitizeEvents = (events?: Array<string> | null): Array<HookEventName> => {
   if (!Array.isArray(events)) {
     return [];
   }
@@ -40,7 +40,7 @@ const sanitizeEvents = (events?: string[] | null): HookEventName[] => {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value && typeof value === "object" && !Array.isArray(value));
 
-const warnUnknownKeys = (label: string, value: unknown, allowed: string[]) => {
+const warnUnknownKeys = (label: string, value: unknown, allowed: Array<string>) => {
   if (!isRecord(value)) {
     return;
   }
@@ -90,7 +90,7 @@ export const normalizeHooksNotificationsConfig = (input: unknown): HooksNotifica
   }
 
   const rawHooks = parsed.data.hooks ?? [];
-  const hooks = rawHooks.reduce<HookCommandItem[]>((items, item, index) => {
+  const hooks = rawHooks.reduce<Array<HookCommandItem>>((items, item, index) => {
     const parsedItem = HookCommandItemSchema.safeParse(item);
     if (!parsedItem.success) {
       log.warn(`[HooksNotifications] Invalid hook at index ${index}, skipping: ${parsedItem.error?.message}`);

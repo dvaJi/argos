@@ -9,8 +9,8 @@ const skillClient = createSkillClient();
 export function useSkillsData(conversationId: string | null) {
   const storeSkills = useSelector(skillsStore, (s) => s.skills);
   const unsubscribeRef = useRef<(() => void) | null>(null);
-  const [activeSkills, setActiveSkills] = useState<string[]>([]);
-  const [pendingSkills, setPendingSkills] = useState<string[]>([]);
+  const [activeSkills, setActiveSkills] = useState<Array<string>>([]);
+  const [pendingSkills, setPendingSkills] = useState<Array<string>>([]);
   const [loading, setLoading] = useState(false);
   const conversationIdRef = useRef(conversationId);
   const activeSkillsRef = useRef(activeSkills);
@@ -124,7 +124,7 @@ export function useSkillsData(conversationId: string | null) {
   useEffect(() => {
     const handleSkillSessionChanged = (payload: {
       conversationId: string;
-      skills: string[];
+      skills: Array<string>;
       change: "activated" | "deactivated";
     }) => {
       if (payload.conversationId === conversationIdRef.current && Array.isArray(payload.skills)) {

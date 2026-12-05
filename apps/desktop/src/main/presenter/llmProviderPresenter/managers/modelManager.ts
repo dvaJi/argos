@@ -10,7 +10,7 @@ interface ModelManagerOptions {
 export class ModelManager {
   constructor(private readonly options: ModelManagerOptions) {}
 
-  async getModelList(providerId: string): Promise<MODEL_META[]> {
+  async getModelList(providerId: string): Promise<Array<MODEL_META>> {
     console.log(`[ModelManager] getModelList: fetching models for provider "${providerId}"`);
     const provider = this.options.getProviderInstance(providerId);
     let models = await provider.fetchModels();
@@ -107,7 +107,7 @@ export class ModelManager {
     }
   }
 
-  async getCustomModels(providerId: string): Promise<MODEL_META[]> {
+  async getCustomModels(providerId: string): Promise<Array<MODEL_META>> {
     try {
       const provider = this.options.getProviderInstance(providerId);
       return provider.getCustomModels();

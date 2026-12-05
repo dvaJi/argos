@@ -56,7 +56,7 @@ export interface UseChatInputMentionsOptions {
   compactCommandDescription?: string;
   onCommandSubmit: (command: string) => void;
   onActivateSkill?: (skillName: string) => Promise<void> | void;
-  onPendingSkillsChange?: (skills: string[]) => void;
+  onPendingSkillsChange?: (skills: Array<string>) => void;
 }
 interface FileSuggestionItem {
   id: string;
@@ -69,7 +69,7 @@ interface FileSuggestionItem {
   };
 }
 type SuggestionItem = FileSuggestionItem | SlashSuggestionItem;
-const normalizeAcpCommands = (commands: unknown): AcpSessionCommand[] => {
+const normalizeAcpCommands = (commands: unknown): Array<AcpSessionCommand> => {
   if (!Array.isArray(commands)) {
     return [];
   }
@@ -110,7 +110,7 @@ const cuaPluginClient = createPluginClient();
  */
 async function refreshAcpSessionCommands(args: {
   acpCommandFetchSeqRef: { current: number };
-  setAcpCommands: (commands: AcpSessionCommand[]) => void;
+  setAcpCommands: (commands: Array<AcpSessionCommand>) => void;
   sessionId: string | null;
   isAcpSession: boolean;
 }): Promise<void> {
@@ -244,10 +244,10 @@ export function useChatInputMentions(options: UseChatInputMentionsOptions) {
   const mcpTools = useSelector(mcpStore, (s) => s.tools);
   const mcpPrompts = useSelector(mcpStore, (s) => s.prompts);
   const skills = useSelector(skillsStore, (s) => s.skills);
-  const [acpCommands, setAcpCommands] = useState<AcpSessionCommand[]>([]);
+  const [acpCommands, setAcpCommands] = useState<Array<AcpSessionCommand>>([]);
   const acpCommandFetchSeqRef = useRef(0);
   const [cuaStatus, setCuaStatus] = useState<CuaPluginStatus | null>(null);
-  const [pendingSkills, setPendingSkills] = useState<string[]>([]);
+  const [pendingSkills, setPendingSkills] = useState<Array<string>>([]);
   const [isSuggestionMenuOpen, setIsSuggestionMenuOpen] = useState(false);
   const suppressSubmitUntilRef = useRef(0);
   const registeredWorkspacePathRef = useRef<string | null>(null);
@@ -281,7 +281,7 @@ export function useChatInputMentions(options: UseChatInputMentionsOptions) {
       return false;
     }
   };
-  const searchWorkspaceFiles = async (query: string): Promise<FileSuggestionItem[]> => {
+  const searchWorkspaceFiles = async (query: string): Promise<Array<FileSuggestionItem>> => {
     const workspacePath = options.workspacePath?.trim();
     if (!workspacePath) {
       return [];
@@ -292,7 +292,8 @@ export function useChatInputMentions(options: UseChatInputMentionsOptions) {
     }
     try {
       const searchQuery = query.trim() || "**/*";
-      const result = (await workspaceClient.searchFiles(workspacePath, searchQuery)) ?? ([] as WorkspaceFileNode[]);
+      const result =
+        (await workspaceClient.searchFiles(workspacePath, searchQuery)) ?? ([] as Array<WorkspaceFileNode>);
       return result.slice(0, 20).map((file) => {
         const displayPath = resolveChatInputWorkspaceReferencePath(file.path, workspacePath, file.name);
         return {
@@ -322,7 +323,7 @@ export function useChatInputMentions(options: UseChatInputMentionsOptions) {
         ? "Attach the Computer Use skill for the agent"
         : "Computer Use runtime unavailable — insert troubleshooting steps";
   const slashItems = (() => {
-    const items: SlashSuggestionItem[] = [];
+    const items: Array<SlashSuggestionItem> = [];
     if (
       shouldShowManualCompactionCommand({
         sessionId: options.sessionId,
@@ -533,7 +534,7 @@ export function useChatInputMentions(options: UseChatInputMentionsOptions) {
     }
     closeDialog();
   };
-  const filterSlashItems = (query: string): SlashSuggestionItem[] => {
+  const filterSlashItems = (query: string): Array<SlashSuggestionItem> => {
     return filterSlashSuggestionItems(slashItems, query);
   };
   const createRenderer = () => {

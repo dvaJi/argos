@@ -153,7 +153,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
     }
   }
 
-  protected async fetchProviderModels(): Promise<MODEL_META[]> {
+  protected async fetchProviderModels(): Promise<Array<MODEL_META>> {
     // Try to get models from publicdb first
     const dbModels = this.configPresenter.getDbProviderModels(this.provider.id);
     if (dbModels.length > 0) {
@@ -177,7 +177,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
       `[GitHub Copilot] No models found in publicdb for provider ${this.provider.id}, using fallback models`,
     );
 
-    const models: MODEL_META[] = [
+    const models: Array<MODEL_META> = [
       {
         id: "gpt-5",
         name: "GPT-5",
@@ -363,7 +363,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
     return models;
   }
 
-  private formatMessages(messages: ChatMessage[]): Array<{
+  private formatMessages(messages: Array<ChatMessage>): Array<{
     role: string;
     content: string;
     tool_calls?: ChatMessage["tool_calls"];
@@ -394,12 +394,12 @@ export class GithubCopilotProvider extends BaseLLMProvider {
   }
 
   async *coreStream(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     modelConfig: ModelConfig,
     temperature: number,
     _maxTokens: number,
-    tools: MCPToolDefinition[],
+    tools: Array<MCPToolDefinition>,
   ): AsyncGenerator<LLMCoreStreamEvent, void, unknown> {
     if (!modelId) throw new Error("Model ID is required");
     const { signal, dispose } = this.createModelRequestSignal(modelConfig);
@@ -573,7 +573,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
   }
 
   async completions(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     _maxTokens?: number,
@@ -753,7 +753,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
     }
   }
 
-  async summaryTitles(messages: ChatMessage[], modelId: string): Promise<string> {
+  async summaryTitles(messages: Array<ChatMessage>, modelId: string): Promise<string> {
     try {
       const response = await this.completions(
         [

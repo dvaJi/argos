@@ -102,7 +102,7 @@ const GIT_LIST_VALUE_FLAGS = new Set([
  * subcommands are safe by name; `branch`, `tag`, `remote` and `stash` take a
  * second word or a flag that turns the same word into a change.
  */
-function readGitPart(words: string[], sub: string): boolean {
+function readGitPart(words: Array<string>, sub: string): boolean {
   if (sub === "stash") {
     // Bare `git stash` and `git stash list` read; the rest changes the stash.
     if (words.length === 2) return true;
@@ -348,7 +348,7 @@ function resolveToolPath(target: string, cwd: string, home: string): string {
   if (t === "~" || t.startsWith("~/")) return normalizePath(`${home}${t.slice(1)}`);
   if (/^[A-Za-z]:\//.test(t) || t.startsWith("/")) return t;
   const parts = `${normalizePath(cwd)}/${t}`.split("/");
-  const out: string[] = [];
+  const out: Array<string> = [];
   for (const part of parts) {
     if (part === "..") out.pop();
     else if (part !== "." && part !== "") out.push(part);

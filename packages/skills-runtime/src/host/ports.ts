@@ -5,7 +5,7 @@ export interface SkillPathsPort {
   tempDir(): string;
   homeDir(): string;
   /** Bundled skills resource roots. Empty on hosts without a bundle (daemon). */
-  bundledSkillRoots(): string[];
+  bundledSkillRoots(): Array<string>;
 }
 
 /** Event broadcast (replaces `eventBus` + `publishArgosEvent`). */
@@ -24,7 +24,7 @@ export interface SkillHostServices {
     skillsDir: string;
     sidecarDirName: string;
     maxDepth: number;
-  }): Promise<{ skills: SkillMetadata[]; warnings: unknown[] }>;
+  }): Promise<{ skills: Array<SkillMetadata>; warnings: Array<unknown> }>;
   /** Open a path in the OS file manager (desktop `shell.openPath`). Optional. */
   openPath?(target: string): Promise<void>;
 }

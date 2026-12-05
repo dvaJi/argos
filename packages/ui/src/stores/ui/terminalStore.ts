@@ -15,7 +15,7 @@ export interface TerminalTab {
 type TerminalOutputSink = (data: Uint8Array, seq: number) => void;
 
 interface TerminalStoreState {
-  tabs: TerminalTab[];
+  tabs: Array<TerminalTab>;
   activeTerminalId: string | null;
   /** Whether the initial `terminal.list` restore has completed. */
   loaded: boolean;
@@ -84,7 +84,7 @@ function createTerminalStore({ client }: { client: TerminalClient }) {
       const terminals = await client.list();
       store.setState((prev) => {
         const knownIds = new Set(prev.tabs.map((tab) => tab.terminalId));
-        const restored: TerminalTab[] = [];
+        const restored: Array<TerminalTab> = [];
         for (const terminal of terminals) {
           if (knownIds.has(terminal.terminalId)) continue;
           restored.push({

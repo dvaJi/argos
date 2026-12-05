@@ -34,7 +34,7 @@ export interface AcpRuntime {
 
 /** Minimal single-consumer async queue for notification streaming. */
 function createAsyncQueue<T>() {
-  const items: T[] = [];
+  const items: Array<T> = [];
   const waiters: Array<() => void> = [];
   return {
     push(item: T) {

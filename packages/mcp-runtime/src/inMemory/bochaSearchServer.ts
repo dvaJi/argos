@@ -268,7 +268,7 @@ export class BochaSearchServer {
               aiSearchResponse.messages.forEach((message) => {
                 try {
                   if (message.content_type === "webpage") {
-                    const webData = JSON.parse(message.content) as { value: AiSearchWebPageItem[] };
+                    const webData = JSON.parse(message.content) as { value: Array<AiSearchWebPageItem> };
                     if (webData.value && Array.isArray(webData.value)) {
                       webData.value.forEach((item, index) => {
                         const blobContent = {

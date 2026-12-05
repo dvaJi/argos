@@ -5,9 +5,9 @@ type Db = {
   query<T = unknown>(
     sql: string,
   ): {
-    get(...params: unknown[]): T | null | undefined;
-    all(...params: unknown[]): T[];
-    run(...params: unknown[]): { changes: number };
+    get(...params: Array<unknown>): T | null | undefined;
+    all(...params: Array<unknown>): Array<T>;
+    run(...params: Array<unknown>): { changes: number };
   };
   exec(sql: string): void;
 };
@@ -198,7 +198,7 @@ export class SessionAuthRepository {
     };
   }
 
-  listSessions(): SessionRecord[] {
+  listSessions(): Array<SessionRecord> {
     const now = Date.now();
     const rows = this.db
       .query<{

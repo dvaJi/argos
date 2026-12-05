@@ -1,4 +1,4 @@
-export type JsonValue = string | number | boolean | null | { [key: string]: JsonValue } | JsonValue[];
+export type JsonValue = string | number | boolean | null | { [key: string]: JsonValue } | Array<JsonValue>;
 
 export interface PluginRuntimeStatus {
   runtimeId: string;
@@ -32,7 +32,7 @@ export interface ArgosPluginSettingsApi {
     arch: string;
     enabled: boolean;
     runtime?: PluginRuntimeStatus;
-    mcpServers?: PluginMcpRuntimeStatus[];
+    mcpServers?: Array<PluginMcpRuntimeStatus>;
   }>;
   enable(): Promise<PluginActionResult>;
   disable(): Promise<PluginActionResult>;

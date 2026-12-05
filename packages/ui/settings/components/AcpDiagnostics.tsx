@@ -111,8 +111,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
     );
   });
 }
-function extractRemoteSessions(result: AcpDebugRunResult): AcpRemoteSessionSummary[] {
-  const sessions: AcpRemoteSessionSummary[] = [];
+function extractRemoteSessions(result: AcpDebugRunResult): Array<AcpRemoteSessionSummary> {
+  const sessions: Array<AcpRemoteSessionSummary> = [];
   for (const event of result.events ?? []) {
     const payload = event.payload as
       | {
@@ -210,7 +210,7 @@ function humanizeAuthMethodId(id: string): string {
     .replace(/\bSso\b/g, "SSO")
     .replace(/\bGithub\b/g, "GitHub");
 }
-function getAuthMethodOptions(methods: AuthMethod[]): Array<{
+function getAuthMethodOptions(methods: Array<AuthMethod>): Array<{
   method: AuthMethod;
   label: string;
 }> {
@@ -236,7 +236,7 @@ export default function AcpDiagnostics({
   onAutoCheckHandled,
 }: AcpDiagnosticsProps) {
   const [diagnostics, setDiagnostics] = useState<AcpAgentDiagnostics | null>(null);
-  const [remoteSessions, setRemoteSessions] = useState<AcpRemoteSessionSummary[]>([]);
+  const [remoteSessions, setRemoteSessions] = useState<Array<AcpRemoteSessionSummary>>([]);
   const [loading, setLoading] = useState(false);
   const [probing, setProbing] = useState(false);
   const [workdirInput, setWorkdirInput] = useState(workdir ?? "");
@@ -715,7 +715,7 @@ const RemoteSessionsSection = ({
   canClose,
   onRunAction,
 }: {
-  sessions: AcpRemoteSessionSummary[];
+  sessions: Array<AcpRemoteSessionSummary>;
   loading: boolean;
   canImport: boolean;
   canClose: boolean;

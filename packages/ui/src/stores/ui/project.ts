@@ -14,8 +14,8 @@ export interface UIProject {
 type ProjectSelectionSource = "none" | "manual" | "default";
 
 interface ProjectState {
-  projects: UIProject[];
-  environments: EnvironmentSummary[];
+  projects: Array<UIProject>;
+  environments: Array<EnvironmentSummary>;
   selectedProjectPath: string | null;
   defaultProjectPath: string | null;
   selectionSource: ProjectSelectionSource;
@@ -53,10 +53,10 @@ const createSyntheticProject = (projectPath: string): UIProject => ({
 
 const reconcileProjects = (
   state: Pick<ProjectState, "selectionSource" | "selectedProjectPath" | "defaultProjectPath">,
-  baseProjects: UIProject[],
-): UIProject[] => {
+  baseProjects: Array<UIProject>,
+): Array<UIProject> => {
   const nextProjects = baseProjects.filter((project) => !project.isSynthetic);
-  const syntheticPaths: string[] = [];
+  const syntheticPaths: Array<string> = [];
 
   if (
     state.selectionSource === "manual" &&
@@ -148,7 +148,7 @@ export async function fetchProjects(): Promise<void> {
 
     projectStore.setState((prev) => {
       const normalizedDefault = normalizePath(nextDefaultProjectPath);
-      const mapped = (result as Project[]).map((p) => ({
+      const mapped = (result as Array<Project>).map((p) => ({
         name: p.name,
         path: p.path,
         icon: p.icon,

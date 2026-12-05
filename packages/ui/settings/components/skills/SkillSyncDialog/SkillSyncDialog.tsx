@@ -7,7 +7,7 @@ interface SkillSyncDialogProps {
   open: boolean;
   mode: "import" | "export";
   initialToolId?: string;
-  initialSkills?: string[];
+  initialSkills?: Array<string>;
   onOpenChange: (value: boolean) => void;
   onCompleted: () => void;
 }

@@ -142,7 +142,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     });
   }
 
-  getProviders(): LLM_PROVIDER[] {
+  getProviders(): Array<LLM_PROVIDER> {
     return this.providerInstanceManager.getProviders();
   }
 
@@ -175,7 +175,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     this.getProviderInstance(providerId);
   }
 
-  setProviders(providers: LLM_PROVIDER[]): void {
+  setProviders(providers: Array<LLM_PROVIDER>): void {
     this.stopAllStreams();
     this.providerInstanceManager.setProviders(providers);
   }
@@ -192,7 +192,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     // ACP lifecycle is now daemon-owned; this method is a no-op kept for interface compatibility.
   }
 
-  async getModelList(providerId: string): Promise<MODEL_META[]> {
+  async getModelList(providerId: string): Promise<Array<MODEL_META>> {
     return this.modelManager.getModelList(providerId);
   }
 
@@ -200,7 +200,10 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     await this.modelManager.updateModelStatus(providerId, modelId, enabled);
   }
 
-  async batchUpdateModelStatus(providerId: string, updates: { modelId: string; enabled: boolean }[]): Promise<void> {
+  async batchUpdateModelStatus(
+    providerId: string,
+    updates: Array<{ modelId: string; enabled: boolean }>,
+  ): Promise<void> {
     const statusMap: Record<string, boolean> = {};
     for (const update of updates) {
       statusMap[update.modelId] = update.enabled;
@@ -276,7 +279,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
   // Non-streaming methods
   async generateCompletion(
     providerId: string,
-    messages: { role: "system" | "user" | "assistant"; content: string }[],
+    messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -312,7 +315,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
 
   async generateCompletionStandalone(
     providerId: string,
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -640,7 +643,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     return provider.getKeyStatus();
   }
 
-  private getEnabledProviderIdsUsingProviderDb(): string[] {
+  private getEnabledProviderIdsUsingProviderDb(): Array<string> {
     return this.providerInstanceManager
       .getProviders()
       .filter((provider) => provider.enable && isProviderDbBackedProvider(provider.id))
@@ -714,12 +717,12 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     return this.modelManager.updateCustomModel(providerId, modelId, updates);
   }
 
-  async getCustomModels(providerId: string): Promise<MODEL_META[]> {
+  async getCustomModels(providerId: string): Promise<Array<MODEL_META>> {
     return this.modelManager.getCustomModels(providerId);
   }
 
   async summaryTitles(
-    messages: { role: "system" | "user" | "assistant"; content: string }[],
+    messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
     providerId: string,
     modelId: string,
   ): Promise<string> {
@@ -732,13 +735,13 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     return this.ollamaManager.getOllamaProviderInstance(providerId);
   }
   // ollama api
-  listOllamaModels(providerId: string): Promise<OllamaModel[]> {
+  listOllamaModels(providerId: string): Promise<Array<OllamaModel>> {
     return this.ollamaManager.listOllamaModels(providerId);
   }
   showOllamaModelInfo(providerId: string, modelName: string): Promise<ShowResponse> {
     return this.ollamaManager.showOllamaModelInfo(providerId, modelName);
   }
-  listOllamaRunningModels(providerId: string): Promise<OllamaModel[]> {
+  listOllamaRunningModels(providerId: string): Promise<Array<OllamaModel>> {
     return this.ollamaManager.listOllamaRunningModels(providerId);
   }
   pullOllamaModels(providerId: string, modelName: string): Promise<boolean> {
@@ -751,7 +754,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
    * @param texts the array of texts
    * @returns the embedding array
    */
-  async getEmbeddings(providerId: string, modelId: string, texts: string[]): Promise<number[][]> {
+  async getEmbeddings(providerId: string, modelId: string, texts: Array<string>): Promise<Array<Array<number>>> {
     return this.embeddingManager.getEmbeddings(providerId, modelId, texts);
   }
 

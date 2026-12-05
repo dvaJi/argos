@@ -11,7 +11,7 @@ import {
 } from "@argos/mcp-runtime";
 import { presenter } from "#/presenter";
 
-export function getInMemoryServer(serverName: string, _args: string[], env?: Record<string, unknown>) {
+export function getInMemoryServer(serverName: string, _args: Array<string>, env?: Record<string, unknown>) {
   switch (serverName) {
     // buildInFileSystem has been removed - filesystem capabilities are now provided via Agent tools
     case "Artifacts":

@@ -41,8 +41,8 @@ function abbreviatePath(targetPath: string): string {
 /** Loads branch + worktree data for a repo (module-level: safe for the React Compiler). */
 export async function fetchGitSummary(workspacePath: string): Promise<{
   isRepo: boolean;
-  branches: BranchInfo[];
-  worktrees: WorktreeInfo[];
+  branches: Array<BranchInfo>;
+  worktrees: Array<WorktreeInfo>;
 }> {
   await workspaceClient.registerWorkspace(workspacePath);
   const [branchResult, worktreeList] = await Promise.all([
@@ -69,7 +69,7 @@ async function removeWorktreeViaDaemon(input: {
 }
 
 /** Picks the default base branch: origin default, then any origin, then local default. */
-export function resolveDefaultBaseBranch(branches: BranchInfo[]): { name: string; fromRemote: boolean } | null {
+export function resolveDefaultBaseBranch(branches: Array<BranchInfo>): { name: string; fromRemote: boolean } | null {
   if (branches.length === 0) return null;
   const defaultRemote = branches.find((b) => b.kind === "remote" && b.isDefault && b.name.startsWith("origin/"));
   if (defaultRemote)
@@ -100,9 +100,9 @@ export default function WorktreeSelector({ workspacePath, value, onChange, disab
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [branches, setBranches] = useState<BranchInfo[]>([]);
+  const [branches, setBranches] = useState<Array<BranchInfo>>([]);
   const [isRepo, setIsRepo] = useState(true);
-  const [worktrees, setWorktrees] = useState<WorktreeInfo[]>([]);
+  const [worktrees, setWorktrees] = useState<Array<WorktreeInfo>>([]);
   const [removingPath, setRemovingPath] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const loadSeqRef = useRef(0);
@@ -376,7 +376,7 @@ function WorktreeModeSection({ mode, managedCount, onModeChange }: WorktreeModeS
   );
 }
 interface PreviousWorktreePickerProps {
-  worktrees: WorktreeInfo[];
+  worktrees: Array<WorktreeInfo>;
   selectedPath: string | null | undefined;
   removingPath: string | null;
   onSelect: (worktreePath: string) => void;
@@ -465,7 +465,7 @@ function PreviousWorktreeItem({ worktree, isSelected, isRemoving, onSelect, onRe
   );
 }
 interface BranchPickerSectionProps {
-  branches: BranchInfo[];
+  branches: Array<BranchInfo>;
   selectedValue: string;
   searchQuery: string;
   onSearchQueryChange: (query: string) => void;

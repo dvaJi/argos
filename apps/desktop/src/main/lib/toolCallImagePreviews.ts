@@ -10,7 +10,7 @@ type ImagePreviewInput = {
 type ExtractToolCallImagePreviewsParams = {
   toolName?: string;
   toolArgs?: string;
-  content: string | MCPContentItem[];
+  content: string | Array<MCPContentItem>;
   cacheImage?: (data: string) => Promise<string>;
 };
 
@@ -116,7 +116,7 @@ function resolveScreenshotMimeType(format: unknown): string {
 function extractScreenshotPreview(
   toolName: string | undefined,
   toolArgs: string | undefined,
-  content: string | MCPContentItem[],
+  content: string | Array<MCPContentItem>,
 ): ImagePreviewInput | null {
   if (toolName !== "cdp_send" || typeof content !== "string") {
     return null;
@@ -144,7 +144,7 @@ function extractScreenshotPreview(
   };
 }
 
-function collectJsonImageReferences(value: unknown, output: ImagePreviewInput[]): void {
+function collectJsonImageReferences(value: unknown, output: Array<ImagePreviewInput>): void {
   if (typeof value === "string") {
     const trimmed = value.trim();
     if (isImageReference(trimmed)) {
@@ -171,8 +171,8 @@ function collectJsonImageReferences(value: unknown, output: ImagePreviewInput[])
   }
 }
 
-function extractStringImagePreviews(content: string): ImagePreviewInput[] {
-  const previews: ImagePreviewInput[] = [];
+function extractStringImagePreviews(content: string): Array<ImagePreviewInput> {
+  const previews: Array<ImagePreviewInput> = [];
   const trimmed = content.trim();
 
   if (isImageReference(trimmed)) {
@@ -200,7 +200,7 @@ function extractStringImagePreviews(content: string): ImagePreviewInput[] {
   return previews;
 }
 
-function extractStructuredImagePreviews(content: MCPContentItem[]): ImagePreviewInput[] {
+function extractStructuredImagePreviews(content: Array<MCPContentItem>): Array<ImagePreviewInput> {
   return content
     .filter((item) => item.type === "image")
     .map((item) => {
@@ -215,8 +215,8 @@ function extractStructuredImagePreviews(content: MCPContentItem[]): ImagePreview
 
 export async function extractToolCallImagePreviews(
   params: ExtractToolCallImagePreviewsParams,
-): Promise<ToolCallImagePreview[]> {
-  const inputs: ImagePreviewInput[] = [];
+): Promise<Array<ToolCallImagePreview>> {
+  const inputs: Array<ImagePreviewInput> = [];
   const screenshotPreview = extractScreenshotPreview(params.toolName, params.toolArgs, params.content);
   if (screenshotPreview) {
     inputs.push(screenshotPreview);
@@ -228,7 +228,7 @@ export async function extractToolCallImagePreviews(
     inputs.push(...extractStringImagePreviews(params.content));
   }
 
-  const previews: ToolCallImagePreview[] = [];
+  const previews: Array<ToolCallImagePreview> = [];
   const seen = new Set<string>();
   for (const input of inputs) {
     const data = await cachePreviewData(input.data, params.cacheImage);

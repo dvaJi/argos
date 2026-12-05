@@ -105,8 +105,8 @@ export class FormatConverter {
   /**
    * Get warnings about potential data loss when converting
    */
-  getConversionWarnings(skill: CanonicalSkill, targetToolId: string): ConversionWarning[] {
-    const warnings: ConversionWarning[] = [];
+  getConversionWarnings(skill: CanonicalSkill, targetToolId: string): Array<ConversionWarning> {
+    const warnings: Array<ConversionWarning> = [];
     const targetTool = EXTERNAL_TOOLS.find((t) => t.id === targetToolId);
 
     if (!targetTool) {
@@ -232,7 +232,7 @@ export class FormatConverter {
   /**
    * Load reference files from skill folder
    */
-  private async loadReferences(folderPath: string): Promise<SkillReference[]> {
+  private async loadReferences(folderPath: string): Promise<Array<SkillReference>> {
     const referencesDir = path.join(folderPath, "references");
     return this.loadSubfolderFiles(referencesDir, "references");
   }
@@ -240,7 +240,7 @@ export class FormatConverter {
   /**
    * Load script files from skill folder
    */
-  private async loadScripts(folderPath: string): Promise<SkillScript[]> {
+  private async loadScripts(folderPath: string): Promise<Array<SkillScript>> {
     const scriptsDir = path.join(folderPath, "scripts");
     return this.loadSubfolderFiles(scriptsDir, "scripts");
   }

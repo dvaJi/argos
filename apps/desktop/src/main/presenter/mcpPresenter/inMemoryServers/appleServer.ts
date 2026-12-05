@@ -48,7 +48,7 @@ class ContactsUtils {
     }
   }
 
-  static async getAllNumbers(): Promise<{ [key: string]: string[] }> {
+  static async getAllNumbers(): Promise<{ [key: string]: Array<string> }> {
     try {
       if (!(await this.checkContactsAccess())) {
         return {};
@@ -74,7 +74,7 @@ class ContactsUtils {
       `;
 
       const result = await runAppleScript(script);
-      const phoneNumbers: { [key: string]: string[] } = {};
+      const phoneNumbers: { [key: string]: Array<string> } = {};
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -91,7 +91,7 @@ class ContactsUtils {
     }
   }
 
-  static async findNumber(name: string): Promise<string[]> {
+  static async findNumber(name: string): Promise<Array<string>> {
     try {
       if (!(await this.checkContactsAccess())) {
         return [];
@@ -177,7 +177,7 @@ interface CreateNoteResult {
 }
 
 class NotesUtils {
-  static async getAllNotes(): Promise<Note[]> {
+  static async getAllNotes(): Promise<Array<Note>> {
     try {
       const script = `
         tell application "Notes"
@@ -194,7 +194,7 @@ class NotesUtils {
       `;
 
       const result = await runAppleScript(script);
-      const notes: Note[] = [];
+      const notes: Array<Note> = [];
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -212,7 +212,7 @@ class NotesUtils {
     }
   }
 
-  static async findNote(searchText: string): Promise<Note[]> {
+  static async findNote(searchText: string): Promise<Array<Note>> {
     try {
       const script = `
         tell application "Notes"
@@ -231,7 +231,7 @@ class NotesUtils {
       `;
 
       const result = await runAppleScript(script);
-      const notes: Note[] = [];
+      const notes: Array<Note> = [];
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -315,7 +315,7 @@ interface Reminder {
 }
 
 class RemindersUtils {
-  static async getAllLists(): Promise<ReminderList[]> {
+  static async getAllLists(): Promise<Array<ReminderList>> {
     try {
       const script = `
         tell application "Reminders"
@@ -332,7 +332,7 @@ class RemindersUtils {
       `;
 
       const result = await runAppleScript(script);
-      const lists: ReminderList[] = [];
+      const lists: Array<ReminderList> = [];
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -347,7 +347,7 @@ class RemindersUtils {
     }
   }
 
-  static async getAllReminders(listName?: string): Promise<Reminder[]> {
+  static async getAllReminders(listName?: string): Promise<Array<Reminder>> {
     try {
       const script = listName
         ? `
@@ -386,7 +386,7 @@ class RemindersUtils {
         `;
 
       const result = await runAppleScript(script);
-      const reminders: Reminder[] = [];
+      const reminders: Array<Reminder> = [];
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -418,7 +418,7 @@ class RemindersUtils {
     }
   }
 
-  static async searchReminders(searchText: string): Promise<Reminder[]> {
+  static async searchReminders(searchText: string): Promise<Array<Reminder>> {
     try {
       const script = `
         tell application "Reminders"
@@ -442,7 +442,7 @@ class RemindersUtils {
       `;
 
       const result = await runAppleScript(script);
-      const reminders: Reminder[] = [];
+      const reminders: Array<Reminder> = [];
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -567,7 +567,7 @@ class CalendarUtils {
     limit = 10,
     fromDate?: string,
     toDate?: string,
-  ): Promise<CalendarEvent[]> {
+  ): Promise<Array<CalendarEvent>> {
     try {
       if (!(await this.checkCalendarAccess())) {
         return [];
@@ -596,7 +596,7 @@ class CalendarUtils {
             const endDate = args.toDate ? new Date(args.toDate) : defaultEndDate;
 
             // Array to store matching events
-            const matchingEvents: CalendarEvent[] = [];
+            const matchingEvents: Array<CalendarEvent> = [];
 
             // Get all calendars at once
             const allCalendars = Calendar.calendars();
@@ -729,7 +729,7 @@ class CalendarUtils {
           toDate,
           maxEventsPerCalendar: this.CONFIG.MAX_EVENTS_PER_CALENDAR,
         },
-      )) as CalendarEvent[];
+      )) as Array<CalendarEvent>;
 
       // If no events found, return empty array
       if (events.length === 0) {
@@ -744,7 +744,7 @@ class CalendarUtils {
     }
   }
 
-  static async getEvents(limit = 10, fromDate?: string, toDate?: string): Promise<CalendarEvent[]> {
+  static async getEvents(limit = 10, fromDate?: string, toDate?: string): Promise<Array<CalendarEvent>> {
     try {
       console.error("getEvents - Starting to fetch calendar events");
 
@@ -772,7 +772,7 @@ class CalendarUtils {
             const calendars = Calendar.calendars();
 
             // Array to store events
-            const events: CalendarEvent[] = [];
+            const events: Array<CalendarEvent> = [];
 
             // Get events from each calendar
             for (const calendar of calendars) {
@@ -884,7 +884,7 @@ class CalendarUtils {
           toDate,
           maxEventsPerCalendar: this.CONFIG.MAX_EVENTS_PER_CALENDAR,
         },
-      )) as CalendarEvent[];
+      )) as Array<CalendarEvent>;
 
       // If no events found, return empty array
       if (events.length === 0) {
@@ -1387,7 +1387,7 @@ export class AppleServer {
         // Return all contacts
         const contactsList = Object.entries(contactsData)
           .slice(0, 20) // Limit to first 20 contacts
-          .map(([name, numbers]) => `• ${name}: ${(numbers as string[]).join(", ")}`)
+          .map(([name, numbers]) => `• ${name}: ${(numbers as Array<string>).join(", ")}`)
           .join("\n");
 
         return {

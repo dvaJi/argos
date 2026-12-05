@@ -30,8 +30,8 @@ type SamplingProvider = {
   apiType: string;
   models?: Array<{ id: string; enabled?: boolean }>;
   customModels?: Array<{ id: string; enabled?: boolean }>;
-  enabledModels?: string[];
-  disabledModels?: string[];
+  enabledModels?: Array<string>;
+  disabledModels?: Array<string>;
 };
 
 /**
@@ -50,7 +50,7 @@ export function pickSamplingModelId(provider: SamplingProvider): string | null {
 }
 
 export interface DaemonKnowledgePort {
-  similarityQuery(id: string, key: string): Promise<import("@argos/shared/presenter").QueryResult[]>;
+  similarityQuery(id: string, key: string): Promise<Array<import("@argos/shared/presenter").QueryResult>>;
 }
 
 type StoredToolPolicy = {
@@ -61,7 +61,7 @@ type StoredToolPolicy = {
 };
 
 type ToolPolicyStoreShape = {
-  policies: StoredToolPolicy[];
+  policies: Array<StoredToolPolicy>;
 };
 
 /**
@@ -79,8 +79,8 @@ export function createDaemonMcpPorts(deps: {
   knowledge?: DaemonKnowledgePort;
   db: {
     prepare(sql: string): {
-      all(...args: unknown[]): unknown[];
-      get(...args: unknown[]): { count?: number; total?: number } | undefined;
+      all(...args: Array<unknown>): Array<unknown>;
+      get(...args: Array<unknown>): { count?: number; total?: number } | undefined;
     };
   };
   sessionRepository: {
@@ -159,7 +159,7 @@ export function createDaemonMcpPorts(deps: {
       processCommandWithArgs: (command, args) =>
         deps.toolchains ? deps.toolchains.resolveCommandSync(command, args) : { command, args },
       /** Coalesce concurrent identical Ollama lookups into one upstream request. */
-      normalizePathEnv: (paths: string[]) => ({
+      normalizePathEnv: (paths: Array<string>) => ({
         key: process.platform === "win32" ? "Path" : "PATH",
         value: paths.join(delimiter),
       }),
@@ -188,15 +188,15 @@ export function createDaemonMcpPorts(deps: {
     services: {
       getMcpServers: () => deps.configPresenter.getMcpServers() as Promise<Record<string, never>>,
       getProviderModels: (providerId) =>
-        (deps.configPresenter as unknown as { getProviderModels?: (id: string) => unknown[] }).getProviderModels?.(
+        (deps.configPresenter as unknown as { getProviderModels?: (id: string) => Array<unknown> }).getProviderModels?.(
           providerId,
         ) ?? [],
       getCustomModels: (providerId) =>
-        (deps.configPresenter as unknown as { getCustomModels?: (id: string) => unknown[] }).getCustomModels?.(
+        (deps.configPresenter as unknown as { getCustomModels?: (id: string) => Array<unknown> }).getCustomModels?.(
           providerId,
         ) ?? [],
       getPluginToolPolicy: (serverId: string, toolName: string) => {
-        const policies = toolPolicyStore.get<StoredToolPolicy[]>("policies") ?? [];
+        const policies = toolPolicyStore.get<Array<StoredToolPolicy>>("policies") ?? [];
         for (const policy of policies) {
           if (!policy.enabled || policy.serverId !== serverId) {
             continue;
@@ -326,7 +326,7 @@ export function createDaemonMcpPorts(deps: {
                   INNER JOIN daemon_sessions s ON m.session_id = s.id
                   WHERE m.content LIKE ?
                 `;
-                const params: unknown[] = [searchQuery];
+                const params: Array<unknown> = [searchQuery];
                 if (conversationId) {
                   sql += " AND m.session_id = ?";
                   params.push(conversationId);
@@ -477,7 +477,7 @@ export function createDaemonMcpPorts(deps: {
       handleSamplingRequest: async (payload: unknown) => {
         const req = payload as { requestId: string };
         const providers = (
-          deps.configPresenter as unknown as { getProviders: () => SamplingProvider[] }
+          deps.configPresenter as unknown as { getProviders: () => Array<SamplingProvider> }
         ).getProviders();
         const usable = providers.filter((p) => p.enable && p.apiKey && p.baseUrl && p.apiType !== "anthropic");
         const provider = usable.find((p) => pickSamplingModelId(p) !== null);
@@ -540,7 +540,7 @@ export function createDaemonMcpPorts(deps: {
       writeJsonFile: async (key: string, value: unknown) => {
         oauthStore.set(key, value);
       },
-      generateCompletionStandalone: async (...args: unknown[]) => {
+      generateCompletionStandalone: async (...args: Array<unknown>) => {
         const providerId = args[0] as string;
         const messages = args[1] as Array<{ role: string; content: string }>;
         const modelId = args[2];

@@ -15,7 +15,7 @@ interface CodeBlockProps {
   isDark?: boolean;
   darkTheme?: string;
   lightTheme?: string;
-  themes?: string[];
+  themes?: Array<string>;
   showHeader?: boolean;
   isShowPreview?: boolean;
   showCopyButton?: boolean;

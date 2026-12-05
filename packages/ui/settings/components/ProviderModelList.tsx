@@ -28,8 +28,8 @@ const modelNameCollator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: "base",
 });
-const CAPABILITY_ORDER: ModelCapabilityKey[] = ["free", "vision", "functionCall", "reasoning", "search"];
-const TYPE_ORDER: ModelType[] = [
+const CAPABILITY_ORDER: Array<ModelCapabilityKey> = ["free", "vision", "functionCall", "reasoning", "search"];
+const TYPE_ORDER: Array<ModelType> = [
   ModelType.Chat,
   ModelType.Embedding,
   ModelType.Rerank,
@@ -54,7 +54,7 @@ const TYPE_ICONS: Record<ModelType, string> = {
   [ModelType.TTS]: "lucide:volume-2",
   [ModelType.Decisions]: "lucide:git-branch",
 };
-const SORT_OPTIONS: { value: ModelSortKey; label: string }[] = [
+const SORT_OPTIONS: Array<{ value: ModelSortKey; label: string }> = [
   {
     value: "newest",
     label: "Newest",
@@ -107,7 +107,7 @@ const getModelTypeLabel = (type: ModelType) => {
 };
 const getModelKey = (model: RENDERER_MODEL_META) => `${model.providerId}:${model.id}`;
 const statusSortWeight = (model: RENDERER_MODEL_META) => (model.enabled ? 0 : 1);
-const buildStatusSortOrder = (models: RENDERER_MODEL_META[]) => {
+const buildStatusSortOrder = (models: Array<RENDERER_MODEL_META>) => {
   const orderedModels = models.toSorted((left, right) => {
     const statusDifference = statusSortWeight(left) - statusSortWeight(right);
     if (statusDifference !== 0) return statusDifference;
@@ -123,8 +123,8 @@ type ModelFilterContext = {
   filterSort: ModelSortKey;
   statusSortOrder: Record<string, number>;
   normalizedSearchQuery: string;
-  selectedCapabilities: ModelCapabilityKey[];
-  selectedTypes: ModelType[];
+  selectedCapabilities: Array<ModelCapabilityKey>;
+  selectedTypes: Array<ModelType>;
 };
 const matchesSearch = (model: RENDERER_MODEL_META, normalizedSearchQuery: string) => {
   if (!normalizedSearchQuery) return true;
@@ -137,8 +137,8 @@ const matchesSearch = (model: RENDERER_MODEL_META, normalizedSearchQuery: string
 };
 const matchesAdvancedFilters = (
   model: RENDERER_MODEL_META,
-  selectedCapabilities: ModelCapabilityKey[],
-  selectedTypes: ModelType[],
+  selectedCapabilities: Array<ModelCapabilityKey>,
+  selectedTypes: Array<ModelType>,
 ) => {
   const type = getModelTypeValue(model);
   if (
@@ -152,7 +152,11 @@ const matchesAdvancedFilters = (
   }
   return true;
 };
-const sortModels = (models: RENDERER_MODEL_META[], filterSort: ModelSortKey, statusSortOrder: Record<string, number>) =>
+const sortModels = (
+  models: Array<RENDERER_MODEL_META>,
+  filterSort: ModelSortKey,
+  statusSortOrder: Record<string, number>,
+) =>
   models.toSorted((left, right) => {
     if (filterSort === "name") {
       return modelNameCollator.compare(left.name, right.name);
@@ -172,7 +176,7 @@ const sortModels = (models: RENDERER_MODEL_META[], filterSort: ModelSortKey, sta
     }
     return modelNameCollator.compare(left.name, right.name);
   });
-const filterAndSortModels = (models: RENDERER_MODEL_META[], ctx: ModelFilterContext) =>
+const filterAndSortModels = (models: Array<RENDERER_MODEL_META>, ctx: ModelFilterContext) =>
   sortModels(
     models.filter(
       (model) =>
@@ -187,7 +191,7 @@ type ModelFacetCounts = {
   capabilities: Record<ModelCapabilityKey, number>;
   types: Partial<Record<ModelType, number>>;
 };
-const buildFacetCounts = (allModels: RENDERER_MODEL_META[]): ModelFacetCounts => {
+const buildFacetCounts = (allModels: Array<RENDERER_MODEL_META>): ModelFacetCounts => {
   const counts = {
     total: 0,
     capabilities: {
@@ -211,14 +215,14 @@ const buildFacetCounts = (allModels: RENDERER_MODEL_META[]): ModelFacetCounts =>
   }
   return counts;
 };
-const buildCapabilityFilterOptions = (facetCounts: ModelFacetCounts): FacetOption<ModelCapabilityKey>[] =>
+const buildCapabilityFilterOptions = (facetCounts: ModelFacetCounts): Array<FacetOption<ModelCapabilityKey>> =>
   CAPABILITY_ORDER.map((capability) => ({
     value: capability,
     label: getCapabilityLabel(capability),
     icon: CAPABILITY_ICONS[capability],
     count: facetCounts.capabilities[capability],
   })).filter((option) => option.count > 0);
-const buildTypeFilterOptions = (facetCounts: ModelFacetCounts): FacetOption<ModelType>[] =>
+const buildTypeFilterOptions = (facetCounts: ModelFacetCounts): Array<FacetOption<ModelType>> =>
   TYPE_ORDER.map((type) => ({
     value: type,
     label: getModelTypeLabel(type),
@@ -226,10 +230,10 @@ const buildTypeFilterOptions = (facetCounts: ModelFacetCounts): FacetOption<Mode
     count: facetCounts.types[type] ?? 0,
   })).filter((option) => option.count > 0);
 const buildActiveFilterTokens = (
-  selectedCapabilities: ModelCapabilityKey[],
-  selectedTypes: ModelType[],
-): FilterToken[] => {
-  const tokens: FilterToken[] = [];
+  selectedCapabilities: Array<ModelCapabilityKey>,
+  selectedTypes: Array<ModelType>,
+): Array<FilterToken> => {
+  const tokens: Array<FilterToken> = [];
   selectedCapabilities.forEach((capability) => {
     tokens.push({
       kind: "capability",
@@ -248,15 +252,15 @@ const buildActiveFilterTokens = (
 };
 interface ProviderModelListProps {
   providerId?: string;
-  providerModels: {
+  providerModels: Array<{
     providerId: string;
-    models: RENDERER_MODEL_META[];
-  }[];
-  customModels: RENDERER_MODEL_META[];
-  providers: {
+    models: Array<RENDERER_MODEL_META>;
+  }>;
+  customModels: Array<RENDERER_MODEL_META>;
+  providers: Array<{
     id: string;
     name: string;
-  }[];
+  }>;
   isLoading?: boolean;
   stickyOffset?: number;
   onEnabledChange?: (model: RENDERER_MODEL_META, enabled: boolean) => void;
@@ -267,10 +271,10 @@ interface ModelFilterPopoverProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   activeAdvancedFilterCount: number;
-  capabilityFilterOptions: FacetOption<ModelCapabilityKey>[];
-  typeFilterOptions: FacetOption<ModelType>[];
-  selectedCapabilities: ModelCapabilityKey[];
-  selectedTypes: ModelType[];
+  capabilityFilterOptions: Array<FacetOption<ModelCapabilityKey>>;
+  typeFilterOptions: Array<FacetOption<ModelType>>;
+  selectedCapabilities: Array<ModelCapabilityKey>;
+  selectedTypes: Array<ModelType>;
   onToggleCapability: (capability: ModelCapabilityKey) => void;
   onToggleType: (type: ModelType) => void;
   onClear: () => void;
@@ -409,7 +413,7 @@ function ModelSortPopover({ open, onOpenChange, currentSortLabel, filterSort, on
   );
 }
 interface ModelToolbarMetaProps {
-  activeFilterTokens: FilterToken[];
+  activeFilterTokens: Array<FilterToken>;
   visibleModelCount: number;
   totalModelCount: number;
   onRemoveFilterToken: (token: FilterToken) => void;
@@ -451,7 +455,7 @@ function ModelToolbarMeta({
   );
 }
 interface CustomModelsSectionProps {
-  models: RENDERER_MODEL_META[];
+  models: Array<RENDERER_MODEL_META>;
   onEnabledChange: (model: RENDERER_MODEL_META, enabled: boolean) => void;
   onDeleteModel: (model: RENDERER_MODEL_META) => void;
   onConfigChanged: () => void;
@@ -492,7 +496,7 @@ function CustomModelsSection({ models, onEnabledChange, onDeleteModel, onConfigC
   );
 }
 interface ProviderModelGroupProps {
-  providerGroup: { providerId: string; models: RENDERER_MODEL_META[] };
+  providerGroup: { providerId: string; models: Array<RENDERER_MODEL_META> };
   providerName: string;
   showBatchActions: boolean;
   pendingAction: BatchAction | undefined;
@@ -594,8 +598,8 @@ export default function ProviderModelList({
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
   const [sortPopoverOpen, setSortPopoverOpen] = useState(false);
   const [filterSort, setFilterSort] = useState<ModelSortKey>("newest");
-  const [selectedCapabilities, setSelectedCapabilities] = useState<ModelCapabilityKey[]>([]);
-  const [selectedTypes, setSelectedTypes] = useState<ModelType[]>([]);
+  const [selectedCapabilities, setSelectedCapabilities] = useState<Array<ModelCapabilityKey>>([]);
+  const [selectedTypes, setSelectedTypes] = useState<Array<ModelType>>([]);
   const [providerBatchPending, setProviderBatchPending] = useState<Record<string, BatchAction | undefined>>({});
   const isLoading = isLoadingProp ?? false;
   const newProviderModel = providers?.[0]?.id ?? "";

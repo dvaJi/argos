@@ -12,7 +12,7 @@ export class YoBrowserOverlayWindow {
   private hostWindowId: number | null = null;
   private ready = false;
   private loadingPromise: Promise<void> | null = null;
-  private queuedPayloads: YoBrowserActivityPayload[] = [];
+  private queuedPayloads: Array<YoBrowserActivityPayload> = [];
   private hideTimer: NodeJS.Timeout | null = null;
   private lastScreenBounds: Rectangle | null = null;
 

@@ -13,7 +13,7 @@ type PendingDownloadRequest = {
 
 export class DownloadManager {
   private downloads = new Map<string, DownloadInfo>();
-  private pendingRequests = new Map<Session, PendingDownloadRequest[]>();
+  private pendingRequests = new Map<Session, Array<PendingDownloadRequest>>();
   private sessionHandlers = new Map<
     Session,
     (event: Electron.Event, item: DownloadItem, webContents: WebContents) => void
@@ -66,7 +66,7 @@ export class DownloadManager {
     });
   }
 
-  listDownloads(): DownloadInfo[] {
+  listDownloads(): Array<DownloadInfo> {
     return Array.from(this.downloads.values());
   }
 

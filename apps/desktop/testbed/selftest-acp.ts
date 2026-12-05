@@ -14,11 +14,11 @@ const child = spawn("bun", [path.join(import.meta.dir, "acp-agent.ts")], {
   stdio: ["pipe", "pipe", "pipe"],
   env: { ...process.env, TESTBED_ACP_TITLE_DELAY_MS: "1500" },
 });
-const agentLog: string[] = [];
+const agentLog: Array<string> = [];
 child.stderr.on("data", (d) => agentLog.push(String(d)));
 const mapper = new AcpContentMapper();
-const updates: any[] = [];
-const mapped: any[] = [];
+const updates: Array<any> = [];
+const mapped: Array<any> = [];
 let completeSeen = false;
 const app = client({ name: "smoke" })
   .onNotification("session/update", ({ params }) => {

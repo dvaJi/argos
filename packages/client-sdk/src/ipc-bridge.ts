@@ -16,9 +16,9 @@ import {
 } from "@argos/shared-contracts/routes";
 
 export type IpcRendererLike = {
-  invoke(channel: string, ...args: unknown[]): Promise<unknown>;
-  on(channel: string, listener: (event: IpcRendererEvent, ...args: unknown[]) => void): void;
-  removeListener(channel: string, listener: (event: IpcRendererEvent, ...args: unknown[]) => void): void;
+  invoke(channel: string, ...args: Array<unknown>): Promise<unknown>;
+  on(channel: string, listener: (event: IpcRendererEvent, ...args: Array<unknown>) => void): void;
+  removeListener(channel: string, listener: (event: IpcRendererEvent, ...args: Array<unknown>) => void): void;
 };
 
 function isArgosEventEnvelope(value: unknown): value is ArgosEventEnvelope {

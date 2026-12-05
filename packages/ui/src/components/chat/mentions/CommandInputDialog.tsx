@@ -22,7 +22,7 @@ interface CommandInputDialogProps {
   title: string;
   description?: string;
   confirmText?: string;
-  fields: CommandInputField[];
+  fields: Array<CommandInputField>;
   onUpdateOpen: (open: boolean) => void;
   onSubmit: (values: Record<string, string>) => void;
 }

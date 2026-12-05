@@ -1,7 +1,7 @@
 export interface ModelScopeMcpServerResponse {
   code: number;
   data: {
-    mcp_server_list: ModelScopeMcpServer[];
+    mcp_server_list: Array<ModelScopeMcpServer>;
     total_count: number;
   };
   message: string;
@@ -19,7 +19,7 @@ export interface ModelScopeMcpServer {
     id: string;
     url: string;
   }>;
-  tags: string[];
+  tags: Array<string>;
   locales: {
     zh: {
       name: string;

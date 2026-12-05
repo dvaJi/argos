@@ -165,7 +165,7 @@ export class RemoteControlRuntime {
     };
   }
 
-  async listRemoteChannels(): Promise<RemoteChannelDescriptor[]> {
+  async listRemoteChannels(): Promise<Array<RemoteChannelDescriptor>> {
     return [
       {
         id: "telegram",
@@ -262,7 +262,7 @@ export class RemoteControlRuntime {
     return await this.getWeixinIlinkStatus();
   }
 
-  async getChannelBindings(channel: RemoteChannel): Promise<RemoteBindingSummary[]> {
+  async getChannelBindings(channel: RemoteChannel): Promise<Array<RemoteBindingSummary>> {
     return this.bindingStore
       .listBindings(channel)
       .map(({ endpointKey, binding }) => buildBindingSummary(endpointKey, binding))
@@ -390,7 +390,7 @@ export class RemoteControlRuntime {
     };
   }
 
-  async getTelegramBindings(): Promise<TelegramRemoteBindingSummary[]> {
+  async getTelegramBindings(): Promise<Array<TelegramRemoteBindingSummary>> {
     return this.bindingStore
       .listBindings("telegram")
       .map(({ endpointKey, binding }) => {

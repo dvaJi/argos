@@ -37,7 +37,7 @@ const parseQuestionOption = (value: unknown): QuestionOption | null => {
   return { label };
 };
 
-export const parseQuestionOptions = (raw: unknown): QuestionOption[] => {
+export const parseQuestionOptions = (raw: unknown): Array<QuestionOption> => {
   if (Array.isArray(raw)) {
     return raw.map(parseQuestionOption).filter((item): item is QuestionOption => Boolean(item));
   }
@@ -174,7 +174,7 @@ export const parsePermissionPayload = (
 export const collectPendingInteraction = (
   messageId: string,
   messageOrderSeq: number,
-  blocks: AssistantMessageBlock[],
+  blocks: Array<AssistantMessageBlock>,
 ): RemotePendingInteractionWithOrder | null => {
   for (const block of blocks) {
     if (

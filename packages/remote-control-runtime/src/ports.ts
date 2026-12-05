@@ -48,9 +48,9 @@ export interface RemoteAgentInfo {
  */
 export interface RemoteConfigPort extends ConfigPort {
   getAgentType(agentId: string): Promise<string>;
-  getEnabledProviders(): RemoteProviderInfo[];
-  getAllEnabledModels(): Promise<RemoteModelGroupInfo[]>;
-  listAgents(): Promise<RemoteAgentInfo[]>;
+  getEnabledProviders(): Array<RemoteProviderInfo>;
+  getAllEnabledModels(): Promise<Array<RemoteModelGroupInfo>>;
+  listAgents(): Promise<Array<RemoteAgentInfo>>;
   getDefaultProjectPath(): string | null;
 }
 
@@ -69,8 +69,8 @@ export interface AgentSessionPort {
     modelId?: string;
   }): Promise<SessionWithState>;
   getSession(sessionId: string): Promise<SessionWithState | null>;
-  getSessionList(input: { agentId?: string }): Promise<SessionWithState[]>;
-  getMessages(sessionId: string): Promise<ChatMessageRecord[]>;
+  getSessionList(input: { agentId?: string }): Promise<Array<SessionWithState>>;
+  getMessages(sessionId: string): Promise<Array<ChatMessageRecord>>;
   getMessage(messageId: string): Promise<ChatMessageRecord | null>;
   sendMessage(sessionId: string, content: string | SendMessageInput): Promise<void>;
   setSessionModel(sessionId: string, providerId: string, modelId: string): Promise<SessionWithState>;
@@ -83,7 +83,7 @@ export interface AgentSessionPort {
   getSearchResults?(
     messageId: string,
     searchId?: string,
-  ): Promise<import("@argos/shared/types/core/search").SearchResult[]>;
+  ): Promise<Array<import("@argos/shared/types/core/search").SearchResult>>;
 }
 
 /**

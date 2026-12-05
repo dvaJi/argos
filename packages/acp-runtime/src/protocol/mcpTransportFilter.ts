@@ -1,9 +1,9 @@
 import type * as schema from "@agentclientprotocol/sdk/unstable";
 
 export function filterMcpServersByTransportSupport(
-  servers: schema.McpServer[],
+  servers: Array<schema.McpServer>,
   mcpCapabilities?: schema.McpCapabilities,
-): schema.McpServer[] {
+): Array<schema.McpServer> {
   if (!Array.isArray(servers) || servers.length === 0) return [];
 
   return servers.filter((server) => {

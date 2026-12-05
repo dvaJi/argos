@@ -129,7 +129,7 @@ export class MemoryVectorStore implements IMemoryVectorStore {
     }
   }
 
-  async upsert(records: MemoryVectorRecord[]): Promise<void> {
+  async upsert(records: Array<MemoryVectorRecord>): Promise<void> {
     if (!records.length) {
       return;
     }
@@ -151,7 +151,7 @@ export class MemoryVectorStore implements IMemoryVectorStore {
     }
   }
 
-  async query(embedding: number[], options: MemoryVectorQueryOptions): Promise<MemoryVectorMatch[]> {
+  async query(embedding: Array<number>, options: MemoryVectorQueryOptions): Promise<Array<MemoryVectorMatch>> {
     const fn =
       this.metric === "ip"
         ? "array_negative_inner_product"
@@ -170,7 +170,7 @@ export class MemoryVectorStore implements IMemoryVectorStore {
     return rows.map((row) => ({ memoryId: String(row.memory_id), distance: Number(row.distance) }));
   }
 
-  async deleteByMemoryIds(memoryIds: string[]): Promise<void> {
+  async deleteByMemoryIds(memoryIds: Array<string>): Promise<void> {
     if (!memoryIds.length) {
       return;
     }
@@ -179,7 +179,7 @@ export class MemoryVectorStore implements IMemoryVectorStore {
   }
 
   static destroyFile(dbPath: string): void {
-    const failures: string[] = [];
+    const failures: Array<string> = [];
     for (const file of [dbPath, `${dbPath}.wal`]) {
       try {
         fs.rmSync(file, { force: true });

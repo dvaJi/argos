@@ -18,7 +18,7 @@ function openLink(url: string) {
 }
 
 type InlineProps = {
-  spans: Span[];
+  spans: Array<Span>;
   fontSize?: number;
   lineHeight?: number;
   bold?: boolean;
@@ -60,7 +60,7 @@ export function Markdown({ text, color = colors.text }: { text: string; color?: 
   return <BlockList blocks={blocks} color={color} />;
 }
 
-function BlockList({ blocks, color }: { blocks: Block[]; color: string }) {
+function BlockList({ blocks, color }: { blocks: Array<Block>; color: string }) {
   return (
     <View layout={{ gap: space.md }}>
       {blocks.map((block, index) => (
@@ -163,13 +163,13 @@ function TableView({
   rows,
   color,
 }: {
-  header: Span[][];
-  align: TableAlign[];
-  rows: Span[][][];
+  header: Array<Array<Span>>;
+  align: Array<TableAlign>;
+  rows: Array<Array<Array<Span>>>;
   color: string;
 }) {
   const columns = header.length;
-  const renderRow = (cells: Span[][], key: string, isHeader: boolean) => (
+  const renderRow = (cells: Array<Array<Span>>, key: string, isHeader: boolean) => (
     <View
       key={key}
       layout={{ flexDirection: "row", borderWidth: 0 }}

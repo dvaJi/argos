@@ -6,8 +6,11 @@ import {
   buildPendingInteractionOtherCallbackData,
 } from "../types";
 
-const chunkButtons = (buttons: TelegramInlineKeyboardButton[], rowSize: number): TelegramInlineKeyboardButton[][] => {
-  const rows: TelegramInlineKeyboardButton[][] = [];
+const chunkButtons = (
+  buttons: Array<TelegramInlineKeyboardButton>,
+  rowSize: number,
+): Array<Array<TelegramInlineKeyboardButton>> => {
+  const rows: Array<Array<TelegramInlineKeyboardButton>> = [];
   for (let index = 0; index < buttons.length; index += rowSize) {
     rows.push(buttons.slice(index, index + rowSize));
   }

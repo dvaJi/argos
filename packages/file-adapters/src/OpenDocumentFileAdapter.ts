@@ -4,7 +4,7 @@ import path from "path";
 import { unzip } from "fflate";
 import { parseStringPromise } from "xml2js";
 
-type XmlNode = string | number | boolean | null | XmlNode[] | { [key: string]: XmlNode };
+type XmlNode = string | number | boolean | null | Array<XmlNode> | { [key: string]: XmlNode };
 
 export class OpenDocumentFileAdapter extends BaseFileAdapter {
   private fileContent: string | undefined;
@@ -46,7 +46,7 @@ export class OpenDocumentFileAdapter extends BaseFileAdapter {
     });
   }
 
-  private collectText(node: XmlNode, collectedText: string[] = []): string[] {
+  private collectText(node: XmlNode, collectedText: Array<string> = []): Array<string> {
     if (typeof node === "string") {
       const value = node.trim();
       if (value) {

@@ -23,12 +23,12 @@ type ProviderExecutionWithGeneration = {
 type SessionRepositoryLike = {
   create(input: CreateSessionInput, webContentsId: number): Promise<SessionWithState>;
   get(sessionId: string): Promise<SessionWithState | null>;
-  list(filters?: { agentId?: string; includeSubagents?: boolean }): Promise<SessionWithState[]>;
+  list(filters?: { agentId?: string; includeSubagents?: boolean }): Promise<Array<SessionWithState>>;
   rename(sessionId: string, title: string): Promise<void>;
-  listMessages(sessionId: string): Promise<import("@argos/shared/types/agent-interface").ChatMessageRecord[]>;
+  listMessages(sessionId: string): Promise<Array<import("@argos/shared/types/agent-interface").ChatMessageRecord>>;
   getMessage(messageId: string): Promise<import("@argos/shared/types/agent-interface").ChatMessageRecord | null>;
   setProviderModel(sessionId: string, providerId: string, modelId: string): Promise<void>;
-  getSearchResults(messageId: string, searchId?: string): Promise<SearchResult[]>;
+  getSearchResults(messageId: string, searchId?: string): Promise<Array<SearchResult>>;
 };
 
 /**
@@ -101,7 +101,7 @@ function adaptConfigPort(config: RemoteConfigPresenterLike): RemoteConfigPort {
         .getProviders()
         .filter((provider) => provider.enable !== false)
         .map(({ id, name }) => ({ id, name })),
-    getAllEnabledModels: async (): Promise<RemoteModelGroupInfo[]> =>
+    getAllEnabledModels: async (): Promise<Array<RemoteModelGroupInfo>> =>
       config
         .getProviders()
         .filter((provider) => provider.enable !== false)

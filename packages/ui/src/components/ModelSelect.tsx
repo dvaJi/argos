@@ -11,9 +11,9 @@ import { useLanguageStore } from "#/stores/language";
 import { useChatMode } from "#/components/chat-input/composables/useChatMode";
 interface ModelSelectProps {
   /** Model types to offer. Defaults to chat models only. */
-  type?: ModelType[];
+  type?: Array<ModelType>;
   respectChatMode?: boolean;
-  excludeProviders?: string[];
+  excludeProviders?: Array<string>;
   visionOnly?: boolean;
   selectedProviderId?: string;
   selectedModelId?: string;
@@ -73,7 +73,7 @@ export default function ModelSelect({
         ): provider is {
           id: string;
           name: string;
-          models: RENDERER_MODEL_META[];
+          models: Array<RENDERER_MODEL_META>;
         } => provider !== null,
       );
   })();

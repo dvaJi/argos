@@ -177,10 +177,10 @@ export class RuntimeHelper {
     return this.rtkRuntimePath;
   }
 
-  public getBundledRuntimeBinPaths(): string[] {
+  public getBundledRuntimeBinPaths(): Array<string> {
     this.initializeRuntimes();
 
-    const candidates: string[] = [];
+    const candidates: Array<string> = [];
 
     if (this.bunRuntimePath) {
       candidates.push(path.dirname(this.bunRuntimePath));
@@ -358,7 +358,7 @@ export class RuntimeHelper {
    * @param args Command arguments
    * @returns Processed command and arguments
    */
-  public processCommandWithArgs(command: string, args: string[]): { command: string; args: string[] } {
+  public processCommandWithArgs(command: string, args: Array<string>): { command: string; args: Array<string> } {
     const resolvedCommand = this.replaceWithRuntimeCommand(command, true, false);
     const basename = path.basename(command);
     if (basename === "npx" && resolvedCommand !== command) {
@@ -405,7 +405,7 @@ export class RuntimeHelper {
    * @param paths Array of paths to merge
    * @returns Normalized PATH key-value pair
    */
-  public normalizePathEnv(paths: string[]): { key: string; value: string } {
+  public normalizePathEnv(paths: Array<string>): { key: string; value: string } {
     const isWindows = process.platform === "win32";
     const separator = isWindows ? ";" : ":";
     const pathKey = isWindows ? "Path" : "PATH";
@@ -418,7 +418,7 @@ export class RuntimeHelper {
    * @param homeDir User home directory
    * @returns Array of default system paths
    */
-  public getDefaultPaths(homeDir: string): string[] {
+  public getDefaultPaths(homeDir: string): Array<string> {
     if (process.platform === "darwin") {
       return [
         "/bin",

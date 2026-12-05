@@ -154,8 +154,8 @@ function cowRecord<T>(source: Record<string, T>) {
  *    threadRaisedHandWhileSnoozed.
  */
 export function diffSessionTransitions(
-  current: readonly Pick<UISession, "id" | "status" | "updatedAt">[],
-  previous: readonly Pick<UISession, "id" | "status">[],
+  current: ReadonlyArray<Pick<UISession, "id" | "status" | "updatedAt">>,
+  previous: ReadonlyArray<Pick<UISession, "id" | "status">>,
   maps: TransitionMaps,
   now: number,
 ): TransitionResult {

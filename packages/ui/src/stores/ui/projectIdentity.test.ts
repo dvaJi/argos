@@ -24,7 +24,7 @@ function settings(path: string, overrides: Partial<ProjectSettings> = {}): Proje
   };
 }
 
-const byKey = (...list: ProjectSettings[]) => Object.fromEntries(list.map((entry) => [entry.key, entry]));
+const byKey = (...list: Array<ProjectSettings>) => Object.fromEntries(list.map((entry) => [entry.key, entry]));
 
 describe("resolveProjectIdentity", () => {
   it("returns null without a project dir", () => {

@@ -20,7 +20,7 @@ const ALLOWED = /^(create[A-Za-z]*Client|getTerminalClient|isBrowserMode|motion)
 
 const SRC = path.resolve(__dirname, "..");
 
-function listSources(dir: string): string[] {
+function listSources(dir: string): Array<string> {
   return readdirSync(dir).flatMap((name) => {
     const full = path.join(dir, name);
     if (statSync(full).isDirectory()) return listSources(full);
@@ -29,8 +29,8 @@ function listSources(dir: string): string[] {
 }
 
 /** Bodies of `if ($[n] === Symbol.for("react.memo_cache_sentinel")) { ... }`. */
-function sentinelBlocks(code: string): string[] {
-  const blocks: string[] = [];
+function sentinelBlocks(code: string): Array<string> {
+  const blocks: Array<string> = [];
   const marker = /if \(\$\[\d+\] === Symbol\.for\("react\.memo_cache_sentinel"\)\) \{/g;
   for (const match of code.matchAll(marker)) {
     let depth = 1;
@@ -61,7 +61,7 @@ function topLevel(block: string): string {
 describe("React Compiler store reads", () => {
   it("never caches a zero-argument store read as a constant", async () => {
     const { transform } = await import("oxc-transform-react");
-    const violations: string[] = [];
+    const violations: Array<string> = [];
     for (const file of listSources(SRC)) {
       const source = readFileSync(file, "utf8");
       if (!/\buse[A-Z]|<[A-Za-z]/.test(source)) continue; // no hooks or JSX: nothing to compile

@@ -5,10 +5,10 @@ import { Checkbox } from "#shadcn/components/ui/checkbox";
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";
 import type { ExternalSkillInfo } from "@argos/shared/types/skillSync";
 interface SkillSelectorProps {
-  skills: ExternalSkillInfo[];
-  selectedSkills: string[];
-  conflicts: string[];
-  onSelectedSkillsChange: (value: string[]) => void;
+  skills: Array<ExternalSkillInfo>;
+  selectedSkills: Array<string>;
+  conflicts: Array<string>;
+  onSelectedSkillsChange: (value: Array<string>) => void;
 }
 const SkillSelector: FC<SkillSelectorProps> = ({ skills, selectedSkills, conflicts, onSelectedSkillsChange }) => {
   const [skillCheckedState, setSkillCheckedState] = useState<Record<string, boolean>>({});

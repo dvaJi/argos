@@ -15,7 +15,7 @@ interface BrowseResult {
   parent: string | null;
   home: string;
   separator: "/" | "\\";
-  entries: FolderPickerEntry[];
+  entries: Array<FolderPickerEntry>;
 }
 const workspaceClient = createWorkspaceClient();
 

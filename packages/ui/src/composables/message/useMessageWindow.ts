@@ -61,14 +61,14 @@ function estimateHeight(msg: MessageListItem): number {
   }
   return clamp(h);
 }
-export function useMessageWindow(messages: MessageListItem[]) {
+export function useMessageWindow(messages: Array<MessageListItem>) {
   const measuredHeightsRef = useRef<Record<string, number>>({});
   const [measuredHeights, setMeasuredHeights] = useState<Record<string, number>>({});
   useEffect(() => {
     measuredHeightsRef.current = measuredHeights;
   }, [measuredHeights]);
   const entries = (() => {
-    return messages.reduce<MessageLayoutEntry[]>((acc, msg) => {
+    return messages.reduce<Array<MessageLayoutEntry>>((acc, msg) => {
       const measured = measuredHeights[msg.id];
       const estimated = estimateHeight(msg);
       const height = measured ?? estimated;

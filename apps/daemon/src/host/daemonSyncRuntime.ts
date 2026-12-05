@@ -82,7 +82,7 @@ export class DaemonSyncRuntime {
     };
   }
 
-  async listBackups(): Promise<{ backups: BackupInfo[] }> {
+  async listBackups(): Promise<{ backups: Array<BackupInfo> }> {
     return { backups: this.listBackupsSync() };
   }
 
@@ -184,7 +184,7 @@ export class DaemonSyncRuntime {
     }
   }
 
-  private listBackupsSync(): BackupInfo[] {
+  private listBackupsSync(): Array<BackupInfo> {
     const backupDir = this.ensureBackupDir();
     try {
       return fs
@@ -217,7 +217,7 @@ export class DaemonSyncRuntime {
     return backupDir;
   }
 
-  private configFiles(): string[] {
+  private configFiles(): Array<string> {
     return ["config.json", "mcp-settings.json", "acp_agents.json"];
   }
 

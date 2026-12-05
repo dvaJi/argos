@@ -172,11 +172,11 @@ export class NowledgeMemPresenter {
    */
   validateThreadForSubmission(thread: NowledgeMemThread): {
     valid: boolean;
-    errors: string[];
-    warnings: string[];
+    errors: Array<string>;
+    warnings: Array<string>;
   } {
-    const errors: string[] = [];
-    const warnings: string[] = [];
+    const errors: Array<string> = [];
+    const warnings: Array<string> = [];
 
     // Required fields
     if (!thread.thread_id || thread.thread_id.trim().length === 0) {

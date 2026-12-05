@@ -53,7 +53,7 @@ const MARKDOWN_ONLY_CAPABILITIES: FormatCapabilities = {
 /**
  * Registry of all supported external AI tools
  */
-export const EXTERNAL_TOOLS: ExternalToolConfig[] = [
+export const EXTERNAL_TOOLS: Array<ExternalToolConfig> = [
   {
     id: "claude-code",
     name: "Claude Code",
@@ -281,7 +281,7 @@ export class ToolScanner {
   /**
    * Get all registered tools
    */
-  getAllTools(): ExternalToolConfig[] {
+  getAllTools(): Array<ExternalToolConfig> {
     return Array.from(this.toolRegistry.values());
   }
 
@@ -371,8 +371,8 @@ export class ToolScanner {
   /**
    * Scan all registered tools for skills
    */
-  async scanExternalTools(projectRoot?: string): Promise<ScanResult[]> {
-    const results: ScanResult[] = [];
+  async scanExternalTools(projectRoot?: string): Promise<Array<ScanResult>> {
+    const results: Array<ScanResult> = [];
 
     for (const tool of this.toolRegistry.values()) {
       // Skip project-level tools if no project root provided
@@ -390,8 +390,8 @@ export class ToolScanner {
   /**
    * Scan a directory for skills based on file pattern
    */
-  private async scanDirectory(skillsDir: string, tool: ExternalToolConfig): Promise<ExternalSkillInfo[]> {
-    const skills: ExternalSkillInfo[] = [];
+  private async scanDirectory(skillsDir: string, tool: ExternalToolConfig): Promise<Array<ExternalSkillInfo>> {
+    const skills: Array<ExternalSkillInfo> = [];
 
     try {
       // Handle different file patterns
@@ -412,8 +412,8 @@ export class ToolScanner {
   /**
    * Scan subdirectories for skill files (e.g., star/SKILL.md pattern)
    */
-  private async scanSubdirectories(skillsDir: string, tool: ExternalToolConfig): Promise<ExternalSkillInfo[]> {
-    const skills: ExternalSkillInfo[] = [];
+  private async scanSubdirectories(skillsDir: string, tool: ExternalToolConfig): Promise<Array<ExternalSkillInfo>> {
+    const skills: Array<ExternalSkillInfo> = [];
     const fileName = tool.filePattern.split("/").pop() || "SKILL.md";
 
     try {
@@ -459,8 +459,8 @@ export class ToolScanner {
   /**
    * Scan files directly in directory (e.g., *.md pattern)
    */
-  private async scanFiles(skillsDir: string, tool: ExternalToolConfig): Promise<ExternalSkillInfo[]> {
-    const skills: ExternalSkillInfo[] = [];
+  private async scanFiles(skillsDir: string, tool: ExternalToolConfig): Promise<Array<ExternalSkillInfo>> {
+    const skills: Array<ExternalSkillInfo> = [];
 
     try {
       const entries = await fs.promises.readdir(skillsDir, { withFileTypes: true });

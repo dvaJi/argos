@@ -57,12 +57,12 @@ interface BraveLocation {
     ratingValue?: number;
     ratingCount?: number;
   };
-  openingHours?: string[];
+  openingHours?: Array<string>;
   priceRange?: string;
 }
 
 interface BravePoiResponse {
-  results: BraveLocation[];
+  results: Array<BraveLocation>;
 }
 
 interface BraveDescription {
@@ -257,7 +257,7 @@ export class BraveSearchServer {
   }
 
   // Fetch POI data
-  private async getPoisData(ids: string[]): Promise<BravePoiResponse> {
+  private async getPoisData(ids: Array<string>): Promise<BravePoiResponse> {
     this.checkRateLimit();
 
     const url = new URL("https://api.search.brave.com/res/v1/local/pois");
@@ -279,7 +279,7 @@ export class BraveSearchServer {
   }
 
   // Fetch description data
-  private async getDescriptionsData(ids: string[]): Promise<BraveDescription> {
+  private async getDescriptionsData(ids: Array<string>): Promise<BraveDescription> {
     this.checkRateLimit();
 
     const url = new URL("https://api.search.brave.com/res/v1/local/descriptions");

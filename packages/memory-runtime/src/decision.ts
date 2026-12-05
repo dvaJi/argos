@@ -22,7 +22,7 @@ export const ADD_DECISION: MemoryDecision = {
   mergedContent: null,
 };
 
-export function buildDecisionPrompt(candidate: NormalizedMemoryCandidate, neighbors: DecisionNeighbor[]): string {
+export function buildDecisionPrompt(candidate: NormalizedMemoryCandidate, neighbors: Array<DecisionNeighbor>): string {
   const neighborList = neighbors.map((neighbor, index) => `[${index}] ${truncate(neighbor.content)}`).join("\n");
   return [
     "You decide how a newly extracted memory relates to what is already known about the user.",

@@ -167,7 +167,7 @@ function LimitRow({ provider, window, now }: { provider: UsageLimitProvider; win
   );
 }
 
-export function UsageLimits({ providers, now }: { providers: UsageLimitProvider[]; now: number }) {
+export function UsageLimits({ providers, now }: { providers: Array<UsageLimitProvider>; now: number }) {
   if (providers.length === 0) {
     return (
       <div className="flex h-48 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border text-center">

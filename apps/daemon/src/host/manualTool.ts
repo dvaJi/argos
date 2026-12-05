@@ -69,14 +69,14 @@ const STOP_WORDS = new Set([
   "on",
 ]);
 
-export function tokenize(value: string): string[] {
+export function tokenize(value: string): Array<string> {
   return value
     .toLowerCase()
     .split(/[^a-z0-9_-]+/)
     .filter((token) => token.length >= 2 && !STOP_WORDS.has(token));
 }
 
-export function rankSections(sections: ManualSection[], query: string, limit: number): ManualSection[] {
+export function rankSections(sections: Array<ManualSection>, query: string, limit: number): Array<ManualSection> {
   const terms = tokenize(query);
   if (terms.length === 0) return [];
   return sections

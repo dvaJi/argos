@@ -44,7 +44,7 @@ type ArtifactType =
   | "application/vnd.ant.react";
 type ArtifactSourceBlock = Pick<DisplayAssistantMessageBlock, "content" | "status">;
 export const useBlockContent = (props: { block: ArtifactSourceBlock }) => {
-  const processedContent: ProcessedPart[] = (() => {
+  const processedContent: Array<ProcessedPart> = (() => {
     const bc = typeof props.block.content === "string" ? props.block.content : "";
     return bc
       ? generatePart(bc, props.block.status)
@@ -62,7 +62,7 @@ export const useBlockContent = (props: { block: ArtifactSourceBlock }) => {
 export function extractArtifactsFromContent(
   content: string,
   status: DisplayAssistantMessageBlock["status"],
-): ParsedArtifactPart[] {
+): Array<ParsedArtifactPart> {
   return generatePart(content, status)
     .filter(
       (
@@ -94,8 +94,8 @@ function parseAttributes(attributesStr?: string): Record<string, string> {
   }
   return attributes;
 }
-function generatePart(content: string, status: DisplayAssistantMessageBlock["status"]): ProcessedPart[] {
-  const parts: ProcessedPart[] = [];
+function generatePart(content: string, status: DisplayAssistantMessageBlock["status"]): Array<ProcessedPart> {
+  const parts: Array<ProcessedPart> = [];
   const tagPatterns = [
     {
       name: "thinking",

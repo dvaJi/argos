@@ -99,9 +99,9 @@ Follow the guidelines below when creating documentation:
 // ReflectionResult: Structure of reflection results submitted by the LLM to the server.
 interface ReflectionResult {
   needs_more_research: boolean; // Whether more research is needed
-  missing_information: string[]; // List of missing information
+  missing_information: Array<string>; // List of missing information
   quality_assessment: string; // Research quality assessment
-  suggested_queries: string[]; // Suggested follow-up queries
+  suggested_queries: Array<string>; // Suggested follow-up queries
   confidence_score: number; // Confidence score (0-1)
 }
 
@@ -116,7 +116,7 @@ interface SearchResult {
 // QuerySearchResult: Multiple search results for a single query.
 interface QuerySearchResult {
   query: string;
-  results: SearchResult[];
+  results: Array<SearchResult>;
 }
 
 // ResearchSession: Data structure for a research session.
@@ -124,9 +124,9 @@ interface ResearchSession {
   session_id: string;
   question: string;
   iteration: number; // Session iteration count, maintained by the LLM and updated on reflection submission
-  search_results: QuerySearchResult[]; // Stores all search queries and their results
-  reflections: ReflectionResult[]; // Stores all reflection results submitted by the LLM
-  suggested_queries: string[]; // Queries suggested by the LLM after the last reflection
+  search_results: Array<QuerySearchResult>; // Stores all search queries and their results
+  reflections: Array<ReflectionResult>; // Stores all reflection results submitted by the LLM
+  suggested_queries: Array<string>; // Queries suggested by the LLM after the last reflection
 
   // last_reflected_search_index: Index into search_results that the LLM last processed during reflection.
   // Enables incremental data delivery; new data is provided starting after this index on the next request.
@@ -243,7 +243,7 @@ export class DeepResearchServer {
   // Clean up expired research sessions
   private cleanupExpiredSessions(): void {
     const now = new Date();
-    const expiredSessions: string[] = [];
+    const expiredSessions: Array<string> = [];
 
     for (const [sessionId, session] of this.researchSessions.entries()) {
       if (now.getTime() - session.last_accessed_at.getTime() > this.SESSION_TIMEOUT) {

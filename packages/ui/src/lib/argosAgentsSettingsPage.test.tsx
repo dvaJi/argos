@@ -20,7 +20,7 @@ const updateArgosAgent = vi.fn<(id: string, updates: Record<string, unknown>) =>
   async (_id, updates) => ({ ...agent, name: String(updates.name ?? agent.name) }) as Agent,
 );
 
-let listedAgents: Agent[] = [agent, { id: "acp-1", name: "Claude Code", type: "acp", enabled: true } as Agent];
+let listedAgents: Array<Agent> = [agent, { id: "acp-1", name: "Claude Code", type: "acp", enabled: true } as Agent];
 
 vi.mock("#api/ConfigClient", () => ({
   createConfigClient: () => ({

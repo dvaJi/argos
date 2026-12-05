@@ -441,8 +441,8 @@ export function stripBOM(content: string): string {
 
 export interface SecurityCheckResult {
   valid: boolean;
-  errors: string[];
-  warnings: string[];
+  errors: Array<string>;
+  warnings: Array<string>;
 }
 
 /**

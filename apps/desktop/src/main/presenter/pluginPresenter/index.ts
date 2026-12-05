@@ -38,9 +38,9 @@ const GITHUB_RELEASE_DOWNLOAD_PREFIX = "https://github.com/dvaJi/argos/releases/
 const PLUGIN_PACKAGE_EXTENSION = ".dcplugin";
 
 type PluginStoreShape = {
-  installations: PluginInstallationRecord[];
-  resources: PluginResourceRecord[];
-  runtimes: RuntimeDependencyRecord[];
+  installations: Array<PluginInstallationRecord>;
+  resources: Array<PluginResourceRecord>;
+  runtimes: Array<RuntimeDependencyRecord>;
 };
 
 type PluginPresenterDeps = {
@@ -134,7 +134,7 @@ export class PluginPresenter {
     }
   }
 
-  async listPlugins(): Promise<PluginListItem[]> {
+  async listPlugins(): Promise<Array<PluginListItem>> {
     await this.loadOfficialPlugins();
     return await Promise.all(
       Array.from(this.officialPlugins.values()).map(async (plugin) => {
@@ -390,9 +390,12 @@ export class PluginPresenter {
     this.removeRuntimeRecordsByOwner(pluginId);
   }
 
-  private async registerMcpServers(plugin: ResolvedOfficialPlugin, runtime?: PluginRuntimeStatus): Promise<string[]> {
+  private async registerMcpServers(
+    plugin: ResolvedOfficialPlugin,
+    runtime?: PluginRuntimeStatus,
+  ): Promise<Array<string>> {
     const servers = plugin.manifest.mcpServers ?? [];
-    const registeredServerNames: string[] = [];
+    const registeredServerNames: Array<string> = [];
     const runtimeManifest = plugin.manifest.runtime;
     const adapterContract =
       runtimeManifest?.adapter === "cua-embedded-v1" ? runtimeManifest.adapterContract : undefined;
@@ -510,7 +513,7 @@ export class PluginPresenter {
 
   private integrityErrors = new Map<string, string>();
 
-  private resolveFirstAppHelperCandidate(candidates: string[]): string | undefined {
+  private resolveFirstAppHelperCandidate(candidates: Array<string>): string | undefined {
     for (const candidate of candidates) {
       if (!candidate.startsWith("app-helper:")) {
         continue;
@@ -795,7 +798,7 @@ export class PluginPresenter {
         type: "function",
         function: { name: "check_permissions", arguments: JSON.stringify({ prompt: false }) },
       });
-      const textParts: string[] = [];
+      const textParts: Array<string> = [];
       const rawContent = (result as { content?: unknown }).content;
       if (typeof rawContent === "string") {
         textParts.push(rawContent);
@@ -1019,7 +1022,7 @@ export class PluginPresenter {
     }
   }
 
-  private resolveOfficialPluginDirectories(): ResolvedOfficialPlugin[] {
+  private resolveOfficialPluginDirectories(): Array<ResolvedOfficialPlugin> {
     const sourceRoots = this.isPackaged
       ? [this.getPluginInstallRoot()]
       : [path.join(process.cwd(), "plugins"), path.join(this.appPath, "plugins"), this.getPluginInstallRoot()];
@@ -1054,7 +1057,7 @@ export class PluginPresenter {
     }));
   }
 
-  private resolveOfficialPluginPackages(): ResolvedOfficialPlugin[] {
+  private resolveOfficialPluginPackages(): Array<ResolvedOfficialPlugin> {
     const resourceRoots = this.resourcesPath
       ? [path.join(this.resourcesPath, "app.asar.unpacked", "plugins"), path.join(this.resourcesPath, "plugins")]
       : [];
@@ -1414,7 +1417,7 @@ export class PluginPresenter {
     return this.getOfficialPluginOrThrow(pluginId);
   }
 
-  private getInstallations(): PluginInstallationRecord[] {
+  private getInstallations(): Array<PluginInstallationRecord> {
     return this.store.get("installations") ?? [];
   }
 
@@ -1436,7 +1439,7 @@ export class PluginPresenter {
     ]);
   }
 
-  private getResources(): PluginResourceRecord[] {
+  private getResources(): Array<PluginResourceRecord> {
     return this.store.get("resources") ?? [];
   }
 
@@ -1625,7 +1628,7 @@ export class PluginPresenter {
     return undefined;
   }
 
-  private async startPluginMcpServersIfReady(pluginId: string, serverNames: string[]): Promise<void> {
+  private async startPluginMcpServersIfReady(pluginId: string, serverNames: Array<string>): Promise<void> {
     if (serverNames.length === 0 || !this.mcpPresenter.isReady()) {
       return;
     }

@@ -35,7 +35,10 @@ export class DaemonTriggerRuntime {
   /** Absolute daemon origin, set once the server knows its bound port. */
   private origin: string | null = null;
   /** Folder `add` events waiting to coalesce into one run per trigger. */
-  private readonly pendingFolderEvents = new Map<string, { files: string[]; timer: ReturnType<typeof setTimeout> }>();
+  private readonly pendingFolderEvents = new Map<
+    string,
+    { files: Array<string>; timer: ReturnType<typeof setTimeout> }
+  >();
   private stopped = false;
 
   constructor(
@@ -92,8 +95,10 @@ export class DaemonTriggerRuntime {
     this.pendingFolderEvents.clear();
   }
 
-  list(): TriggerRecord[] {
-    const rows = this.deps.db.prepare("SELECT * FROM argos_triggers ORDER BY created_at DESC").all() as TriggerRow[];
+  list(): Array<TriggerRecord> {
+    const rows = this.deps.db
+      .prepare("SELECT * FROM argos_triggers ORDER BY created_at DESC")
+      .all() as Array<TriggerRow>;
     return rows.map((row) => this.toRecord(row));
   }
 
@@ -277,7 +282,7 @@ export class DaemonTriggerRuntime {
     if (this.stopped) return;
     const rows = this.deps.db
       .prepare("SELECT * FROM argos_triggers WHERE type = 'folder' AND enabled = 1")
-      .all() as TriggerRow[];
+      .all() as Array<TriggerRow>;
     const wanted = new Set(rows.map((row) => row.id));
     for (const [id, watcher] of this.watchers) {
       if (!wanted.has(id)) {
@@ -321,7 +326,7 @@ export class DaemonTriggerRuntime {
       if (!pending.files.includes(absolute)) pending.files.push(absolute);
       return;
     }
-    const next: { files: string[]; timer: ReturnType<typeof setTimeout> } = {
+    const next: { files: Array<string>; timer: ReturnType<typeof setTimeout> } = {
       files: [absolute],
       timer: setTimeout(() => {
         this.pendingFolderEvents.delete(row.id);

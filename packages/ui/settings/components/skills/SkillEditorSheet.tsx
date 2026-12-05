@@ -34,8 +34,8 @@ type EditableScript = SkillScriptDescriptor & {
 type SkillRuntimeState = {
   pythonRuntime: SkillRuntimePreference;
   nodeRuntime: SkillRuntimePreference;
-  envRows: EnvRow[];
-  scriptRows: EditableScript[];
+  envRows: Array<EnvRow>;
+  scriptRows: Array<EditableScript>;
   loaded: boolean;
 };
 type SkillRuntimeAction =
@@ -43,8 +43,8 @@ type SkillRuntimeAction =
       type: "LOADED";
       pythonRuntime: SkillRuntimePreference;
       nodeRuntime: SkillRuntimePreference;
-      envRows: EnvRow[];
-      scriptRows: EditableScript[];
+      envRows: Array<EnvRow>;
+      scriptRows: Array<EditableScript>;
     }
   | { type: "SET_PYTHON_RUNTIME"; value: SkillRuntimePreference }
   | { type: "SET_NODE_RUNTIME"; value: SkillRuntimePreference }

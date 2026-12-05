@@ -321,7 +321,7 @@ export function buildCuaVerifyStateProjection(toolName: string, structuredConten
     return undefined;
   }
 
-  const predicateLines: string[] = [];
+  const predicateLines: Array<string> = [];
   for (const [position, predicate] of structuredContent.predicates.entries()) {
     if (!isRecord(predicate)) {
       return undefined;
@@ -418,9 +418,9 @@ export function buildCuaBrowserChromeCoverageProjection(
 }
 
 export function appendCuaStructuredProjection(
-  content: string | MCPContentItem[],
+  content: string | Array<MCPContentItem>,
   projection: string | undefined,
-): string | MCPContentItem[] {
+): string | Array<MCPContentItem> {
   if (!projection) {
     return content;
   }
@@ -431,11 +431,11 @@ export function appendCuaStructuredProjection(
 }
 
 export function appendCuaResultProjections(
-  content: string | MCPContentItem[],
+  content: string | Array<MCPContentItem>,
   toolName: string,
   structuredContent: unknown,
   isError = false,
-): string | MCPContentItem[] {
+): string | Array<MCPContentItem> {
   let projected = content;
   if (!isError) {
     projected = appendCuaStructuredProjection(projected, buildCuaWindowStateProjection(toolName, structuredContent));

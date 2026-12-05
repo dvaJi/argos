@@ -7,12 +7,12 @@ import LoadingState from "../primitives/LoadingState";
 import Presence from "../primitives/Presence";
 
 interface MessageListProps {
-  messages: MessageListItem[];
+  messages: Array<MessageListItem>;
   conversationId?: string;
   ephemeralRateLimitBlock?: DisplayAssistantMessageBlock | null;
   ephemeralRateLimitMessageId?: string | null;
   isGenerating?: boolean;
-  traceMessageIds?: string[];
+  traceMessageIds?: Array<string>;
   isReadOnly?: boolean;
   /** The user message whose turn can be undone (the latest), if any. */
   undoMessageId?: string | null;

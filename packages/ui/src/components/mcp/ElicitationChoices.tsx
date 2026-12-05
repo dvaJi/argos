@@ -19,11 +19,11 @@ export function ElicitationChoices({
   label: string;
   required?: boolean;
   description?: string;
-  options: ElicitationOption[];
+  options: Array<ElicitationOption>;
   multiple: boolean;
-  value: string | string[] | undefined;
+  value: string | Array<string> | undefined;
   disabled?: boolean;
-  onChange: (value: string | string[]) => void;
+  onChange: (value: string | Array<string>) => void;
 }) {
   const selected = Array.isArray(value) ? value : typeof value === "string" && value ? [value] : [];
   const pick = (option: string) => {

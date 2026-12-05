@@ -40,7 +40,7 @@ interface DatabaseMigration {
 }
 
 // Database migration definitions
-const MIGRATIONS: DatabaseMigration[] = [
+const MIGRATIONS: Array<DatabaseMigration> = [
   {
     version: 1,
     description: "Initial database schema",
@@ -267,13 +267,13 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     }
   }
 
-  async queryFiles(where: Partial<KnowledgeFileMessage>): Promise<KnowledgeFileMessage[]> {
+  async queryFiles(where: Partial<KnowledgeFileMessage>): Promise<Array<KnowledgeFileMessage>> {
     const camelToSnake = (key: string) => key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
     const entries = Object.entries(where).filter(([, value]) => value !== undefined);
 
     let sql = `SELECT * FROM ${this.fileTable}`;
-    const params: any[] = [];
+    const params: Array<any> = [];
 
     if (entries.length > 0) {
       const conditions = entries.map(([key]) => `${camelToSnake(key)} = ?`).join(" AND ");
@@ -293,7 +293,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     }
   }
 
-  async listFiles(): Promise<KnowledgeFileMessage[]> {
+  async listFiles(): Promise<Array<KnowledgeFileMessage>> {
     const sql = `SELECT * FROM ${this.fileTable} ORDER BY uploaded_at DESC;`;
     try {
       const reader = await this.connection.runAndReadAll(sql);
@@ -313,11 +313,11 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     });
   }
 
-  async insertChunks(chunks: KnowledgeChunkMessage[]): Promise<void> {
+  async insertChunks(chunks: Array<KnowledgeChunkMessage>): Promise<void> {
     if (!chunks.length) return;
     const valuesSql = chunks.map(() => "(?, ?, ?, ?, ?, ?)").join(", ");
     const sql = `INSERT INTO ${this.chunkTable} (id, file_id, chunk_index, content, status, error) VALUES ${valuesSql};`;
-    const params: any[] = [];
+    const params: Array<any> = [];
     for (const chunk of chunks) {
       params.push(chunk.id, chunk.fileId, chunk.chunkIndex, chunk.content, chunk.status, chunk.error ?? "");
     }
@@ -336,13 +336,13 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     });
   }
 
-  async queryChunks(where: Partial<KnowledgeChunkMessage>): Promise<KnowledgeChunkMessage[]> {
+  async queryChunks(where: Partial<KnowledgeChunkMessage>): Promise<Array<KnowledgeChunkMessage>> {
     const camelToSnake = (key: string) => key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
     const entries = Object.entries(where).filter(([, value]) => value !== undefined);
 
     let sql = `SELECT * FROM ${this.chunkTable}`;
-    const params: any[] = [];
+    const params: Array<any> = [];
 
     if (entries.length > 0) {
       const conditions = entries.map(([key]) => `${camelToSnake(key)} = ?`).join(" AND ");
@@ -382,12 +382,12 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     });
   }
 
-  async insertVectors(records: VectorInsertOptions[]): Promise<void> {
+  async insertVectors(records: Array<VectorInsertOptions>): Promise<void> {
     if (!records.length) return;
     // Build the batch insert SQL
     const valuesSql = records.map(() => "(?, ?::FLOAT[], ?, ?)").join(", ");
     const sql = `INSERT INTO ${this.vectorTable} (id, embedding, file_id, chunk_id) VALUES ${valuesSql};`;
-    const params: any[] = [];
+    const params: Array<any> = [];
     for (const r of records) {
       params.push(nanoid());
       params.push(arrayValue(Array.from(r.vector)));
@@ -399,7 +399,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     });
   }
 
-  async similarityQuery(vector: number[], options: QueryOptions): Promise<QueryResult[]> {
+  async similarityQuery(vector: Array<number>, options: QueryOptions): Promise<Array<QueryResult>> {
     const k = options.topK;
     const fn =
       options.metric === "ip"
@@ -416,7 +416,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
       LIMIT ?;
     `;
     const embParam = arrayValue(Array.from(vector));
-    const paramsArr: any[] = [embParam];
+    const paramsArr: Array<any> = [embParam];
     if (options.threshold != null) {
       paramsArr.push(options.threshold);
     }
@@ -540,7 +540,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
           return; // No valid operations to process
         }
 
-        const results: any[] = [];
+        const results: Array<any> = [];
         let hasError = false;
         let errorToThrow: any = null;
 
@@ -608,7 +608,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     await this.currentTransactionPromise;
   }
 
-  private async safeRun(sql: string, params?: any[]): Promise<any> {
+  private async safeRun(sql: string, params?: Array<any>): Promise<any> {
     try {
       if (!this.connection) await this.create();
       if (params) {

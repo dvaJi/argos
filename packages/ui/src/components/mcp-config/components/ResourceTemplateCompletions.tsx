@@ -25,7 +25,7 @@ export const ResourceTemplateCompletions: FC<ResourceTemplateCompletionsProps> =
 }) => {
   const placeholders = parsePlaceholders(uriTemplate);
   const [values, setValues] = useState<Record<string, string>>({});
-  const [suggestions, setSuggestions] = useState<Record<string, string[]>>({});
+  const [suggestions, setSuggestions] = useState<Record<string, Array<string>>>({});
   const debounceTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export const ResourceTemplateCompletions: FC<ResourceTemplateCompletionsProps> =
             ref: { type: "ref/resource", uri: uriTemplate },
             argument: { name: argName, value: currentValue },
           });
-          const completion = (result as { completion?: { values?: string[] } })?.completion;
+          const completion = (result as { completion?: { values?: Array<string> } })?.completion;
           const suggestionValues = completion?.values;
           if (Array.isArray(suggestionValues) && suggestionValues.length > 0) {
             setSuggestions((prev) => ({ ...prev, [argName]: suggestionValues }));
@@ -129,7 +129,7 @@ export const ResourceTemplateCompletions: FC<ResourceTemplateCompletionsProps> =
 const EXPRESSION = /\{([+#./;?&]?)([^}]*)\}/g;
 
 /** Splits an expression body (`a,b:3,c*`) into bare variable names. */
-function expressionVariables(body: string): string[] {
+function expressionVariables(body: string): Array<string> {
   return body
     .split(",")
     .map((spec) => spec.trim().replace(/\*$/, "").replace(/:\d+$/, ""))
@@ -141,8 +141,8 @@ function expressionVariables(body: string): string[] {
  * (`{+path}`, `{?q,page}`, `{/segments*}`) and modifiers, so completion
  * requests use the argument names the server declared.
  */
-function parsePlaceholders(uriTemplate: string): string[] {
-  const names: string[] = [];
+function parsePlaceholders(uriTemplate: string): Array<string> {
+  const names: Array<string> = [];
   for (const match of uriTemplate.matchAll(EXPRESSION)) {
     for (const name of expressionVariables(match[2])) {
       if (!names.includes(name)) names.push(name);

@@ -504,7 +504,7 @@ export const WorkspaceFileNodeSchema: zod.ZodType<{
     name: string;
     path: string;
     isDirectory: boolean;
-    children?: unknown[];
+    children?: Array<unknown>;
     expanded?: boolean;
   }>;
   expanded?: boolean;

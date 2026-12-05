@@ -7,7 +7,7 @@ import { createMcpClient } from "#api/McpClient";
 const mcpClient = createMcpClient();
 
 type AgentExtensionPolicyValue = {
-  enabledMcpServerIds?: string[];
+  enabledMcpServerIds?: Array<string>;
 };
 
 type PolicyItem = {
@@ -22,7 +22,7 @@ interface AgentExtensionPolicyPanelProps {
   disabled?: boolean;
 }
 
-const normalizeSelection = (value?: string[]): string[] => {
+const normalizeSelection = (value?: Array<string>): Array<string> => {
   if (!Array.isArray(value)) {
     return [];
   }
@@ -47,8 +47,8 @@ function PolicyScopeList({
 }: {
   title: string;
   description: string;
-  items: PolicyItem[];
-  selectedIds?: string[];
+  items: Array<PolicyItem>;
+  selectedIds?: Array<string>;
   onToggle: (itemId: string, checked: boolean) => void;
   onClear: () => void;
   disabled?: boolean;

@@ -26,13 +26,13 @@ export type DecisionsQuestion =
       type: "score";
       instructions?: string;
       /** Ordered level descriptions, index = level. */
-      criteria: string[];
+      criteria: Array<string>;
     };
 
 export interface DecisionsRequestInput {
   model: string;
   /** The content to evaluate: plain text or structured context. */
-  state: string | Record<string, unknown> | unknown[];
+  state: string | Record<string, unknown> | Array<unknown>;
   /** Question id → typed question. Answers come back keyed the same way. */
   questions: Record<string, DecisionsQuestion>;
   /** Observability grouping id (agent/session); never sent upstream by OpenRouter. */

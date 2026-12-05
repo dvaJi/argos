@@ -18,7 +18,7 @@ export interface ArgosBridge {
   invoke<T extends ArgosRouteName>(routeName: T, input: ArgosRouteInput<T>): Promise<ArgosRouteOutput<T>>;
   on<T extends ArgosEventName>(eventName: T, listener: (payload: ArgosEventPayload<T>) => void): () => void;
   workspace?: {
-    list: () => WorkspaceEntry[];
+    list: () => Array<WorkspaceEntry>;
     getActive: () => WorkspaceEntry | undefined;
     add: (entry: Omit<WorkspaceEntry, "id" | "createdAt">) => WorkspaceEntry;
     remove: (
@@ -54,7 +54,7 @@ export interface ArgosBridge {
       serverVersion?: string;
       protocolVersion?: number;
       runtimeKind?: "daemon";
-      capabilities?: string[];
+      capabilities?: Array<string>;
       error?: { code?: string; message?: string };
     }>;
   };

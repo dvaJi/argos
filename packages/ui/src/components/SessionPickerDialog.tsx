@@ -39,8 +39,8 @@ export default function SessionPickerDialog({
   onSelect,
   onClear,
 }: SessionPickerDialogProps) {
-  const [sessions, setSessions] = useState<SessionWithState[]>([]);
-  const [agents, setAgents] = useState<Agent[]>([]);
+  const [sessions, setSessions] = useState<Array<SessionWithState>>([]);
+  const [agents, setAgents] = useState<Array<Agent>>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
 

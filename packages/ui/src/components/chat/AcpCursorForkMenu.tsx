@@ -36,7 +36,7 @@ const describeCursor = (cursor: CursorView): string => {
  * Cursors arrive during turns, so the list is re-fetched when one settles.
  */
 const AcpCursorForkMenu: FC<{ sessionId: string; turnActive?: boolean }> = ({ sessionId, turnActive = false }) => {
-  const [cursors, setCursors] = useState<CursorView[]>([]);
+  const [cursors, setCursors] = useState<Array<CursorView>>([]);
   const [open, setOpen] = useState(false);
   const [forking, setForking] = useState(false);
   const mountedRef = useRef(true);

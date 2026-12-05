@@ -8,7 +8,7 @@ import type { AcpConfigOption } from "@argos/shared/presenter";
  */
 export type AcpOptionKind = "model" | "reasoning" | "mode" | "collaboration" | "other";
 
-const KIND_ORDER: AcpOptionKind[] = ["model", "reasoning", "mode", "collaboration", "other"];
+const KIND_ORDER: Array<AcpOptionKind> = ["model", "reasoning", "mode", "collaboration", "other"];
 
 const KIND_ICONS: Record<AcpOptionKind, string> = {
   model: "lucide:box",
@@ -32,7 +32,9 @@ export const getAcpOptionIcon = (option: Pick<AcpConfigOption, "id" | "label" | 
   KIND_ICONS[getAcpOptionKind(option)];
 
 /** Stable sort by kind; the agent's order is kept within a kind. */
-export const sortAcpOptions = <T extends Pick<AcpConfigOption, "id" | "label" | "category">>(options: T[]): T[] =>
+export const sortAcpOptions = <T extends Pick<AcpConfigOption, "id" | "label" | "category">>(
+  options: Array<T>,
+): Array<T> =>
   options
     .map((option, index) => ({ option, index, rank: KIND_ORDER.indexOf(getAcpOptionKind(option)) }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)

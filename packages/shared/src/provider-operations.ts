@@ -67,7 +67,7 @@ export function checkRequiresRebuild(updates: Partial<LLM_PROVIDER>): boolean {
  */
 export interface ProviderBatchUpdate {
   /** List of change operations */
-  changes: ProviderChange[];
+  changes: Array<ProviderChange>;
   /** New complete provider list (for ordering) */
-  providers: LLM_PROVIDER[];
+  providers: Array<LLM_PROVIDER>;
 }

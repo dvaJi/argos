@@ -84,7 +84,7 @@ export function createProviderClient(bridge: ArgosBridge = getArgosBridge()) {
     return result.removed;
   }
 
-  async function reorderProvidersAtomic(providers: LLM_PROVIDER[]) {
+  async function reorderProvidersAtomic(providers: Array<LLM_PROVIDER>) {
     const result = await bridge.invoke(providersReorderRoute.name, { providers });
     return result.providers;
   }
@@ -186,7 +186,7 @@ export function createProviderClient(bridge: ArgosBridge = getArgosBridge()) {
     return await bridge.invoke(providersImportScanRoute.name, {});
   }
 
-  async function applyProviderImports(sessionId: string, selections: ProviderImportSelection[]) {
+  async function applyProviderImports(sessionId: string, selections: Array<ProviderImportSelection>) {
     return await bridge.invoke(providersImportApplyRoute.name, {
       sessionId,
       selections: selections.map((selection) => {
@@ -218,7 +218,7 @@ export function createProviderClient(bridge: ArgosBridge = getArgosBridge()) {
         | "provider-batch-update"
         | "provider-db-loaded"
         | "provider-db-updated";
-      providerIds?: string[];
+      providerIds?: Array<string>;
       version: number;
     }) => void,
   ) {
@@ -291,7 +291,7 @@ export function createProviderClient(bridge: ArgosBridge = getArgosBridge()) {
   async function respondAcpAuthElicitation(input: {
     requestId: string;
     action: "accept" | "decline" | "cancel";
-    content?: Record<string, string | number | boolean | string[]>;
+    content?: Record<string, string | number | boolean | Array<string>>;
   }) {
     return await bridge.invoke(providersRespondAcpAuthElicitationRoute.name, input);
   }

@@ -12,7 +12,7 @@ const skillSyncClient = createSkillSyncClient();
 interface ImportWizardProps {
   currentStep: number;
   initialToolId?: string;
-  initialSkills?: string[];
+  initialSkills?: Array<string>;
   onStepChange: (value: number) => void;
   onComplete: () => void;
   onCancel: () => void;
@@ -29,10 +29,10 @@ const ImportWizard: FC<ImportWizardProps> = ({
   const [scanning, setScanning] = useState(false);
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [scanResults, setScanResults] = useState<ScanResult[]>([]);
+  const [scanResults, setScanResults] = useState<Array<ScanResult>>([]);
   const [selectedToolId, setSelectedToolId] = useState<string | null>(initialToolId ?? null);
-  const [selectedSkills, setSelectedSkills] = useState<string[]>(initialSkills ?? []);
-  const [importPreviews, setImportPreviews] = useState<ImportPreview[]>([]);
+  const [selectedSkills, setSelectedSkills] = useState<Array<string>>(initialSkills ?? []);
+  const [importPreviews, setImportPreviews] = useState<Array<ImportPreview>>([]);
   const [conflictStrategies, setConflictStrategies] = useState<Record<string, ConflictStrategy>>({});
   const [importProgress, setImportProgress] = useState({
     current: 0,
@@ -41,7 +41,7 @@ const ImportWizard: FC<ImportWizardProps> = ({
   });
   const selectedTool = scanResults.find((t) => t.toolId === selectedToolId);
   const conflictNames = importPreviews.flatMap((p) => (p.conflict ? [p.skill.name] : []));
-  const conflictItems = ((): ConflictItem[] => {
+  const conflictItems = ((): Array<ConflictItem> => {
     return importPreviews.flatMap((p) =>
       p.conflict
         ? [
@@ -54,7 +54,7 @@ const ImportWizard: FC<ImportWizardProps> = ({
     );
   })();
   const allWarnings = (() => {
-    const warnings: string[] = [];
+    const warnings: Array<string> = [];
     for (const preview of importPreviews) {
       if (preview.warnings.length > 0) {
         warnings.push(...preview.warnings.map((w) => `${preview.skill.name}: ${w}`));

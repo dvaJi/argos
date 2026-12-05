@@ -21,7 +21,7 @@ type PluginSettingsFrameRequest = {
   requestId: string;
   pluginId: string;
   method: "getStatus" | "enable" | "disable" | "invokeAction";
-  args?: unknown[];
+  args?: Array<unknown>;
 };
 function getSettingsUrl(result: PluginActionResult): string | null {
   if (!result.data || Array.isArray(result.data) || typeof result.data !== "object") return null;
@@ -55,13 +55,13 @@ function formatRuntimeState(state?: PluginRuntimeState): string {
   };
   return labels[state] ?? state;
 }
-function getPluginMcpErrors(plugin: PluginListItem): string[] {
+function getPluginMcpErrors(plugin: PluginListItem): Array<string> {
   return (plugin.mcpServers ?? []).flatMap((server) =>
     server.lastError ? [`${server.serverId}: ${server.lastError}`] : [],
   );
 }
 export default function PluginsSettings() {
-  const [plugins, setPlugins] = useState<PluginListItem[]>([]);
+  const [plugins, setPlugins] = useState<Array<PluginListItem>>([]);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [pendingPluginId, setPendingPluginId] = useState<string | null>(null);

@@ -40,9 +40,9 @@ interface SnapshotRow {
 export interface UndoResult {
   userMessageId: string;
   inputText: string;
-  restored: string[];
-  deleted: string[];
-  skipped: string[];
+  restored: Array<string>;
+  deleted: Array<string>;
+  skipped: Array<string>;
   note: string | null;
 }
 
@@ -152,7 +152,7 @@ export class TurnSnapshotService {
       .prepare(
         "SELECT * FROM argos_turn_snapshots WHERE session_id = ? ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?",
       )
-      .all(sessionId, keep) as SnapshotRow[];
+      .all(sessionId, keep) as Array<SnapshotRow>;
     for (const row of rows) {
       this.deps.db
         .prepare("DELETE FROM argos_turn_snapshots WHERE session_id = ? AND user_message_id = ?")
@@ -194,7 +194,7 @@ export class TurnSnapshotService {
     };
   }
 
-  recordUndo(sessionId: string, userMessageId: string, messages: unknown[]): void {
+  recordUndo(sessionId: string, userMessageId: string, messages: Array<unknown>): void {
     this.deps.db
       .prepare(
         `INSERT INTO argos_undo_records (session_id, user_message_id, messages_json, created_at)
@@ -205,11 +205,11 @@ export class TurnSnapshotService {
       .run(sessionId, userMessageId, JSON.stringify(messages), Date.now());
   }
 
-  getUndoMessages(sessionId: string, userMessageId: string): unknown[] | null {
+  getUndoMessages(sessionId: string, userMessageId: string): Array<unknown> | null {
     const row = this.getUndoRecord(sessionId, userMessageId);
     if (!row) return null;
     try {
-      return JSON.parse(row.messages_json) as unknown[];
+      return JSON.parse(row.messages_json) as Array<unknown>;
     } catch {
       return null;
     }
@@ -260,9 +260,9 @@ export class TurnSnapshotService {
   private async snapshot(
     workspace: string,
     destination: string,
-  ): Promise<{ ok: boolean; manifest: Manifest; skipped: string[]; reason?: string }> {
+  ): Promise<{ ok: boolean; manifest: Manifest; skipped: Array<string>; reason?: string }> {
     const manifest: Manifest = {};
-    const skipped: string[] = [];
+    const skipped: Array<string> = [];
     const entries: Array<{ relative: string; absolute: string; size: number; mtime: number }> = [];
     let totalBytes = 0;
 
@@ -361,13 +361,13 @@ async function restore(
   snapshotDir: string,
   targetManifestJson: string,
   otherManifestJson: string,
-): Promise<{ restored: string[]; deleted: string[]; skipped: string[] }> {
+): Promise<{ restored: Array<string>; deleted: Array<string>; skipped: Array<string> }> {
   const target = JSON.parse(targetManifestJson) as Manifest;
   const other = JSON.parse(otherManifestJson) as Manifest;
   const paths = new Set([...Object.keys(target), ...Object.keys(other)]);
-  const restored: string[] = [];
-  const deleted: string[] = [];
-  const skipped: string[] = [];
+  const restored: Array<string> = [];
+  const deleted: Array<string> = [];
+  const skipped: Array<string> = [];
   const root = path.resolve(workspace);
 
   for (const relative of paths) {

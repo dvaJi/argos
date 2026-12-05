@@ -5,7 +5,7 @@ import { parseStringPromise } from "xml2js";
 
 // Define a type for XML content structure
 type XMLContent = {
-  [key: string]: string | string[] | XMLContent | XMLContent[];
+  [key: string]: string | Array<string> | XMLContent | Array<XMLContent>;
 };
 
 export class PptFileAdapter extends BaseFileAdapter {
@@ -50,9 +50,9 @@ export class PptFileAdapter extends BaseFileAdapter {
    * Extract text from a slide section recursively
    */
   private async parseSlideSection(
-    slideSection: XMLContent | XMLContent[] | string | string[],
-    collectedText: string[] = [],
-  ): Promise<string[]> {
+    slideSection: XMLContent | Array<XMLContent> | string | Array<string>,
+    collectedText: Array<string> = [],
+  ): Promise<Array<string>> {
     // If it's an array, process each element
     if (Array.isArray(slideSection)) {
       for (const element of slideSection) {
@@ -99,7 +99,7 @@ export class PptFileAdapter extends BaseFileAdapter {
         }
 
         const slideFiles = await this.unzipPresentation();
-        const slidesText: string[] = [];
+        const slidesText: Array<string> = [];
 
         for (let i = 0; i < slideFiles.length; i++) {
           const file = slideFiles[i];

@@ -69,8 +69,8 @@ function mapSessionAgent(
 }
 
 export function buildFloatingWidgetSnapshot(
-  sessions: SessionWithState[],
-  agents: Agent[],
+  sessions: Array<SessionWithState>,
+  agents: Array<Agent>,
   expanded: boolean,
 ): FloatingWidgetSnapshot {
   const agentsById = new Map<string, FloatingWidgetSessionAgent>(
@@ -86,7 +86,7 @@ export function buildFloatingWidgetSnapshot(
     ]),
   );
 
-  const mappedSessions: FloatingWidgetSessionItem[] = sessions
+  const mappedSessions: Array<FloatingWidgetSessionItem> = sessions
     .filter((session) => !session.isDraft)
     .map((session) => ({
       id: session.id,

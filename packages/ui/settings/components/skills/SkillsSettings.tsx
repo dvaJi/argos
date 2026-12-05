@@ -62,7 +62,7 @@ export default function SkillsSettings() {
   const [syncMode, setSyncMode] = useState<"import" | "export">("import");
   const [importSelection, setImportSelection] = useState<{
     toolId: string;
-    skills: string[];
+    skills: Array<string>;
   } | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingSkill, setEditingSkill] = useState<SkillMetadata | null>(null);

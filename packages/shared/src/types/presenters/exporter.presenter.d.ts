@@ -16,14 +16,14 @@ export interface IConversationExporter {
     success: boolean;
     data?: NowledgeMemThread;
     summary?: NowledgeMemExportSummary;
-    errors?: string[];
+    errors?: Array<string>;
   }>;
 
   submitToNowledgeMem(conversationId: string): Promise<{
     success: boolean;
     threadId?: string;
     data?: NowledgeMemThread;
-    errors?: string[];
+    errors?: Array<string>;
   }>;
 
   testNowledgeMemConnection(): Promise<{

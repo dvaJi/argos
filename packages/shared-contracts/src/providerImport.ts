@@ -53,23 +53,23 @@ export interface ProviderImportProviderPreview {
   apiKeyMasked: string;
   baseUrl: string;
   modelCount: number;
-  modelPreview: string[];
+  modelPreview: Array<string>;
   configured: boolean;
   selectable: boolean;
   defaultSelected: boolean;
-  warnings: ProviderImportProviderWarning[];
+  warnings: Array<ProviderImportProviderWarning>;
 }
 
 export interface ProviderImportScanResult {
   sessionId: string;
-  sources: ProviderImportSourceScan[];
-  providers: ProviderImportProviderPreview[];
-  sourceOrder: ProviderImportSourceId[];
+  sources: Array<ProviderImportSourceScan>;
+  providers: Array<ProviderImportProviderPreview>;
+  sourceOrder: Array<ProviderImportSourceId>;
 }
 
 export interface ProviderImportSelection {
   sourceId: ProviderImportSourceId;
-  providerIds: string[];
+  providerIds: Array<string>;
   providerOptions?: Record<
     string,
     {
@@ -101,7 +101,7 @@ export interface ProviderImportApplyResult {
     overwritten: number;
     models: number;
   };
-  results: ProviderImportApplyResultItem[];
+  results: Array<ProviderImportApplyResultItem>;
 }
 
 export interface ProviderImportRawModel {
@@ -121,7 +121,7 @@ export interface ProviderImportRawProvider {
   apiKey: string;
   baseUrl: string;
   enabled: boolean;
-  models: ProviderImportRawModel[];
+  models: Array<ProviderImportRawModel>;
 }
 
 export interface ProviderImportMapping {
@@ -137,5 +137,5 @@ export interface ProviderImportPlannedProvider {
   mapping: ProviderImportMapping;
   targetProviderId: string;
   provider: LLM_PROVIDER;
-  models: MODEL_META[];
+  models: Array<MODEL_META>;
 }

@@ -28,10 +28,10 @@ const RESTORE_LIMIT = 100;
 
 /** Applies `update` to the assistant message with this id, appending an empty one first if it is new. */
 function upsertAssistant(
-  messages: ChatMessage[],
+  messages: Array<ChatMessage>,
   messageId: string,
   update: (message: ChatMessage) => ChatMessage,
-): ChatMessage[] {
+): Array<ChatMessage> {
   const index = messages.findIndex((message) => message.id === messageId);
   if (index === -1) {
     const fresh: ChatMessage = { id: messageId, role: "assistant", text: "", parts: [], state: "streaming" };
@@ -42,7 +42,7 @@ function upsertAssistant(
   return next;
 }
 
-function markInteraction(messages: ChatMessage[], messageId: string, toolCallId: string): ChatMessage[] {
+function markInteraction(messages: Array<ChatMessage>, messageId: string, toolCallId: string): Array<ChatMessage> {
   return upsertAssistant(messages, messageId, (message) => ({
     ...message,
     parts: message.parts.map((part) =>
@@ -84,8 +84,8 @@ async function startTurn(
   return { sessionId: activeSessionId, messageId: result.messageId };
 }
 
-async function fetchHistory(client: ArgosClient, sessionId: string): Promise<ChatMessage[] | null> {
-  const result = await client.route<{ session: { status?: string } | null; messages: StoredMessage[] }>(
+async function fetchHistory(client: ArgosClient, sessionId: string): Promise<Array<ChatMessage> | null> {
+  const result = await client.route<{ session: { status?: string } | null; messages: Array<StoredMessage> }>(
     "sessions.restore",
     { sessionId, limit: RESTORE_LIMIT },
   );
@@ -97,7 +97,7 @@ async function fetchHistory(client: ArgosClient, sessionId: string): Promise<Cha
 }
 
 export function useArgosChat(client: ArgosClient, initialSessionId: string | null, options: NewChatOptions) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<Array<ChatMessage>>([]);
   const [sessionId, setSessionId] = useState<string | null>(initialSessionId);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -123,7 +123,7 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
     const offEvents = client.onEvent((name, payload) => {
       if (!payload || payload.sessionId !== sessionIdRef.current) return;
       if (name === "chat.stream.updated") {
-        const parts = blocksToParts((payload.blocks ?? []) as ServerBlock[], true);
+        const parts = blocksToParts((payload.blocks ?? []) as Array<ServerBlock>, true);
         setMessages((current) =>
           upsertAssistant(current, payload.messageId, (message) => ({
             ...message,

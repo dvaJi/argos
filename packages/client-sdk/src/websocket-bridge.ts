@@ -99,7 +99,7 @@ export class WebSocketBridge implements ArgosBridge {
   private maxReconnectDelayMs = 30000;
   private probing = false;
   private closed = false;
-  private pendingMessages: string[] = [];
+  private pendingMessages: Array<string> = [];
   private connected = false;
   private lastError: string | null = null;
   private welcome: EventTransportWelcome | null = null;
@@ -443,7 +443,7 @@ export class WebSocketBridge implements ArgosBridge {
     }
   }
 
-  private sendSubscribe(events: string[]): void {
+  private sendSubscribe(events: Array<string>): void {
     const message = JSON.stringify({
       v: 1,
       type: "subscribe",

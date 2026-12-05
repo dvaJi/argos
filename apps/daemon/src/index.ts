@@ -940,7 +940,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
         // collect every rollback error and surface it with the original cause.
         // removeProfile recursively deletes the agent profile (incl. managed skills),
         // so written skills are cleaned up too.
-        const rollbackErrors: { step: string; error: string }[] = [];
+        const rollbackErrors: Array<{ step: string; error: string }> = [];
         const rollbackStep = async (step: string, run: () => Promise<unknown> | unknown) => {
           try {
             await run();

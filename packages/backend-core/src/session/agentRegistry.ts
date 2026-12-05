@@ -13,7 +13,7 @@ export class AgentRegistry {
     return entry.impl;
   }
 
-  getAll(): Agent[] {
+  getAll(): Array<Agent> {
     return Array.from(this.agents.values()).map((e) => e.meta);
   }
 

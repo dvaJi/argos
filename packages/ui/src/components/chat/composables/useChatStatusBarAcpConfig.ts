@@ -69,7 +69,7 @@ export function useChatStatusBarAcpConfig(options: UseChatStatusBarAcpConfigOpti
   const [acpConfigLoadedRequestKey, setAcpConfigLoadedRequestKey] = useState<string | null>(null);
   const [acpConfigLoadingRequestKey, setAcpConfigLoadingRequestKey] = useState<string | null>(null);
   const [acpInlineOpenOptionId, setAcpInlineOpenOptionId] = useState<string | null>(null);
-  const [acpOptionSavingIds, setAcpOptionSavingIds] = useState<string[]>([]);
+  const [acpOptionSavingIds, setAcpOptionSavingIds] = useState<Array<string>>([]);
   const [acpConfigError, setAcpConfigError] = useState<string | null>(null);
   const [isAcpSessionConfigLoading, setIsAcpSessionConfigLoading] = useState(false);
   const acpConfigCacheByKeyRef = useRef(new Map<string, AcpConfigState>());

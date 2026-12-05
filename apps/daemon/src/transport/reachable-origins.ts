@@ -15,8 +15,8 @@ type InterfaceAddress = { address: string; family: string | number; internal: bo
 export function resolveReachableOrigins(
   host: string,
   port: number,
-  interfaces: Record<string, InterfaceAddress[] | undefined> = networkInterfaces(),
-): string[] {
+  interfaces: Record<string, Array<InterfaceAddress> | undefined> = networkInterfaces(),
+): Array<string> {
   const normalizedHost = host.trim().toLowerCase();
   if (normalizedHost === "127.0.0.1" || normalizedHost === "localhost" || normalizedHost === "::1") return [];
   if (!WILDCARD_HOSTS.has(normalizedHost)) {
@@ -24,7 +24,7 @@ export function resolveReachableOrigins(
     return [`http://${formatted}:${port}`];
   }
 
-  const origins: string[] = [];
+  const origins: Array<string> = [];
   for (const addresses of Object.values(interfaces)) {
     for (const entry of addresses ?? []) {
       const isIpv4 = entry.family === "IPv4" || entry.family === 4;

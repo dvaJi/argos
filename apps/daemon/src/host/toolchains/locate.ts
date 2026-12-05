@@ -10,14 +10,14 @@ import type { ResolvedToolchain, ToolchainName } from "./types";
 
 const EXE = (name: string): string => (process.platform === "win32" ? `${name}.exe` : name);
 
-const TOOL_BINARIES: Record<ToolchainName, string[]> = {
+const TOOL_BINARIES: Record<ToolchainName, Array<string>> = {
   node: ["node"],
   uv: ["uv"],
   ripgrep: ["rg"],
 };
 
 /** Candidate roots for the app-shipped runtime seed. */
-function bundledRoots(dataDir: string): string[] {
+function bundledRoots(dataDir: string): Array<string> {
   const execDir = path.dirname(process.execPath);
   const cwd = process.cwd();
   const roots = [path.join(execDir, "..", "runtime"), path.join(execDir, "runtime"), path.join(cwd, "runtime")];
@@ -28,7 +28,7 @@ function bundledRoots(dataDir: string): string[] {
   return [...new Set(roots.map((root) => path.resolve(root)))];
 }
 
-function findFileIn(dirs: string[], relative: string[]): string | null {
+function findFileIn(dirs: Array<string>, relative: Array<string>): string | null {
   for (const dir of dirs) {
     const candidate = path.join(dir, ...relative);
     if (existsSync(candidate)) {
@@ -62,11 +62,11 @@ function bundledToolPath(tool: ToolchainName, dataDir: string): string | null {
 }
 
 /** Default well-known install dirs merged with PATH dirs for system detection. */
-function systemSearchDirs(env: NodeJS.ProcessEnv): string[] {
+function systemSearchDirs(env: NodeJS.ProcessEnv): Array<string> {
   const home = env.USERPROFILE ?? env.HOME ?? "";
   const programFiles = env.ProgramFiles ?? (process.platform === "win32" ? "C:\\Program Files" : "");
   const localAppData = env.LOCALAPPDATA ?? "";
-  const dirs: string[] = [];
+  const dirs: Array<string> = [];
   for (const entry of (env.PATH ?? "").split(path.delimiter)) {
     if (entry.trim()) {
       dirs.push(entry.trim());
@@ -116,14 +116,14 @@ export function systemToolPath(tool: ToolchainName, env: NodeJS.ProcessEnv): str
 }
 
 /** Version-manager roots hide a bin dir per installed version; expand them. */
-function expandVersionManagerDirs(dirs: string[]): string[] {
-  const expanded: string[] = [];
+function expandVersionManagerDirs(dirs: Array<string>): Array<string> {
+  const expanded: Array<string> = [];
   for (const dir of dirs) {
     expanded.push(dir);
     const normalized = dir.replace(/\\/g, "/");
     if (!normalized.includes("/.nvm")) continue;
     // nvm layout: <root>/node/<version>/bin (POSIX), <root>\<version> (Windows)
-    let entries: string[] = [];
+    let entries: Array<string> = [];
     try {
       entries = readdirSync(dir);
     } catch {

@@ -62,7 +62,7 @@ export default defineConfig(({ mode }) => {
   const projectRoot = resolve('.')
   const isDev = mode !== 'production'
 
-  function computeExternalDeps(): string[] {
+  function computeExternalDeps(): Array<string> {
     const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'))
     const all = isDev
       ? {

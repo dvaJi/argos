@@ -8,13 +8,13 @@ export interface FileValidationResult {
   mimeType?: string;
   adapterType?: string;
   error?: string;
-  suggestedExtensions?: string[];
+  suggestedExtensions?: Array<string>;
 }
 
 export interface IFileValidationService {
   validateFile(filePath: string): Promise<FileValidationResult>;
-  getSupportedExtensions(): string[];
-  getSupportedMimeTypes(): string[];
+  getSupportedExtensions(): Array<string>;
+  getSupportedMimeTypes(): Array<string>;
 }
 
 export class FileValidationService implements IFileValidationService {
@@ -125,7 +125,7 @@ export class FileValidationService implements IFileValidationService {
    * Gets all supported file extensions for knowledge base processing
    * @returns Array of supported file extensions (without dots)
    */
-  getSupportedExtensions(): string[] {
+  getSupportedExtensions(): Array<string> {
     try {
       const adapterMap = getMimeTypeAdapterMap();
       const supportedExtensions = new Set<string>();
@@ -224,10 +224,10 @@ export class FileValidationService implements IFileValidationService {
    * Gets all supported MIME types for knowledge base processing
    * @returns Array of supported MIME types
    */
-  getSupportedMimeTypes(): string[] {
+  getSupportedMimeTypes(): Array<string> {
     try {
       const adapterMap = getMimeTypeAdapterMap();
-      const supportedMimeTypes: string[] = [];
+      const supportedMimeTypes: Array<string> = [];
 
       // Iterate through all MIME types in the adapter map
       for (const [mimeType, AdapterConstructor] of adapterMap.entries()) {

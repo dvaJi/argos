@@ -183,7 +183,7 @@ if (typeof window !== "undefined") {
   // Reflect session-status flips (turn start clears overrides, send →
   // working → returned, early snooze wake). TanStack Store's subscribe only passes the new state, so keep the
   // previous sessions in a closure to diff transitions.
-  let previousSessions: UISession[] = sessionStore.state.sessions;
+  let previousSessions: Array<UISession> = sessionStore.state.sessions;
   let previousActiveSessionId: string | null = sessionStore.state.activeSessionId;
   let lifecycleSwept = false;
   sessionStore.subscribe((state) => {

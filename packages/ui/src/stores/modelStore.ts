@@ -19,7 +19,7 @@ import { createModelClient } from "../../api/ModelClient";
 type ChatSelectableModelGroup = {
   providerId: string;
   providerName: string;
-  models: RENDERER_MODEL_META[];
+  models: Array<RENDERER_MODEL_META>;
 };
 
 const resolveRendererModelType = (
@@ -38,9 +38,9 @@ const resolveRendererModelType = (
 const modelClient = createModelClient();
 
 export const modelStore = new Store({
-  enabledModels: [] as { providerId: string; models: RENDERER_MODEL_META[] }[],
-  allProviderModels: [] as { providerId: string; models: RENDERER_MODEL_META[] }[],
-  customModels: [] as { providerId: string; models: RENDERER_MODEL_META[] }[],
+  enabledModels: [] as Array<{ providerId: string; models: Array<RENDERER_MODEL_META> }>,
+  allProviderModels: [] as Array<{ providerId: string; models: Array<RENDERER_MODEL_META> }>,
+  customModels: [] as Array<{ providerId: string; models: Array<RENDERER_MODEL_META> }>,
   listenersRegistered: false,
   initialized: false,
   isInitializing: false,
@@ -108,7 +108,10 @@ const getMaterializedProviderIds = () => {
   ).filter((providerId): providerId is string => Boolean(providerId));
 };
 
-const removeProviderGroups = (groups: { providerId: string; models: RENDERER_MODEL_META[] }[], providerId: string) => {
+const removeProviderGroups = (
+  groups: Array<{ providerId: string; models: Array<RENDERER_MODEL_META> }>,
+  providerId: string,
+) => {
   return groups.filter((group) => group.providerId !== providerId);
 };
 
@@ -241,7 +244,7 @@ const applyUserDefinedModelConfig = async (
   return normalized;
 };
 
-const updateCustomModelState = (providerId: string, models: RENDERER_MODEL_META[]) => {
+const updateCustomModelState = (providerId: string, models: Array<RENDERER_MODEL_META>) => {
   modelStore.setState((prev) => {
     const customIndex = prev.customModels.findIndex((item) => item.providerId === providerId);
     if (customIndex !== -1) {
@@ -253,7 +256,7 @@ const updateCustomModelState = (providerId: string, models: RENDERER_MODEL_META[
   });
 };
 
-const updateAllProviderState = (providerId: string, models: RENDERER_MODEL_META[]) => {
+const updateAllProviderState = (providerId: string, models: Array<RENDERER_MODEL_META>) => {
   modelStore.setState((prev) => {
     const idx = prev.allProviderModels.findIndex((item) => item.providerId === providerId);
     if (idx !== -1) {
@@ -265,7 +268,7 @@ const updateAllProviderState = (providerId: string, models: RENDERER_MODEL_META[
   });
 };
 
-const updateEnabledState = (providerId: string, models: RENDERER_MODEL_META[]) => {
+const updateEnabledState = (providerId: string, models: Array<RENDERER_MODEL_META>) => {
   const providerState = getProviderState(providerId);
   const enabledModelsList = providerState?.enable ? models.filter((model) => model.enabled) : [];
   modelStore.setState((prev) => {
@@ -319,7 +322,7 @@ const updateEnabledStateFromLocalProvider = (providerId: string) => {
 
 const updateLocalBatchModelStatus = (
   providerId: string,
-  updates: { modelId: string; enabled: boolean }[],
+  updates: Array<{ modelId: string; enabled: boolean }>,
 ): Map<string, boolean | null> => {
   const previousStates = new Map<string, boolean | null>();
 
@@ -386,7 +389,7 @@ const updateLocalBatchModelStatus = (
 };
 
 const rollbackLocalBatchModelStatus = (providerId: string, previousStates: Map<string, boolean | null>) => {
-  const rollbackUpdates: { modelId: string; enabled: boolean }[] = [];
+  const rollbackUpdates: Array<{ modelId: string; enabled: boolean }> = [];
   for (const [modelId, enabled] of previousStates) {
     if (enabled !== null) {
       rollbackUpdates.push({ modelId, enabled });
@@ -398,8 +401,11 @@ const rollbackLocalBatchModelStatus = (providerId: string, previousStates: Map<s
   }
 };
 
-const trackPendingBatchModelStatusEchoes = (providerId: string, updates: { modelId: string; enabled: boolean }[]) => {
-  const trackedEchoes: { statusKey: string; enabled: boolean }[] = [];
+const trackPendingBatchModelStatusEchoes = (
+  providerId: string,
+  updates: Array<{ modelId: string; enabled: boolean }>,
+) => {
+  const trackedEchoes: Array<{ statusKey: string; enabled: boolean }> = [];
   for (const update of updates) {
     const statusKey = getModelStatusKey(providerId, update.modelId);
     pendingModelStatusEchoes.set(statusKey, update.enabled);
@@ -415,7 +421,10 @@ const trackPendingBatchModelStatusEchoes = (providerId: string, updates: { model
   }, 1500);
 };
 
-const clearPendingBatchModelStatusEchoes = (providerId: string, updates: { modelId: string; enabled: boolean }[]) => {
+const clearPendingBatchModelStatusEchoes = (
+  providerId: string,
+  updates: Array<{ modelId: string; enabled: boolean }>,
+) => {
   for (const update of updates) {
     const statusKey = getModelStatusKey(providerId, update.modelId);
     if (pendingModelStatusEchoes.get(statusKey) === update.enabled) {
@@ -467,7 +476,9 @@ const refreshStandardModels = async (providerId: string): Promise<boolean> => {
   try {
     const providerState = getProviderState(providerId);
     const useProviderDbModels = providerState?.apiType !== "ollama";
-    let models: RENDERER_MODEL_META[] = useProviderDbModels ? await modelClient.getDbProviderModels(providerId) : [];
+    let models: Array<RENDERER_MODEL_META> = useProviderDbModels
+      ? await modelClient.getDbProviderModels(providerId)
+      : [];
 
     let storedModels = (await modelClient.getProviderModels(providerId)) ?? [];
 
@@ -521,7 +532,7 @@ const refreshStandardModels = async (providerId: string): Promise<boolean> => {
         storedModelMap.set(storedModel.id, normalized);
       }
 
-      const mergedModels: RENDERER_MODEL_META[] = [];
+      const mergedModels: Array<RENDERER_MODEL_META> = [];
 
       if (models.length === 0) {
         for (const model of storedModelMap.values()) {
@@ -710,7 +721,7 @@ const getActiveEnabledModels = () => {
   return modelStore.state.enabledModels.filter((group) => activeProviderIds.has(group.providerId));
 };
 
-export const getChatSelectableModelGroups = (): ChatSelectableModelGroup[] => {
+export const getChatSelectableModelGroups = (): Array<ChatSelectableModelGroup> => {
   const sorted = getSortedProviders();
   const orderedProviders = sorted.length > 0 ? sorted : providerStore.state.providers;
   return getChatSelectableModelGroupsFrom(orderedProviders, modelStore.state.enabledModels);
@@ -721,9 +732,9 @@ export const getChatSelectableModelGroups = (): ChatSelectableModelGroup[] => {
  * values they render (React Compiler requires dependency lists of plain values).
  */
 export const getChatSelectableModelGroupsFrom = (
-  orderedProviders: LLM_PROVIDER[],
-  enabledModels: { providerId: string; models: RENDERER_MODEL_META[] }[],
-): ChatSelectableModelGroup[] => {
+  orderedProviders: Array<LLM_PROVIDER>,
+  enabledModels: Array<{ providerId: string; models: Array<RENDERER_MODEL_META> }>,
+): Array<ChatSelectableModelGroup> => {
   const modelsByProviderId = new Map(
     enabledModels.flatMap((group) => {
       if (group.providerId === "acp") return [];
@@ -732,7 +743,7 @@ export const getChatSelectableModelGroupsFrom = (
     }),
   );
 
-  const result: ChatSelectableModelGroup[] = [];
+  const result: Array<ChatSelectableModelGroup> = [];
 
   for (const provider of orderedProviders) {
     if (!provider.enable || provider.id === "acp") {
@@ -823,7 +834,7 @@ const updateLocalModelStatus = (providerId: string, modelId: string, enabled: bo
       const modelIndex = currentModels.findIndex((m) => m.id === modelId);
       const sourceModel = updatedProviderModel ?? updatedCustomModel ?? currentModels[modelIndex];
 
-      let nextProviderModels: RENDERER_MODEL_META[];
+      let nextProviderModels: Array<RENDERER_MODEL_META>;
       if (enabled) {
         if (sourceModel) {
           const normalizedModel: RENDERER_MODEL_META = {
@@ -972,10 +983,10 @@ const updateCustomModel = async (
   }
 };
 
-const enableAllModels = async (providerId: string, models: RENDERER_MODEL_META[] = []): Promise<void> => {
+const enableAllModels = async (providerId: string, models: Array<RENDERER_MODEL_META> = []): Promise<void> => {
   const actionStart = getPerfNow();
   let previousStates: Map<string, boolean | null> | null = null;
-  let updates: { modelId: string; enabled: boolean }[] = [];
+  let updates: Array<{ modelId: string; enabled: boolean }> = [];
   try {
     const providerModelsData =
       models.length > 0
@@ -1011,10 +1022,10 @@ const enableAllModels = async (providerId: string, models: RENDERER_MODEL_META[]
   }
 };
 
-const disableAllModels = async (providerId: string, models: RENDERER_MODEL_META[] = []): Promise<void> => {
+const disableAllModels = async (providerId: string, models: Array<RENDERER_MODEL_META> = []): Promise<void> => {
   const actionStart = getPerfNow();
   let previousStates: Map<string, boolean | null> | null = null;
-  let updates: { modelId: string; enabled: boolean }[] = [];
+  let updates: Array<{ modelId: string; enabled: boolean }> = [];
   try {
     const providerModelsData =
       models.length > 0
@@ -1079,7 +1090,7 @@ const findModelByIdOrName = (modelId: string): { model: RENDERER_MODEL_META; pro
   return null;
 };
 
-let prevProviderIds: string[] = [];
+let prevProviderIds: Array<string> = [];
 let prevProviderStates: Array<{ id: string; enable: boolean }> = [];
 
 function syncWithProviderChanges(): void {
@@ -1168,7 +1179,7 @@ const setupModelListeners = () => {
   );
 
   const unsubscribeModelBatchStatusChanged = modelClient.onModelBatchStatusChanged(
-    async (msg: { providerId: string; updates: { modelId: string; enabled: boolean }[] }) => {
+    async (msg: { providerId: string; updates: Array<{ modelId: string; enabled: boolean }> }) => {
       for (const update of msg.updates) {
         const statusKey = getModelStatusKey(msg.providerId, update.modelId);
         const pendingEnabled = pendingModelStatusEchoes.get(statusKey);

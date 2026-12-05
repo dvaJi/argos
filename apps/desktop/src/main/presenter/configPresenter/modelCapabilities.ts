@@ -46,9 +46,9 @@ const OPENAI_REASONING_EFFORT_MODEL_FAMILIES = ["o1", "o3", "o4-mini", "gpt-5"];
 const OPENAI_VERBOSITY_MODEL_FAMILIES = ["gpt-5"];
 const OPENAI_REASONING_FALLBACK_PROVIDERS = new Set(["openai", "azure"]);
 const GROK_REASONING_EFFORT_MODEL_FAMILIES = ["grok-3-mini"];
-const DEFAULT_REASONING_EFFORT_OPTIONS: ReasoningEffort[] = ["minimal", "low", "medium", "high"];
-const BINARY_REASONING_EFFORT_OPTIONS: ReasoningEffort[] = ["low", "high"];
-const DEFAULT_VERBOSITY_OPTIONS: Verbosity[] = ["low", "medium", "high"];
+const DEFAULT_REASONING_EFFORT_OPTIONS: Array<ReasoningEffort> = ["minimal", "low", "medium", "high"];
+const BINARY_REASONING_EFFORT_OPTIONS: Array<ReasoningEffort> = ["low", "high"];
+const DEFAULT_VERBOSITY_OPTIONS: Array<Verbosity> = ["low", "medium", "high"];
 
 const normalizeCapabilityProviderId = (providerId: string): string => {
   return resolveProviderIdAlias(providerId.toLowerCase())?.toLowerCase() ?? providerId.toLowerCase();
@@ -77,7 +77,7 @@ const normalizeCapabilityModelId = (value: string | undefined): string =>
     .replace(/(\d)\.(?=\d)/g, "$1-")
     .replace(/-+/g, "-");
 
-const getProviderCapabilityModelLookupKeys = (value: string | undefined): string[] => {
+const getProviderCapabilityModelLookupKeys = (value: string | undefined): Array<string> => {
   const exactModelId = normalizeModelId(value);
   const slashUnprefixedModelId = normalizeSlashUnprefixedModelId(value);
   const dottedUnprefixedModelId = normalizeDottedProviderUnprefixedModelId(value);
@@ -90,7 +90,7 @@ const getProviderCapabilityModelLookupKeys = (value: string | undefined): string
   );
 };
 
-const matchesModelFamily = (modelId: string, families: string[]): boolean =>
+const matchesModelFamily = (modelId: string, families: Array<string>): boolean =>
   families.some((family) => modelId === family || modelId.startsWith(`${family}-`) || modelId.startsWith(`${family}.`));
 
 const hasReasoningPortrait = (portrait: ReasoningPortrait | undefined | null): portrait is ReasoningPortrait =>
@@ -99,14 +99,14 @@ const hasReasoningPortrait = (portrait: ReasoningPortrait | undefined | null): p
     Object.values(portrait).some((value) => (Array.isArray(value) ? value.length > 0 : value !== undefined)),
   );
 
-const normalizeEffortOptions = (options: ReasoningEffort[] | undefined): ReasoningEffort[] | undefined => {
+const normalizeEffortOptions = (options: Array<ReasoningEffort> | undefined): Array<ReasoningEffort> | undefined => {
   if (!options || options.length === 0) {
     return undefined;
   }
   return Array.from(new Set(options));
 };
 
-const normalizeVerbosityOptions = (options: Verbosity[] | undefined): Verbosity[] | undefined => {
+const normalizeVerbosityOptions = (options: Array<Verbosity> | undefined): Array<Verbosity> | undefined => {
   if (!options || options.length === 0) {
     return undefined;
   }
@@ -297,8 +297,8 @@ const portraitFromLegacyReasoning = (reasoning: ProviderModel["reasoning"]): Rea
 
 export class ModelCapabilities {
   private index: Map<string, Map<string, ProviderModel>> = new Map();
-  private modelLookupIndex: Map<string, Map<string, IndexedProviderModel[]>> = new Map();
-  private portraitRegistry: Map<string, IndexedPortrait[]> = new Map();
+  private modelLookupIndex: Map<string, Map<string, Array<IndexedProviderModel>>> = new Map();
+  private portraitRegistry: Map<string, Array<IndexedPortrait>> = new Map();
 
   constructor() {
     this.rebuildIndexFromDb();
@@ -320,7 +320,7 @@ export class ModelCapabilities {
     for (const [pid, provider] of Object.entries(providers)) {
       const pkey = pid.toLowerCase();
       const modelMap: Map<string, ProviderModel> = new Map();
-      const lookupMap: Map<string, IndexedProviderModel[]> = new Map();
+      const lookupMap: Map<string, Array<IndexedProviderModel>> = new Map();
 
       for (const model of provider.models || []) {
         const mid = model.id?.toLowerCase();
@@ -358,7 +358,7 @@ export class ModelCapabilities {
   }
 
   private selectIndexedProviderModelMatch(
-    entries: IndexedProviderModel[] | undefined,
+    entries: Array<IndexedProviderModel> | undefined,
   ): CapabilityModelMatch | undefined {
     if (!entries || entries.length === 0) {
       return undefined;
@@ -567,7 +567,10 @@ export class ModelCapabilities {
     return this.getProviderModelMatch(providerId, modelId) ?? this.getModelMatch(providerId, modelId);
   }
 
-  findCapabilityModelMatch(modelId: string, preferredProviderIds: string[] = []): CapabilityModelMatch | undefined {
+  findCapabilityModelMatch(
+    modelId: string,
+    preferredProviderIds: Array<string> = [],
+  ): CapabilityModelMatch | undefined {
     const resolvedPreferredProviderIds = Array.from(
       new Set(
         preferredProviderIds

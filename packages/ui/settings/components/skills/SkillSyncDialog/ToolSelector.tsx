@@ -4,7 +4,7 @@ import { Badge } from "#shadcn/components/ui/badge";
 import type { ScanResult } from "@argos/shared/types/skillSync";
 
 interface ToolSelectorProps {
-  tools: ScanResult[];
+  tools: Array<ScanResult>;
   selectedToolId: string | null;
   loading: boolean;
   onSelect: (tool: ScanResult) => void;

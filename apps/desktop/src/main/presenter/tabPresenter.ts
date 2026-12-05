@@ -35,7 +35,7 @@ export class TabPresenter implements ITabPresenter {
   private tabState: Map<number, TabData> = new Map();
 
   // Map of window ID to its list of tab IDs
-  private windowTabs: Map<number, number[]> = new Map();
+  private windowTabs: Map<number, Array<number>> = new Map();
 
   // Map of tab ID to its owning window ID
   private tabWindowMap: Map<number, number> = new Map();
@@ -559,7 +559,7 @@ export class TabPresenter implements ITabPresenter {
   /**
    * Get all tab data for the window.
    */
-  async getWindowTabsData(windowId: number): Promise<TabData[]> {
+  async getWindowTabsData(windowId: number): Promise<Array<TabData>> {
     const tabsInWindow = this.windowTabs.get(windowId) || [];
     return tabsInWindow.map((tabId) => {
       const state = this.tabState.get(tabId) || ({} as TabData);
@@ -832,7 +832,7 @@ export class TabPresenter implements ITabPresenter {
   /**
    * Reorder tabs within a window.
    */
-  async reorderTabs(windowId: number, tabIds: number[]): Promise<boolean> {
+  async reorderTabs(windowId: number, tabIds: Array<number>): Promise<boolean> {
     log.info("reorderTabs", windowId, tabIds);
 
     const windowTabs = this.windowTabs.get(windowId);

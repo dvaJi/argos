@@ -255,9 +255,9 @@ const buildPromotedPreviewKey = (toolCallId: string | undefined, previewId: stri
 
 const collectRemoteImageAssetCandidates = (
   messageId: string,
-  blocks: AssistantMessageBlock[],
-): RemoteImageAssetCandidate[] => {
-  const candidates: RemoteImageAssetCandidate[] = [];
+  blocks: Array<AssistantMessageBlock>,
+): Array<RemoteImageAssetCandidate> => {
+  const candidates: Array<RemoteImageAssetCandidate> = [];
   const promotedPreviewKeys = new Set(
     blocks
       .filter((candidateBlock) => candidateBlock.type === "image")
@@ -366,13 +366,13 @@ export interface RemoteConversationSnapshot {
   messageId: string | null;
   text: string;
   traceText?: string;
-  deliverySegments?: RemoteDeliverySegment[];
+  deliverySegments?: Array<RemoteDeliverySegment>;
   statusText?: string;
   finalText?: string;
   draftText?: string;
-  renderBlocks?: RemoteRenderableBlock[];
+  renderBlocks?: Array<RemoteRenderableBlock>;
   fullText?: string;
-  generatedImages?: RemoteGeneratedImageAsset[];
+  generatedImages?: Array<RemoteGeneratedImageAsset>;
   completed: boolean;
   pendingInteraction: RemotePendingInteraction | null;
 }
@@ -385,7 +385,7 @@ export interface RemoteConversationExecution {
 
 export interface RemoteConversationInput {
   text: string;
-  attachments?: RemoteInputAttachment[];
+  attachments?: Array<RemoteInputAttachment>;
   sourceMessageId?: string;
 }
 
@@ -540,7 +540,7 @@ export class RemoteConversationRunner {
     );
   }
 
-  async listSessions(endpointKey: string): Promise<SessionWithState[]> {
+  async listSessions(endpointKey: string): Promise<Array<SessionWithState>> {
     const agentId = await this.resolveSessionListAgentId(endpointKey);
     const sessions = await this.deps.sessionPort.getSessionList({
       agentId,
@@ -583,7 +583,7 @@ export class RemoteConversationRunner {
     return session;
   }
 
-  async listAvailableModelProviders(): Promise<TelegramModelProviderOption[]> {
+  async listAvailableModelProviders(): Promise<Array<TelegramModelProviderOption>> {
     const enabledProviders = this.deps.configPort.getEnabledProviders();
     const enabledModelGroups = await this.deps.configPort.getAllEnabledModels();
     const providerNameById = new Map(enabledProviders.map((provider) => [provider.id, provider.name]));
@@ -609,7 +609,7 @@ export class RemoteConversationRunner {
     return await this.deps.sessionPort.setSessionModel(session.id, providerId, modelId);
   }
 
-  async listAvailableAgents(): Promise<TelegramAgentOption[]> {
+  async listAvailableAgents(): Promise<Array<TelegramAgentOption>> {
     const agents = await this.deps.configPort.listAgents();
     return agents
       .filter((agent) => agent.enabled !== false)
@@ -934,7 +934,7 @@ export class RemoteConversationRunner {
     endpointKey: string,
     session: Pick<SessionWithState, "id" | "projectDir" | "agentId">,
     input: RemoteConversationInput,
-  ): Promise<MessageFile[]> {
+  ): Promise<Array<MessageFile>> {
     const inputAttachments = input.attachments?.filter(Boolean) ?? [];
     const attachments = inputAttachments.filter((attachment) => {
       const shouldUse = hasAttachmentDownloadSource(attachment);
@@ -965,7 +965,7 @@ export class RemoteConversationRunner {
     );
     await fs.mkdir(assetDir, { recursive: true });
 
-    const files: MessageFile[] = [];
+    const files: Array<MessageFile> = [];
     for (const [index, attachment] of attachments.entries()) {
       const mediaType = attachment.mediaType?.trim() || "application/octet-stream";
       const fileName = sanitizeFileName(attachment.filename, `attachment-${index + 1}`, mediaType);
@@ -1177,7 +1177,7 @@ export class RemoteConversationRunner {
     };
   }
 
-  private async loadSearchResults(messageId: string, searchId?: string): Promise<SearchResult[]> {
+  private async loadSearchResults(messageId: string, searchId?: string): Promise<Array<SearchResult>> {
     if (typeof this.deps.sessionPort.getSearchResults !== "function") {
       return [];
     }
@@ -1198,8 +1198,8 @@ export class RemoteConversationRunner {
     endpointKey: string,
     session: Pick<SessionWithState, "id" | "projectDir" | "agentId">,
     messageId: string,
-    blocks: AssistantMessageBlock[],
-  ): Promise<RemoteGeneratedImageAsset[]> {
+    blocks: Array<AssistantMessageBlock>,
+  ): Promise<Array<RemoteGeneratedImageAsset>> {
     const imageCandidates = collectRemoteImageAssetCandidates(messageId, blocks);
 
     if (imageCandidates.length === 0) {
@@ -1236,7 +1236,7 @@ export class RemoteConversationRunner {
       return [];
     }
 
-    const assets: RemoteGeneratedImageAsset[] = [];
+    const assets: Array<RemoteGeneratedImageAsset> = [];
     for (const [candidateIndex, candidate] of imageCandidates.entries()) {
       try {
         const imageContent = await resolveGeneratedImageContent(candidate.data, candidate.mimeType);

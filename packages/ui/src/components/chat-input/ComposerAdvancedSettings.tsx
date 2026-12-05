@@ -29,7 +29,7 @@ type ToolGroupItem =
 type ToolGroup = {
   name: string;
   label: string;
-  items: ToolGroupItem[];
+  items: Array<ToolGroupItem>;
 };
 const GROUP_LABELS: Record<string, string> = {
   "agent-filesystem": "File System",
@@ -55,7 +55,7 @@ const toolClient = createToolClient();
 const sessionClient = createSessionClient();
 const settingsClient = createSettingsClient();
 const skillClient = createSkillClient();
-function normalizeToolNames(toolNames: string[] | null | undefined): string[] {
+function normalizeToolNames(toolNames: Array<string> | null | undefined): Array<string> {
   if (!Array.isArray(toolNames)) return [];
   return Array.from(
     new Set(
@@ -72,7 +72,7 @@ function normalizeToolNames(toolNames: string[] | null | undefined): string[] {
 function resolveActiveSession(input: {
   activeSessionId: string | null;
   activeSessionSummary: UIActiveSessionSummary | null;
-  sessions: UISession[];
+  sessions: Array<UISession>;
   bootstrapActiveSession: UISession | null;
 }): UISession | UIActiveSessionSummary | undefined {
   const { activeSessionId, activeSessionSummary, sessions, bootstrapActiveSession } = input;
@@ -88,8 +88,8 @@ type LoadAgentToolsArgs = {
   argosSessionId: string | null;
   workspacePath: string | null;
   loadTokenRef: RefObject<number>;
-  setAgentTools: (tools: MCPToolDefinition[]) => void;
-  setDisabledToolNames: (toolNames: string[]) => void;
+  setAgentTools: (tools: Array<MCPToolDefinition>) => void;
+  setDisabledToolNames: (toolNames: Array<string>) => void;
   setToolsLoading: (loading: boolean) => void;
 };
 async function loadAgentTools(args: LoadAgentToolsArgs): Promise<void> {
@@ -148,9 +148,9 @@ export default function ComposerAdvancedSettings() {
   const { projects, selectedProjectPath } = useProjectStore();
   const [panelOpen, setPanelOpen] = useState(false);
   const [toolsLoading, setToolsLoading] = useState(false);
-  const [agentTools, setAgentTools] = useState<MCPToolDefinition[]>([]);
-  const [disabledToolNames, setDisabledToolNames] = useState<string[]>([]);
-  const [pendingToolNames, setPendingToolNames] = useState<string[]>([]);
+  const [agentTools, setAgentTools] = useState<Array<MCPToolDefinition>>([]);
+  const [disabledToolNames, setDisabledToolNames] = useState<Array<string>>([]);
+  const [pendingToolNames, setPendingToolNames] = useState<Array<string>>([]);
   const latestLoadTokenRef = useRef(0);
   const unsubscribeRef = useRef<(() => void) | null>(null);
   const activeSession = resolveActiveSession({
@@ -187,7 +187,7 @@ export default function ComposerAdvancedSettings() {
   const showSubagents = isArgosContext && activeSessionId === null;
   const subagentEnabled = draftState.subagentEnabled;
   const groupedAgentTools = (() => {
-    const groups = new Map<string, ToolGroupItem[]>();
+    const groups = new Map<string, Array<ToolGroupItem>>();
     for (const tool of agentTools) {
       const existing = groups.get(tool.server.name) ?? [];
       const toolName = tool.function.name;
@@ -239,7 +239,7 @@ export default function ComposerAdvancedSettings() {
     });
     setPanelOpen(false);
   };
-  const persistDisabledTools = async (nextList: string[], affectedToolNames: string[]) => {
+  const persistDisabledTools = async (nextList: Array<string>, affectedToolNames: Array<string>) => {
     if (!argosSessionId) {
       draftStoreRef.setState((prev) => ({
         ...prev,
@@ -419,7 +419,7 @@ function AdvancedSettingsPanelHeader({ onOpenSettings }: AdvancedSettingsPanelHe
 }
 interface AgentToolsSectionProps {
   loading: boolean;
-  groups: ToolGroup[];
+  groups: Array<ToolGroup>;
   isItemEnabled: (item: ToolGroupItem) => boolean;
   isItemPending: (item: ToolGroupItem) => boolean;
   onToggleItem: (item: ToolGroupItem) => void;
@@ -507,7 +507,7 @@ function AgentToolGroupBlock({
 }
 interface McpServersSectionProps {
   hasPlugins: boolean;
-  servers: { name: string; icons?: string }[];
+  servers: Array<{ name: string; icons?: string }>;
   getToolsCount: (serverName: string) => number;
 }
 
@@ -537,7 +537,7 @@ function McpServersSection({ hasPlugins, servers, getToolsCount }: McpServersSec
   );
 }
 interface PluginServersSectionProps {
-  servers: { name: string; icons?: string; descriptions?: string }[];
+  servers: Array<{ name: string; icons?: string; descriptions?: string }>;
   getToolsCount: (serverName: string) => number;
 }
 

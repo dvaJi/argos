@@ -20,7 +20,7 @@ export interface MemoryInjectionMemory {
 
 export interface MemoryInjectionPayload {
   selfModel: string | null;
-  memories: MemoryInjectionMemory[];
+  memories: Array<MemoryInjectionMemory>;
   working?: string | null;
   tokenBudget?: number | null;
 }
@@ -84,7 +84,7 @@ export interface MemoryRuntimePort extends MemoryInjectionPort {
     spanText: string;
     model: { providerId: string; modelId: string };
     sourceSession?: string | null;
-    sourceEntryIds?: number[] | null;
+    sourceEntryIds?: Array<number> | null;
   }): Promise<MemoryExtractionResult>;
 
   maybeReflect(
@@ -142,7 +142,7 @@ function toPayload(input: MemoryInjectionPayload | MemoryInjectionResult | null)
 
 const MEMORY_INJECTION_POLICY_VERSION = 1;
 
-function fitSectionWithinBudget(sections: string[], header: string, body: string, budget: number): string | null {
+function fitSectionWithinBudget(sections: Array<string>, header: string, body: string, budget: number): string | null {
   const projectedTokens = (candidate: string): number =>
     estimateTokens([...sections, buildSection(header, candidate)].join("\n\n"));
   if (projectedTokens(body) <= budget) return buildSection(header, body);
@@ -163,7 +163,12 @@ function minimalSectionBody(body: string): string {
   return body.length > MIN_SECTION_BODY_CHARS ? body.slice(0, MIN_SECTION_BODY_CHARS) : body;
 }
 
-function placeHighPrioritySections(sections: string[], personaBody: string, workingBody: string, budget: number): void {
+function placeHighPrioritySections(
+  sections: Array<string>,
+  personaBody: string,
+  workingBody: string,
+  budget: number,
+): void {
   if (personaBody && workingBody) {
     const skeletons = [buildSection(SELF_MODEL_HEADER, ""), buildSection(WORKING_MEMORY_HEADER, "")];
     if (estimateTokens([...sections, ...skeletons].join("\n\n")) > budget) {
@@ -208,7 +213,7 @@ function assembleMemorySection(payload: MemoryInjectionPayload | null): {
     };
   }
   const budget = resolveInjectionTokenBudget(payload.tokenBudget);
-  const sections: string[] = [];
+  const sections: Array<string> = [];
 
   const personaBody = payload.selfModel ? sanitizeForInjection(payload.selfModel) : "";
   const workingBody = payload.working ? sanitizeForInjection(payload.working) : "";
@@ -219,7 +224,7 @@ function assembleMemorySection(payload: MemoryInjectionPayload | null): {
     ...recalled.filter((memory) => memory.kind !== "episodic"),
     ...recalled.filter((memory) => memory.kind === "episodic"),
   ];
-  const lines: string[] = [];
+  const lines: Array<string> = [];
   const selected: MemoryInjectionManifest["selected"] = [];
   const dropped: MemoryInjectionManifest["dropped"] = [];
   for (const memory of ordered) {

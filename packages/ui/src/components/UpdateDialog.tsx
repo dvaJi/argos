@@ -121,8 +121,8 @@ function StatusCell({ row }: { row: MachineUpdateRow }) {
 
 /** Everything the dialog shows, derived from the update-center rows. */
 type DialogModel = {
-  visibleRows: MachineUpdateRow[];
-  offline: MachineUpdateRow[];
+  visibleRows: Array<MachineUpdateRow>;
+  offline: Array<MachineUpdateRow>;
   /** At least one row has something "Update" can change. */
   canUpdate: boolean;
   /** A row has run before (or is running), so the Status column is worth showing. */
@@ -133,7 +133,7 @@ type DialogModel = {
   summary: string;
 };
 
-function deriveDialogModel(rows: MachineUpdateRow[], running: boolean): DialogModel {
+function deriveDialogModel(rows: Array<MachineUpdateRow>, running: boolean): DialogModel {
   const actionable = rows.filter(rowIsActionable);
   const visibleRows = rows.filter((row) => rowHasUpdates(row) || row.run.state !== "idle");
   const agentCount = visibleRows.reduce((sum, row) => sum + row.agents.length, 0);
@@ -202,7 +202,7 @@ function UpdateDialogFooter({
   );
 }
 
-function MachineRowsTable({ rows, showStatus }: { rows: MachineUpdateRow[]; showStatus: boolean }) {
+function MachineRowsTable({ rows, showStatus }: { rows: Array<MachineUpdateRow>; showStatus: boolean }) {
   return (
     <Table>
       <TableHeader>

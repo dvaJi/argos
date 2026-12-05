@@ -63,20 +63,20 @@ export interface IAgentSessionPresenter {
     projectDir: string;
     permissionMode?: PermissionMode;
   }): Promise<SessionWithState>;
-  listPendingInputs(sessionId: string): Promise<PendingSessionInputRecord[]>;
+  listPendingInputs(sessionId: string): Promise<Array<PendingSessionInputRecord>>;
   queuePendingInput(sessionId: string, content: string | SendMessageInput): Promise<PendingSessionInputRecord>;
   updateQueuedInput(
     sessionId: string,
     itemId: string,
     content: string | SendMessageInput,
   ): Promise<PendingSessionInputRecord>;
-  moveQueuedInput(sessionId: string, itemId: string, toIndex: number): Promise<PendingSessionInputRecord[]>;
+  moveQueuedInput(sessionId: string, itemId: string, toIndex: number): Promise<Array<PendingSessionInputRecord>>;
   convertPendingInputToSteer(sessionId: string, itemId: string): Promise<PendingSessionInputRecord>;
   steerPendingInput?(sessionId: string, itemId: string): Promise<PendingSessionInputRecord>;
   deletePendingInput(sessionId: string, itemId: string): Promise<void>;
   resumePendingQueue?(sessionId: string): Promise<void>;
-  getViewManifests?(sessionId: string): Promise<ArgosTapeViewManifestRecord[]>;
-  getViewLineage?(sessionId: string): Promise<ArgosTapeViewManifestRecord[]>;
+  getViewManifests?(sessionId: string): Promise<Array<ArgosTapeViewManifestRecord>>;
+  getViewLineage?(sessionId: string): Promise<Array<ArgosTapeViewManifestRecord>>;
   sendMessage(sessionId: string, content: string | SendMessageInput): Promise<MessageStartResult>;
   steerActiveTurn(sessionId: string, content: string | SendMessageInput): Promise<void>;
   retryMessage(sessionId: string, messageId: string): Promise<void>;
@@ -88,9 +88,9 @@ export interface IAgentSessionPresenter {
     projectDir?: string;
     includeSubagents?: boolean;
     parentSessionId?: string;
-  }): Promise<SessionWithState[]>;
+  }): Promise<Array<SessionWithState>>;
   getSession(sessionId: string): Promise<SessionWithState | null>;
-  getMessages(sessionId: string): Promise<ChatMessageRecord[]>;
+  getMessages(sessionId: string): Promise<Array<ChatMessageRecord>>;
   listMessagesPage(
     sessionId: string,
     options?: {
@@ -98,26 +98,26 @@ export interface IAgentSessionPresenter {
       cursor?: MessagePageCursor | null;
     },
   ): Promise<ChatMessagePageResult>;
-  searchHistory(query: string, options?: HistorySearchOptions): Promise<HistorySearchHit[]>;
+  searchHistory(query: string, options?: HistorySearchOptions): Promise<Array<HistorySearchHit>>;
   getSessionCompactionState(sessionId: string): Promise<SessionCompactionState>;
   compactSession(sessionId: string): Promise<{ compacted: boolean; state: SessionCompactionState }>;
   getTapeInfo(sessionId: string): Promise<AgentTapeInfo>;
-  searchTape(sessionId: string, query: string, options?: AgentTapeSearchOptions): Promise<AgentTapeSearchResult[]>;
-  listTapeAnchors(sessionId: string, options?: AgentTapeAnchorsOptions): Promise<AgentTapeAnchorResult[]>;
+  searchTape(sessionId: string, query: string, options?: AgentTapeSearchOptions): Promise<Array<AgentTapeSearchResult>>;
+  listTapeAnchors(sessionId: string, options?: AgentTapeAnchorsOptions): Promise<Array<AgentTapeAnchorResult>>;
   handoffTape(sessionId: string, name: string, state?: Record<string, unknown>): Promise<AgentTapeAnchorResult>;
   mergeSubagentTape(parentSessionId: string, childSessionId: string, meta?: Record<string, unknown>): Promise<void>;
   discardSubagentTape(parentSessionId: string, childSessionId: string, meta?: Record<string, unknown>): Promise<void>;
-  getSearchResults(messageId: string, searchId?: string): Promise<SearchResult[]>;
-  listMessageTraces(messageId: string): Promise<MessageTraceRecord[]>;
+  getSearchResults(messageId: string, searchId?: string): Promise<Array<SearchResult>>;
+  listMessageTraces(messageId: string): Promise<Array<MessageTraceRecord>>;
   getMessageTraceCount(messageId: string): Promise<number>;
-  getMessageIds(sessionId: string): Promise<string[]>;
+  getMessageIds(sessionId: string): Promise<Array<string>>;
   getMessage(messageId: string): Promise<ChatMessageRecord | null>;
   translateText(text: string, locale?: string, agentId?: string): Promise<string>;
   activateSession(webContentsId: number, sessionId: string): Promise<void>;
   deactivateSession(webContentsId: number): Promise<void>;
   getActiveSession(webContentsId: number): Promise<SessionWithState | null>;
   getActiveSessionId(webContentsId: number): string | null;
-  getAgents(): Promise<Agent[]>;
+  getAgents(): Promise<Array<Agent>>;
   getLightweightSessionList(options?: {
     limit?: number;
     cursor?: SessionPageCursor | null;
@@ -125,7 +125,7 @@ export interface IAgentSessionPresenter {
     agentId?: string;
     prioritizeSessionId?: string;
   }): Promise<SessionLightweightListResult>;
-  getLightweightSessionsByIds(sessionIds: string[]): Promise<SessionListItem[]>;
+  getLightweightSessionsByIds(sessionIds: Array<string>): Promise<Array<SessionListItem>>;
   renameSession(sessionId: string, title: string): Promise<void>;
   toggleSessionPinned(sessionId: string, pinned: boolean): Promise<void>;
   clearSessionMessages(sessionId: string): Promise<void>;
@@ -138,8 +138,8 @@ export interface IAgentSessionPresenter {
   moveAgentSessions(
     fromAgentId: string,
     toAgentId: string,
-  ): Promise<{ movedSessionIds: string[]; deletedSessionIds: string[] }>;
-  deleteAgentSessions(agentId: string): Promise<string[]>;
+  ): Promise<{ movedSessionIds: Array<string>; deletedSessionIds: Array<string> }>;
+  deleteAgentSessions(agentId: string): Promise<Array<string>>;
   moveSessionToAgent(sessionId: string, toAgentId: string): Promise<SessionWithState>;
   cancelGeneration(sessionId: string): Promise<void>;
   respondToolInteraction(
@@ -167,8 +167,8 @@ export interface IAgentSessionPresenter {
   setSessionModel(sessionId: string, providerId: string, modelId: string): Promise<SessionWithState>;
   setSessionProjectDir(sessionId: string, projectDir: string | null): Promise<SessionWithState>;
   getSessionGenerationSettings(sessionId: string): Promise<SessionGenerationSettings | null>;
-  getSessionDisabledAgentTools(sessionId: string): Promise<string[]>;
-  updateSessionDisabledAgentTools(sessionId: string, disabledAgentTools: string[]): Promise<string[]>;
+  getSessionDisabledAgentTools(sessionId: string): Promise<Array<string>>;
+  updateSessionDisabledAgentTools(sessionId: string, disabledAgentTools: Array<string>): Promise<Array<string>>;
   updateSessionGenerationSettings(
     sessionId: string,
     settings: Partial<SessionGenerationSettings>,

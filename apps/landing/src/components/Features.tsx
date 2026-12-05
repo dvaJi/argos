@@ -46,7 +46,7 @@ function SearchChips() {
   );
 }
 
-const FEATURES: Feature[] = [
+const FEATURES: Array<Feature> = [
   {
     title: "Multi-LLM chat",
     description:

@@ -14,7 +14,7 @@ type PermissionArgsSection = {
 export type PermissionArgsView = {
   /** Short one-line summary, e.g. "Write src/server/mod.rs (84 lines)". */
   summary?: string;
-  sections: PermissionArgsSection[];
+  sections: Array<PermissionArgsSection>;
 };
 
 function lineCount(value: string): number {
@@ -44,7 +44,7 @@ export function describePermissionArgs(toolName: string, rawArgs: string): Permi
   if (args && (name === "bash" || name === "powershell")) {
     const command = str(args.command);
     if (command !== undefined) {
-      const sections: PermissionArgsSection[] = [{ label: "Command", code: command }];
+      const sections: Array<PermissionArgsSection> = [{ label: "Command", code: command }];
       const timeout = args.timeout;
       if (typeof timeout === "number") sections.push({ label: "Timeout", text: `${timeout}s` });
       const lines = lineCount(command);

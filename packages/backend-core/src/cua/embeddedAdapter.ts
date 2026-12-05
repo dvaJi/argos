@@ -53,7 +53,7 @@ type RunningDaemon = {
   stderr: () => string;
 };
 
-type SpawnProcess = (command: string, args: string[], options: SpawnOptions) => ChildProcess;
+type SpawnProcess = (command: string, args: Array<string>, options: SpawnOptions) => ChildProcess;
 
 type AdapterDependencies = {
   spawnProcess: SpawnProcess;
@@ -111,7 +111,7 @@ const cleanupEndpoint = (endpoint: string, platform: NodeJS.Platform, identity?:
   }
 };
 
-const decodeUtf8Tail = (chunks: Buffer[], byteLength: number): string => {
+const decodeUtf8Tail = (chunks: Array<Buffer>, byteLength: number): string => {
   const bytes = Buffer.concat(chunks, byteLength);
   let start = Math.max(0, bytes.length - MAX_STDERR_BYTES);
   while (start < bytes.length && (bytes[start] & 0xc0) === 0x80) {
@@ -202,7 +202,7 @@ export const requestCuaDaemonMetadata = async (
 ): Promise<CuaDaemonMetadata> =>
   await new Promise<CuaDaemonMetadata>((resolve, reject) => {
     const socket = net.createConnection(endpoint);
-    const chunks: Buffer[] = [];
+    const chunks: Array<Buffer> = [];
     let byteLength = 0;
     let settled = false;
 
@@ -351,7 +351,7 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
     this.persistLaunchContext(safetyHooks, endpoint);
     let capturedIdentity: EndpointIdentity | undefined;
     let endpointIdentityCaptureAttempted = false;
-    const stderrChunks: Buffer[] = [];
+    const stderrChunks: Array<Buffer> = [];
     let stderrLength = 0;
     let childError: Error | undefined;
     const child = this.dependencies.spawnProcess(
@@ -408,7 +408,7 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
       this.running = { child, endpoint, endpointIdentity: capturedIdentity, stderr };
       return this.proxyConfiguration(endpoint);
     } catch (error) {
-      const cleanupErrors: unknown[] = [];
+      const cleanupErrors: Array<unknown> = [];
       if (this.options.platform !== "win32" && !endpointIdentityCaptureAttempted) {
         try {
           capturedIdentity = this.dependencies.captureEndpointIdentity(endpoint, this.options.platform);

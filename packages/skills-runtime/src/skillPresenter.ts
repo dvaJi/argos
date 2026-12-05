@@ -42,7 +42,7 @@ interface ExternalSkillSource {
   dir: string;
 }
 
-const EXTERNAL_SKILL_SOURCES: ExternalSkillSource[] = [
+const EXTERNAL_SKILL_SOURCES: Array<ExternalSkillSource> = [
   { id: "claude-code", label: "Claude Code", dir: "~/.claude/skills" },
   { id: "codex", label: "OpenAI Codex", dir: "~/.codex/skills" },
   { id: "cursor", label: "Cursor", dir: "~/.cursor/skills" },
@@ -137,9 +137,9 @@ const DRAFT_INJECTION_PATTERNS = [
 
 export interface SkillSessionStatePort {
   hasNewSession(conversationId: string): Promise<boolean>;
-  getPersistedNewSessionSkills(conversationId: string): string[];
-  setPersistedNewSessionSkills(conversationId: string, skills: string[]): void;
-  repairImportedLegacySessionSkills(conversationId: string): Promise<string[]>;
+  getPersistedNewSessionSkills(conversationId: string): Array<string>;
+  setPersistedNewSessionSkills(conversationId: string, skills: Array<string>): void;
+  repairImportedLegacySessionSkills(conversationId: string): Promise<Array<string>>;
 }
 
 function createDefaultSkillExtensionConfig(): SkillExtensionConfig {
@@ -221,7 +221,7 @@ export class SkillPresenter implements ISkillPresenter {
   private watcher: FSWatcher | null = null;
   private initialized: boolean = false;
   // Prevent concurrent discovery calls (race condition protection)
-  private discoveryPromise: Promise<SkillMetadata[]> | null = null;
+  private discoveryPromise: Promise<Array<SkillMetadata>> | null = null;
   private legacySkillRetirementWarnings: Set<string> = new Set();
 
   constructor(
@@ -315,7 +315,7 @@ export class SkillPresenter implements ISkillPresenter {
   /**
    * Discover all skills from the skills directory
    */
-  async discoverSkills(): Promise<SkillMetadata[]> {
+  async discoverSkills(): Promise<Array<SkillMetadata>> {
     this.metadataCache.clear();
     this.contentCache.clear();
 
@@ -323,7 +323,7 @@ export class SkillPresenter implements ISkillPresenter {
       return [];
     }
 
-    let discoveredSkills: SkillMetadata[];
+    let discoveredSkills: Array<SkillMetadata>;
     try {
       const workerResult = await this.ports.services!.discoverMetadata!({
         skillsDir: this.skillsDir,
@@ -372,7 +372,7 @@ export class SkillPresenter implements ISkillPresenter {
     return skills;
   }
 
-  private async discoverSkillsOnMainThread(): Promise<SkillMetadata[]> {
+  private async discoverSkillsOnMainThread(): Promise<Array<SkillMetadata>> {
     const discovered = new Map<string, SkillMetadata>();
     const skillManifestPaths = [...this.collectSkillManifestPaths(this.skillsDir)].sort((left, right) =>
       left.localeCompare(right),
@@ -401,8 +401,8 @@ export class SkillPresenter implements ISkillPresenter {
     return Array.from(discovered.values());
   }
 
-  private async discoverPluginSkillsOnMainThread(): Promise<SkillMetadata[]> {
-    const discovered: SkillMetadata[] = [];
+  private async discoverPluginSkillsOnMainThread(): Promise<Array<SkillMetadata>> {
+    const discovered: Array<SkillMetadata> = [];
     for (const contribution of this.pluginSkillContributions.values()) {
       const skillPath = path.join(contribution.skillRoot, "SKILL.md");
       const dirName = path.basename(contribution.skillRoot);
@@ -423,8 +423,8 @@ export class SkillPresenter implements ISkillPresenter {
     return discovered;
   }
 
-  private async discoverExternalSkills(): Promise<SkillMetadata[]> {
-    const results: SkillMetadata[] = [];
+  private async discoverExternalSkills(): Promise<Array<SkillMetadata>> {
+    const results: Array<SkillMetadata> = [];
     const homeDir = this.ports.paths.homeDir();
 
     for (const source of EXTERNAL_SKILL_SOURCES) {
@@ -503,7 +503,7 @@ export class SkillPresenter implements ISkillPresenter {
    * Get list of all skill metadata (from cache)
    * Uses discoveryPromise pattern to prevent race conditions
    */
-  async getMetadataList(): Promise<SkillMetadata[]> {
+  async getMetadataList(): Promise<Array<SkillMetadata>> {
     if (this.metadataCache.size === 0) {
       if (!this.discoveryPromise) {
         this.discoveryPromise = this.discoverSkills().finally(() => {
@@ -515,7 +515,7 @@ export class SkillPresenter implements ISkillPresenter {
     return this.getVisibleMetadataFromCache();
   }
 
-  private getVisibleMetadataFromCache(): SkillMetadata[] {
+  private getVisibleMetadataFromCache(): Array<SkillMetadata> {
     return this.sortSkillMetadata(
       Array.from(this.metadataCache.values()).filter((skill) => this.isSkillVisible(skill)),
     );
@@ -525,7 +525,7 @@ export class SkillPresenter implements ISkillPresenter {
     return Boolean(metadata);
   }
 
-  private sortSkillMetadata(skills: SkillMetadata[]): SkillMetadata[] {
+  private sortSkillMetadata(skills: Array<SkillMetadata>): Array<SkillMetadata> {
     return [...skills].sort((left, right) => {
       return (left.category ?? "").localeCompare(right.category ?? "") || left.name.localeCompare(right.name);
     });
@@ -544,7 +544,7 @@ export class SkillPresenter implements ISkillPresenter {
     }
 
     const lines = skills.map((skill) => {
-      const details: string[] = [];
+      const details: Array<string> = [];
       if (skill.category) {
         details.push(`category=${skill.category}`);
       }
@@ -1100,7 +1100,7 @@ export class SkillPresenter implements ISkillPresenter {
     }
   }
 
-  private supportsCurrentPlatform(platforms?: string[]): boolean {
+  private supportsCurrentPlatform(platforms?: Array<string>): boolean {
     if (!platforms?.length) {
       return true;
     }
@@ -1132,7 +1132,7 @@ export class SkillPresenter implements ISkillPresenter {
     return null;
   }
 
-  private getBuiltinSkillsDirCandidates(): string[] {
+  private getBuiltinSkillsDirCandidates(): Array<string> {
     return this.ports.paths.bundledSkillRoots();
   }
 
@@ -1371,7 +1371,7 @@ export class SkillPresenter implements ISkillPresenter {
       }
 
       const segments = normalizedEntry.split("/");
-      const safeSegments: string[] = [];
+      const safeSegments: Array<string> = [];
       for (const segment of segments) {
         if (!segment || segment === ".") {
           continue;
@@ -1605,7 +1605,7 @@ export class SkillPresenter implements ISkillPresenter {
   /**
    * Get folder tree for a skill
    */
-  async getSkillFolderTree(name: string): Promise<SkillFolderNode[]> {
+  async getSkillFolderTree(name: string): Promise<Array<SkillFolderNode>> {
     const metadata = this.metadataCache.get(name);
     if (!metadata) {
       return [];
@@ -1621,14 +1621,14 @@ export class SkillPresenter implements ISkillPresenter {
     dirPath: string,
     depth: number = 0,
     maxDepth: number = SKILL_CONFIG.FOLDER_TREE_MAX_DEPTH,
-  ): SkillFolderNode[] {
+  ): Array<SkillFolderNode> {
     if (depth >= maxDepth) {
       return [];
     }
 
     try {
       const entries = fs.readdirSync(dirPath, { withFileTypes: true });
-      const nodes: SkillFolderNode[] = [];
+      const nodes: Array<SkillFolderNode> = [];
 
       for (const entry of entries) {
         // Skip symbolic links to prevent infinite recursion
@@ -1702,7 +1702,7 @@ export class SkillPresenter implements ISkillPresenter {
     this.contentCache.delete(name);
   }
 
-  async listSkillScripts(name: string): Promise<SkillScriptDescriptor[]> {
+  async listSkillScripts(name: string): Promise<Array<SkillScriptDescriptor>> {
     if (this.metadataCache.size === 0) {
       await this.discoverSkills();
     }
@@ -1743,7 +1743,7 @@ export class SkillPresenter implements ISkillPresenter {
     return conversationId.startsWith("legacy-session-");
   }
 
-  private async loadNewSessionSkills(conversationId: string): Promise<string[]> {
+  private async loadNewSessionSkills(conversationId: string): Promise<Array<string>> {
     const persistedSkills = this.getPersistedNewSessionSkills(conversationId);
     if (persistedSkills.length > 0 || !this.isImportedLegacySessionId(conversationId)) {
       return persistedSkills;
@@ -1771,7 +1771,7 @@ export class SkillPresenter implements ISkillPresenter {
   /**
    * Get active skills for a conversation
    */
-  async getActiveSkills(conversationId: string): Promise<string[]> {
+  async getActiveSkills(conversationId: string): Promise<Array<string>> {
     if (await this.isNewAgentSession(conversationId)) {
       const skills = await this.loadNewSessionSkills(conversationId);
       const validSkills = await this.validateSkillNames(skills);
@@ -1787,7 +1787,7 @@ export class SkillPresenter implements ISkillPresenter {
   /**
    * Set active skills for a conversation
    */
-  async setActiveSkills(conversationId: string, skills: string[]): Promise<string[]> {
+  async setActiveSkills(conversationId: string, skills: Array<string>): Promise<Array<string>> {
     try {
       const isNewSession = await this.isNewAgentSession(conversationId);
       // Validate skill names
@@ -1846,7 +1846,7 @@ export class SkillPresenter implements ISkillPresenter {
   /**
    * Validate skill names against available skills
    */
-  async validateSkillNames(names: string[]): Promise<string[]> {
+  async validateSkillNames(names: Array<string>): Promise<Array<string>> {
     const available = await this.getMetadataList();
     const availableNames = new Set(available.map((s) => s.name));
     return names.filter((name) => availableNames.has(name));
@@ -1855,7 +1855,7 @@ export class SkillPresenter implements ISkillPresenter {
   /**
    * Get allowed tools for active skills in a conversation
    */
-  async getActiveSkillsAllowedTools(conversationId: string): Promise<string[]> {
+  async getActiveSkillsAllowedTools(conversationId: string): Promise<Array<string>> {
     if (this.metadataCache.size === 0) {
       await this.discoverSkills();
     }
@@ -2056,8 +2056,8 @@ export class SkillPresenter implements ISkillPresenter {
   private collectScriptDescriptors(
     currentDir: string,
     skillRoot: string,
-    acc: SkillScriptDescriptor[] = [],
-  ): SkillScriptDescriptor[] {
+    acc: Array<SkillScriptDescriptor> = [],
+  ): Array<SkillScriptDescriptor> {
     const entries = fs.readdirSync(currentDir, { withFileTypes: true });
 
     for (const entry of entries) {
@@ -2088,12 +2088,12 @@ export class SkillPresenter implements ISkillPresenter {
     return acc;
   }
 
-  private collectSkillManifestPaths(currentDir: string, depth: number = 0, acc: string[] = []): string[] {
+  private collectSkillManifestPaths(currentDir: string, depth: number = 0, acc: Array<string> = []): Array<string> {
     if (depth > SKILL_CONFIG.FOLDER_TREE_MAX_DEPTH) {
       return acc;
     }
 
-    let entries: fs.Dirent[];
+    let entries: Array<fs.Dirent>;
     try {
       entries = fs.readdirSync(currentDir, { withFileTypes: true });
     } catch (error) {
@@ -2149,8 +2149,8 @@ export class SkillPresenter implements ISkillPresenter {
     );
   }
 
-  private listSkillLinkedFiles(skillRoot: string): SkillLinkedFile[] {
-    const linkedFiles: SkillLinkedFile[] = [];
+  private listSkillLinkedFiles(skillRoot: string): Array<SkillLinkedFile> {
+    const linkedFiles: Array<SkillLinkedFile> = [];
     for (const [dirName, kind] of [
       ["references", "reference"],
       ["templates", "template"],
@@ -2171,7 +2171,7 @@ export class SkillPresenter implements ISkillPresenter {
     currentDir: string,
     skillRoot: string,
     kind: SkillLinkedFile["kind"],
-    acc: SkillLinkedFile[],
+    acc: Array<SkillLinkedFile>,
   ): void {
     const entries = fs.readdirSync(currentDir, { withFileTypes: true });
 
@@ -2441,7 +2441,7 @@ export class SkillPresenter implements ISkillPresenter {
     }
   }
 
-  private getPersistedNewSessionSkills(conversationId: string): string[] {
+  private getPersistedNewSessionSkills(conversationId: string): Array<string> {
     try {
       return this.sessionStatePort.getPersistedNewSessionSkills(conversationId);
     } catch (error) {
@@ -2450,7 +2450,7 @@ export class SkillPresenter implements ISkillPresenter {
     }
   }
 
-  private setPersistedNewSessionSkills(conversationId: string, skills: string[]): void {
+  private setPersistedNewSessionSkills(conversationId: string, skills: Array<string>): void {
     this.sessionStatePort.setPersistedNewSessionSkills(conversationId, skills);
   }
 }

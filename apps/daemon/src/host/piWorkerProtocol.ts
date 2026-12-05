@@ -34,7 +34,7 @@ export interface PiWorkerInit {
   systemPrompt?: string;
   provider: PiWorkerProvider;
   thinkingLevel?: string;
-  disabledTools: string[];
+  disabledTools: Array<string>;
   /** Opt-in native PowerShell tool (Windows only; see createPowerShellTool). */
   enablePowershellTool?: boolean;
   /**
@@ -42,8 +42,8 @@ export interface PiWorkerInit {
    * id + key) that unlock decision and image models for its `models` API.
    */
   codemode?: { providers: Array<{ id: string; apiKey: string }> };
-  tools: MCPToolDefinition[];
-  orchestrationTools: MCPToolDefinition[];
+  tools: Array<MCPToolDefinition>;
+  orchestrationTools: Array<MCPToolDefinition>;
   projectTrusted: boolean;
   permissionMode: "default" | "full_access";
   profileFingerprint: string;
@@ -56,7 +56,7 @@ export interface PiWorkerInit {
   /** Manual mode: ask before every call that changes something (else Auto). */
   manualApproval?: boolean;
   /** Built-in allowlist; undefined means all built-ins. */
-  allowedTools?: string[];
+  allowedTools?: Array<string>;
 }
 
 export type PiWorkerCommand =
@@ -72,7 +72,7 @@ export type PiWorkerCommand =
   | { type: "dispose" };
 
 export type PiWorkerEvent =
-  | { type: "ready"; sessionFile?: string; diagnostics: PiWorkerDiagnostic[] }
+  | { type: "ready"; sessionFile?: string; diagnostics: Array<PiWorkerDiagnostic> }
   | { type: "accepted"; id: string; sessionFile?: string }
   | { type: "delta"; kind: "text" | "thinking"; text: string }
   | { type: "thinkingStart" }
@@ -81,7 +81,7 @@ export type PiWorkerEvent =
   | { type: "toolUpdate"; toolCallId: string; toolName: string; partialResult: unknown }
   | { type: "toolEnd"; toolCallId: string; toolName: string; result: unknown; isError: boolean }
   | { type: "bashUpdate"; toolCallId?: string; delta: string }
-  | { type: "queue"; steering: readonly string[]; followUp: readonly string[] }
+  | { type: "queue"; steering: ReadonlyArray<string>; followUp: ReadonlyArray<string> }
   | {
       type: "compaction";
       phase: "start" | "end" | "failed";
@@ -127,7 +127,7 @@ export type PiWorkerEvent =
       method: "select" | "confirm" | "input" | "editor";
       title: string;
       message?: string;
-      options?: string[];
+      options?: Array<string>;
     }
   | { type: "notification"; level: "info" | "warning" | "error"; message: string }
   | { type: "diagnostic"; diagnostic: PiWorkerDiagnostic };

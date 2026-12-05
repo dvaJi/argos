@@ -121,7 +121,7 @@ export interface BackgroundExecRpcRequest {
   type: "background-exec:request";
   id: string;
   method: BackgroundExecRpcMethod;
-  args: unknown[];
+  args: Array<unknown>;
 }
 
 export type BackgroundExecRpcResponse =
@@ -236,7 +236,7 @@ export class BackgroundExecSessionManager {
     return { sessionId, status: "running" };
   }
 
-  list(conversationId: string): SessionMeta[] {
+  list(conversationId: string): Array<SessionMeta> {
     const conversationSessions = this.sessions.get(conversationId);
     if (!conversationSessions) return [];
 
@@ -923,12 +923,12 @@ class BackgroundExecUtilityProxy {
     return result;
   }
 
-  async list(conversationId: string): Promise<SessionMeta[]> {
+  async list(conversationId: string): Promise<Array<SessionMeta>> {
     const active = Array.from(this.activeSessions.values())
       .filter((session) => session.conversationId === conversationId)
       .map((session) => this.toActiveSessionMeta(session));
     const hostSessions = this.host
-      ? await this.request<SessionMeta[]>("list", [conversationId]).catch((error) => {
+      ? await this.request<Array<SessionMeta>>("list", [conversationId]).catch((error) => {
           logger.warn("[BackgroundExecProxy] Failed to list utility sessions:", error);
           return active;
         })
@@ -1063,7 +1063,7 @@ class BackgroundExecUtilityProxy {
     }
   }
 
-  private async request<T = void>(method: BackgroundExecRpcMethod, args: unknown[]): Promise<T> {
+  private async request<T = void>(method: BackgroundExecRpcMethod, args: Array<unknown>): Promise<T> {
     const host = await this.ensureHost();
     const id = `exec_rpc_${++this.requestId}`;
 

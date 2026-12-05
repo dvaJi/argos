@@ -3,8 +3,8 @@ import { createSessionClient } from "../../../api/SessionClient";
 interface BindSessionStoreIpcOptions {
   webContentsId: number | null;
   fetchSessions: () => void | Promise<void>;
-  refreshSessionsByIds: (sessionIds: string[]) => void | Promise<void>;
-  removeSessions: (sessionIds: string[]) => void;
+  refreshSessionsByIds: (sessionIds: Array<string>) => void | Promise<void>;
+  removeSessions: (sessionIds: Array<string>) => void;
   onActivated: (sessionId: string) => void;
   onDeactivated: () => void;
   onStatusChanged: (sessionId: string, status: string) => void;

@@ -35,9 +35,9 @@ export type AgentConfigForm = {
   permissionMode: PermissionMode;
   permissionAutoApproval: boolean;
   subagentEnabled: boolean;
-  subagents: ArgosSubagentSlot[];
-  disabledAgentTools: string[];
-  enabledMcpServerIds?: string[];
+  subagents: Array<ArgosSubagentSlot>;
+  disabledAgentTools: Array<string>;
+  enabledMcpServerIds?: Array<string>;
   orchestrationEnabled: boolean;
   autoCompactionEnabled: boolean;
   autoCompactionTriggerThreshold: number;
@@ -144,7 +144,7 @@ const selectionToFormFields = (selection?: { providerId?: string | null; modelId
   modelId: selection?.modelId?.trim() || "",
 });
 
-const normalizeOptionalStringList = (values?: string[] | null): string[] | undefined => {
+const normalizeOptionalStringList = (values?: Array<string> | null): Array<string> | undefined => {
   if (values === undefined || values === null) return undefined;
   return Array.from(
     new Set(

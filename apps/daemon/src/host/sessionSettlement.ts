@@ -20,7 +20,7 @@ import type { PendingSessionInputRecord } from "@argos/shared/types/agent-interf
 
 export interface SettleSessionHost {
   getSession(sessionId: string): Promise<{ status?: string | null } | null>;
-  listPendingInputs(sessionId: string): Promise<PendingSessionInputRecord[]>;
+  listPendingInputs(sessionId: string): Promise<Array<PendingSessionInputRecord>>;
   deletePendingInput(sessionId: string, itemId: string): Promise<void>;
   cancelGeneration(sessionId: string): Promise<void>;
   purgeAcpSessionData?(sessionId: string): Promise<void>;
@@ -37,7 +37,7 @@ export interface SettleSessionOptions {
 
 export interface SettleSessionResult {
   cancelled: boolean;
-  discardedQueueInputIds: string[];
+  discardedQueueInputIds: Array<string>;
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -73,11 +73,11 @@ async function currentStatus(sessionId: string, host: SettleSessionHost): Promis
   return session?.status ?? null;
 }
 
-async function discardQueueInputs(sessionId: string, host: SettleSessionHost): Promise<string[]> {
+async function discardQueueInputs(sessionId: string, host: SettleSessionHost): Promise<Array<string>> {
   // Fail-closed: if queued inputs cannot be enumerated, the ownership change
   // must stop — leaked inputs would drain under the new owner.
   const inputs = await host.listPendingInputs(sessionId);
-  const discarded: string[] = [];
+  const discarded: Array<string> = [];
   for (const input of inputs) {
     if (input.mode !== "queue") continue;
     await host.deletePendingInput(sessionId, input.id);

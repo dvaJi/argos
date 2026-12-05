@@ -27,7 +27,7 @@ interface OllamaProviderSettingsDetailProps {
   onProviderModelEnabled?: () => void;
 }
 const DEFAULT_BASE_URL = "http://127.0.0.1:11434";
-type ProviderModelGroup = { providerId: string; models: RENDERER_MODEL_META[] };
+type ProviderModelGroup = { providerId: string; models: Array<RENDERER_MODEL_META> };
 type DisplayLocalModel = RENDERER_MODEL_META & {
   ollamaModel?: any;
 };
@@ -56,11 +56,11 @@ const createFallbackLocalModel = (meta: RENDERER_MODEL_META): OllamaModel => ({
   ],
 });
 const buildProviderModelMetas = (
-  allProviderModels: ProviderModelGroup[],
+  allProviderModels: Array<ProviderModelGroup>,
   providerId: string,
-  providerCatalogModels: MODEL_META[],
-  localModels: OllamaModel[],
-): RENDERER_MODEL_META[] => {
+  providerCatalogModels: Array<MODEL_META>,
+  localModels: Array<OllamaModel>,
+): Array<RENDERER_MODEL_META> => {
   const localModelNames = new Set(localModels.map((model) => model.name));
   const catalogModelNames = new Set(providerCatalogModels.map((model) => model.id));
   const installedModelNames = localModelNames.size > 0 ? localModelNames : catalogModelNames;
@@ -115,11 +115,11 @@ const buildFallbackMeta = (model: MODEL_META, providerId: string): RENDERER_MODE
   endpointType: model.endpointType,
 });
 const buildEffectiveLocalModels = (
-  localModels: OllamaModel[],
-  providerCatalogModels: MODEL_META[],
-  providerModelMetas: RENDERER_MODEL_META[],
+  localModels: Array<OllamaModel>,
+  providerCatalogModels: Array<MODEL_META>,
+  providerModelMetas: Array<RENDERER_MODEL_META>,
   providerId: string,
-): OllamaModel[] => {
+): Array<OllamaModel> => {
   if (localModels.length > 0) {
     return localModels;
   }
@@ -130,8 +130,8 @@ const buildEffectiveLocalModels = (
   );
 };
 const buildDisplayLocalModels = (
-  effectiveLocalModels: OllamaModel[],
-  providerModelMetas: RENDERER_MODEL_META[],
+  effectiveLocalModels: Array<OllamaModel>,
+  providerModelMetas: Array<RENDERER_MODEL_META>,
   pullingModels: Map<string, number>,
 ) => {
   const metaMap = new Map<string, DisplayLocalModel>(
@@ -139,12 +139,12 @@ const buildDisplayLocalModels = (
   );
   const models = effectiveLocalModels.map((model: any) => {
     const meta = metaMap.get(model.name);
-    const capabilitySources: string[] = [];
+    const capabilitySources: Array<string> = [];
     if (Array.isArray(model?.capabilities)) {
       capabilitySources.push(...model.capabilities);
     }
     if (meta?.ollamaModel && Array.isArray(meta.ollamaModel?.capabilities)) {
-      capabilitySources.push(...(meta.ollamaModel.capabilities as string[]));
+      capabilitySources.push(...(meta.ollamaModel.capabilities as Array<string>));
     }
     const capabilitySet = new Set(capabilitySources);
     const resolvedType = meta?.type ?? (capabilitySet.has("embedding") ? ModelType.Embedding : ModelType.Chat);
@@ -165,9 +165,9 @@ const buildDisplayLocalModels = (
   for (const [modelName, progress] of pullingModels.entries()) {
     if (!models.some((m: any) => m.name === modelName)) {
       const meta = metaMap.get(modelName);
-      const capabilitySources: string[] = [];
+      const capabilitySources: Array<string> = [];
       if (meta?.ollamaModel && Array.isArray(meta.ollamaModel?.capabilities)) {
-        capabilitySources.push(...(meta.ollamaModel.capabilities as string[]));
+        capabilitySources.push(...(meta.ollamaModel.capabilities as Array<string>));
       }
       const capabilitySet = new Set(capabilitySources);
       const resolvedType = meta?.type ?? (capabilitySet.has("embedding") ? ModelType.Embedding : ModelType.Chat);
@@ -353,7 +353,7 @@ function OllamaApiKeySection({
 }
 interface OllamaModelListSectionProps {
   provider: LLM_PROVIDER;
-  runningModels: OllamaModel[];
+  runningModels: Array<OllamaModel>;
   localModelsCount: number;
   displayLocalModels: ReturnType<typeof buildDisplayLocalModels>;
   pullingModels: Map<string, number>;
@@ -466,7 +466,7 @@ function OllamaModelListSection({
 }
 interface OllamaPullModelDialogProps {
   open: boolean;
-  availableModels: { name: string }[];
+  availableModels: Array<{ name: string }>;
   isModelLocal: (modelName: string) => boolean;
   onPull: (modelName: string) => void;
   onOpenChange: (open: boolean) => void;
@@ -587,7 +587,7 @@ export default function OllamaProviderSettingsDetail({
   const [showCheckModelDialog, setShowCheckModelDialog] = useState(false);
   const [checkResult, setCheckResult] = useState(false);
   const [showDeleteProviderDialog, setShowDeleteProviderDialog] = useState(false);
-  const [pullModelCatalog, setPullModelCatalog] = useState<MODEL_META[]>([]);
+  const [pullModelCatalog, setPullModelCatalog] = useState<Array<MODEL_META>>([]);
   const isPullModelCatalogLoadingRef = useRef(false);
   const defaultBaseUrl = DEFAULT_BASE_URL;
   const isProviderReadyForOnboarding = (p: Pick<LLM_PROVIDER, "apiKey" | "baseUrl" | "custom" | "enable">) => {
@@ -605,7 +605,7 @@ export default function OllamaProviderSettingsDetail({
   const localModels = ollamaStore.getOllamaLocalModels(provider.id);
   const pullingModels = new Map(Object.entries(ollamaStore.getOllamaPullingModels(provider.id)));
   const providerCatalogModels = (modelStore.allProviderModels.find((p) => p.providerId === provider.id)?.models ??
-    []) as unknown as MODEL_META[];
+    []) as unknown as Array<MODEL_META>;
   const providerModelMetas = buildProviderModelMetas(
     modelStore.allProviderModels,
     provider.id,

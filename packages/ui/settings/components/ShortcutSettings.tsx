@@ -82,7 +82,7 @@ const shortcutMapping: Record<
     label: "Quit App",
   },
 };
-function formatShortcut(shortcut: string | undefined | null): string[] {
+function formatShortcut(shortcut: string | undefined | null): Array<string> {
   if (!shortcut) return [];
   return shortcut
     .replace("CommandOrControl", /Mac|iPod|iPhone|iPad/.test(window.navigator.platform) ? "⌘" : "Ctrl")
@@ -95,7 +95,7 @@ function formatShortcut(shortcut: string | undefined | null): string[] {
     .map((k) => k.trim())
     .filter(Boolean);
 }
-function normalizeShortcut(shortcut: string): string[] {
+function normalizeShortcut(shortcut: string): Array<string> {
   const isMac = navigator.platform.toLowerCase().includes("mac");
   return shortcut
     .replace(/CommandOrControl/g, isMac ? "Command" : "Control")
@@ -198,7 +198,7 @@ export default function ShortcutSettings() {
       return;
     }
     setShortcutError("");
-    const keys: string[] = [];
+    const keys: Array<string> = [];
     if (event.ctrlKey) keys.push("Control");
     if (event.metaKey) keys.push("Command");
     if (event.altKey) keys.push("Alt");

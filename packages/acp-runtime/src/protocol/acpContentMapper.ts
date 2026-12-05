@@ -11,10 +11,10 @@ export interface PlanEntry {
 }
 
 export interface MappedContent {
-  events: LLMCoreStreamEvent[];
-  blocks: AssistantMessageBlock[];
+  events: Array<LLMCoreStreamEvent>;
+  blocks: Array<AssistantMessageBlock>;
   /** Structured plan entries from the agent (optional) */
-  planEntries?: PlanEntry[];
+  planEntries?: Array<PlanEntry>;
   /** Timestamp (ms) of the reasoning/thought chunk that produced this mapping (optional) */
   reasoningStartTime?: number;
   /** Current mode ID from mode change notification (optional) */
@@ -26,9 +26,9 @@ export interface MappedContent {
     input?: { hint: string } | null;
   }>;
   /** Prompt suggestions predicted by the agent (optional), most likely first */
-  promptSuggestions?: string[];
+  promptSuggestions?: Array<string>;
   /** Session cursors announced by the agent (optional); forkable ones can seed `session/fork` */
-  cursors?: AcpCursorEntry[];
+  cursors?: Array<AcpCursorEntry>;
   /** Unified ACP session config state */
   configState?: AcpConfigState;
   /** ACP session metadata update */
@@ -54,7 +54,7 @@ interface ToolCallState {
   paramsCaptured: boolean;
   status?: schema.ToolCallStatus | null;
   started: boolean;
-  rawContents?: schema.ToolCallContent[];
+  rawContents?: Array<schema.ToolCallContent>;
 }
 
 /** Per-compaction tracking state (id-addressed compaction contract) */
@@ -98,10 +98,12 @@ export class AcpContentMapper {
   forgetSession(sessionId: string): void {
     this.sessionCursors.delete(sessionId);
     const prefix = `${sessionId}:`;
-    for (const store of [this.toolCallStates, this.subagentSessions, this.messageOwners, this.compactionStates] as Map<
-      string,
-      unknown
-    >[]) {
+    for (const store of [
+      this.toolCallStates,
+      this.subagentSessions,
+      this.messageOwners,
+      this.compactionStates,
+    ] as Array<Map<string, unknown>>) {
       for (const key of store.keys()) {
         if (key.startsWith(prefix)) store.delete(key);
       }
@@ -326,7 +328,7 @@ export class AcpContentMapper {
     }
   }
 
-  private mapPlanEntries(entries: schema.PlanEntry[] | null | undefined): PlanEntry[] {
+  private mapPlanEntries(entries: Array<schema.PlanEntry> | null | undefined): Array<PlanEntry> {
     return (entries ?? []).map((entry) => ({
       content: entry.content,
       priority: entry.priority ?? null,
@@ -334,7 +336,7 @@ export class AcpContentMapper {
     }));
   }
 
-  private pushPlanEntries(entries: PlanEntry[], payload: MappedContent) {
+  private pushPlanEntries(entries: Array<PlanEntry>, payload: MappedContent) {
     payload.planEntries = entries;
 
     // Create dedicated plan block
@@ -433,7 +435,7 @@ export class AcpContentMapper {
     payload.promptSuggestions = suggestions;
   }
 
-  private contentBlocksToText(blocks: schema.ContentBlock[]): string {
+  private contentBlocksToText(blocks: Array<schema.ContentBlock>): string {
     return blocks
       .map((block) => (block.type === "text" ? block.text : ""))
       .filter(Boolean)
@@ -709,7 +711,7 @@ export class AcpContentMapper {
     };
   }
 
-  private formatToolCallContent(contents?: schema.ToolCallContent[] | null, joiner: string = "\n"): string {
+  private formatToolCallContent(contents?: Array<schema.ToolCallContent> | null, joiner: string = "\n"): string {
     if (!contents?.length) {
       return "";
     }
@@ -775,7 +777,7 @@ export class AcpContentMapper {
     // Only top-level document boundaries qualify as salvage candidates: a complete
     // document nested inside a truncated outer document (e.g. `{"q":"v","m":{"a":1}`)
     // must NOT be returned silently — the tool call would execute with wrong args.
-    const candidates: number[] = [];
+    const candidates: Array<number> = [];
     let depth = 0;
     let inString = false;
     let escaped = false;

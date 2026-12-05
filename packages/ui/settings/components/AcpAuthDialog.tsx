@@ -64,7 +64,7 @@ export default function AcpAuthDialog({
   >([]);
   const terminalRef = useRef<HTMLDivElement | null>(null);
   const xtermRef = useRef<Terminal | null>(null);
-  const pendingOutputRef = useRef<string[]>([]);
+  const pendingOutputRef = useRef<Array<string>>([]);
 
   const reset = () => {
     setFlowState("select");

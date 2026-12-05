@@ -24,7 +24,7 @@ function cloneMessage(message: ModelMessage): ModelMessage {
   } as ModelMessage;
 }
 
-function applyExplicitAnthropicCacheBreakpoint(messages: ModelMessage[]): ModelMessage[] {
+function applyExplicitAnthropicCacheBreakpoint(messages: Array<ModelMessage>): Array<ModelMessage> {
   const cloned = messages.map(cloneMessage);
 
   for (let messageIndex = cloned.length - 1; messageIndex >= 0; messageIndex -= 1) {
@@ -71,12 +71,12 @@ export interface BuildProviderOptionsParams {
   apiType: "openai_chat" | "openai_responses" | "azure_responses" | "anthropic" | "google" | "vertex" | "bedrock";
   modelId: string;
   modelConfig: ModelConfig;
-  tools: MCPToolDefinition[];
-  messages: ModelMessage[];
+  tools: Array<MCPToolDefinition>;
+  messages: Array<ModelMessage>;
 }
 
 export interface ProviderOptionsMappingResult {
-  messages: ModelMessage[];
+  messages: Array<ModelMessage>;
   providerOptions?: ProviderOptionsRecord;
 }
 
@@ -137,7 +137,7 @@ export function buildProviderOptions(params: BuildProviderOptionsParams): Provid
           ? "anthropic"
           : "openai_chat",
     modelId: params.modelId,
-    messages: params.messages as unknown[],
+    messages: params.messages as Array<unknown>,
     tools: params.tools,
     conversationId: params.modelConfig.conversationId,
   });

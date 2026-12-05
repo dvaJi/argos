@@ -260,7 +260,7 @@ export class BrowserTab {
     );
   }
 
-  async select(selector: string, values: string | string[]): Promise<void> {
+  async select(selector: string, values: string | Array<string>): Promise<void> {
     const normalizedValues = Array.isArray(values) ? values : [values];
     await this.evaluate(
       (sel, targetValues) => {
@@ -357,7 +357,7 @@ export class BrowserTab {
 
       const buildSelector = (element: Element): string => {
         if (element.id) return `#${element.id}`;
-        const parts: string[] = [];
+        const parts: Array<string> = [];
         let current: Element | null = element;
         while (current && current.nodeType === Node.ELEMENT_NODE && parts.length < 5) {
           let selector = current.nodeName.toLowerCase();
@@ -369,7 +369,7 @@ export class BrowserTab {
           }
           const parent = current.parentElement;
           if (parent) {
-            const siblings = Array.from(parent.children) as Element[];
+            const siblings = Array.from(parent.children) as Array<Element>;
             const matchingSiblings = siblings.filter((child: Element) => child.nodeName === current!.nodeName);
             if (matchingSiblings.length > 1) {
               const index = matchingSiblings.indexOf(current) + 1;
@@ -471,7 +471,7 @@ export class BrowserTab {
     });
   }
 
-  private async highlightElements(selectors: string[]): Promise<() => Promise<void>> {
+  private async highlightElements(selectors: Array<string>): Promise<() => Promise<void>> {
     await this.evaluate((list) => {
       list.forEach((selector, index) => {
         const element = document.querySelector<HTMLElement>(selector);
@@ -499,7 +499,7 @@ export class BrowserTab {
     };
   }
 
-  private async evaluate<T>(fn: (...args: any[]) => T, ...args: any[]): Promise<T> {
+  private async evaluate<T>(fn: (...args: Array<any>) => T, ...args: Array<any>): Promise<T> {
     this.ensureAvailable();
     await this.ensureInteractiveReadyOrWait("evaluate script");
     const session = await this.ensureSession();
@@ -621,7 +621,7 @@ export class BrowserTab {
     let settled = false;
     let timeoutId: NodeJS.Timeout | null = null;
     let onFinishLoad: (() => void) | null = null;
-    let onFailLoad: ((...args: any[]) => void) | null = null;
+    let onFailLoad: ((...args: Array<any>) => void) | null = null;
 
     const cleanup = () => {
       if (timeoutId) {

@@ -108,7 +108,7 @@ export function createSkillClient(bridge: ArgosBridge = getArgosBridge()) {
     return result.skills;
   }
 
-  async function setActiveSkills(conversationId: string, skills: string[]) {
+  async function setActiveSkills(conversationId: string, skills: Array<string>) {
     const result = await bridge.invoke(skillsSetActiveRoute.name, {
       conversationId,
       skills,
@@ -129,7 +129,7 @@ export function createSkillClient(bridge: ArgosBridge = getArgosBridge()) {
   function onSessionChanged(
     listener: (payload: {
       conversationId: string;
-      skills: string[];
+      skills: Array<string>;
       change: "activated" | "deactivated";
       version: number;
     }) => void,

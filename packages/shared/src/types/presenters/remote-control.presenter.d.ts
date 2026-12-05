@@ -44,20 +44,20 @@ export interface DiscordRemoteBindingSummary extends RemoteBindingSummary {
 export interface TelegramPairingSnapshot {
   pairCode: string | null;
   pairCodeExpiresAt: number | null;
-  allowedUserIds: number[];
+  allowedUserIds: Array<number>;
 }
 
 export interface QQBotPairingSnapshot {
   pairCode: string | null;
   pairCodeExpiresAt: number | null;
-  pairedUserIds: string[];
-  pairedGroupIds: string[];
+  pairedUserIds: Array<string>;
+  pairedGroupIds: Array<string>;
 }
 
 export interface DiscordPairingSnapshot {
   pairCode: string | null;
   pairCodeExpiresAt: number | null;
-  pairedChannelIds: string[];
+  pairedChannelIds: Array<string>;
 }
 
 export type RemotePairingSnapshot = TelegramPairingSnapshot | QQBotPairingSnapshot | DiscordPairingSnapshot;
@@ -82,7 +82,7 @@ export interface QQBotRemoteSettings {
   remoteEnabled: boolean;
   defaultAgentId: string;
   defaultWorkdir: string;
-  pairedUserIds: string[];
+  pairedUserIds: Array<string>;
 }
 
 export interface DiscordRemoteSettings {
@@ -90,14 +90,14 @@ export interface DiscordRemoteSettings {
   remoteEnabled: boolean;
   defaultAgentId: string;
   defaultWorkdir: string;
-  pairedChannelIds: string[];
+  pairedChannelIds: Array<string>;
 }
 
 export interface WeixinIlinkRemoteSettings {
   remoteEnabled: boolean;
   defaultAgentId: string;
   defaultWorkdir: string;
-  accounts: WeixinIlinkAccountSummary[];
+  accounts: Array<WeixinIlinkAccountSummary>;
 }
 
 export type RemoteChannelSettings =
@@ -169,7 +169,7 @@ export interface WeixinIlinkRemoteStatus {
   accountCount: number;
   connectedAccountCount: number;
   lastError: string | null;
-  accounts: WeixinIlinkAccountStatus[];
+  accounts: Array<WeixinIlinkAccountStatus>;
 }
 
 export type RemoteChannelStatus =
@@ -193,7 +193,7 @@ export interface WeixinIlinkLoginResult {
 }
 
 export interface IRemoteControlPresenter {
-  listRemoteChannels(): Promise<RemoteChannelDescriptor[]>;
+  listRemoteChannels(): Promise<Array<RemoteChannelDescriptor>>;
 
   getChannelSettings<T extends RemoteChannel>(channel: T): Promise<ChannelSettingsMap[T]>;
 
@@ -208,7 +208,7 @@ export interface IRemoteControlPresenter {
   getChannelStatus(channel: "weixin-ilink"): Promise<WeixinIlinkRemoteStatus>;
   getChannelStatus(channel: RemoteChannel): Promise<RemoteChannelStatus>;
 
-  getChannelBindings(channel: RemoteChannel): Promise<RemoteBindingSummary[]>;
+  getChannelBindings(channel: RemoteChannel): Promise<Array<RemoteBindingSummary>>;
   removeChannelBinding(channel: RemoteChannel, endpointKey: string): Promise<void>;
   removeChannelPrincipal(channel: PairableRemoteChannel, principalId: string): Promise<void>;
 
@@ -224,7 +224,7 @@ export interface IRemoteControlPresenter {
   getTelegramSettings(): Promise<TelegramRemoteSettings>;
   saveTelegramSettings(input: TelegramRemoteSettings): Promise<TelegramRemoteSettings>;
   getTelegramStatus(): Promise<TelegramRemoteStatus>;
-  getTelegramBindings(): Promise<TelegramRemoteBindingSummary[]>;
+  getTelegramBindings(): Promise<Array<TelegramRemoteBindingSummary>>;
   removeTelegramBinding(endpointKey: string): Promise<void>;
   getTelegramPairingSnapshot(): Promise<TelegramPairingSnapshot>;
   createTelegramPairCode(): Promise<{ code: string; expiresAt: number }>;

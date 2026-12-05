@@ -433,7 +433,7 @@ function ProtocolCard({ icon: IconComponent, title, text }: { icon: Icon; title:
   );
 }
 
-function ReferencePanel({ title, rows }: { title: string; rows: readonly (readonly [string, string])[] }) {
+function ReferencePanel({ title, rows }: { title: string; rows: ReadonlyArray<readonly [string, string]> }) {
   return (
     <div className="overflow-hidden rounded-lg border border-white/[0.08]">
       <h3 className="border-b border-white/[0.08] bg-white/[0.025] px-4 py-3 text-sm font-semibold text-white">

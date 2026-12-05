@@ -5,7 +5,7 @@ import pdfParse, { type Result } from "pdf-parse-new";
 export class PdfFileAdapter extends BaseFileAdapter {
   private fileContent: string | undefined;
   private maxFileSize: number;
-  private pdfData: (Result & { pageContents?: string[] }) | undefined;
+  private pdfData: (Result & { pageContents?: Array<string> }) | undefined;
 
   constructor(filePath: string, maxFileSize: number) {
     super(filePath);
@@ -16,14 +16,14 @@ export class PdfFileAdapter extends BaseFileAdapter {
     return "PDF Document";
   }
 
-  private async loadPdfData(): Promise<(Result & { pageContents?: string[] }) | undefined> {
+  private async loadPdfData(): Promise<(Result & { pageContents?: Array<string> }) | undefined> {
     if (!this.pdfData) {
       const stats = await fs.stat(this.filePath);
       if (stats.size <= this.maxFileSize) {
         const buffer = await fs.readFile(this.filePath);
 
         // Create custom rendering options to collect content for each page
-        const pageTexts: string[] = [];
+        const pageTexts: Array<string> = [];
         const renderOptions = {
           verbosityLevel: 0 as 0 | 5 | undefined,
           pageTexts,
@@ -76,7 +76,7 @@ export class PdfFileAdapter extends BaseFileAdapter {
   private convertTextToMarkdown(text: string): string {
     // Split text into lines and then paragraphs
     const lines = text.split("\n");
-    const paragraphs: string[] = [];
+    const paragraphs: Array<string> = [];
     let currentParagraph = "";
 
     // Group lines into paragraphs
@@ -193,7 +193,7 @@ export class PdfFileAdapter extends BaseFileAdapter {
   }
 
   // Get Markdown format content for all pages
-  public async getAllPagesMarkdown(): Promise<string[] | undefined> {
+  public async getAllPagesMarkdown(): Promise<Array<string> | undefined> {
     const pdfData = await this.loadPdfData();
     if (!pdfData || !pdfData.pageContents) return undefined;
 

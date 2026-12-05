@@ -15,7 +15,7 @@ const CHINA_SPECIFIC_PROVIDER_IDS = new Set([
   "qiniu",
   "silicon",
 ]);
-export const DEFAULT_PROVIDERS: LLM_PROVIDER_BASE[] = [
+export const DEFAULT_PROVIDERS: Array<LLM_PROVIDER_BASE> = [
   {
     id: "ollama",
     name: "Ollama",

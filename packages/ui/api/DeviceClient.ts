@@ -26,7 +26,10 @@ export function createDeviceClient(bridge: ArgosBridge = getArgosBridge()) {
     return await bridge.invoke(deviceSelectDirectoryRoute.name, {});
   }
 
-  async function selectFiles(options?: { filters?: { name: string; extensions: string[] }[]; multiple?: boolean }) {
+  async function selectFiles(options?: {
+    filters?: Array<{ name: string; extensions: Array<string> }>;
+    multiple?: boolean;
+  }) {
     return await bridge.invoke(deviceSelectFilesRoute.name, options ?? {});
   }
 

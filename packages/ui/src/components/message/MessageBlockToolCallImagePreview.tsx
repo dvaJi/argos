@@ -8,7 +8,7 @@ import type { ToolCallImagePreview } from "@argos/shared/types/core/mcp";
 import { ImageActionContextMenu } from "./ImageActionContextMenu";
 import { useImageActions } from "#/composables/useImageActions";
 interface MessageBlockToolCallImagePreviewProps {
-  previews: ToolCallImagePreview[];
+  previews: Array<ToolCallImagePreview>;
 }
 const resolveImageSrc = (preview: ToolCallImagePreview): string => {
   const data = preview.data?.trim() ?? "";

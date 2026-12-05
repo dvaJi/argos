@@ -67,7 +67,7 @@ const setCaretToEnd = (ed: Editor) => {
   const end = TextSelection.atEnd(ed.state.doc);
   ed.view.dispatch(ed.state.tr.setSelection(end));
 };
-const sameFiles = (a: MessageFile[], b: MessageFile[]) => {
+const sameFiles = (a: Array<MessageFile>, b: Array<MessageFile>) => {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i += 1) {
     if (a[i].name !== b[i].name) return false;
@@ -103,13 +103,13 @@ interface ChatInputBoxProps {
   queueSubmitEnabled?: boolean;
   queueSubmitDisabled?: boolean;
   maxWidthClass?: string;
-  files?: MessageFile[];
+  files?: Array<MessageFile>;
   onUpdateModelValue?: (value: string) => void;
   onSubmit?: () => void;
   onQueueSubmit?: () => void;
-  onUpdateFiles?: (files: MessageFile[]) => void;
+  onUpdateFiles?: (files: Array<MessageFile>) => void;
   onCommandSubmit?: (command: string) => void;
-  onPendingSkillsChange?: (skills: string[]) => void;
+  onPendingSkillsChange?: (skills: Array<string>) => void;
   toolbar?: ReactNode;
   footerLeft?: ReactNode;
 }
@@ -117,7 +117,7 @@ const ChatInputBox = forwardRef<
   {
     triggerAttach: () => void;
     insertWorkspaceReference: (targetPath: string) => boolean;
-    getPendingSkillsSnapshot: () => string[];
+    getPendingSkillsSnapshot: () => Array<string>;
     focusInput: () => void;
     clearInput: () => void;
   },
@@ -176,7 +176,7 @@ const ChatInputBox = forwardRef<
     useEffect(() => {
       fileInputProxy.current = fileInputRef.current;
     });
-    const filesHelper = useChatInputFiles(fileInputProxy as any, (_event: any, nextFiles: MessageFile[]) => {
+    const filesHelper = useChatInputFiles(fileInputProxy as any, (_event: any, nextFiles: Array<MessageFile>) => {
       onUpdateFiles?.([...nextFiles]);
     });
     const filesHelperRef = useRef(filesHelper);
@@ -307,7 +307,7 @@ const ChatInputBox = forwardRef<
     function triggerAttach() {
       filesHelper.openFilePicker();
     }
-    function getPendingSkillsSnapshot(): string[] {
+    function getPendingSkillsSnapshot(): Array<string> {
       return Array.from(new Set(skillsData.pendingSkills));
     }
     function focusInput() {
@@ -397,7 +397,7 @@ const ChatInputBox = forwardRef<
 ChatInputBox.displayName = "ChatInputBox";
 export default ChatInputBox;
 interface ActiveSkillChipsProps {
-  skills: string[];
+  skills: Array<string>;
   onRemove: (skillName: string) => void;
 }
 
@@ -426,7 +426,7 @@ function ActiveSkillChips({ skills, onRemove }: ActiveSkillChipsProps) {
   );
 }
 interface PendingFileListProps {
-  files: MessageFile[];
+  files: Array<MessageFile>;
   paddingClass: string;
   onRemove: (index: number) => void;
 }

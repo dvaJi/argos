@@ -93,7 +93,7 @@ export const PROJECT_ICON_CHOICES = [
 ] as const;
 
 export function isValidProjectIcon(icon: ProjectIconValue): boolean {
-  if (icon.kind === "icon") return (PROJECT_ICON_CHOICES as readonly string[]).includes(icon.value);
+  if (icon.kind === "icon") return (PROJECT_ICON_CHOICES as ReadonlyArray<string>).includes(icon.value);
   return /^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/.test(icon.value);
 }
 
@@ -138,7 +138,7 @@ export interface PickerProject {
  * vanish), pinned projects first (stable otherwise).
  */
 export function presentPickerProjects<T extends PickerProject>(
-  projects: readonly T[],
+  projects: ReadonlyArray<T>,
   settingsByKey: Readonly<Record<string, ProjectSettings>>,
   keepPaths: ReadonlyArray<string | null | undefined>,
 ): Array<T & { identity: ProjectIdentity }> {

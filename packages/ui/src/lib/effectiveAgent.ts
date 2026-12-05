@@ -13,7 +13,7 @@ export interface EffectiveAgent {
  * when no agent is enabled.
  */
 export function resolveEffectiveAgent(input: {
-  agents: UIAgent[];
+  agents: Array<UIAgent>;
   selectedAgentId: string | null;
   activeSessionAgentId: string | null;
 }): EffectiveAgent | null {

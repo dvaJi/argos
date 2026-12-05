@@ -14,9 +14,9 @@ const sessionClient = createSessionClient();
 type LoadState = {
   loading: boolean;
   error: boolean;
-  traces: MessageTraceRecord[];
+  traces: Array<MessageTraceRecord>;
   selectedTraceId: string | null;
-  manifests: ArgosTapeViewManifestRecord[];
+  manifests: Array<ArgosTapeViewManifestRecord>;
 };
 type LoadAction =
   | {
@@ -24,8 +24,8 @@ type LoadAction =
     }
   | {
       type: "loaded";
-      traces: MessageTraceRecord[];
-      manifests: ArgosTapeViewManifestRecord[];
+      traces: Array<MessageTraceRecord>;
+      manifests: Array<ArgosTapeViewManifestRecord>;
     }
   | {
       type: "error";
@@ -167,7 +167,7 @@ export default function TraceDialog({ messageId, sessionId, onClose }: TraceDial
         const tracePromise = sessionClient.listMessageTraces(messageId);
         const manifestPromise = sessionId
           ? sessionClient.getViewManifests(sessionId).catch(() => [])
-          : Promise.resolve([] as ArgosTapeViewManifestRecord[]);
+          : Promise.resolve([] as Array<ArgosTapeViewManifestRecord>);
         return Promise.all([tracePromise, manifestPromise]);
       })
       .then(([result, manifestResult]) => {

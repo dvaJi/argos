@@ -145,7 +145,7 @@ function usePlanSnapshotSubscription(chatClient: ReturnType<typeof createChatCli
 
 /** Tracks the agent's predicted next prompts for the composer chips (reset on session switch). */
 function usePromptSuggestions(chatClient: ReturnType<typeof createChatClient>, sessionId: string) {
-  const [promptSuggestions, setPromptSuggestions] = useState<string[]>([]);
+  const [promptSuggestions, setPromptSuggestions] = useState<Array<string>>([]);
   const [suggestionsSession, setSuggestionsSession] = useState(sessionId);
   if (suggestionsSession !== sessionId) {
     setSuggestionsSession(sessionId);
@@ -288,7 +288,7 @@ function ChatPage({ sessionId }: ChatPageProps) {
   const [planFloatReservedHeight, setPlanFloatReservedHeight] = useState(0);
   const [traceMessageId, setTraceMessageId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const [attachedFiles, setAttachedFiles] = useState<MessageFile[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<Array<MessageFile>>([]);
   const [isHandlingInteraction, setIsHandlingInteraction] = useState(false);
   const [isCancelling, setIsCancelling] = useSessionCancellingState(sessionId, isGenerating);
   const isAcpWorkdirMissing = (() => {
@@ -404,7 +404,7 @@ function ChatPage({ sessionId }: ChatPageProps) {
     setTraceMessageId,
     schedulePostSubmitScrollToBottom,
   });
-  const onFilesChange = (files: MessageFile[]) => {
+  const onFilesChange = (files: Array<MessageFile>) => {
     void filterAttachmentFiles(files, setAttachedFiles);
   };
   const onDismissPlanFloat = () => {
@@ -597,8 +597,8 @@ function collectPendingInteractions(
   sessionId: string,
   messageStore: ReturnType<typeof useMessageStore>,
   _streamRevision: number,
-): PendingInteractionView[] {
-  const list: PendingInteractionView[] = [];
+): Array<PendingInteractionView> {
+  const list: Array<PendingInteractionView> = [];
   for (const message of messageStore.getMessages()) {
     if (message.role !== "assistant") continue;
     const blocks = messageStore.getAssistantMessageBlocks(message);
@@ -669,7 +669,7 @@ function deriveChatPageViewState(input: {
   })();
   const ephemeralRateLimitBlock = (() => {
     if (!ephemeralRateLimitMessageId || streamState.streamingBlocks.length === 0) return null;
-    const [firstBlock] = streamState.streamingBlocks as DisplayAssistantMessageBlock[];
+    const [firstBlock] = streamState.streamingBlocks as Array<DisplayAssistantMessageBlock>;
     if (
       streamState.streamingBlocks.length !== 1 ||
       firstBlock?.type !== "action" ||
@@ -834,7 +834,7 @@ function toDisplayMessage(record: ChatMessageRecord, ctx: DisplayMessageContext)
   return nextMessage;
 }
 function toStreamingMessage(
-  blocks: AssistantMessageBlock[],
+  blocks: Array<AssistantMessageBlock>,
   messageId: string | null,
   now: number,
   ctx: DisplayMessageContext,
@@ -843,7 +843,7 @@ function toStreamingMessage(
   const modelId = activeSession?.modelId ?? "";
   return {
     id: messageId ?? "__streaming__",
-    content: blocks as DisplayAssistantMessageBlock[],
+    content: blocks as Array<DisplayAssistantMessageBlock>,
     role: "assistant",
     timestamp: now,
     updatedAt: now,
@@ -1061,7 +1061,7 @@ function useChatSearchState(input: { messageSearchRootRef: RefObject<HTMLDivElem
   const chatSearchRefreshFrameRef = useRef<number | null>(null);
   const [isChatSearchOpen, setIsChatSearchOpen] = useState(false);
   const [chatSearchQuery, setChatSearchQuery] = useState("");
-  const [chatSearchMatches, setChatSearchMatches] = useState<ChatSearchMatch[]>([]);
+  const [chatSearchMatches, setChatSearchMatches] = useState<Array<ChatSearchMatch>>([]);
   const [activeChatSearchIndex, setActiveChatSearchIndex] = useState(0);
   const openChatSearch = () => setIsChatSearchOpen(true);
   const closeChatSearch = () => {
@@ -1155,7 +1155,7 @@ function useChatDisplayMessages(input: {
   } = input;
   const displayContext: DisplayMessageContext = { messageStore, modelStore, activeSession, sessionId };
   const displayMessages = (() => {
-    const msgs: DisplayMessage[] = [];
+    const msgs: Array<DisplayMessage> = [];
     for (const rec of messageStore.getMessages()) {
       msgs.push(toDisplayMessage(rec, displayContext));
     }
@@ -1198,14 +1198,14 @@ function useChatActions(input: {
   isAcpWorkdirMissing: boolean;
   isDaemonConnected: boolean;
   message: string;
-  attachedFiles: MessageFile[];
+  attachedFiles: Array<MessageFile>;
   setMessage: (message: string) => void;
-  setAttachedFiles: (files: MessageFile[]) => void;
+  setAttachedFiles: (files: Array<MessageFile>) => void;
   chatInputRef: RefObject<ThreadComposerHandle | null>;
   chatClient: ReturnType<typeof createChatClient>;
   sessionClient: ReturnType<typeof createSessionClient>;
   messageStore: ReturnType<typeof useMessageStore>;
-  prepareFilesForCurrentModel: (files: MessageFile[]) => Promise<MessageFile[]>;
+  prepareFilesForCurrentModel: (files: Array<MessageFile>) => Promise<Array<MessageFile>>;
   activePendingInteraction: PendingInteractionView | null;
   isHandlingInteraction: boolean;
   setIsHandlingInteraction: (value: boolean) => void;
@@ -1488,7 +1488,7 @@ function ChatSearchOverlay(input: {
   } | null>;
   query: string;
   onQueryChange: (query: string) => void;
-  matches: ChatSearchMatch[];
+  matches: Array<ChatSearchMatch>;
   activeMatchIndex: number;
   onActiveMatchIndexChange: (index: number) => void;
   onClose: () => void;
@@ -1545,10 +1545,10 @@ function ChatComposerDock(input: {
   chatInputRef: RefObject<ThreadComposerHandle | null>;
   message: string;
   onMessageChange: (message: string) => void;
-  promptSuggestions: string[];
+  promptSuggestions: Array<string>;
   onSuggestionSelect: (suggestion: string) => void;
-  attachedFiles: MessageFile[];
-  onFilesChange: (files: MessageFile[]) => void;
+  attachedFiles: Array<MessageFile>;
+  onFilesChange: (files: Array<MessageFile>) => void;
   workspacePath: string | null;
   isAcpSession: boolean;
   isCancelling: boolean;

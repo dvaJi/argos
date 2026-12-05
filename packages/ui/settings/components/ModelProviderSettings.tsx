@@ -28,11 +28,11 @@ interface ModelProviderSettingsProps {
   providerId?: string;
 }
 function reorderSubset(
-  fullList: LLM_PROVIDER[],
-  subsetBefore: LLM_PROVIDER[],
-  subsetAfter: LLM_PROVIDER[],
+  fullList: Array<LLM_PROVIDER>,
+  subsetBefore: Array<LLM_PROVIDER>,
+  subsetAfter: Array<LLM_PROVIDER>,
   predicate: (provider: LLM_PROVIDER) => boolean,
-): LLM_PROVIDER[] {
+): Array<LLM_PROVIDER> {
   const nextSubsetMap = new Map(subsetAfter.map((provider, index) => [provider.id, index]));
   const untouchedSubset = subsetBefore.filter((provider) => !nextSubsetMap.has(provider.id));
   const completeSubset = [...subsetAfter, ...untouchedSubset];
@@ -195,7 +195,7 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
   const clearSearch = () => {
     setSearchQueryBase("");
   };
-  const filterProviders = (providerList: LLM_PROVIDER[]) => {
+  const filterProviders = (providerList: Array<LLM_PROVIDER>) => {
     if (!searchQuery.trim()) return providerList;
     const query = searchQuery.toLowerCase().trim();
     return providerList.filter((provider) => provider.name.toLowerCase().includes(query));
@@ -561,7 +561,7 @@ const ProviderDragSection = ({
 }: {
   label: string;
   count: number;
-  providers: LLM_PROVIDER[];
+  providers: Array<LLM_PROVIDER>;
   sensors: ReturnType<typeof useSensors>;
   dimmed?: boolean;
   renderRow: (provider: LLM_PROVIDER, dimmed?: boolean) => React.ReactNode;
@@ -610,8 +610,8 @@ const ProviderListPanel = ({
   onSearchQueryChange: (value: string) => void;
   showClearButton: boolean;
   onClearSearch: () => void;
-  enabledProviders: LLM_PROVIDER[];
-  disabledProviders: LLM_PROVIDER[];
+  enabledProviders: Array<LLM_PROVIDER>;
+  disabledProviders: Array<LLM_PROVIDER>;
   sensors: ReturnType<typeof useSensors>;
   renderRow: (provider: LLM_PROVIDER, dimmed?: boolean) => React.ReactNode;
   onEnabledDragEnd: (event: DragEndEvent) => void;

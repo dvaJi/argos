@@ -28,7 +28,7 @@ const OUTPUT_TOTAL_CAP_BYTES = 256 * 1024;
 
 interface AcpAuthLaunchSpec {
   command: string;
-  args: string[];
+  args: Array<string>;
   env?: Record<string, string> | null;
 }
 
@@ -47,7 +47,7 @@ export interface AcpAuthRuntimeDeps {
   ptyFactory: (options: { cols: number; rows: number; onData: (data: Uint8Array) => void }) => AcpAuthPty;
   /** argv spawn bound to the PTY (Bun.spawn in production). */
   spawnPty: (
-    argv: string[],
+    argv: Array<string>,
     options: { cwd: string; env: Record<string, string | undefined>; terminal: AcpAuthPty },
   ) => {
     exited: Promise<number>;
@@ -60,7 +60,7 @@ interface AuthMethodLike {
   id: string;
   name?: string;
   type?: string;
-  args?: string[];
+  args?: Array<string>;
   env?: Record<string, string>;
 }
 
@@ -144,7 +144,7 @@ export class DaemonAcpAuthRuntime {
   respondAcpAuthElicitation(
     requestId: string,
     action: "accept" | "decline" | "cancel",
-    content?: Record<string, string | number | boolean | string[]>,
+    content?: Record<string, string | number | boolean | Array<string>>,
   ): boolean {
     const pending = this.pendingAuthElicitations.get(requestId);
     if (!pending) return false;

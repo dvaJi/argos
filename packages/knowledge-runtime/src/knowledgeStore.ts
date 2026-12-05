@@ -28,7 +28,7 @@ export interface KnowledgeStorePorts {
   /** Read a file for ingestion: raw ("origin") content + name + size. */
   prepareForIngestion(filePath: string, mimeType: string): Promise<KnowledgeFileIngestionInfo>;
   /** Generate embeddings via the configured provider. */
-  getEmbeddings(providerId: string, modelId: string, texts: string[]): Promise<number[][]>;
+  getEmbeddings(providerId: string, modelId: string, texts: Array<string>): Promise<Array<Array<number>>>;
   /** Progress events (bridged to typed daemon events by the host). */
   events: {
     fileUpdated(file: KnowledgeFileMessage): void;
@@ -168,7 +168,7 @@ export class KnowledgeStorePresenter {
         chunkIndex: index,
         content,
         status: "processing",
-      })) as KnowledgeChunkMessage[];
+      })) as Array<KnowledgeChunkMessage>;
 
       await this.enqueueFileTask(fileMessage.id, async () => this.vectorP.insertChunks(chunkMessages));
 
@@ -337,7 +337,7 @@ export class KnowledgeStorePresenter {
     }
   }
 
-  async similarityQuery(key: string): Promise<QueryResult[]> {
+  async similarityQuery(key: string): Promise<Array<QueryResult>> {
     try {
       const embedding = await this.ports.getEmbeddings(
         this.config.embedding.providerId,
@@ -376,7 +376,7 @@ export class KnowledgeStorePresenter {
       throw err;
     }
   }
-  async listFiles(): Promise<KnowledgeFileMessage[]> {
+  async listFiles(): Promise<Array<KnowledgeFileMessage>> {
     try {
       return await this.vectorP.listFiles();
     } catch (err) {

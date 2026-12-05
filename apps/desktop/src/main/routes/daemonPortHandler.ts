@@ -177,7 +177,7 @@ export function registerDaemonPortHandler(): void {
           serverVersion?: string;
           protocolVersion?: number;
           runtimeKind?: "daemon";
-          capabilities?: string[];
+          capabilities?: Array<string>;
           compatible?: boolean;
         };
       };

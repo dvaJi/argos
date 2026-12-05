@@ -26,7 +26,7 @@ export interface CommandResult {
 
 export type CommandRunner = (
   command: string,
-  args: string[],
+  args: Array<string>,
   options?: { cwd?: string; timeoutMs?: number },
 ) => Promise<CommandResult>;
 
@@ -66,7 +66,7 @@ export const defaultCommandRunner: CommandRunner = async (command, args, options
 
 function spawnCommand(
   command: string,
-  args: string[],
+  args: Array<string>,
   options: { cwd?: string; timeoutMs?: number },
   extraEnv: Record<string, string>,
 ): Promise<CommandResult> {
@@ -174,7 +174,7 @@ const COMMON_PROJECT_DIRS = [
  * Where new projects should go: the parent of the most recently used project,
  * else a conventional code folder in home, else home itself.
  */
-export function suggestProjectsRoot(recentProjectPaths: readonly string[], home: string = homedir()): string {
+export function suggestProjectsRoot(recentProjectPaths: ReadonlyArray<string>, home: string = homedir()): string {
   for (const projectPath of recentProjectPaths) {
     if (!path.isAbsolute(projectPath)) continue;
     const segments = projectPath.split(/[/\\]/);
@@ -193,7 +193,7 @@ export function suggestProjectsRoot(recentProjectPaths: readonly string[], home:
 
 export async function getSourceControlStatus(
   runner: CommandRunner,
-  recentProjectPaths: readonly string[],
+  recentProjectPaths: ReadonlyArray<string>,
 ): Promise<SourceControlStatus> {
   const [git, gh] = await Promise.all([
     runner("git", ["--version"]),
@@ -223,11 +223,11 @@ interface GhRepoListItem {
   updatedAt?: string | null;
 }
 
-export function mapGhRepositories(json: string): GithubRepository[] {
+export function mapGhRepositories(json: string): Array<GithubRepository> {
   const parsed = JSON.parse(json) as unknown;
   if (!Array.isArray(parsed)) return [];
-  const repositories: GithubRepository[] = [];
-  for (const item of parsed as GhRepoListItem[]) {
+  const repositories: Array<GithubRepository> = [];
+  for (const item of parsed as Array<GhRepoListItem>) {
     const nameWithOwner = item.nameWithOwner ?? item.fullName;
     if (!nameWithOwner) continue;
     repositories.push({
@@ -245,7 +245,7 @@ export function mapGhRepositories(json: string): GithubRepository[] {
 export async function listGithubRepositories(
   runner: CommandRunner,
   input: { query?: string; limit?: number },
-): Promise<GithubRepository[]> {
+): Promise<Array<GithubRepository>> {
   const query = input.query?.trim() ?? "";
   // `gh search repos` and `gh repo list` expose different JSON fields.
   const args = query

@@ -53,7 +53,7 @@ const normalizePlanStatus = (status: unknown): "pending" | "in_progress" | "comp
 type PendingAcpPermission = {
   sessionId: string;
   toolCallId: string;
-  options: schema.PermissionOption[];
+  options: Array<schema.PermissionOption>;
   resolve: (response: schema.RequestPermissionResponse) => void;
 };
 
@@ -88,7 +88,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   >();
   private pendingPermissions = new Map<string, PendingAcpPermission>();
   private pendingElicitations = new Map<string, PendingAcpElicitation>();
-  private sessionCursors = new Map<string, AcpCursorEntry[]>();
+  private sessionCursors = new Map<string, Array<AcpCursorEntry>>();
   private readonly contentMapper = new AcpContentMapper();
   private readonly turnUserMessageIds = new Map<string, string>();
   /** Invoked after a turn completes successfully (used to drain pending inputs). */
@@ -115,9 +115,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       getInMemoryServer?: InMemoryMcpServerFactory;
       db: {
         prepare(sql: string): {
-          get(...p: unknown[]): unknown;
-          all(...p: unknown[]): unknown[];
-          run(...p: unknown[]): { changes: number };
+          get(...p: Array<unknown>): unknown;
+          all(...p: Array<unknown>): Array<unknown>;
+          run(...p: Array<unknown>): { changes: number };
         };
       };
     },
@@ -225,7 +225,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   async respondAcpAuthElicitation(
     requestId: string,
     action: "accept" | "decline" | "cancel",
-    content?: Record<string, string | number | boolean | string[]>,
+    content?: Record<string, string | number | boolean | Array<string>>,
   ): Promise<boolean> {
     const auth = await this.getAuthRuntime();
     return auth.respondAcpAuthElicitation(requestId, action, content);
@@ -821,7 +821,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   }
 
   private pickPermissionResponse(
-    options: schema.PermissionOption[],
+    options: Array<schema.PermissionOption>,
     granted: boolean,
   ): schema.RequestPermissionResponse {
     const preferredKinds = granted
@@ -999,7 +999,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     return false;
   }
 
-  private publishPromptSuggestions(sessionId: string, messageId: string, suggestions: string[]): void {
+  private publishPromptSuggestions(sessionId: string, messageId: string, suggestions: Array<string>): void {
     this.eventPublisher.publish("chat.promptSuggestions.updated", {
       sessionId,
       messageId,
@@ -1054,7 +1054,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   }
 
   /** Forkable cursors announced by the agent for this conversation. */
-  async getAcpSessionCursors(conversationId: string): Promise<AcpCursorEntry[]> {
+  async getAcpSessionCursors(conversationId: string): Promise<Array<AcpCursorEntry>> {
     return this.sessionCursors.get(conversationId) ?? [];
   }
 
@@ -1148,7 +1148,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
 
     // Preserve the session's config options across the fork when the agent
     // resolves them (`session/options`), best-effort.
-    let configOptions: schema.SessionConfigOption[] | undefined;
+    let configOptions: Array<schema.SessionConfigOption> | undefined;
     try {
       const options = await handle.connection.agent.request(acpMethods.agent.session.options, {
         cwd: workdir,
@@ -1156,7 +1156,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       });
       const optionsView = options as { configOptions?: unknown };
       if (Array.isArray(optionsView.configOptions) && optionsView.configOptions.length > 0) {
-        configOptions = optionsView.configOptions as schema.SessionConfigOption[];
+        configOptions = optionsView.configOptions as Array<schema.SessionConfigOption>;
       }
     } catch (error) {
       console.warn(`[ACP] session/options pre-fetch failed for conversation ${conversationId}:`, error);

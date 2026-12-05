@@ -21,12 +21,12 @@ import { KnowledgeTaskPresenter } from "./knowledgeTaskQueue";
 
 /** Diff two knowledge config snapshots (moved from the desktop KnowledgeConfHelper). */
 export function diffKnowledgeConfigs(
-  oldConfigs: BuiltinKnowledgeConfig[],
-  newConfigs: BuiltinKnowledgeConfig[],
+  oldConfigs: Array<BuiltinKnowledgeConfig>,
+  newConfigs: Array<BuiltinKnowledgeConfig>,
 ): {
-  added: BuiltinKnowledgeConfig[];
-  deleted: BuiltinKnowledgeConfig[];
-  updated: BuiltinKnowledgeConfig[];
+  added: Array<BuiltinKnowledgeConfig>;
+  deleted: Array<BuiltinKnowledgeConfig>;
+  updated: Array<BuiltinKnowledgeConfig>;
 } {
   const oldMap = new Map(oldConfigs.map((cfg) => [cfg.id, cfg]));
   const newMap = new Map(newConfigs.map((cfg) => [cfg.id, cfg]));
@@ -59,7 +59,7 @@ export class KnowledgeRuntime {
    */
   private readonly storageDir: string;
 
-  private readonly getKnowledgeConfigs: () => BuiltinKnowledgeConfig[];
+  private readonly getKnowledgeConfigs: () => Array<BuiltinKnowledgeConfig>;
 
   /**
    * Global task scheduler
@@ -76,11 +76,11 @@ export class KnowledgeRuntime {
   private readonly storePresenterCache: Map<string, KnowledgeStorePresenter>;
   private readonly storePresenterInitTasks: Map<string, Promise<KnowledgeStorePresenter>>;
 
-  private knowledgeConfigSnapshot: BuiltinKnowledgeConfig[];
+  private knowledgeConfigSnapshot: Array<BuiltinKnowledgeConfig>;
 
   constructor(deps: {
     storageDir: string;
-    getKnowledgeConfigs: () => BuiltinKnowledgeConfig[];
+    getKnowledgeConfigs: () => Array<BuiltinKnowledgeConfig>;
     ports: KnowledgeRuntimePorts;
   }) {
     console.log("[RAG] Initializing built-in knowledge runtime");
@@ -352,7 +352,7 @@ export class KnowledgeRuntime {
     return await rag.queryFile(fileId);
   }
 
-  async listFiles(id: string): Promise<KnowledgeFileMessage[]> {
+  async listFiles(id: string): Promise<Array<KnowledgeFileMessage>> {
     const rag = await this.getOrCreateStorePresenter(id);
     return await rag.listFiles();
   }
@@ -394,7 +394,7 @@ export class KnowledgeRuntime {
     await this.closeAll();
   }
 
-  async similarityQuery(id: string, key: string): Promise<QueryResult[]> {
+  async similarityQuery(id: string, key: string): Promise<Array<QueryResult>> {
     const rag = await this.getOrCreateStorePresenter(id);
     return await rag.similarityQuery(key);
   }
@@ -416,13 +416,13 @@ export class KnowledgeRuntime {
     await rag.resumeAllPausedTasks();
   }
 
-  separators: string[] = ["\n\n", "\n", " ", ""];
+  separators: Array<string> = ["\n\n", "\n", " ", ""];
 
-  async getSupportedLanguages(): Promise<string[]> {
+  async getSupportedLanguages(): Promise<Array<string>> {
     return [...SupportedTextSplitterLanguages];
   }
 
-  async getSeparatorsForLanguage(language: string): Promise<string[]> {
+  async getSeparatorsForLanguage(language: string): Promise<Array<string>> {
     try {
       return RecursiveCharacterTextSplitter.getSeparatorsForLanguage(language as SupportedTextSplitterLanguage);
     } catch {
@@ -452,7 +452,7 @@ export class KnowledgeRuntime {
    * Gets all supported file extensions for knowledge base processing
    * @returns Array of supported file extensions (without dots)
    */
-  async getSupportedFileExtensions(): Promise<string[]> {
+  async getSupportedFileExtensions(): Promise<Array<string>> {
     try {
       const extensions = this.fileValidationService.getSupportedExtensions();
       return extensions;

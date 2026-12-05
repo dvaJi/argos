@@ -44,13 +44,16 @@ const getThemeModeLabel = (themeMode: string) => {
       return "System";
   }
 };
-const getShortcutBadgeLabelForSession = (platform: ShortcutPlatform, sessionId: string, sessions: UISession[]) => {
+const getShortcutBadgeLabelForSession = (platform: ShortcutPlatform, sessionId: string, sessions: Array<UISession>) => {
   const index = sessions.findIndex((s) => s.id === sessionId);
   if (index < 0 || index >= 10) return null;
   const digit = index === 9 ? "0" : String(index + 1);
   return platform === "mac" ? `⌘${digit}` : `Alt+${digit}`;
 };
-function filterSessionGroupsBySearch(groups: SessionGroup[], matches: (session: UISession) => boolean): SessionGroup[] {
+function filterSessionGroupsBySearch(
+  groups: Array<SessionGroup>,
+  matches: (session: UISession) => boolean,
+): Array<SessionGroup> {
   return groups.flatMap((group: SessionGroup) => {
     const sessions = group.sessions.filter(matches);
     return sessions.length > 0
@@ -65,14 +68,14 @@ function filterSessionGroupsBySearch(groups: SessionGroup[], matches: (session: 
 }
 function collectVisibleShortcutSessions(input: {
   collapsed: boolean;
-  pinnedSessions: UISession[];
+  pinnedSessions: Array<UISession>;
   isPinnedSectionCollapsed: boolean;
-  filteredGroups: SessionGroup[];
+  filteredGroups: Array<SessionGroup>;
   isGroupCollapsed: (group: SessionGroup) => boolean;
-}): UISession[] {
+}): Array<UISession> {
   const { collapsed, pinnedSessions, isPinnedSectionCollapsed, filteredGroups, isGroupCollapsed } = input;
   if (collapsed) return [];
-  const sessionsList: UISession[] = [];
+  const sessionsList: Array<UISession> = [];
   if (!isPinnedSectionCollapsed) sessionsList.push(...pinnedSessions);
   for (const group of filteredGroups) {
     if (!isGroupCollapsed(group)) sessionsList.push(...group.sessions);
@@ -82,7 +85,7 @@ function collectVisibleShortcutSessions(input: {
 const createShortcutKeyHandlers = (input: {
   shortcutPlatform: ShortcutPlatform;
   collapsed: boolean;
-  visibleShortcutSessions: UISession[];
+  visibleShortcutSessions: Array<UISession>;
   onSelectSession: (sessionId: string) => void;
   setShowShortcutBadges: (show: boolean) => void;
   shortcutBadgeTimerRef: RefObject<number | null>;
@@ -166,7 +169,7 @@ export default function WindowSideBar() {
   );
   const [showShortcutBadges, setShowShortcutBadges] = useState(false);
   /** Row order published by the experiment list — the exact rendered rows. */
-  const [threadVisibleRows, setThreadVisibleRows] = useState<UISession[]>([]);
+  const [threadVisibleRows, setThreadVisibleRows] = useState<Array<UISession>>([]);
   const sessionListRef = useRef<HTMLDivElement | null>(null);
   const pinFeedbackTimerRef = useRef<number | null>(null);
   const sessionListScrollFrameRef = useRef<number | null>(null);
@@ -264,7 +267,7 @@ export default function WindowSideBar() {
       if (distanceToBottom <= 96) void sessionStore.loadNextPage();
     });
   };
-  const handleThreadVisibleRowsChange = useCallback((rows: UISession[]) => setThreadVisibleRows(rows), []);
+  const handleThreadVisibleRowsChange = useCallback((rows: Array<UISession>) => setThreadVisibleRows(rows), []);
   const visibleShortcutSessions = useMemo(() => {
     if (threadSidebar.enabled) {
       // Experiment mode: shortcut targets come from the rows the list
@@ -647,7 +650,7 @@ function SessionGroupSection({
   );
 }
 interface SidebarSessionItemsProps {
-  sessions: UISession[];
+  sessions: Array<UISession>;
   region: "pinned" | "grouped";
   activeSessionId: string | null;
   pinFeedbackSessionId: string | null;

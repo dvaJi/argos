@@ -11,7 +11,8 @@ export const hasAgentUpdate = (agent: AcpRegistryAgent): boolean => {
   return Boolean(state.version) && state.version !== agent.version;
 };
 
-export const getAgentsWithUpdates = (agents: AcpRegistryAgent[]): AcpRegistryAgent[] => agents.filter(hasAgentUpdate);
+export const getAgentsWithUpdates = (agents: Array<AcpRegistryAgent>): Array<AcpRegistryAgent> =>
+  agents.filter(hasAgentUpdate);
 
 /** Installed version as recorded locally (may lag the registry version). */
 export const getInstalledVersion = (agent: AcpRegistryAgent): string | null => agent.installState?.version ?? null;
@@ -28,11 +29,11 @@ export type AgentUpdateOutcome =
  * they must not run concurrently.
  */
 export async function updateAgentsSequentially(
-  agents: AcpRegistryAgent[],
+  agents: Array<AcpRegistryAgent>,
   update: (agentId: string) => Promise<{ status: string; error?: string | null }>,
   onProgress?: (agent: AcpRegistryAgent) => void,
-): Promise<AgentUpdateOutcome[]> {
-  const outcomes: AgentUpdateOutcome[] = [];
+): Promise<Array<AgentUpdateOutcome>> {
+  const outcomes: Array<AgentUpdateOutcome> = [];
   for (const agent of agents) {
     onProgress?.(agent);
     try {

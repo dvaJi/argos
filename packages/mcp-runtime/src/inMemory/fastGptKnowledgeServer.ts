@@ -183,7 +183,7 @@ export class FastGptKnowledgeServer {
   private async performFastGptKnowledgeSearch(
     parameters: Record<string, unknown> | undefined,
     configIndex: number = 0,
-  ): Promise<{ content: MCPTextContent[] }> {
+  ): Promise<{ content: Array<MCPTextContent> }> {
     const {
       query,
       topK = 5,

@@ -8,8 +8,8 @@ const BuiltinKnowledgeSearchArgsSchema = zod.object({
 });
 
 export interface BuiltinKnowledgeServerPorts {
-  getKnowledgeConfigs(): BuiltinKnowledgeConfig[];
-  similarityQuery(id: string, key: string): Promise<QueryResult[]>;
+  getKnowledgeConfigs(): Array<BuiltinKnowledgeConfig>;
+  similarityQuery(id: string, key: string): Promise<Array<QueryResult>>;
 }
 
 export class BuiltinKnowledgeServer {
@@ -87,14 +87,14 @@ export class BuiltinKnowledgeServer {
     });
   }
 
-  private getEnabledConfigs(): BuiltinKnowledgeConfig[] {
+  private getEnabledConfigs(): Array<BuiltinKnowledgeConfig> {
     return this.ports.getKnowledgeConfigs().filter((config) => config.enabled);
   }
 
   private async performBuiltinKnowledgeSearch(
     parameters: Record<string, unknown> | undefined,
     config: BuiltinKnowledgeConfig,
-  ): Promise<{ content: MCPTextContent[] }> {
+  ): Promise<{ content: Array<MCPTextContent> }> {
     const { query } = parameters as { query: string; topK?: number };
     if (!query) {
       throw new Error("Query content cannot be empty");

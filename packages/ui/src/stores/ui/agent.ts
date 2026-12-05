@@ -23,7 +23,7 @@ const sessionClient = createSessionClient();
 const configClient = createConfigClient();
 
 export const agentStore = new Store({
-  agents: [] as UIAgent[],
+  agents: [] as Array<UIAgent>,
   selectedAgentId: null as string | null,
   loading: false,
   error: null as string | null,
@@ -45,7 +45,7 @@ export const selectedAgent = () => agentStore.state.agents.find((a) => a.id === 
  */
 export function inferAgentType(
   agentId: string | null | undefined,
-  agents: UIAgent[] = agentStore.state.agents,
+  agents: Array<UIAgent> = agentStore.state.agents,
 ): "argos" | "acp" | null {
   if (!agentId) return null;
   const matched = agents.find((a) => a.id === agentId);
@@ -92,13 +92,13 @@ function applyAgents(nextAgents: Array<Agent | AgentBootstrapItem>): void {
   syncSelectedAgent();
 }
 
-function mergeAgents(nextAgents: Agent[]): void {
+function mergeAgents(nextAgents: Array<Agent>): void {
   const nextUiAgents = nextAgents.map(mapAgentToUiAgent);
   const nextAgentIds = new Set(nextUiAgents.map((agent) => agent.id));
   const currentAgentIds = new Set(agentStore.state.agents.map((agent) => agent.id));
   const nextAgentById = new Map(nextUiAgents.map((agent) => [agent.id, agent]));
 
-  const mergedAgents: UIAgent[] = agentStore.state.agents.map((agent) =>
+  const mergedAgents: Array<UIAgent> = agentStore.state.agents.map((agent) =>
     nextAgentIds.has(agent.id) ? (nextAgentById.get(agent.id) ?? agent) : agent,
   );
 
@@ -112,7 +112,7 @@ function mergeAgents(nextAgents: Agent[]): void {
   syncSelectedAgent();
 }
 
-function removeAgentsByIds(agentIds: string[]): void {
+function removeAgentsByIds(agentIds: Array<string>): void {
   if (agentIds.length === 0) return;
   const agentIdSet = new Set(agentIds);
   agentStore.setState((prev) => ({
@@ -130,7 +130,7 @@ function removeAgentsByType(agentType: "argos" | "acp"): void {
   syncSelectedAgent();
 }
 
-function replaceAgentsByType(agentType: "argos" | "acp", nextAgents: Agent[]): void {
+function replaceAgentsByType(agentType: "argos" | "acp", nextAgents: Array<Agent>): void {
   const firstTypeIndex = agentStore.state.agents.findIndex((agent) => resolveAgentType(agent) === agentType);
   const otherAgents = agentStore.state.agents.filter((agent) => resolveAgentType(agent) !== agentType);
   const nextUiAgents = nextAgents.map(mapAgentToUiAgent);
@@ -160,7 +160,7 @@ async function refreshAgentsByType(agentType: "argos" | "acp"): Promise<void> {
   }
 }
 
-async function refreshAgentsByIds(agentType: "argos" | "acp", agentIds: string[]): Promise<void> {
+async function refreshAgentsByIds(agentType: "argos" | "acp", agentIds: Array<string>): Promise<void> {
   if (agentIds.length === 0) return;
   try {
     const result = await configClient.listAgents({ agentType, ids: agentIds });
@@ -176,7 +176,7 @@ async function refreshAgentsByIds(agentType: "argos" | "acp", agentIds: string[]
   }
 }
 
-function removeMissingAcpAgents(nextAgentIds: string[]): void {
+function removeMissingAcpAgents(nextAgentIds: Array<string>): void {
   const nextAgentIdSet = new Set(nextAgentIds);
   const removedAgentIds = agentStore.state.agents.flatMap((agent) =>
     resolveAgentType(agent) === "acp" && !nextAgentIdSet.has(agent.id) ? [agent.id] : [],
@@ -184,14 +184,14 @@ function removeMissingAcpAgents(nextAgentIds: string[]): void {
   removeAgentsByIds(removedAgentIds);
 }
 
-export function applyBootstrapAgents(nextAgents: AgentBootstrapItem[]): void {
+export function applyBootstrapAgents(nextAgents: Array<AgentBootstrapItem>): void {
   applyAgents(nextAgents);
 }
 
 export async function fetchAgents(): Promise<void> {
   agentStore.setState((prev) => ({ ...prev, loading: true, error: null }));
   try {
-    const result: Agent[] = await sessionClient.getAgents();
+    const result: Array<Agent> = await sessionClient.getAgents();
     applyAgents(result);
   } catch (e) {
     agentStore.setState((prev) => ({

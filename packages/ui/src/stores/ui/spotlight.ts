@@ -34,7 +34,7 @@ export interface SpotlightItem {
   routeParams?: Record<string, string>;
   actionId?: SpotlightActionId;
   agentId?: string | null;
-  keywords?: string[];
+  keywords?: Array<string>;
 }
 
 const MAX_RESULTS = 12;
@@ -65,7 +65,7 @@ const actionItems: Array<{
   titleKey: string;
   routeName?: SettingsNavigationItem["routeName"];
   icon: string;
-  keywords: string[];
+  keywords: Array<string>;
 }> = [
   {
     id: "new-chat",
@@ -150,7 +150,7 @@ export const spotlightStore = new Store({
   open: false,
   activationKey: 0,
   query: "",
-  results: [] as SpotlightItem[],
+  results: [] as Array<SpotlightItem>,
   activeIndex: 0,
   loading: false,
   requestSeq: 0,
@@ -159,7 +159,7 @@ export const spotlightStore = new Store({
 
 const hasResults = () => spotlightStore.state.results.length > 0;
 
-const buildRecentSessionItems = (): SpotlightItem[] =>
+const buildRecentSessionItems = (): Array<SpotlightItem> =>
   !external
     ? []
     : [...external.getSessions()]
@@ -177,7 +177,7 @@ const buildRecentSessionItems = (): SpotlightItem[] =>
           updatedAt: session.updatedAt,
         }));
 
-const buildAgentItems = (): SpotlightItem[] =>
+const buildAgentItems = (): Array<SpotlightItem> =>
   enabledAgents().map((agent) => ({
     id: `agent:${agent.id}`,
     kind: "agent" as const,
@@ -190,7 +190,7 @@ const buildAgentItems = (): SpotlightItem[] =>
     ),
   }));
 
-const buildActionItems = (): SpotlightItem[] =>
+const buildActionItems = (): Array<SpotlightItem> =>
   actionItems.map((action) => ({
     id: `action:${action.id}`,
     kind: "action" as const,
@@ -202,7 +202,7 @@ const buildActionItems = (): SpotlightItem[] =>
     keywords: action.keywords,
   }));
 
-const buildDefaultResults = (): SpotlightItem[] =>
+const buildDefaultResults = (): Array<SpotlightItem> =>
   [...buildRecentSessionItems(), ...buildAgentItems().slice(0, 3), ...buildActionItems()]
     .slice(0, MAX_RESULTS)
     .map((item, index) => ({ ...item, score: MAX_RESULTS - index }));
@@ -237,7 +237,7 @@ const toHistoryItem = (hit: HistorySearchHit, normalizedQuery: string): Spotligh
   };
 };
 
-const buildProviderMatches = (normalizedQuery: string): SpotlightItem[] =>
+const buildProviderMatches = (normalizedQuery: string): Array<SpotlightItem> =>
   !external
     ? []
     : external.getSortedProviders().flatMap((provider) => {
@@ -261,7 +261,7 @@ const buildProviderMatches = (normalizedQuery: string): SpotlightItem[] =>
         ];
       });
 
-const buildSettingMatches = (normalizedQuery: string): SpotlightItem[] =>
+const buildSettingMatches = (normalizedQuery: string): Array<SpotlightItem> =>
   SETTINGS_NAVIGATION_ITEMS.flatMap((item) => {
     if (item.routeName === "settings-provider") return [];
     const score = scoreTextMatch(normalizedQuery, item.routeName, item.path, ...item.keywords);
@@ -279,19 +279,19 @@ const buildSettingMatches = (normalizedQuery: string): SpotlightItem[] =>
     ];
   });
 
-const buildAgentMatches = (normalizedQuery: string): SpotlightItem[] =>
+const buildAgentMatches = (normalizedQuery: string): Array<SpotlightItem> =>
   buildAgentItems().flatMap((item) => {
     const score = scoreTextMatch(normalizedQuery, item.title, ...(item.keywords ?? []));
     return score > 0 ? [{ ...item, score }] : [];
   });
 
-const buildActionMatches = (normalizedQuery: string): SpotlightItem[] =>
+const buildActionMatches = (normalizedQuery: string): Array<SpotlightItem> =>
   buildActionItems().flatMap((item) => {
     const score = scoreTextMatch(normalizedQuery, item.titleKey, ...(item.keywords ?? []));
     return score > 0 ? [{ ...item, score }] : [];
   });
 
-const sortResults = (items: SpotlightItem[]) =>
+const sortResults = (items: Array<SpotlightItem>) =>
   items
     .toSorted((left, right) => {
       if (right.score !== left.score) return right.score - left.score;
@@ -306,7 +306,7 @@ const resetActiveIndex = () => {
   }));
 };
 
-function debounce<T extends (...args: unknown[]) => unknown>(fn: T, delay: number): T {
+function debounce<T extends (...args: Array<unknown>) => unknown>(fn: T, delay: number): T {
   let timer: ReturnType<typeof setTimeout> | null = null;
   return ((...args: Parameters<T>) => {
     if (timer !== null) clearTimeout(timer);
@@ -341,7 +341,7 @@ const runSearch = debounce(
       ]),
     }));
     resetActiveIndex();
-  }) as unknown as (...args: unknown[]) => unknown,
+  }) as unknown as (...args: Array<unknown>) => unknown,
   SEARCH_DEBOUNCE_DELAY,
 );
 

@@ -27,7 +27,7 @@ import {
 const sessionClient = createSessionClient();
 
 /** The full list (not a page): search and "Delete all" must cover every archived thread. */
-async function loadArchivedSessions(): Promise<UISession[]> {
+async function loadArchivedSessions(): Promise<Array<UISession>> {
   const { sessions } = await sessionClient.list({});
   return sessions
     .map(mapToUISession)
@@ -52,7 +52,7 @@ export default function ArchiveView() {
   // While a batch action runs, its own per-item session events are ignored;
   // the list reloads once when the batch ends.
   const batchRunningRef = useRef(false);
-  const [archived, setArchived] = useState<UISession[] | null>(null);
+  const [archived, setArchived] = useState<Array<UISession> | null>(null);
   const [query, setQuery] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<UISession | null>(null);
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);

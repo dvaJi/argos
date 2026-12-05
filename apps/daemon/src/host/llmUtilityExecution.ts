@@ -23,7 +23,7 @@ export class LlmUtilityExecution {
   constructor(private readonly configPresenter: DaemonConfigPresenter) {}
 
   private getProvider(providerId: string): LLM_PROVIDER | undefined {
-    return (this.configPresenter.getProviders() as LLM_PROVIDER[]).find((provider) => provider.id === providerId);
+    return (this.configPresenter.getProviders() as Array<LLM_PROVIDER>).find((provider) => provider.id === providerId);
   }
 
   async generateCompletion(input: {

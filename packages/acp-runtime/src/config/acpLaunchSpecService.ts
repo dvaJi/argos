@@ -23,7 +23,7 @@ type RegistryDistributionSelection =
       type: "npx" | "uvx";
       runner: {
         package: string;
-        args?: string[];
+        args?: Array<string>;
         env?: Record<string, string>;
       };
     };
@@ -62,13 +62,13 @@ const isPathWithinRoot = (candidatePath: string, rootPath: string, allowEqual = 
   return !relative.startsWith("..") && !path.isAbsolute(relative);
 };
 
-const listFilesRecursive = (root: string): string[] => {
+const listFilesRecursive = (root: string): Array<string> => {
   if (!fs.existsSync(root)) {
     return [];
   }
 
   const entries = fs.readdirSync(root, { withFileTypes: true });
-  const files: string[] = [];
+  const files: Array<string> = [];
   for (const entry of entries) {
     const fullPath = path.join(root, entry.name);
     if (entry.isDirectory()) {
@@ -460,7 +460,7 @@ export class AcpLaunchSpecService {
       return;
     }
 
-    let entries: string[];
+    let entries: Array<string>;
     try {
       entries = fs.readdirSync(agentRoot);
     } catch {

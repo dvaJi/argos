@@ -1,6 +1,6 @@
 /** Minimal semver ordering shared by the daemon updater and the UI update center. */
 
-type ParsedVersion = { core: number[]; prerelease: string[] };
+type ParsedVersion = { core: Array<number>; prerelease: Array<string> };
 
 const parseVersion = (version: string): ParsedVersion | null => {
   const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$/.exec(version.trim());

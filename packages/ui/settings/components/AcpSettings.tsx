@@ -99,7 +99,7 @@ const stringifyEnvBlock = (env?: Record<string, string>) =>
     .join("\n");
 
 const buildPreviewCommand = (agent: AcpRegistryAgent) => {
-  const withArgs = (cmd: string, args?: string[]) => (args?.length ? `${cmd} ${args.join(" ")}` : cmd);
+  const withArgs = (cmd: string, args?: Array<string>) => (args?.length ? `${cmd} ${args.join(" ")}` : cmd);
   const { binary, npx, uvx } = agent.distribution;
   const firstBinary = binary ? Object.values(binary)[0] : undefined;
   if (firstBinary) return withArgs(firstBinary.cmd, firstBinary.args);
@@ -163,8 +163,8 @@ const usePendingMap = () => {
 
 type AcpData = {
   enabled: boolean;
-  registryAgents: AcpRegistryAgent[];
-  manualAgents: AcpManualAgent[];
+  registryAgents: Array<AcpRegistryAgent>;
+  manualAgents: Array<AcpManualAgent>;
   sharedMcpCount: number;
   loadError: string | null;
   loaded: boolean;
@@ -456,7 +456,7 @@ const useUninstallFlow = (controller: Controller) => {
   const [impact, setImpact] = useState<AgentTransferImpact | null>(null);
   const [impactLoading, setImpactLoading] = useState(false);
   const [impactError, setImpactError] = useState<string | null>(null);
-  const [targets, setTargets] = useState<TransferDialogAgent[]>([]);
+  const [targets, setTargets] = useState<Array<TransferDialogAgent>>([]);
   const [transferBusy, setTransferBusy] = useState(false);
   const [transferError, setTransferError] = useState<string | null>(null);
   // Guards against a slow impact lookup overwriting a newer selection.
@@ -931,7 +931,7 @@ const UpdatesBanner = ({
   updatingAll,
   onUpdateAll,
 }: {
-  agents: AcpRegistryAgent[];
+  agents: Array<AcpRegistryAgent>;
   updatingAll: boolean;
   onUpdateAll: () => void;
 }) => {
@@ -1412,7 +1412,7 @@ const SharedMcpSection = ({ count, onCountChange }: { count: number; onCountChan
         </button>
         <CollapsibleContent>
           <div className="border-t px-4 py-4">
-            <AgentMcpSelector onUpdateSelections={(selections: string[]) => onCountChange(selections.length)} />
+            <AgentMcpSelector onUpdateSelections={(selections: Array<string>) => onCountChange(selections.length)} />
           </div>
         </CollapsibleContent>
       </section>

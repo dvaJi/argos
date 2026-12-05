@@ -23,7 +23,7 @@ export const uiSettingsStore = new Store({
     typeof cachedFontSizeLevel === "number" ? clampFontSizeLevel(cachedFontSizeLevel) : DEFAULT_FONT_SIZE_LEVEL,
   fontFamily: "",
   codeFontFamily: "",
-  systemFonts: [] as string[],
+  systemFonts: [] as Array<string>,
   isLoadingFonts: false,
   artifactsEffectEnabled: false,
   autoScrollEnabled: true,
@@ -117,7 +117,7 @@ const applySettingsValues = (values: Partial<SettingsSnapshotValues>) => {
   }
 };
 
-const updateSettings = async (changes: SettingsChange[]) => {
+const updateSettings = async (changes: Array<SettingsChange>) => {
   if (settingsLoadPromise) {
     await settingsLoadPromise;
   }

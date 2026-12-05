@@ -53,7 +53,7 @@ const normalizeVerbosityValue = (portrait: ReasoningPortrait | null, value: unkn
 
 interface ModelConfigStoreMeta {
   lastRefreshVersion?: string;
-  userConfigKeys: string[];
+  userConfigKeys: Array<string>;
 }
 
 type ModelConfigStoreSchema = Record<string, IModelConfig | ModelConfigStoreMeta>;

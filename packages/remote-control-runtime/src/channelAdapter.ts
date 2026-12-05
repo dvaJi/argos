@@ -14,10 +14,10 @@ import {
 } from "./types/channel";
 
 type ChannelAdapterLogger = {
-  debug?: (...params: unknown[]) => void;
-  info?: (...params: unknown[]) => void;
-  warn?: (...params: unknown[]) => void;
-  error?: (...params: unknown[]) => void;
+  debug?: (...params: Array<unknown>) => void;
+  info?: (...params: Array<unknown>) => void;
+  warn?: (...params: Array<unknown>) => void;
+  error?: (...params: Array<unknown>) => void;
 };
 
 const noopAsync = async (): Promise<void> => {};
@@ -27,7 +27,7 @@ export abstract class ChannelAdapter extends EventEmitter implements IChannelAda
   readonly channelType: string;
   readonly agentId: string;
   readonly configSignature?: string;
-  notifyChatIds: string[] = [];
+  notifyChatIds: Array<string> = [];
 
   private readonly logger: ChannelAdapterLogger;
   private connectPromise: Promise<void> | null = null;

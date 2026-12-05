@@ -15,7 +15,7 @@ const DESKTOP = path.join(import.meta.dir, "..");
 const PORT = Number(process.env.TB_PORT ?? 4870);
 const oauth = process.argv.includes("--oauth");
 const stdio = process.argv.includes("--stdio");
-const srvLog: string[] = [];
+const srvLog: Array<string> = [];
 const startServer = async () => {
   const proc = spawn("bun", [SERVER, "--port", String(PORT), ...(oauth ? ["--oauth"] : [])], {
     cwd: DESKTOP,
@@ -47,17 +47,17 @@ let srv = stdio ? null : await startServer();
 
 const files = new Map<string, unknown>();
 let browserOpens = 0;
-const elicitations: any[] = [];
-const progress: any[] = [];
-const samplings: any[] = [];
+const elicitations: Array<any> = [];
+const progress: Array<any> = [];
+const samplings: Array<any> = [];
 const noop = () => {};
 const ports: any = {
   paths: { homeDir: () => "/tmp", appVersion: () => "0.0.0-e2e" },
   runtime: {
     initializeRuntimes: noop,
     expandPath: (p: string) => p,
-    processCommandWithArgs: (c: string, a: string[]) => ({ command: c, args: a }),
-    normalizePathEnv: (p: string[]) => ({ key: "PATH", value: p.join(";") }),
+    processCommandWithArgs: (c: string, a: Array<string>) => ({ command: c, args: a }),
+    normalizePathEnv: (p: Array<string>) => ({ key: "PATH", value: p.join(";") }),
     getDefaultPaths: () => [],
     getBunRuntimePath: () => null,
     getUvRuntimePath: () => null,
@@ -112,7 +112,7 @@ const ports: any = {
 };
 // In stdio mode the server's stderr arrives through McpClient's relay.
 const origInfo = console.info;
-console.info = (...a: unknown[]) => {
+console.info = (...a: Array<unknown>) => {
   const line = a.map(String).join(" ");
   if (line.includes("StdioClientTransport")) srvLog.push(line);
   else if (process.env.VERBOSE) origInfo(...a);

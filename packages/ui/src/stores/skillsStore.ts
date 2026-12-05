@@ -21,9 +21,9 @@ const skillClient = createSkillClient();
 let catalogListenerRegistered = false;
 
 export const skillsStore = new Store({
-  skills: [] as SkillMetadata[],
+  skills: [] as Array<SkillMetadata>,
   skillExtensions: {} as Record<string, SkillExtensionConfig>,
-  skillScripts: {} as Record<string, SkillScriptDescriptor[]>,
+  skillScripts: {} as Record<string, Array<SkillScriptDescriptor>>,
   loading: false,
   error: null as string | null,
 });
@@ -55,10 +55,10 @@ export const loadSkillRuntime = async (name: string) => {
   }
 };
 
-const loadSkillRuntimeData = async (items?: SkillMetadata[]) => {
+const loadSkillRuntimeData = async (items?: Array<SkillMetadata>) => {
   const skills = items ?? skillsStore.state.skills;
   const nextExtensions: Record<string, SkillExtensionConfig> = {};
-  const nextScripts: Record<string, SkillScriptDescriptor[]> = {};
+  const nextScripts: Record<string, Array<SkillScriptDescriptor>> = {};
 
   await Promise.all(
     skills.map(async (skill) => {

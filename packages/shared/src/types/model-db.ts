@@ -6,7 +6,7 @@ import zod from "zod";
 export const REASONING_EFFORT_VALUES = ["none", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 export const ReasoningEffortSchema = zod.enum(REASONING_EFFORT_VALUES);
 export type ReasoningEffort = zod.infer<typeof ReasoningEffortSchema>;
-export const DEFAULT_REASONING_EFFORT_OPTIONS: ReasoningEffort[] = ["minimal", "low", "medium", "high"];
+export const DEFAULT_REASONING_EFFORT_OPTIONS: Array<ReasoningEffort> = ["minimal", "low", "medium", "high"];
 
 export const VerbositySchema = zod.enum(["low", "medium", "high"]);
 export type Verbosity = zod.infer<typeof VerbositySchema>;
@@ -121,7 +121,7 @@ export const ModelSchema = zod.object({
 
 export type ProviderModel = zod.infer<typeof ModelSchema>;
 
-export type ProviderModelCostValue = string | number | unknown[] | { [key: string]: unknown };
+export type ProviderModelCostValue = string | number | Array<unknown> | { [key: string]: unknown };
 export type ProviderModelCost = Record<string, ProviderModelCostValue>;
 
 /**
@@ -200,16 +200,16 @@ export type ReasoningPortrait = {
     unit?: string;
   };
   effort?: ReasoningEffort;
-  effortOptions?: ReasoningEffort[];
+  effortOptions?: Array<ReasoningEffort>;
   verbosity?: Verbosity;
-  verbosityOptions?: Verbosity[];
+  verbosityOptions?: Array<Verbosity>;
   level?: string;
-  levelOptions?: string[];
+  levelOptions?: Array<string>;
   interleaved?: boolean;
   summaries?: boolean;
   visibility?: ReasoningVisibility;
-  continuation?: string[];
-  notes?: string[];
+  continuation?: Array<string>;
+  notes?: Array<string>;
 };
 
 export type ReasoningControlMode = "unsupported" | "toggle" | "indicator";
@@ -389,10 +389,10 @@ function getNumber(obj: Record<string, unknown>, key: string): number | undefine
   const v = obj[key];
   return typeof v === "number" && Number.isFinite(v) ? v : undefined;
 }
-function getStringArray(obj: Record<string, unknown>, key: string): string[] | undefined {
+function getStringArray(obj: Record<string, unknown>, key: string): Array<string> | undefined {
   const v = obj[key];
   if (!Array.isArray(v)) return undefined;
-  const arr = v.filter((x) => typeof x === "string") as string[];
+  const arr = v.filter((x) => typeof x === "string") as Array<string>;
   return arr.length ? arr : [];
 }
 /**
@@ -431,18 +431,18 @@ function getReasoningVisibilityValue(v: unknown): ReasoningVisibility | undefine
   return parsed.success ? parsed.data : undefined;
 }
 
-function getNonEmptyStringArray(obj: Record<string, unknown>, key: string): string[] | undefined {
+function getNonEmptyStringArray(obj: Record<string, unknown>, key: string): Array<string> | undefined {
   const values = getStringArray(obj, key);
   return values && values.length > 0 ? values : undefined;
 }
 
-function getOptionalStringArray(value: unknown): string[] | undefined {
+function getOptionalStringArray(value: unknown): Array<string> | undefined {
   if (typeof value === "string") {
     const normalized = value.trim();
     return normalized ? [normalized] : undefined;
   }
   if (!Array.isArray(value)) return undefined;
-  const values = value.filter((item) => typeof item === "string" && item.trim()) as string[];
+  const values = value.filter((item) => typeof item === "string" && item.trim()) as Array<string>;
   return values.length > 0 ? values : undefined;
 }
 
@@ -564,11 +564,11 @@ function getExtraReasoning(obj: unknown): NonNullable<ProviderModel["extra_capab
   const effort = getEffortValue(obj["effort"]);
   const effort_options = getNonEmptyStringArray(obj, "effort_options")?.filter(
     (value) => ReasoningEffortSchema.safeParse(value).success,
-  ) as ReasoningEffort[] | undefined;
+  ) as Array<ReasoningEffort> | undefined;
   const verbosity = getVerbosityValue(obj["verbosity"]);
   const verbosity_options = getNonEmptyStringArray(obj, "verbosity_options")?.filter(
     (value) => VerbositySchema.safeParse(value).success,
-  ) as Verbosity[] | undefined;
+  ) as Array<Verbosity> | undefined;
   const level = getString(obj, "level");
   const level_options = getNonEmptyStringArray(obj, "level_options");
   const interleaved = getBoolean(obj, "interleaved");
@@ -660,7 +660,7 @@ export function sanitizeAggregate(input: unknown): ProviderAggregate | null {
     const modelsVal = rawProvider["models"];
     if (!Array.isArray(modelsVal)) continue;
 
-    const sanitizedModels: ProviderModel[] = [];
+    const sanitizedModels: Array<ProviderModel> = [];
     for (const rmVal of modelsVal) {
       if (!isRecord(rmVal)) continue;
       const rm = rmVal as Record<string, unknown>;

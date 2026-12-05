@@ -73,7 +73,7 @@ const countTextDiff = (oldText: string, newText: string): DiffStat => {
 
   const rows = oldLines.length + 1;
   const cols = newLines.length + 1;
-  const dp: number[] = Array.from({ length: rows * cols }, () => 0);
+  const dp: Array<number> = Array.from({ length: rows * cols }, () => 0);
   for (let i = 1; i < rows; i++) {
     for (let j = 1; j < cols; j++) {
       dp[i * cols + j] =

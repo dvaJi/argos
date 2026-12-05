@@ -7,7 +7,7 @@ export type ChatModelSelection = {
 
 export type ChatSelectableModelGroup = {
   providerId: string;
-  models: RENDERER_MODEL_META[];
+  models: Array<RENDERER_MODEL_META>;
 };
 
 export type ResolvedChatModel = {
@@ -18,7 +18,7 @@ export type ResolvedChatModel = {
 const getEligibleModels = (
   group: ChatSelectableModelGroup | undefined,
   requiresVision: boolean,
-): RENDERER_MODEL_META[] => {
+): Array<RENDERER_MODEL_META> => {
   if (!group) {
     return [];
   }
@@ -27,7 +27,7 @@ const getEligibleModels = (
 };
 
 const pickFirstChatModel = (
-  modelGroups: ChatSelectableModelGroup[],
+  modelGroups: Array<ChatSelectableModelGroup>,
   requiresVision = false,
 ): ResolvedChatModel | null => {
   for (const group of modelGroups) {
@@ -41,7 +41,7 @@ const pickFirstChatModel = (
 };
 
 export const resolvePreferredChatModel = (input: {
-  modelGroups: ChatSelectableModelGroup[];
+  modelGroups: Array<ChatSelectableModelGroup>;
   selections: Array<ChatModelSelection | null | undefined>;
 }): ResolvedChatModel | null => {
   const groupsByProviderId = new Map(input.modelGroups.map((group) => [group.providerId, group]));
@@ -61,7 +61,7 @@ export const resolvePreferredChatModel = (input: {
 };
 
 export const resolveSamplingChatModel = (input: {
-  modelGroups: ChatSelectableModelGroup[];
+  modelGroups: Array<ChatSelectableModelGroup>;
   requiresVision: boolean;
   selections: Array<ChatModelSelection | null | undefined>;
 }): ResolvedChatModel | null => {

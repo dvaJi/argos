@@ -24,23 +24,23 @@ import { getArgosBridge } from "./core";
  * kernel (external tools live on the local filesystem).
  */
 export function createSkillSyncClient(bridge: ArgosBridge = getArgosBridge()) {
-  async function scanExternalTools(): Promise<ScanResult[]> {
+  async function scanExternalTools(): Promise<Array<ScanResult>> {
     const result = await bridge.invoke(skillsyncScanExternalToolsRoute.name, {});
-    return result.results as ScanResult[];
+    return result.results as Array<ScanResult>;
   }
 
-  async function getRegisteredTools(): Promise<ExternalToolConfig[]> {
+  async function getRegisteredTools(): Promise<Array<ExternalToolConfig>> {
     const result = await bridge.invoke(skillsyncGetRegisteredToolsRoute.name, {});
-    return result.tools as ExternalToolConfig[];
+    return result.tools as Array<ExternalToolConfig>;
   }
 
-  async function previewImport(toolId: string, skillNames: string[]): Promise<ImportPreview[]> {
+  async function previewImport(toolId: string, skillNames: Array<string>): Promise<Array<ImportPreview>> {
     const result = await bridge.invoke(skillsyncPreviewImportRoute.name, { toolId, skillNames });
-    return result.previews as ImportPreview[];
+    return result.previews as Array<ImportPreview>;
   }
 
   async function executeImport(
-    previews: ImportPreview[],
+    previews: Array<ImportPreview>,
     strategies: Record<string, ConflictStrategy>,
   ): Promise<SyncResult> {
     const result = await bridge.invoke(skillsyncExecuteImportRoute.name, {
@@ -51,16 +51,16 @@ export function createSkillSyncClient(bridge: ArgosBridge = getArgosBridge()) {
   }
 
   async function previewExport(
-    skillNames: string[],
+    skillNames: Array<string>,
     targetToolId: string,
     options?: Record<string, unknown>,
-  ): Promise<ExportPreview[]> {
+  ): Promise<Array<ExportPreview>> {
     const result = await bridge.invoke(skillsyncPreviewExportRoute.name, { skillNames, targetToolId, options });
-    return result.previews as ExportPreview[];
+    return result.previews as Array<ExportPreview>;
   }
 
   async function executeExport(
-    previews: ExportPreview[],
+    previews: Array<ExportPreview>,
     strategies: Record<string, ConflictStrategy>,
   ): Promise<SyncResult> {
     const result = await bridge.invoke(skillsyncExecuteExportRoute.name, {

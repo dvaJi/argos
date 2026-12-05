@@ -14,7 +14,7 @@ export interface ToolMapping {
  */
 export class ToolMapper {
   private toolNameToSource = new Map<string, ToolSource>();
-  private toolMappings: ToolMapping[] = [];
+  private toolMappings: Array<ToolMapping> = [];
 
   /**
    * Register a tool mapping
@@ -31,7 +31,7 @@ export class ToolMapper {
   /**
    * Register multiple tools from tool definitions
    */
-  registerTools(tools: MCPToolDefinition[], source: ToolSource): void {
+  registerTools(tools: Array<MCPToolDefinition>, source: ToolSource): void {
     for (const tool of tools) {
       this.registerTool(tool.function.name, source);
     }
@@ -62,7 +62,7 @@ export class ToolMapper {
   /**
    * Get all mappings
    */
-  getAllMappings(): ToolMapping[] {
+  getAllMappings(): Array<ToolMapping> {
     return [...this.toolMappings];
   }
 

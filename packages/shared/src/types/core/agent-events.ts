@@ -52,7 +52,7 @@ export interface LLMAgentEventData {
     agentId?: string;
     agentName?: string;
     conversationId?: string;
-    options?: PermissionRequestOption[];
+    options?: Array<PermissionRequestOption>;
     rememberable?: boolean;
   };
   question_request?: QuestionInfo;

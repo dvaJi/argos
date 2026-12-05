@@ -74,11 +74,11 @@ export class OllamaProvider extends BaseLLMProvider {
     };
   }
 
-  private mergeCapabilities(...sources: Array<string[] | undefined>): string[] {
+  private mergeCapabilities(...sources: Array<Array<string> | undefined>): Array<string> {
     return Array.from(new Set(sources.flatMap((source) => (Array.isArray(source) ? source : []))));
   }
 
-  private normalizeCapabilities(capabilities?: string[]): string[] {
+  private normalizeCapabilities(capabilities?: Array<string>): Array<string> {
     const capabilitySet = new Set(Array.isArray(capabilities) ? capabilities.filter(Boolean) : []);
     if (capabilitySet.size === 0) {
       capabilitySet.add("chat");
@@ -107,7 +107,7 @@ export class OllamaProvider extends BaseLLMProvider {
 
   private findModelInfoNumber(
     entries: Array<[string, unknown]>,
-    exactKeys: string[],
+    exactKeys: Array<string>,
     fallback?: (key: string) => boolean,
   ): number | undefined {
     for (const exactKey of exactKeys) {
@@ -148,7 +148,7 @@ export class OllamaProvider extends BaseLLMProvider {
     }
   }
 
-  private getOllamaCliCandidates(): string[] {
+  private getOllamaCliCandidates(): Array<string> {
     switch (process.platform) {
       case "darwin":
         return ["ollama", "/opt/homebrew/bin/ollama", "/usr/local/bin/ollama"];
@@ -177,7 +177,7 @@ export class OllamaProvider extends BaseLLMProvider {
     };
   }
 
-  private parseOllamaListOutput(output: string): OllamaModel[] {
+  private parseOllamaListOutput(output: string): Array<OllamaModel> {
     return output
       .split(/\r?\n/)
       .map((line) => line.trim())
@@ -189,7 +189,7 @@ export class OllamaProvider extends BaseLLMProvider {
       .filter((model): model is OllamaModel => Boolean(model));
   }
 
-  private async listModelsFromCli(): Promise<OllamaModel[]> {
+  private async listModelsFromCli(): Promise<Array<OllamaModel>> {
     if (!this.isLocalOllamaHost()) {
       return [];
     }
@@ -233,12 +233,12 @@ export class OllamaProvider extends BaseLLMProvider {
     }
   }
 
-  private async listModelsFromSdk(): Promise<OllamaModel[]> {
+  private async listModelsFromSdk(): Promise<Array<OllamaModel>> {
     const response = await this.ollama.list();
-    return response.models as unknown as OllamaModel[];
+    return response.models as unknown as Array<OllamaModel>;
   }
 
-  private alignModelsWithCliList(sdkModels: OllamaModel[], cliModels: OllamaModel[]): OllamaModel[] {
+  private alignModelsWithCliList(sdkModels: Array<OllamaModel>, cliModels: Array<OllamaModel>): Array<OllamaModel> {
     if (cliModels.length === 0) {
       return sdkModels;
     }
@@ -412,7 +412,7 @@ export class OllamaProvider extends BaseLLMProvider {
     };
   }
 
-  protected async fetchProviderModels(): Promise<MODEL_META[]> {
+  protected async fetchProviderModels(): Promise<Array<MODEL_META>> {
     try {
       const [localModels, runningModels] = await Promise.all([this.listModels(), this.listRunningModels()]);
 
@@ -467,7 +467,7 @@ export class OllamaProvider extends BaseLLMProvider {
     }
   }
 
-  public async summaryTitles(messages: ChatMessage[], modelId: string): Promise<string> {
+  public async summaryTitles(messages: Array<ChatMessage>, modelId: string): Promise<string> {
     const prompt = `${SUMMARY_TITLES_PROMPT}\n\n${messages.map((m) => `${m.role}: ${m.content}`).join("\n")}`;
     const response = await runAiSdkGenerateText(
       this.getAiSdkRuntimeContext(),
@@ -482,7 +482,7 @@ export class OllamaProvider extends BaseLLMProvider {
   }
 
   public async completions(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -534,7 +534,7 @@ export class OllamaProvider extends BaseLLMProvider {
     modelId: string,
     temperature?: number,
     maxTokens?: number,
-  ): Promise<string[]> {
+  ): Promise<Array<string>> {
     const response = await this.generateText(
       `Based on the following context, generate 5 possible follow-up questions or suggestions, one per line:\n\n${context}`,
       modelId,
@@ -555,7 +555,7 @@ export class OllamaProvider extends BaseLLMProvider {
       const entries = this.getModelInfoEntries(showResponse.model_info);
       const family = model.details.family;
       const architecture = this.findModelInfoString(entries, "general.architecture");
-      const exactPrefixes = Array.from(new Set([family, architecture].filter(Boolean) as string[]));
+      const exactPrefixes = Array.from(new Set([family, architecture].filter(Boolean) as Array<string>));
       const context_length =
         this.findModelInfoNumber(
           entries,
@@ -615,9 +615,9 @@ export class OllamaProvider extends BaseLLMProvider {
     }
   }
 
-  public async listModels(): Promise<OllamaModel[]> {
+  public async listModels(): Promise<Array<OllamaModel>> {
     const [sdkModels, cliModels] = await Promise.all([
-      this.listModelsFromSdk().catch(() => [] as OllamaModel[]),
+      this.listModelsFromSdk().catch(() => [] as Array<OllamaModel>),
       this.listModelsFromCli(),
     ]);
 
@@ -630,10 +630,10 @@ export class OllamaProvider extends BaseLLMProvider {
     }
   }
 
-  public async listRunningModels(): Promise<OllamaModel[]> {
+  public async listRunningModels(): Promise<Array<OllamaModel>> {
     try {
       const response = await this.ollama.ps();
-      const runningModels = response.models as unknown as OllamaModel[];
+      const runningModels = response.models as unknown as Array<OllamaModel>;
       return await Promise.all(runningModels.map(async (model) => this.attachModelInfo(model)));
     } catch {
       return [];
@@ -676,12 +676,12 @@ export class OllamaProvider extends BaseLLMProvider {
   }
 
   async *coreStream(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     modelConfig: ModelConfig,
     temperature: number,
     maxTokens: number,
-    mcpTools: MCPToolDefinition[],
+    mcpTools: Array<MCPToolDefinition>,
   ): AsyncGenerator<LLMCoreStreamEvent> {
     yield* runAiSdkCoreStream(
       this.getAiSdkRuntimeContext(),
@@ -694,7 +694,7 @@ export class OllamaProvider extends BaseLLMProvider {
     );
   }
 
-  async getEmbeddings(modelId: string, texts: string[]): Promise<number[][]> {
+  async getEmbeddings(modelId: string, texts: Array<string>): Promise<Array<Array<number>>> {
     return runAiSdkEmbeddings(this.getAiSdkRuntimeContext(), modelId, texts);
   }
 

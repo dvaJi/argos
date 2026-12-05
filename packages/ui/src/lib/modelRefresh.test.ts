@@ -12,12 +12,12 @@ import { describe, expect, it, vi } from "vitest";
 
 const shared = vi.hoisted(() => ({
   catalog: {
-    providerModels: [] as unknown[],
-    customModels: [] as unknown[],
-    dbProviderModels: [] as unknown[],
+    providerModels: [] as Array<unknown>,
+    customModels: [] as Array<unknown>,
+    dbProviderModels: [] as Array<unknown>,
     modelStatusMap: {} as Record<string, boolean>,
   },
-  storeClient: null as null | { getDbProviderModels: (providerId: string) => Promise<unknown[]> },
+  storeClient: null as null | { getDbProviderModels: (providerId: string) => Promise<Array<unknown>> },
 }));
 
 vi.mock("../../api/core", () => ({

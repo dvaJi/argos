@@ -44,22 +44,22 @@ const normalizeSettingsNavigationPayload = (
 };
 
 export function createSettingsClient(bridge: ArgosBridge = getArgosBridge()) {
-  async function getSnapshot(keys?: SettingsKey[]): Promise<Partial<SettingsSnapshotValues>> {
+  async function getSnapshot(keys?: Array<SettingsKey>): Promise<Partial<SettingsSnapshotValues>> {
     const result = await bridge.invoke(settingsGetSnapshotRoute.name, { keys });
     return result.values;
   }
 
-  async function getSystemFonts(): Promise<string[]> {
+  async function getSystemFonts(): Promise<Array<string>> {
     const result = await bridge.invoke(settingsListSystemFontsRoute.name, {});
     return result.fonts;
   }
 
-  async function getConfigEntries(keys?: ConfigEntryKey[]): Promise<Partial<ConfigEntryValues>> {
+  async function getConfigEntries(keys?: Array<ConfigEntryKey>): Promise<Partial<ConfigEntryValues>> {
     const result = await bridge.invoke(configGetEntriesRoute.name, { keys });
     return result.values;
   }
 
-  async function updateConfigEntries(changes: ConfigEntryChange[]) {
+  async function updateConfigEntries(changes: Array<ConfigEntryChange>) {
     return await bridge.invoke(configUpdateEntriesRoute.name, { changes });
   }
 
@@ -73,7 +73,7 @@ export function createSettingsClient(bridge: ArgosBridge = getArgosBridge()) {
     return result.values[key] as ConfigEntryValues[K] | undefined;
   }
 
-  async function update(changes: SettingsChange[]) {
+  async function update(changes: Array<SettingsChange>) {
     return await bridge.invoke(settingsUpdateRoute.name, { changes });
   }
 
@@ -93,7 +93,7 @@ export function createSettingsClient(bridge: ArgosBridge = getArgosBridge()) {
 
   function onChanged(
     listener: (payload: {
-      changedKeys: SettingsKey[];
+      changedKeys: Array<SettingsKey>;
       version: number;
       values: Partial<SettingsSnapshotValues>;
     }) => void,

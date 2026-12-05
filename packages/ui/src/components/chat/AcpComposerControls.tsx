@@ -159,7 +159,7 @@ const AcpComposerControls = ({ acpDraftSessionId = null }: { acpDraftSessionId?:
       ))}
       {acp.acpOverflowOptions.length > 0 && (
         <AcpAdvancedSettings
-          options={acp.acpOverflowOptions as AcpConfigOption[]}
+          options={acp.acpOverflowOptions as Array<AcpConfigOption>}
           readOnly={acp.acpConfigReadOnly}
           isOptionSaving={acp.isAcpOptionSaving}
           getOptionDisplayValue={acp.getAcpOptionDisplayValue}

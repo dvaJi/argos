@@ -139,7 +139,7 @@ export const normalizeScheduledTasksConfig = (input: unknown, now: number = Date
 
   const rawTasks = Array.isArray(parsed.data.tasks) ? parsed.data.tasks : [];
   const seenIds = new Set<string>();
-  const tasks = rawTasks.reduce<ScheduledTask[]>((acc, candidate, index) => {
+  const tasks = rawTasks.reduce<Array<ScheduledTask>>((acc, candidate, index) => {
     const sanitized = sanitizeTask(candidate, index, now);
     if (sanitized) {
       const id = makeUniqueTaskId(sanitized.id, seenIds);

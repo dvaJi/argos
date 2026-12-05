@@ -67,7 +67,7 @@ function buildToolDefinition(name: MemoryToolName, description: string, schema: 
       parameters: toJSONSchema(schema, { unrepresentable: "any" }) as {
         type: string;
         properties: Record<string, unknown>;
-        required?: string[];
+        required?: Array<string>;
       },
     },
     server: {
@@ -119,7 +119,7 @@ export class AgentMemoryToolHandler {
     return Boolean(agentId && (await this.runtimePort.isMemoryEnabled!(agentId)));
   }
 
-  getToolDefinitions(): MCPToolDefinition[] {
+  getToolDefinitions(): Array<MCPToolDefinition> {
     return [
       buildToolDefinition(
         MEMORY_TOOL_NAMES.remember,

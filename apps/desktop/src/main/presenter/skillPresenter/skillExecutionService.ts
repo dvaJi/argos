@@ -28,7 +28,7 @@ const FOREGROUND_FORCE_SETTLE_MS = 500;
 export interface SkillRunRequest {
   skill: string;
   script: string;
-  args?: string[];
+  args?: Array<string>;
   stdin?: string;
   background?: boolean;
   timeoutMs?: number;
@@ -36,7 +36,7 @@ export interface SkillRunRequest {
 
 export interface SkillRunOptions {
   conversationId: string;
-  activeSkillNames?: string[];
+  activeSkillNames?: Array<string>;
 }
 
 interface SkillExecutionServiceOptions {
@@ -52,13 +52,13 @@ interface SkillExecutionResult {
 
 interface RuntimeCommand {
   command: string;
-  argsPrefix?: string[];
+  argsPrefix?: Array<string>;
   mode: "uv" | "python" | "node" | "shell";
 }
 
 interface SpawnPlan {
   command: string;
-  args: string[];
+  args: Array<string>;
   cwd: string;
   env: Record<string, string>;
   shellCommand: string;
@@ -112,7 +112,7 @@ export class SkillExecutionService {
   private async buildSpawnPlan(
     input: SkillRunRequest,
     conversationId: string,
-    activeSkillNamesOverride?: string[],
+    activeSkillNamesOverride?: Array<string>,
   ): Promise<SpawnPlan> {
     const activeSkills = await this.resolveActiveSkills(conversationId, activeSkillNamesOverride);
     if (!activeSkills.includes(input.skill)) {
@@ -156,7 +156,7 @@ export class SkillExecutionService {
     };
   }
 
-  private async resolveActiveSkills(conversationId: string, override?: string[]): Promise<string[]> {
+  private async resolveActiveSkills(conversationId: string, override?: Array<string>): Promise<Array<string>> {
     if (Array.isArray(override)) {
       return override;
     }
@@ -205,7 +205,10 @@ export class SkillExecutionService {
     return normalizedSkillRoot;
   }
 
-  private resolveRequestedScript(requestedScript: string, scripts: SkillScriptDescriptor[]): SkillScriptDescriptor {
+  private resolveRequestedScript(
+    requestedScript: string,
+    scripts: Array<SkillScriptDescriptor>,
+  ): SkillScriptDescriptor {
     const normalized = requestedScript.trim().replace(/\\/g, "/");
     if (!normalized) {
       throw new Error("script is required");
@@ -321,7 +324,7 @@ export class SkillExecutionService {
   }
 
   private async findSystemPythonRuntime(env: Record<string, string>): Promise<RuntimeCommand | null> {
-    const candidates: Array<{ command: string; probeArgs: string[]; argsPrefix?: string[] }> =
+    const candidates: Array<{ command: string; probeArgs: Array<string>; argsPrefix?: Array<string> }> =
       process.platform === "win32"
         ? [
             { command: "python", probeArgs: ["--version"] },
@@ -349,8 +352,8 @@ export class SkillExecutionService {
     runtime: RuntimeCommand,
     script: SkillScriptDescriptor,
     skillRoot: string,
-    args: string[],
-  ): string[] {
+    args: Array<string>,
+  ): Array<string> {
     if (runtime.mode === "uv") {
       const commandArgs = ["run"];
       if (fs.existsSync(path.join(skillRoot, "pyproject.toml"))) {
@@ -449,7 +452,7 @@ export class SkillExecutionService {
             ? this.readLastCharsFromFile(activeOutputFilePath, FOREGROUND_PREVIEW_CHARS)
             : outputBuffer;
 
-        const lines: string[] = [];
+        const lines: Array<string> = [];
         if (preview.trim()) {
           lines.push(preview.trimEnd());
         }
@@ -581,7 +584,7 @@ export class SkillExecutionService {
     return plan;
   }
 
-  private buildShellCommand(command: string, args: string[]): string {
+  private buildShellCommand(command: string, args: Array<string>): string {
     return [command, ...args].map((token) => this.quoteForShell(token)).join(" ");
   }
 
@@ -606,7 +609,7 @@ export class SkillExecutionService {
     return resolved === command ? null : resolved;
   }
 
-  private async hasCommand(command: string, args: string[], env: Record<string, string>): Promise<boolean> {
+  private async hasCommand(command: string, args: Array<string>, env: Record<string, string>): Promise<boolean> {
     return await new Promise((resolve) => {
       const child = spawn(command, args, {
         env,

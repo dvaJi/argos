@@ -25,7 +25,7 @@ interface DifySearchResponse {
       content: string;
       word_count: number;
       tokens: number;
-      keywords: string[];
+      keywords: Array<string>;
       index_node_id: string;
       index_node_hash: string;
       hit_count: number;
@@ -196,7 +196,7 @@ export class DifyKnowledgeServer {
   private async performDifyKnowledgeSearch(
     parameters: Record<string, unknown> | undefined,
     configIndex: number = 0,
-  ): Promise<{ content: MCPTextContent[] }> {
+  ): Promise<{ content: Array<MCPTextContent> }> {
     const {
       query,
       topK = 5,

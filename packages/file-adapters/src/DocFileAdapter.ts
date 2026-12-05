@@ -59,7 +59,7 @@ export class DocFileAdapter extends BaseFileAdapter {
     return this.htmlContent;
   }
 
-  private paginateContent(markdown: string): string[] {
+  private paginateContent(markdown: string): Array<string> {
     // Simple pagination by headings (h1, h2)
     const headingRegex = /^(# |## )/m;
     const pages = markdown.split(headingRegex);
@@ -70,7 +70,7 @@ export class DocFileAdapter extends BaseFileAdapter {
     }
 
     // Reconstruct pages with headings
-    const result: string[] = [];
+    const result: Array<string> = [];
     for (let i = 0; i < pages.length; i += 2) {
       if (i + 1 < pages.length) {
         result.push(`${pages[i]}${pages[i + 1]}`);

@@ -38,16 +38,16 @@ import { RemoteBindingStore } from "./remoteBindingStore";
 import { RemoteConversationRunner } from "./remoteConversationRunner";
 
 export interface RemoteCommandRouteResult {
-  replies: string[];
-  outboundActions?: TelegramOutboundAction[];
+  replies: Array<string>;
+  outboundActions?: Array<TelegramOutboundAction>;
   conversation?: RemoteConversationExecution;
   callbackAnswer?: TelegramCallbackAnswer;
   deferred?: Promise<RemoteCommandRouteContinuation>;
 }
 
 export interface RemoteCommandRouteContinuation {
-  replies?: string[];
-  outboundActions?: TelegramOutboundAction[];
+  replies?: Array<string>;
+  outboundActions?: Array<TelegramOutboundAction>;
   conversation?: RemoteConversationExecution;
 }
 
@@ -668,7 +668,7 @@ export class RemoteCommandRouter {
 
   private buildProviderMenuKeyboard(
     token: string,
-    providers: TelegramModelProviderOption[],
+    providers: Array<TelegramModelProviderOption>,
   ): TelegramInlineKeyboardMarkup {
     return {
       inline_keyboard: [
@@ -715,7 +715,7 @@ export class RemoteCommandRouter {
     };
   }
 
-  private buildAgentMenuKeyboard(token: string, agents: TelegramAgentOption[]): TelegramInlineKeyboardMarkup {
+  private buildAgentMenuKeyboard(token: string, agents: Array<TelegramAgentOption>): TelegramInlineKeyboardMarkup {
     return {
       inline_keyboard: [
         ...agents.map((agent, index) => [
@@ -986,7 +986,7 @@ export class RemoteCommandRouter {
 
   private formatAgentMenuText(
     session: { title: string; id: string; agentId: string },
-    agents: TelegramAgentOption[],
+    agents: Array<TelegramAgentOption>,
   ): string {
     const current = agents.find((agent) => agent.agentId === session.agentId);
     const currentLabel = current ? `${current.agentName} [${current.agentId}]` : session.agentId || "none";

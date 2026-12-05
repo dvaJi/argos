@@ -3,7 +3,7 @@ import { RichText, type RichSpan } from "./RichText.nitro";
 
 /** Props for {@link RichTextView}. */
 export interface RichTextViewProps extends Omit<SharedViewProps, "children"> {
-  spans: RichSpan[];
+  spans: Array<RichSpan>;
   color?: ColorValue;
   linkColor?: ColorValue;
   codeColor?: ColorValue;

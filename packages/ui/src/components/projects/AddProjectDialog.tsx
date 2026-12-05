@@ -60,7 +60,7 @@ const joinPath = (parent: string, name: string) => {
 };
 
 /** Own repositories are fetched once per window; `gh repo list` is slow-ish. */
-let ownRepositoriesCache: Promise<GithubRepository[]> | null = null;
+let ownRepositoriesCache: Promise<Array<GithubRepository>> | null = null;
 const loadOwnRepositories = () => {
   ownRepositoriesCache ??= projectClient.listGithubRepositories().catch((error) => {
     ownRepositoriesCache = null;
@@ -316,8 +316,8 @@ const selectionFromParsed = (parsed: ParsedRepositoryInput): CloneSelection =>
 
 /** The user's own repositories (cached per window) plus a debounced GitHub search for `query`. */
 function useGithubRepositories(ghReady: boolean, query: string, parsed: ParsedRepositoryInput | null) {
-  const [ownRepositories, setOwnRepositories] = useState<GithubRepository[] | null>(null);
-  const [search, setSearch] = useState<{ query: string; results: GithubRepository[] } | null>(null);
+  const [ownRepositories, setOwnRepositories] = useState<Array<GithubRepository> | null>(null);
+  const [search, setSearch] = useState<{ query: string; results: Array<GithubRepository> } | null>(null);
   const [listError, setListError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -339,7 +339,7 @@ function useGithubRepositories(ghReady: boolean, query: string, parsed: ParsedRe
     const timer = setTimeout(() => {
       projectClient
         .listGithubRepositories(searchQuery)
-        .catch(() => [] as GithubRepository[])
+        .catch(() => [] as Array<GithubRepository>)
         .then((results) => !cancelled && setSearch({ query: searchQuery, results }));
     }, 400);
     return () => {
@@ -486,7 +486,7 @@ function RepositoryResults(props: {
   loadingLabel: string;
   error: string | null;
   emptyLabel: string;
-  repositories: GithubRepository[];
+  repositories: Array<GithubRepository>;
   onPick: (repository: GithubRepository) => void;
 }) {
   let body: React.ReactNode;

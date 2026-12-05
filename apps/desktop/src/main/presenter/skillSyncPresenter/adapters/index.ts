@@ -27,7 +27,7 @@ const adapters: Map<string, IFormatAdapter> = new Map();
  * Register all built-in adapters
  */
 function registerBuiltinAdapters(): void {
-  const builtinAdapters: IFormatAdapter[] = [
+  const builtinAdapters: Array<IFormatAdapter> = [
     new ClaudeCodeAdapter(),
     new CodexAdapter(),
     new CursorAdapter(),
@@ -59,7 +59,7 @@ export function getAdapter(id: string): IFormatAdapter | undefined {
 /**
  * Get all registered adapters
  */
-export function getAllAdapters(): IFormatAdapter[] {
+export function getAllAdapters(): Array<IFormatAdapter> {
   return Array.from(adapters.values());
 }
 

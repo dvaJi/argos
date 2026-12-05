@@ -52,7 +52,6 @@ export default defineConfig({
     // findings on existing code. Each gets its own enable+fix or stay-off
     // commit per the Cloudflare migration workflow.
     // Phase 1 (mechanical autofix commits):
-    "@typescript-eslint/array-type": "off",
     "@typescript-eslint/consistent-type-imports": "off",
     curly: "off",
     "import/consistent-type-specifier-style": "off",

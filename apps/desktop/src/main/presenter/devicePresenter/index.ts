@@ -458,7 +458,7 @@ export class DevicePresenter implements IDevicePresenter {
    * Select directory
    * @returns Returns selected directory path, or null if user cancels
    */
-  async selectDirectory(): Promise<{ canceled: boolean; filePaths: string[] }> {
+  async selectDirectory(): Promise<{ canceled: boolean; filePaths: Array<string> }> {
     return dialog.showOpenDialog({
       properties: ["openDirectory", "createDirectory"],
     });
@@ -470,10 +470,10 @@ export class DevicePresenter implements IDevicePresenter {
    * @returns Returns selected file paths, or empty array if user cancels
    */
   async selectFiles(options?: {
-    filters?: { name: string; extensions: string[] }[];
+    filters?: Array<{ name: string; extensions: Array<string> }>;
     multiple?: boolean;
-  }): Promise<{ canceled: boolean; filePaths: string[] }> {
-    const properties: ("openFile" | "multiSelections")[] = ["openFile"];
+  }): Promise<{ canceled: boolean; filePaths: Array<string> }> {
+    const properties: Array<"openFile" | "multiSelections"> = ["openFile"];
     if (options?.multiple) {
       properties.push("multiSelections");
     }

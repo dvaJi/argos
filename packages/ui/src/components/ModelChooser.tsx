@@ -16,7 +16,7 @@ import type { RENDERER_MODEL_META } from "@argos/shared/presenter";
 import { useChatMode } from "#/components/chat-input/composables/useChatMode";
 interface ModelChooserProps {
   /** Model types to offer. Defaults to chat models only. */
-  type?: ModelType[];
+  type?: Array<ModelType>;
   requiresVision?: boolean;
   selectedProviderId?: string;
   selectedModelId?: string;
@@ -67,7 +67,7 @@ export default function ModelChooser({
         ): provider is {
           id: string;
           name: string;
-          models: RENDERER_MODEL_META[];
+          models: Array<RENDERER_MODEL_META>;
         } => provider !== null,
       );
   })();

@@ -5,7 +5,7 @@ export interface FilePermissionRequest {
   serverName: string;
   permissionType: "read" | "write" | "all";
   description: string;
-  paths?: string[];
+  paths?: Array<string>;
   conversationId?: string;
   rememberable?: boolean;
 }
@@ -26,7 +26,7 @@ export type FilePermissionLevel = FilePermissionRequest["permissionType"];
 export class FilePermissionService {
   private readonly approvals = new Map<string, Map<string, FilePermissionLevel>>();
 
-  approve(conversationId: string, paths: string[], permissionType: FilePermissionLevel, _remember: boolean): void {
+  approve(conversationId: string, paths: Array<string>, permissionType: FilePermissionLevel, _remember: boolean): void {
     if (!conversationId || paths.length === 0) return;
     const existing = this.approvals.get(conversationId) ?? new Map<string, FilePermissionLevel>();
     for (const filePath of paths) {
@@ -36,7 +36,7 @@ export class FilePermissionService {
     this.approvals.set(conversationId, existing);
   }
 
-  getApprovedPaths(conversationId?: string, requiredPermission: FilePermissionLevel = "read"): string[] {
+  getApprovedPaths(conversationId?: string, requiredPermission: FilePermissionLevel = "read"): Array<string> {
     if (!conversationId) return [];
     return Array.from(this.approvals.get(conversationId)?.entries() ?? [])
       .filter(([, permissionType]) => this.allows(permissionType, requiredPermission))

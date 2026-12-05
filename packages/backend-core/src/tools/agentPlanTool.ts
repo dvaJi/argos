@@ -61,7 +61,7 @@ export class AgentPlanTool {
         parameters: zod.toJSONSchema(updatePlanToolArgsSchema, { unrepresentable: "any" }) as {
           type: string;
           properties: Record<string, unknown>;
-          required?: string[];
+          required?: Array<string>;
         },
       },
       server: {

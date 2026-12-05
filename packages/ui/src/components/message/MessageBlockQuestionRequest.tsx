@@ -17,7 +17,7 @@ export const MessageBlockQuestionRequest: FC<MessageBlockQuestionRequestProps> =
   })();
   const options = (() => {
     const raw = block.extra?.questionOptions;
-    let items: unknown[] = [];
+    let items: Array<unknown> = [];
     if (Array.isArray(raw)) {
       items = raw;
     } else if (typeof raw === "string" && raw.trim()) {

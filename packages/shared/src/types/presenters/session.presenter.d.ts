@@ -30,7 +30,7 @@ export type SessionConfig = {
   enableSearch?: boolean;
   forcedSearch?: boolean;
   searchStrategy?: "turbo" | "max";
-  enabledMcpTools?: string[];
+  enabledMcpTools?: Array<string>;
   agentWorkspacePath?: string | null;
   acpWorkdirMap?: Record<string, string | null>;
   selectedVariantsMap?: Record<string, string>;
@@ -92,7 +92,7 @@ export type CreateChildSessionParams = {
 export interface ISessionPresenter extends IThreadPresenter {
   createSession(params: CreateSessionParams): Promise<string>;
   getSession(sessionId: string): Promise<Session>;
-  getSessionList(page: number, pageSize: number): Promise<{ total: number; sessions: Session[] }>;
+  getSessionList(page: number, pageSize: number): Promise<{ total: number; sessions: Array<Session> }>;
   renameSession(sessionId: string, title: string): Promise<void>;
   deleteSession(sessionId: string): Promise<void>;
   toggleSessionPinned(sessionId: string, pinned: boolean): Promise<void>;
@@ -113,12 +113,16 @@ export interface ISessionPresenter extends IThreadPresenter {
   editMessage(messageId: string, content: string): Promise<Message>;
   deleteMessage(messageId: string): Promise<void>;
   getMessage(messageId: string): Promise<Message>;
-  getMessageVariants(messageId: string): Promise<Message[]>;
-  getMessageThread(sessionId: string, page: number, pageSize: number): Promise<{ total: number; messages: Message[] }>;
+  getMessageVariants(messageId: string): Promise<Array<Message>>;
+  getMessageThread(
+    sessionId: string,
+    page: number,
+    pageSize: number,
+  ): Promise<{ total: number; messages: Array<Message> }>;
   updateMessageStatus(messageId: string, status: MESSAGE_STATUS): Promise<void>;
   updateMessageMetadata(messageId: string, metadata: Partial<MESSAGE_METADATA>): Promise<void>;
   markMessageAsContextEdge(messageId: string, isEdge: boolean): Promise<void>;
-  getContextMessages(sessionId: string): Promise<Message[]>;
+  getContextMessages(sessionId: string): Promise<Array<Message>>;
   getLastUserMessage(sessionId: string): Promise<Message | null>;
   getLastAssistantMessage(sessionId: string): Promise<Message | null>;
 
@@ -130,8 +134,8 @@ export interface ISessionPresenter extends IThreadPresenter {
     selectedVariantsMap?: Record<string, string>,
   ): Promise<string>;
   createChildSessionFromSelection(params: CreateChildSessionParams): Promise<string>;
-  listChildSessionsByParent(parentSessionId: string): Promise<Session[]>;
-  listChildSessionsByMessageIds(parentMessageIds: string[]): Promise<Session[]>;
+  listChildSessionsByParent(parentSessionId: string): Promise<Array<Session>>;
+  listChildSessionsByMessageIds(parentMessageIds: Array<string>): Promise<Array<Session>>;
 
   clearContext(sessionId: string): Promise<void>;
   clearAllMessages(sessionId: string): Promise<void>;
@@ -147,14 +151,14 @@ export interface ISessionPresenter extends IThreadPresenter {
     success: boolean;
     data?: NowledgeMemThread | undefined;
     summary?: NowledgeMemExportSummary;
-    errors?: string[];
-    warnings?: string[];
+    errors?: Array<string>;
+    warnings?: Array<string>;
   }>;
   submitToNowledgeMem(conversationId: string): Promise<{
     success: boolean;
     threadId?: string;
     data?: NowledgeMemThread;
-    errors?: string[];
+    errors?: Array<string>;
   }>;
   testNowledgeMemConnection(): Promise<{
     success: boolean;

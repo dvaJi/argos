@@ -23,7 +23,7 @@ export interface ArgosInternalSessionUpdate {
 
 const emitter = new EventEmitter();
 
-const extractBlockText = (block: AssistantMessageBlock): string[] => {
+const extractBlockText = (block: AssistantMessageBlock): Array<string> => {
   if (block.type === "action") {
     const questionText = typeof block.extra?.questionText === "string" ? block.extra.questionText : "";
     const permissionText =
@@ -47,13 +47,13 @@ const extractBlockText = (block: AssistantMessageBlock): string[] => {
   return [typeof block.content === "string" ? block.content : ""];
 };
 
-const toDisplayLines = (text: string): string[] => text.split(/\r?\n/);
+const toDisplayLines = (text: string): Array<string> => text.split(/\r?\n/);
 
-export const buildAssistantResponseMarkdown = (blocks: AssistantMessageBlock[]): string =>
+export const buildAssistantResponseMarkdown = (blocks: Array<AssistantMessageBlock>): string =>
   blocks.flatMap(extractBlockText).flatMap(toDisplayLines).join("\n");
 
 export const extractWaitingInteraction = (
-  blocks: AssistantMessageBlock[],
+  blocks: Array<AssistantMessageBlock>,
   messageId: string,
 ): ArgosInternalSessionWaitingInteraction | null => {
   for (let index = 0; index < blocks.length; index += 1) {

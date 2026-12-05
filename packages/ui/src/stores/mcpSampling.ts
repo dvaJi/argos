@@ -18,7 +18,7 @@ export interface McpSamplingDeps {
   modelStore: {
     get initialized(): boolean;
     initialize(): Promise<void>;
-    getChatSelectableModelGroups: () => Array<{ providerId: string; models: RENDERER_MODEL_META[] }>;
+    getChatSelectableModelGroups: () => Array<{ providerId: string; models: Array<RENDERER_MODEL_META> }>;
     findChatSelectableModel(
       providerId: string,
       modelId: string,
@@ -44,7 +44,7 @@ const requireDeps = (): McpSamplingDeps => {
 };
 
 const resolveSamplingDefaultModel = (input: {
-  modelGroups: Array<{ providerId: string; models: RENDERER_MODEL_META[] }>;
+  modelGroups: Array<{ providerId: string; models: Array<RENDERER_MODEL_META> }>;
   requiresVision: boolean;
   activeSelection?: ChatModelSelection | null;
   draftSelection?: ChatModelSelection | null;

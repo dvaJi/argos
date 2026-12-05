@@ -3,7 +3,7 @@ import { type IPresenter, type IRemoteControlPresenter } from "@argos/shared/pre
 import { getRuntimeWebContentsId } from "./runtime";
 
 type IpcRenderer = {
-  invoke(channel: string, ...args: unknown[]): Promise<unknown>;
+  invoke(channel: string, ...args: Array<unknown>): Promise<unknown>;
 };
 
 function getIpcRenderer(): IpcRenderer | null {
@@ -44,7 +44,7 @@ function safeSerialize(value: unknown): unknown {
   return serialized;
 }
 
-function toSerializablePayloads(payloads: unknown[]) {
+function toSerializablePayloads(payloads: Array<unknown>) {
   try {
     return payloads.map(safeSerialize);
   } catch (error) {
@@ -58,7 +58,7 @@ function createLegacyProxy(channel: string, safeCall: boolean, presenterName?: s
     {},
     {
       get(_, functionName) {
-        return async (...payloads: unknown[]) => {
+        return async (...payloads: Array<unknown>) => {
           const callTarget = presenterName
             ? `${presenterName}.${String(functionName)}`
             : `remoteControlPresenter.${String(functionName)}`;

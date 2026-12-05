@@ -150,7 +150,7 @@ function resolveAcpViewContext(input: {
 }
 type AgentAvatarAgent = ComponentProps<typeof AgentAvatar>["agent"];
 function resolveAcpAgentForAvatar(
-  agents: AgentAvatarAgent[],
+  agents: Array<AgentAvatarAgent>,
   agentId: string | null | undefined,
   fallbackLabel: string,
 ) {

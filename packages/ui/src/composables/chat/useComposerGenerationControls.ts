@@ -29,16 +29,16 @@ const EFFORT_LABELS: Record<ReasoningEffort, string> = {
   xhigh: "Extra High",
   max: "Max",
 };
-const EFFORT_ORDER = Object.keys(EFFORT_LABELS) as ReasoningEffort[];
+const EFFORT_ORDER = Object.keys(EFFORT_LABELS) as Array<ReasoningEffort>;
 const DEFAULT_EFFORT: ReasoningEffort = "medium";
 /** Used when the model is reasoning-capable but exposes no effort options. */
-const META_FALLBACK_EFFORTS: ReasoningEffort[] = ["low", "medium", "high", "xhigh", "max"];
-const PORTRAIT_FALLBACK_EFFORTS: ReasoningEffort[] = ["minimal", "low", "medium", "high"];
+const META_FALLBACK_EFFORTS: Array<ReasoningEffort> = ["low", "medium", "high", "xhigh", "max"];
+const PORTRAIT_FALLBACK_EFFORTS: Array<ReasoningEffort> = ["minimal", "low", "medium", "high"];
 
 export const labelForEffort = (effort?: ReasoningEffort | null): string =>
   effort ? (EFFORT_LABELS[effort] ?? effort) : EFFORT_LABELS[DEFAULT_EFFORT];
 
-const getEffortOptions = (portrait: ReasoningPortrait | null | undefined): ReasoningEffort[] => {
+const getEffortOptions = (portrait: ReasoningPortrait | null | undefined): Array<ReasoningEffort> => {
   if (!portrait || portrait.mode === "budget" || portrait.mode === "level" || portrait.mode === "fixed") return [];
   const opts = portrait.effortOptions?.filter(isReasoningEffort);
   if (opts && opts.length > 0) return opts;
@@ -54,7 +54,7 @@ const sessionClient = createSessionClient();
  * Portrait-derived facts only. The model-meta `reasoning` fallback is resolved
  * at render time (not cached) so it still applies once the model store loads.
  */
-type PortraitInfo = { supported: boolean; efforts: ReasoningEffort[]; portraitEffort?: ReasoningEffort };
+type PortraitInfo = { supported: boolean; efforts: Array<ReasoningEffort>; portraitEffort?: ReasoningEffort };
 /** Portraits are static per provider/model — dedupe requests across consumers. */
 const portraitCache = new Map<string, Promise<PortraitInfo>>();
 const loadPortraitInfo = (providerId: string, modelId: string): Promise<PortraitInfo> => {
@@ -73,7 +73,7 @@ const loadPortraitInfo = (providerId: string, modelId: string): Promise<Portrait
   portraitCache.set(key, pending);
   return pending;
 };
-const sortEfforts = (efforts: ReasoningEffort[]) =>
+const sortEfforts = (efforts: Array<ReasoningEffort>) =>
   [...new Set(efforts)].sort((a, b) => EFFORT_ORDER.indexOf(a) - EFFORT_ORDER.indexOf(b));
 
 type SessionControls = {
@@ -150,7 +150,7 @@ const patchSessionControls = (sessionId: string, patch: SessionControls) =>
  * stored — mirrors `normalizeReasoningEffortValue` on the send path, which
  * clamps to the portrait's options and falls back to the portrait's effort.
  */
-const resolveDefaultEffort = (efforts: ReasoningEffort[], portraitEffort?: ReasoningEffort): ReasoningEffort => {
+const resolveDefaultEffort = (efforts: Array<ReasoningEffort>, portraitEffort?: ReasoningEffort): ReasoningEffort => {
   if (portraitEffort && (efforts.length === 0 || efforts.includes(portraitEffort))) return portraitEffort;
   if (efforts.length === 0 || efforts.includes(DEFAULT_EFFORT)) return DEFAULT_EFFORT;
   return efforts[0];
@@ -280,7 +280,7 @@ export type PermissionModeOption = {
   /** v1 only supports `default`/`full_access`; interim labels are disabled until the enum expands. */
   disabled?: boolean;
 };
-export const PERMISSION_MODE_OPTIONS: PermissionModeOption[] = [
+export const PERMISSION_MODE_OPTIONS: Array<PermissionModeOption> = [
   {
     value: "default",
     label: "Supervised",

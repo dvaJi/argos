@@ -97,16 +97,16 @@ const workspaceClient = createWorkspaceClient();
 
 export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference }: TreesFileTreeProps) {
   const sidepanelStore = useSidepanelStore();
-  const [paths, setPaths] = useState<string[]>([]);
-  const [gitStatus, setGitStatus] = useState<TreesGitStatusEntry[]>([]);
+  const [paths, setPaths] = useState<Array<string>>([]);
+  const [gitStatus, setGitStatus] = useState<Array<TreesGitStatusEntry>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const reloadTokenRef = useRef(0);
-  const collectPaths = async function collectPaths(dirPath: string, depth: number, acc: string[]): Promise<void> {
+  const collectPaths = async function collectPaths(dirPath: string, depth: number, acc: Array<string>): Promise<void> {
     if (depth > MAX_TREE_DEPTH || acc.length > MAX_TREE_NODES) return;
-    let nodes: WorkspaceFileNode[];
+    let nodes: Array<WorkspaceFileNode>;
     try {
-      nodes = (await workspaceClient.expandDirectory(dirPath)) as WorkspaceFileNode[];
+      nodes = (await workspaceClient.expandDirectory(dirPath)) as Array<WorkspaceFileNode>;
     } catch {
       return;
     }
@@ -121,7 +121,7 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
       }
     }
   };
-  const loadGitStatus = async (): Promise<TreesGitStatusEntry[]> => {
+  const loadGitStatus = async (): Promise<Array<TreesGitStatusEntry>> => {
     const state = await workspaceClient.getGitStatus(workspacePath);
     if (!state) return [];
     return state.changes.map((change) => ({
@@ -134,7 +134,7 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
     setLoading(true);
     setError(null);
     try {
-      const collected: string[] = [];
+      const collected: Array<string> = [];
       await collectPaths(workspacePath, 0, collected);
       const status = await loadGitStatus();
       if (token !== reloadTokenRef.current) return;
@@ -146,7 +146,7 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
     }
     if (token === reloadTokenRef.current) setLoading(false);
   };
-  const handleSelectionChange = (selected: readonly string[]) => {
+  const handleSelectionChange = (selected: ReadonlyArray<string>) => {
     const first = selected[0];
     if (!first) return;
     // Trees marks directories with a trailing slash; opening a directory in the
@@ -170,7 +170,7 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
     void persistMove(event.sourcePath, event.destinationPath);
   };
   const handleDropComplete = (event: {
-    draggedPaths: readonly string[];
+    draggedPaths: ReadonlyArray<string>;
     target: {
       directoryPath: string | null;
     };

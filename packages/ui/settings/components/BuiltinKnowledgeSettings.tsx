@@ -37,7 +37,7 @@ export default function BuiltinKnowledgeSettings({ onShowDetail }: BuiltinKnowle
   const mcpStore = useMcpStore();
   const { toast } = useToast();
   const [isConfigPanelOpen, setIsConfigPanelOpen] = useState(false);
-  const [configs, setConfigs] = useState<BuiltinKnowledgeConfig[]>([]);
+  const [configs, setConfigs] = useState<Array<BuiltinKnowledgeConfig>>([]);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const loadConfigs = async () => {
     try {

@@ -52,7 +52,7 @@ export function createProjectClient(bridge: ArgosBridge = getArgosBridge()) {
     return result.project;
   }
 
-  async function describeCheckouts(paths: string[]) {
+  async function describeCheckouts(paths: Array<string>) {
     const result = await bridge.invoke(projectDescribeCheckoutsRoute.name, { paths });
     return result.checkouts;
   }

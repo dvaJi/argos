@@ -5,7 +5,7 @@ const STORAGE_KEY = "composer-model-favorites:v1";
 
 export const favoriteKey = (providerId: string, modelId: string): string => `${providerId}:${modelId}`;
 
-export function loadFavorites(): string[] {
+export function loadFavorites(): Array<string> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
@@ -15,7 +15,7 @@ export function loadFavorites(): string[] {
   }
 }
 
-function persistFavorites(favorites: string[]): void {
+function persistFavorites(favorites: Array<string>): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites));
   } catch {}
@@ -40,6 +40,6 @@ export const toggleFavorite = (providerId: string, modelId: string): void => {
   modelFavoritesStore.setState((prev) => ({ ...prev, favorites: next }));
 };
 
-export function useModelFavorites(): string[] {
+export function useModelFavorites(): Array<string> {
   return useSelector(modelFavoritesStore).favorites;
 }

@@ -36,8 +36,8 @@ type SkillDiscoveryWorkerInput = {
 };
 
 type SkillDiscoveryWorkerOutput = {
-  skills: SkillMetadata[];
-  warnings: SkillDiscoveryWarning[];
+  skills: Array<SkillMetadata>;
+  warnings: Array<SkillDiscoveryWarning>;
 };
 
 const DISCOVERY_WORKER_SOURCE = String.raw`

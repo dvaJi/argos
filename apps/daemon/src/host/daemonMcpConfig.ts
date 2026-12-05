@@ -38,7 +38,7 @@ export class DaemonMcpConfig {
   async initializeHeadlessDefaults(): Promise<void> {
     try {
       const store = this.mcpConfHelper.getStoreForMigration();
-      const existingRemoved = new Set<string>((store.get("removedBuiltInServers") as string[]) ?? []);
+      const existingRemoved = new Set<string>((store.get("removedBuiltInServers") as Array<string>) ?? []);
       if (existingRemoved.size === 0) return;
       store.set("removedBuiltInServers", []);
     } catch (error) {

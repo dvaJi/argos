@@ -57,12 +57,12 @@ export function MemoryManagerPanel({
   // Stable client: a fresh instance per render would churn identities through
   // every callback below.
   const memoryClient = useMemo(() => client ?? createMemoryClient(), [client]);
-  const [memories, setMemories] = useState<MemoryItem[]>([]);
+  const [memories, setMemories] = useState<Array<MemoryItem>>([]);
   const [status, setStatus] = useState<MemoryStatusDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<MemoryItem[]>([]);
+  const [searchResults, setSearchResults] = useState<Array<MemoryItem>>([]);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [showAddForm, setShowAddForm] = useState(false);

@@ -27,10 +27,10 @@ export default function RemoteSettings() {
   const [telegramSettings, setTelegramSettings] = useState<TelegramRemoteSettings | null>(null);
   const [telegramPairing, setTelegramPairing] = useState<TelegramPairingSnapshot | null>(null);
   const [agents, setAgents] = useState<
-    {
+    Array<{
       id: string;
       name: string;
-    }[]
+    }>
   >([]);
   const [saving, setSaving] = useState(false);
   const [pairBusy, setPairBusy] = useState(false);

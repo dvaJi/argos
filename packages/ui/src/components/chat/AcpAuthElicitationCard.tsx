@@ -49,7 +49,7 @@ type AuthElicitationView = {
   agentId: string;
   mode: string;
   message: string;
-  requestedSchema?: { properties?: Record<string, ElicitationPropertyView>; required?: string[] };
+  requestedSchema?: { properties?: Record<string, ElicitationPropertyView>; required?: Array<string> };
   url?: string | null;
 };
 
@@ -102,7 +102,7 @@ export default function AcpAuthElicitationCard({ agentId }: { agentId?: string }
     if (submitting) return;
     setSubmitting(true);
     setError(null);
-    const content: Record<string, string | number | boolean | string[]> = {};
+    const content: Record<string, string | number | boolean | Array<string>> = {};
     if (action === "accept") {
       for (const [key, prop] of Object.entries(properties)) {
         const raw = values[key];

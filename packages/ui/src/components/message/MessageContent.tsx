@@ -21,7 +21,7 @@ const MENTION_ICON_MAP: Record<string, string> = {
 };
 type ContentBlock = DisplayUserMessageTextBlock | DisplayUserMessageMentionBlock | DisplayUserMessageCodeBlock;
 interface MessageContentProps {
-  content: ContentBlock[];
+  content: Array<ContentBlock>;
   onMentionClick?: (block: DisplayUserMessageMentionBlock) => void;
 }
 const getMentionIcon = (category: string) => {

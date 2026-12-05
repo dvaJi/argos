@@ -37,7 +37,7 @@ export class OllamaManager {
     }
   }
 
-  listOllamaModels(providerId: string): Promise<OllamaModel[]> {
+  listOllamaModels(providerId: string): Promise<Array<OllamaModel>> {
     const provider = this.getOllamaProviderInstance(providerId);
     if (!provider) {
       return Promise.resolve([]);
@@ -53,7 +53,7 @@ export class OllamaManager {
     return provider.showModelInfo(modelName);
   }
 
-  listOllamaRunningModels(providerId: string): Promise<OllamaModel[]> {
+  listOllamaRunningModels(providerId: string): Promise<Array<OllamaModel>> {
     const provider = this.getOllamaProviderInstance(providerId);
     if (!provider) {
       return Promise.resolve([]);

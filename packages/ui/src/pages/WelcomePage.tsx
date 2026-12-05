@@ -144,7 +144,7 @@ function WelcomeGuideCard({
   onPrimaryAction,
 }: {
   onboardingState: GuidedOnboardingState;
-  guideSteps: GuidedOnboardingStepState[];
+  guideSteps: Array<GuidedOnboardingStepState>;
   currentGuideStepId: GuidedOnboardingStepId;
   completedStepCount: number;
   primaryGuideActionLabel: string;

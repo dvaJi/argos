@@ -31,7 +31,7 @@ import type {
 
 const execFileAsync = promisify(execFile);
 
-const execGit = async (workspacePath: string, args: string[]): Promise<string | null> => {
+const execGit = async (workspacePath: string, args: Array<string>): Promise<string | null> => {
   try {
     const result = await execFileAsync("git", args, {
       cwd: workspacePath,
@@ -383,7 +383,9 @@ export class DaemonWorkspacePresenter {
     runtime.gitWatcher = gitWatcher;
   }
 
-  private async resolveGitWatchMetadata(workspacePath: string): Promise<{ repoRoot: string; paths: string[] } | null> {
+  private async resolveGitWatchMetadata(
+    workspacePath: string,
+  ): Promise<{ repoRoot: string; paths: Array<string> } | null> {
     const repoRoot = await this.resolveGitWorkspace(workspacePath);
     if (!repoRoot) return null;
     const [headPath, indexPath, packedRefsPath, refsPath] = await Promise.all([
@@ -430,12 +432,12 @@ export class DaemonWorkspacePresenter {
 
   // ---- directory reads ----
 
-  async readDirectory(dirPath: string): Promise<WorkspaceFileNode[]> {
+  async readDirectory(dirPath: string): Promise<Array<WorkspaceFileNode>> {
     if (!this.isPathAllowed(dirPath)) return [];
     return readDirectoryShallow(dirPath);
   }
 
-  async expandDirectory(dirPath: string): Promise<WorkspaceFileNode[]> {
+  async expandDirectory(dirPath: string): Promise<Array<WorkspaceFileNode>> {
     if (!this.isPathAllowed(dirPath)) return [];
     return readDirectoryShallow(dirPath);
   }
@@ -645,7 +647,7 @@ export class DaemonWorkspacePresenter {
       const lines = output.split(/\r?\n/).filter(Boolean);
       const branchLine = lines.find((line) => line.startsWith("##"));
       const branchSummary = parseBranchSummary(branchLine ?? "");
-      const changes: WorkspaceGitFileChange[] = lines
+      const changes: Array<WorkspaceGitFileChange> = lines
         .filter((line) => !line.startsWith("##"))
         .map((line) => {
           const stagedStatus = line[0] && line[0] !== " " ? line[0] : null;
@@ -787,7 +789,7 @@ export class DaemonWorkspacePresenter {
    * Run git expecting success and surface git's own error detail on failure
    * (unlike `execGit`, which only swallows a missing git binary).
    */
-  private async runGitStrict(workspacePath: string, args: string[]): Promise<string> {
+  private async runGitStrict(workspacePath: string, args: Array<string>): Promise<string> {
     try {
       const result = await execFileAsync("git", args, {
         cwd: workspacePath,
@@ -818,7 +820,7 @@ export class DaemonWorkspacePresenter {
    * non-zero exit) for optional lookups such as `symbolic-ref origin/HEAD`
    * that legitimately fail in repos without remotes.
    */
-  private async tryGit(workspacePath: string, args: string[]): Promise<string | null> {
+  private async tryGit(workspacePath: string, args: Array<string>): Promise<string | null> {
     try {
       return await this.runGitStrict(workspacePath, args);
     } catch {
@@ -836,8 +838,8 @@ export class DaemonWorkspacePresenter {
     }
   }
 
-  private parseWorktreeList(output: string): WorkspaceGitWorktree[] {
-    const parsed: { path: string; head: string; branch: string | null }[] = [];
+  private parseWorktreeList(output: string): Array<WorkspaceGitWorktree> {
+    const parsed: Array<{ path: string; head: string; branch: string | null }> = [];
     let current: { path: string; head: string; branch: string | null } | null = null;
     const flush = () => {
       if (current) parsed.push(current);
@@ -907,7 +909,7 @@ export class DaemonWorkspacePresenter {
     }
   }
 
-  async listGitWorktrees(workspacePath: string): Promise<WorkspaceGitWorktree[]> {
+  async listGitWorktrees(workspacePath: string): Promise<Array<WorkspaceGitWorktree>> {
     if (!this.isPathAllowed(workspacePath)) return [];
     const repoRoot = await this.resolveGitWorkspace(workspacePath);
     if (!repoRoot) return [];
@@ -923,7 +925,7 @@ export class DaemonWorkspacePresenter {
 
   async listGitBranches(
     workspacePath: string,
-  ): Promise<{ isRepo: boolean; defaultBranch: string | null; branches: WorkspaceGitBranch[] }> {
+  ): Promise<{ isRepo: boolean; defaultBranch: string | null; branches: Array<WorkspaceGitBranch> }> {
     if (!this.isPathAllowed(workspacePath)) {
       return { isRepo: false, defaultBranch: null, branches: [] };
     }
@@ -955,7 +957,7 @@ export class DaemonWorkspacePresenter {
         defaultBranch = originHead.slice("origin/".length).trim();
       }
 
-      const branches: WorkspaceGitBranch[] = [];
+      const branches: Array<WorkspaceGitBranch> = [];
       let headBranch: string | null = null;
       for (const line of refsOutput.split(/\r?\n/).filter(Boolean)) {
         const [refname, headMarker] = line.split("\t");
@@ -1157,9 +1159,9 @@ export class DaemonWorkspacePresenter {
 
   // ---- search ----
 
-  async searchFiles(workspacePath: string, query: string): Promise<WorkspaceFileNode[]> {
+  async searchFiles(workspacePath: string, query: string): Promise<Array<WorkspaceFileNode>> {
     if (!this.isPathWithinRegisteredWorkspace(workspacePath) || !query.trim()) return [];
-    const results: WorkspaceFileNode[] = [];
+    const results: Array<WorkspaceFileNode> = [];
     const needle = query.toLowerCase();
     const visited = new Set<string>();
     await this.collectSearchMatches(path.resolve(workspacePath), needle, "", results, SEARCH_MAX_RESULTS, visited);
@@ -1170,7 +1172,7 @@ export class DaemonWorkspacePresenter {
     dirPath: string,
     needle: string,
     relativePrefix: string,
-    results: WorkspaceFileNode[],
+    results: Array<WorkspaceFileNode>,
     limit: number,
     visited: Set<string>,
   ): Promise<void> {
@@ -1186,9 +1188,9 @@ export class DaemonWorkspacePresenter {
     if (visited.has(key)) return;
     visited.add(key);
 
-    let names: string[];
+    let names: Array<string>;
     try {
-      names = (await fsp.readdir(dirPath)) as string[];
+      names = (await fsp.readdir(dirPath)) as Array<string>;
     } catch {
       return;
     }
@@ -1250,13 +1252,13 @@ const IGNORED_PATTERNS = [
   ".turbo",
 ];
 
-async function readDirectoryShallow(dirPath: string): Promise<WorkspaceFileNode[]> {
+async function readDirectoryShallow(dirPath: string): Promise<Array<WorkspaceFileNode>> {
   try {
     // Plain readdir + stat per entry. Bun's `readdir({ withFileTypes })` /
     // Dirent helpers are less reliable than Node's, so mirror the daemon's
     // existing browseDirectory pattern instead.
-    const names = (await fsp.readdir(dirPath)) as string[];
-    const nodes: WorkspaceFileNode[] = [];
+    const names = (await fsp.readdir(dirPath)) as Array<string>;
+    const nodes: Array<WorkspaceFileNode> = [];
     for (const name of names) {
       if (IGNORED_PATTERNS.includes(name) || name.startsWith(".")) continue;
       const childPath = path.join(dirPath, name);

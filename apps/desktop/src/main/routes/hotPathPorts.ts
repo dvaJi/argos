@@ -27,14 +27,14 @@ export type SessionListFilters = {
 export interface SessionRepository {
   create(input: CreateSessionInput, webContentsId: number): Promise<SessionWithState>;
   get(sessionId: string): Promise<SessionWithState | null>;
-  list(filters?: SessionListFilters): Promise<SessionWithState[]>;
+  list(filters?: SessionListFilters): Promise<Array<SessionWithState>>;
   activate(webContentsId: number, sessionId: string): Promise<void>;
   deactivate(webContentsId: number): Promise<void>;
   getActive(webContentsId: number): Promise<SessionWithState | null>;
 }
 
 export interface MessageRepository {
-  listBySession(sessionId: string): Promise<ChatMessageRecord[]>;
+  listBySession(sessionId: string): Promise<Array<ChatMessageRecord>>;
   listPageBySession(
     sessionId: string,
     options?: {

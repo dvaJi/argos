@@ -30,7 +30,7 @@ const parseToolParams = (raw?: string): Record<string, unknown> => {
     return {};
   }
 };
-const firstString = (params: Record<string, unknown>, keys: string[]): string => {
+const firstString = (params: Record<string, unknown>, keys: Array<string>): string => {
   for (const key of keys) {
     const value = params[key];
     if (typeof value === "string" && value.length > 0) return value;
@@ -108,7 +108,7 @@ const toolRowMeta = (block: DisplayAssistantMessageBlock): ToolRowMeta => {
 };
 
 /** Sums the reasoning time across a group's thinking blocks. */
-const sumReasoningMs = (blocks: DisplayAssistantMessageBlock[]): number => {
+const sumReasoningMs = (blocks: Array<DisplayAssistantMessageBlock>): number => {
   let totalMs = 0;
   for (const block of blocks) {
     const range = block.reasoning_time;
@@ -146,7 +146,7 @@ const groupIcon = (group: FoldGroup): string => {
   const firstTool = toolBlocks[0];
   return FOLD_KIND_ICON[firstTool ? toolRowKind(firstTool) : "tool"];
 };
-const groupBodyParts = (group: FoldGroup): string[] => {
+const groupBodyParts = (group: FoldGroup): Array<string> => {
   return group.blocks.flatMap((block) => {
     if (isReasoningBlock(block)) {
       const text = (block.content ?? "").trim();

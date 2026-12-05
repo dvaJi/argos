@@ -133,11 +133,11 @@ export function resolveSettled(session: LifecycleSession, ctx: LifecycleContext)
 }
 
 export interface ThreadSections {
-  pinned: UISession[];
-  active: UISession[];
-  working: UISession[];
-  snoozed: UISession[];
-  settled: UISession[];
+  pinned: Array<UISession>;
+  active: Array<UISession>;
+  working: Array<UISession>;
+  snoozed: Array<UISession>;
+  settled: Array<UISession>;
 }
 
 /**
@@ -146,7 +146,7 @@ export interface ThreadSections {
  * running threads (newest send first); Snoozed by wake time; Settled by
  * settled time.
  */
-export function partitionThreads(sessions: readonly UISession[], ctx: LifecycleContext): ThreadSections {
+export function partitionThreads(sessions: ReadonlyArray<UISession>, ctx: LifecycleContext): ThreadSections {
   const sections: ThreadSections = { pinned: [], active: [], working: [], snoozed: [], settled: [] };
   const settledAt = new Map<string, number>();
   for (const session of sessions) {
@@ -180,8 +180,8 @@ export function partitionThreads(sessions: readonly UISession[], ctx: LifecycleC
 }
 
 export interface LifecycleSweepPlan {
-  archive: string[];
-  delete: string[];
+  archive: Array<string>;
+  delete: Array<string>;
 }
 
 /**
@@ -190,7 +190,7 @@ export interface LifecycleSweepPlan {
  * is never archived or deleted; neither are pinned, working or blocked ones.
  */
 export function planLifecycleSweep(
-  sessions: readonly UISession[],
+  sessions: ReadonlyArray<UISession>,
   ctx: LifecycleContext,
   settings: LifecycleSettings,
   activeSessionId: string | null,
@@ -219,10 +219,10 @@ export function planLifecycleSweep(
 
 /** Collapsed shelves still render the open thread (t3code routeThreadOnly). */
 export function visibleShelfRows(
-  rows: readonly UISession[],
+  rows: ReadonlyArray<UISession>,
   expanded: boolean,
   activeSessionId: string | null,
-): UISession[] {
+): Array<UISession> {
   if (expanded) return [...rows];
   return activeSessionId === null ? [] : rows.filter((session) => session.id === activeSessionId);
 }
@@ -267,7 +267,7 @@ type PresetSetting =
   | { kind: "at"; day: "today" | "tomorrow" | "monday"; hour: number };
 
 /** t3code DEFAULT_SNOOZE_PRESETS. */
-const SNOOZE_PRESET_SETTINGS: PresetSetting[] = [
+const SNOOZE_PRESET_SETTINGS: Array<PresetSetting> = [
   { kind: "after", minutes: 60 },
   { kind: "after", minutes: 180 },
   { kind: "at", day: "today", hour: 18 },
@@ -280,8 +280,8 @@ function timeLabel(date: Date): string {
 }
 
 /** The snooze menu: soonest first, one row per wake minute, past "today" options dropped. */
-export function resolveSnoozePresets(now: Date): SnoozePreset[] {
-  const presets: SnoozePreset[] = [];
+export function resolveSnoozePresets(now: Date): Array<SnoozePreset> {
+  const presets: Array<SnoozePreset> = [];
   for (const setting of SNOOZE_PRESET_SETTINGS) {
     if (setting.kind === "after") {
       const wake = new Date(now.getTime() + setting.minutes * MINUTE_MS);
@@ -344,7 +344,7 @@ export function formatWakeLabel(until: number, now: number): string {
  * parked. Null = no candidate (caller starts a new conversation).
  */
 export function planNextThread(
-  orderedIds: readonly string[],
+  orderedIds: ReadonlyArray<string>,
   currentId: string,
   isParked: (id: string) => boolean,
 ): string | null {
@@ -360,10 +360,10 @@ export interface TitleSegment {
 }
 
 /** Split a title into matched/unmatched segments for <mark>-style highlight. */
-export function highlightSegments(title: string, query: string): TitleSegment[] {
+export function highlightSegments(title: string, query: string): Array<TitleSegment> {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return [{ text: title, match: false }];
-  const segments: TitleSegment[] = [];
+  const segments: Array<TitleSegment> = [];
   let cursor = 0;
   const haystack = title.toLowerCase();
   while (cursor < title.length) {
@@ -380,7 +380,7 @@ export function highlightSegments(title: string, query: string): TitleSegment[] 
 }
 
 /** Case-insensitive title filter that preserves the incoming (section) order. */
-export function filterByTitle(sessions: readonly UISession[], query: string): UISession[] {
+export function filterByTitle(sessions: ReadonlyArray<UISession>, query: string): Array<UISession> {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return [...sessions];
   return sessions.filter((session) => session.title.toLowerCase().includes(normalized));

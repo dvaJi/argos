@@ -14,7 +14,7 @@ const VOICE_AI_DEFAULTS = {
 
 export function readConfigEntries(
   configPresenter: IConfigPresenter,
-  keys?: ConfigEntryKey[],
+  keys?: Array<ConfigEntryKey>,
 ): Partial<ConfigEntryValues> {
   const selectedKeys = keys && keys.length > 0 ? keys : undefined;
   const values: Partial<ConfigEntryValues> = {};
@@ -54,7 +54,7 @@ export function readConfigEntries(
     assignValue("artifact_think_collapse", configPresenter.getSetting<boolean>("artifact_think_collapse"));
   }
   if (shouldRead("providerOrder")) {
-    assignValue("providerOrder", configPresenter.getSetting<string[]>("providerOrder"));
+    assignValue("providerOrder", configPresenter.getSetting<Array<string>>("providerOrder"));
   }
   if (shouldRead("providerTimestamps")) {
     assignValue("providerTimestamps", configPresenter.getSetting<Record<string, number>>("providerTimestamps"));
@@ -78,7 +78,7 @@ export function readConfigEntries(
     assignValue("pi_enable_codemode", configPresenter.getSetting<boolean>("pi_enable_codemode") ?? false);
   }
   if (shouldRead("input_enabledMcpTools")) {
-    assignValue("input_enabledMcpTools", configPresenter.getSetting<string[]>("input_enabledMcpTools"));
+    assignValue("input_enabledMcpTools", configPresenter.getSetting<Array<string>>("input_enabledMcpTools"));
   }
 
   return values;
@@ -86,7 +86,7 @@ export function readConfigEntries(
 
 export function applyConfigEntryChanges(
   configPresenter: IConfigPresenter,
-  changes: ConfigEntryChange[],
+  changes: Array<ConfigEntryChange>,
 ): Partial<ConfigEntryValues> {
   for (const change of changes) {
     configPresenter.setSetting(change.key, change.value);

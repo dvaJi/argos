@@ -9,7 +9,7 @@ export type ChannelMeta = {
   description: string;
 };
 
-export const CHANNELS: ChannelMeta[] = [
+export const CHANNELS: Array<ChannelMeta> = [
   {
     key: "telegram",
     label: "Telegram",

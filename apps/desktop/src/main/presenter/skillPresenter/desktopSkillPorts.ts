@@ -33,7 +33,7 @@ export function createDesktopSkillPorts(): SkillHostPorts {
     },
     services: {
       discoverMetadata: (input) =>
-        discoverSkillMetadataInWorker(input as never) as Promise<{ skills: never[]; warnings: unknown[] }>,
+        discoverSkillMetadataInWorker(input as never) as Promise<{ skills: Array<never>; warnings: Array<unknown> }>,
       openPath: async (target) => {
         await shell.openPath(target);
       },

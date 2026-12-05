@@ -80,5 +80,5 @@ export function isDesktopOnlyEvent(eventName: string): boolean {
 export const CLIENT_LOCAL_ROUTES = ["device.getInfo"] as const;
 
 export function isClientLocalRoute(route: string): boolean {
-  return (CLIENT_LOCAL_ROUTES as readonly string[]).includes(route);
+  return (CLIENT_LOCAL_ROUTES as ReadonlyArray<string>).includes(route);
 }

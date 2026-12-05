@@ -26,7 +26,7 @@ interface FastGptConfig {
 }
 function loadFastGptConfigsFromMcp(
   mcpServers: Record<string, MCPServerConfig>,
-  setConfigs: (configs: FastGptConfig[]) => void,
+  setConfigs: (configs: Array<FastGptConfig>) => void,
 ) {
   try {
     const serverConfig = mcpServers["fastGptKnowledge"];
@@ -34,7 +34,7 @@ function loadFastGptConfigsFromMcp(
     const envObj = typeof serverConfig.env === "string" ? JSON.parse(serverConfig.env) : serverConfig.env;
     const configs = (
       envObj as {
-        configs?: FastGptConfig[];
+        configs?: Array<FastGptConfig>;
       } | null
     )?.configs;
     if (configs) setConfigs(configs);
@@ -45,7 +45,7 @@ const FastGptKnowledgeSettings = () => {
   const [isConfigPanelOpen, setIsConfigPanelOpen] = useState(false);
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [configs, setConfigs] = useState<FastGptConfig[]>([]);
+  const [configs, setConfigs] = useState<Array<FastGptConfig>>([]);
   const [editingConfig, setEditingConfig] = useState<FastGptConfig>({
     description: "",
     apiKey: "",

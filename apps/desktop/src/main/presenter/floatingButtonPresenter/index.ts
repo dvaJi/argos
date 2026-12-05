@@ -562,10 +562,10 @@ export class FloatingButtonPresenter {
     return isDark ? "dark" : "light";
   }
 
-  private async loadSessions(): Promise<SessionWithState[]> {
+  private async loadSessions(): Promise<Array<SessionWithState>> {
     const agentSessionPresenter = presenter.agentSessionPresenter as
       | {
-          getSessionList?: (filters?: { agentId?: string }) => Promise<SessionWithState[]>;
+          getSessionList?: (filters?: { agentId?: string }) => Promise<Array<SessionWithState>>;
         }
       | undefined;
 
@@ -576,10 +576,10 @@ export class FloatingButtonPresenter {
     return await agentSessionPresenter.getSessionList();
   }
 
-  private async loadAgents(): Promise<Agent[]> {
+  private async loadAgents(): Promise<Array<Agent>> {
     const agentSessionPresenter = presenter.agentSessionPresenter as
       | {
-          getAgents?: () => Promise<Agent[]>;
+          getAgents?: () => Promise<Array<Agent>>;
         }
       | undefined;
 

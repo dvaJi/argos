@@ -3,8 +3,8 @@ import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import type { PendingSessionInputRecord } from "@argos/shared/types/agent-interface";
 interface PendingInputLaneProps {
-  steerItems: PendingSessionInputRecord[];
-  queueItems: PendingSessionInputRecord[];
+  steerItems: Array<PendingSessionInputRecord>;
+  queueItems: Array<PendingSessionInputRecord>;
   activeLimit?: number;
   disableSteerAction?: boolean;
   isGenerating?: boolean;

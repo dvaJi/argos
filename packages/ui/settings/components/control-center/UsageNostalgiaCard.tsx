@@ -64,7 +64,7 @@ export default function UsageNostalgiaCard({ dashboard }: UsageNostalgiaCardProp
           id: "most-active-day",
           content: mostActiveDayText,
         },
-      ] satisfies NostalgiaDetailItem[],
+      ] satisfies Array<NostalgiaDetailItem>,
     };
   })();
   const activeNostalgiaStat = (() => {

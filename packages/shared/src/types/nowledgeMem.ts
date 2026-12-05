@@ -6,7 +6,7 @@ export type NowledgeMemMessage = {
 export type NowledgeMemThread = {
   thread_id: string;
   title: string | null;
-  messages: NowledgeMemMessage[];
+  messages: Array<NowledgeMemMessage>;
   source: string;
   import_date: string;
   metadata: {
@@ -17,7 +17,7 @@ export type NowledgeMemThread = {
       model: string;
       provider: string;
       description: string;
-      tags: string[];
+      tags: Array<string>;
       settings: {
         system_prompt: string;
         temperature: number;
@@ -34,7 +34,7 @@ export type NowledgeMemThread = {
         name: string;
         type: string;
       }>;
-      links?: string[];
+      links?: Array<string>;
       tool_calls?: Array<{
         name: string;
         params: string;
@@ -46,7 +46,7 @@ export type NowledgeMemThread = {
         timestamp: number;
       }>;
       reasoning?: string;
-      artifacts?: any[];
+      artifacts?: Array<any>;
       tokens?: {
         input: number;
         output: number;

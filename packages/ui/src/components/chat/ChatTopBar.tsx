@@ -325,7 +325,7 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
   );
 };
 const toTransferAgents = <T extends { id: string; name: string; type: "argos" | "acp"; enabled: boolean }>(
-  agents: T[],
+  agents: Array<T>,
 ) =>
   agents.flatMap((agent) =>
     agent.type === "argos"

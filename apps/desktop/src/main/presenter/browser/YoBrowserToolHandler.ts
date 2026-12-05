@@ -15,7 +15,7 @@ export class YoBrowserToolHandler {
     this.presenter = presenter;
   }
 
-  getToolDefinitions(): any[] {
+  getToolDefinitions(): Array<any> {
     return getYoBrowserToolDefinitions();
   }
 

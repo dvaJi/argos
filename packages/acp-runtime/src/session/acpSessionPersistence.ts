@@ -14,7 +14,7 @@ export interface AcpRemoteSessionSyncInput {
   agentName: string;
   providerId: string;
   workdir: string;
-  sessions: schema.SessionInfo[];
+  sessions: Array<schema.SessionInfo>;
 }
 
 export interface AcpRemoteSessionSyncItem {
@@ -28,7 +28,7 @@ export interface AcpRemoteSessionSyncResult {
   imported: number;
   updated: number;
   skipped: number;
-  sessions: AcpRemoteSessionSyncItem[];
+  sessions: Array<AcpRemoteSessionSyncItem>;
 }
 
 export class AcpSessionPersistence {

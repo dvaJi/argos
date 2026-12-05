@@ -55,8 +55,8 @@ const collectArtifactItems = (
   messages: ReturnType<typeof getMessages>,
   messageStore: ReturnType<typeof useMessageStore>,
   sessionId: string,
-): ArtifactItem[] => {
-  const items: ArtifactItem[] = [];
+): Array<ArtifactItem> => {
+  const items: Array<ArtifactItem> = [];
   for (const message of messages) {
     if (message.sessionId !== sessionId || message.role !== "assistant") continue;
     for (const block of messageStore.getAssistantMessageBlocks(message)) {
@@ -82,7 +82,7 @@ const collectArtifactItems = (
 const resolveSelectedArtifact = (
   context: WorkspaceArtifactContext | null | undefined,
   artifactStore: ReturnType<typeof useArtifactStore>,
-  artifactItems: ArtifactItem[],
+  artifactItems: Array<ArtifactItem>,
 ) => {
   if (!context) return null;
   if (
@@ -391,7 +391,7 @@ interface WorkspaceNavProps {
   onDragLeave: (event: DragEvent) => void;
   onDrop: (event: DragEvent) => void;
   onSelectFolder: () => void;
-  artifactItems: ArtifactItem[];
+  artifactItems: Array<ArtifactItem>;
   isArtifactSelected: (item: ArtifactItem) => boolean;
   onArtifactSelect: (item: ArtifactItem) => void;
 }

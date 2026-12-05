@@ -174,9 +174,9 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
     return allVariants[currentVariantIndex - 1] || message;
   })();
   const currentContent = (() => {
-    if (currentVariantIndex === 0) return message.content as DisplayAssistantMessageBlock[];
+    if (currentVariantIndex === 0) return message.content as Array<DisplayAssistantMessageBlock>;
     const variant = allVariants[currentVariantIndex - 1];
-    return (variant?.content || message.content) as DisplayAssistantMessageBlock[];
+    return (variant?.content || message.content) as Array<DisplayAssistantMessageBlock>;
   })();
   const shouldGroupActivity = !resolvedIsInGeneratingThread && currentMessage.status !== "pending";
   const currentRenderItems = buildAssistantRenderItems({
@@ -421,7 +421,7 @@ const AssistantMessageBlocks = ({
   onContinue,
   onToggleCollapse,
 }: {
-  items: AssistantRenderItem[];
+  items: Array<AssistantRenderItem>;
   message: DisplayAssistantMessage;
   threadId: string;
   isReadOnly: boolean;

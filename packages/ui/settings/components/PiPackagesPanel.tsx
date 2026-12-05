@@ -13,8 +13,8 @@ const sourceOf = (entry: PackageEntry) => (typeof entry === "string" ? entry : e
 const piPackageClient = createPiPackageClient();
 
 export default function PiPackagesPanel({ agentId, projectDir }: { agentId: string; projectDir?: string }) {
-  const [installed, setInstalled] = useState<PackageEntry[]>([]);
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [installed, setInstalled] = useState<Array<PackageEntry>>([]);
+  const [results, setResults] = useState<Array<SearchResult>>([]);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

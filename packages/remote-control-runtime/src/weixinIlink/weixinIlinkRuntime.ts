@@ -33,9 +33,9 @@ type WeixinIlinkRuntimeDeps = {
   router: WeixinIlinkCommandRouter;
   bindingStore: RemoteBindingStore;
   logger?: {
-    info?: (...params: unknown[]) => void;
-    warn?: (...params: unknown[]) => void;
-    error: (...params: unknown[]) => void;
+    info?: (...params: Array<unknown>) => void;
+    warn?: (...params: Array<unknown>) => void;
+    error: (...params: Array<unknown>) => void;
   };
   onStatusChange?: (snapshot: WeixinIlinkRuntimeStatusSnapshot) => void;
   onFatalError?: (message: string) => void;
@@ -494,7 +494,7 @@ export class WeixinIlinkRuntime {
   private getSnapshotDeliverySegments(
     snapshot: Awaited<ReturnType<RemoteConversationExecution["getSnapshot"]>>,
     sourceMessageId: string | null,
-  ): RemoteDeliverySegment[] {
+  ): Array<RemoteDeliverySegment> {
     if (snapshot.deliverySegments && snapshot.deliverySegments.length > 0) {
       return snapshot.deliverySegments;
     }
@@ -514,10 +514,10 @@ export class WeixinIlinkRuntime {
   }
 
   appendTerminalDeliverySegment(
-    segments: RemoteDeliverySegment[],
+    segments: Array<RemoteDeliverySegment>,
     sourceMessageId: string | null,
     finalText: string,
-  ): RemoteDeliverySegment[] {
+  ): Array<RemoteDeliverySegment> {
     const normalized = finalText.trim();
     if (!normalized) {
       return segments;
@@ -586,7 +586,7 @@ export class WeixinIlinkRuntime {
     deliveryState: WeixinIlinkRemoteDeliveryState,
     endpointKey: string,
     sendContext: WeixinIlinkSendContext,
-    segments: RemoteDeliverySegment[],
+    segments: Array<RemoteDeliverySegment>,
   ): Promise<WeixinIlinkRemoteDeliveryState> {
     let changed = false;
     const nextSegments = [...deliveryState.segments];

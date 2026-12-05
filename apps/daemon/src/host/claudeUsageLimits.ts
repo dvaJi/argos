@@ -89,7 +89,7 @@ function toWindow(
 }
 
 /** Maps the `/api/oauth/usage` body (percentages are 0-100) to quota windows. */
-export function claudeUsageToWindows(body: Record<string, unknown>, now: number): UsageLimitWindow[] {
+export function claudeUsageToWindows(body: Record<string, unknown>, now: number): Array<UsageLimitWindow> {
   const windows: Array<UsageLimitWindow | null> = [
     toWindow("five_hour", "Session", SESSION_MINUTES, body["five_hour"], "utilization", now),
     toWindow("seven_day", "Weekly", WEEK_MINUTES, body["seven_day"], "utilization", now),

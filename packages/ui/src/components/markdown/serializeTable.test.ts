@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { serializeTable } from "./MarkdownTable";
 
-const buildTable = (rows: string[][], headerAligns?: (string | undefined)[]): HTMLTableElement => {
+const buildTable = (rows: Array<Array<string>>, headerAligns?: Array<string | undefined>): HTMLTableElement => {
   const table = document.createElement("table");
   rows.forEach((cells, rowIndex) => {
     const tr = document.createElement("tr");

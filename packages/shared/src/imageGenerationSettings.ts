@@ -37,7 +37,7 @@ export interface OpenAIImageGenerationSettingsTarget {
   modelId?: unknown;
   apiEndpoint?: unknown;
   endpointType?: unknown;
-  supportedEndpointTypes?: readonly unknown[];
+  supportedEndpointTypes?: ReadonlyArray<unknown>;
   type?: unknown;
 }
 
@@ -64,7 +64,7 @@ export interface OpenAIImageGenerationSizeValidationResult {
   height?: number;
 }
 
-const hasOwn = <T extends string>(values: readonly T[], value: unknown): value is T =>
+const hasOwn = <T extends string>(values: ReadonlyArray<T>, value: unknown): value is T =>
   typeof value === "string" && values.includes(value as T);
 
 const normalizeText = (value: unknown): string => (typeof value === "string" ? value.trim().toLowerCase() : "");

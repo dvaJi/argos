@@ -176,7 +176,7 @@ export function handleRevokeSession(repo: SessionAuthRepository, sessionId: stri
 export function handleIssuePairingToken(
   repo: SessionAuthRepository,
   origin: string,
-  reachableOrigins: string[] = [],
+  reachableOrigins: Array<string> = [],
   issuedBy = "desktop",
 ): Response {
   const pairing = repo.issuePairingToken(issuedBy);

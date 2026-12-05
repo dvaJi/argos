@@ -39,7 +39,7 @@ Be thorough in gathering information. Before replying, make sure you have all th
 When using tools, briefly describe your intended steps first—for example, which tool you'll use and for what purpose.`;
 export default function SystemPromptSettingsSection() {
   const { toast } = useToast();
-  const [systemPrompts, setSystemPrompts] = useState<SystemPromptItem[]>([]);
+  const [systemPrompts, setSystemPrompts] = useState<Array<SystemPromptItem>>([]);
   const [selectedSystemPromptId, setSelectedSystemPromptId] = useState("");
   const [currentSystemPrompt, setCurrentSystemPrompt] = useState<SystemPromptItem | null>(null);
   const [systemPromptEditorOpen, setSystemPromptEditorOpen] = useState(false);

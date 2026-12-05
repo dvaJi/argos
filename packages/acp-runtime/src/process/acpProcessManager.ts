@@ -91,7 +91,7 @@ export interface AcpProcessHandle extends AgentProcessHandle {
   capabilitySnapshot?: AcpCapabilitySnapshot;
   sessionCapabilities?: schema.SessionCapabilities;
   promptCapabilities?: schema.PromptCapabilities;
-  authMethods?: schema.AuthMethod[];
+  authMethods?: Array<schema.AuthMethod>;
   mcpCapabilities?: schema.McpCapabilities;
   supportsLoadSession?: boolean;
   supportsSessionList?: boolean;
@@ -194,13 +194,13 @@ interface ProtocolMessageSummary {
   kind: "request" | "notification" | "response" | "unknown";
   id?: JsonRpcId;
   method?: string;
-  paramsKeys?: string[];
-  resultKeys?: string[];
+  paramsKeys?: Array<string>;
+  resultKeys?: Array<string>;
   error?: {
     code?: unknown;
     message?: string;
   };
-  keys: string[];
+  keys: Array<string>;
   label: string;
 }
 
@@ -266,7 +266,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   private readonly boundHandles = new Map<string, AcpProcessHandle>();
   private readonly pendingHandles = new Map<string, Promise<AcpProcessHandle>>();
   private readonly sessionListeners = new Map<string, SessionListenerEntry>();
-  private readonly bufferedSessionUpdates = new Map<string, BufferedSessionUpdate[]>();
+  private readonly bufferedSessionUpdates = new Map<string, Array<BufferedSessionUpdate>>();
   private readonly permissionResolvers = new Map<string, PermissionResolverEntry>();
   private readonly elicitationResolvers = new Map<string, ElicitationResolverEntry>();
   /** In-flight URL-mode elicitations that the agent may complete via `elicitation/complete`. */
@@ -335,7 +335,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   declareInMemoryMcpServer(
     handle: AcpProcessHandle,
     name: string,
-    args: string[],
+    args: Array<string>,
     env: Record<string, unknown>,
   ): schema.McpServer | null {
     if (!handle.mcpCapabilities?.acp || !this.inMemoryMcp.enabled) {
@@ -636,9 +636,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
     return true;
   }
 
-  listProcesses(): AcpProcessHandle[] {
+  listProcesses(): Array<AcpProcessHandle> {
     const seen = new Set<AcpProcessHandle>();
-    const processes: AcpProcessHandle[] = [];
+    const processes: Array<AcpProcessHandle> = [];
 
     for (const handle of this.handles.values()) {
       if (!seen.has(handle)) {
@@ -788,7 +788,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
     return this.latestConfigStates.get(agentId);
   }
 
-  getDebugEvents(agentId: string): AcpDebugEventEntry[] {
+  getDebugEvents(agentId: string): Array<AcpDebugEventEntry> {
     return this.debugLog.list(agentId);
   }
 
@@ -895,7 +895,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
     launchFingerprint: string,
   ): Promise<AcpProcessHandle> {
     const child = await this.spawnAgentProcess(agent, workdir, launchSpec);
-    const stderrChunks: string[] = [];
+    const stderrChunks: Array<string> = [];
     const stream = this.createAgentStream(agent.id, child);
     const connection = this.createClientApp(agent.id).connect(stream);
     const handleSeed: Partial<AcpProcessHandle> = {};
@@ -1025,7 +1025,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
       // Log Agent capabilities from initialization
       const resultData = initResult as unknown as {
         sessionId?: string;
-        configOptions?: schema.SessionConfigOption[] | null;
+        configOptions?: Array<schema.SessionConfigOption> | null;
         modes?: schema.SessionModeState | null;
         protocolVersion?: schema.ProtocolVersion;
         agentInfo?: schema.Implementation | null;
@@ -1035,7 +1035,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
           sessionCapabilities?: schema.SessionCapabilities;
           loadSession?: boolean;
         };
-        authMethods?: schema.AuthMethod[];
+        authMethods?: Array<schema.AuthMethod>;
       };
       this.debugLog.append(agent.id, {
         kind: "response",
@@ -1151,7 +1151,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
     return handle;
   }
 
-  private attachStderrToError(error: unknown, stderrChunks: string[]): void {
+  private attachStderrToError(error: unknown, stderrChunks: Array<string>): void {
     if (!stderrChunks.length || !(error instanceof Error)) {
       return;
     }
@@ -1632,7 +1632,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
       requests?.delete(id);
     }
 
-    const labelParts: string[] = [kind];
+    const labelParts: Array<string> = [kind];
     if (method) {
       labelParts.push(method);
     }
@@ -2082,8 +2082,8 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
     });
   }
 
-  private getHandlesByAgent(agentId: string): AcpProcessHandle[] {
-    const handles: AcpProcessHandle[] = [];
+  private getHandlesByAgent(agentId: string): Array<AcpProcessHandle> {
+    const handles: Array<AcpProcessHandle> = [];
     for (const handle of this.handles.values()) {
       if (handle.agentId === agentId && !handles.includes(handle)) {
         handles.push(handle);

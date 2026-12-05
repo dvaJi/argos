@@ -267,15 +267,15 @@ export class McpPresenter implements IMCPPresenter {
   }
 
   // Get all MCP servers
-  async getMcpClients(): Promise<McpClient[]> {
+  async getMcpClients(): Promise<Array<McpClient>> {
     const enabled = await this.configPresenter.getMcpEnabled();
     const servers = await this.configPresenter.getMcpServers();
     const clients = (await this.toolManager.getRunningClients()).filter(
       (client) => enabled || this.isPluginOwnedServerConfig(servers[client.serverName]),
     );
-    const clientsList: McpClient[] = [];
+    const clientsList: Array<McpClient> = [];
     for (const client of clients) {
-      const results: MCPToolDefinition[] = [];
+      const results: Array<MCPToolDefinition> = [];
       const tools = await client.listTools();
       for (const tool of tools) {
         const properties = tool.inputSchema.properties || {};
@@ -351,7 +351,7 @@ export class McpPresenter implements IMCPPresenter {
     return clientsList;
   }
 
-  getEnabledMcpServers(): Promise<string[]> {
+  getEnabledMcpServers(): Promise<Array<string>> {
     return this.configPresenter.getEnabledMcpServers();
   }
 
@@ -455,9 +455,9 @@ export class McpPresenter implements IMCPPresenter {
   }
 
   async getAllToolDefinitions(
-    enabledMcpTools?: string[],
+    enabledMcpTools?: Array<string>,
     accessContext?: AgentToolAccessContext,
-  ): Promise<MCPToolDefinition[]> {
+  ): Promise<Array<MCPToolDefinition>> {
     const enabled = await this.configPresenter.getMcpEnabled();
     const tools = await this.toolManager.getAllToolDefinitions(enabledMcpTools, accessContext);
     if (enabled) {

@@ -106,7 +106,7 @@ const formatSearchSnippet = (result: SearchResult): string => {
   return snippet.length > SEARCH_SNIPPET_LIMIT ? `${snippet.slice(0, SEARCH_SNIPPET_LIMIT).trimEnd()}...` : snippet;
 };
 
-const fallbackSearchResults = (block: AssistantMessageBlock): SearchResult[] => {
+const fallbackSearchResults = (block: AssistantMessageBlock): Array<SearchResult> => {
   const pages = Array.isArray(block.extra?.pages) ? block.extra.pages : [];
   return pages
     .map((page, index) => {
@@ -131,7 +131,7 @@ const fallbackSearchResults = (block: AssistantMessageBlock): SearchResult[] => 
 
 const formatSearchBlock = (
   block: AssistantMessageBlock,
-  results: SearchResult[],
+  results: Array<SearchResult>,
 ): {
   text: string;
   truncated: boolean;
@@ -263,7 +263,7 @@ const getTraceEmoji = (toolName: string): string => {
   return "🛠";
 };
 
-const getProcessLogLines = (block: AssistantMessageBlock): string[] => {
+const getProcessLogLines = (block: AssistantMessageBlock): Array<string> => {
   if (block.type !== "tool_call" || !isToolCallArgsComplete(block)) {
     return [];
   }
@@ -278,7 +278,7 @@ const getProcessLogLines = (block: AssistantMessageBlock): string[] => {
   return lines;
 };
 
-export const buildRemoteTraceText = (blocks: AssistantMessageBlock[]): string =>
+export const buildRemoteTraceText = (blocks: Array<AssistantMessageBlock>): string =>
   blocks.flatMap(getProcessLogLines).join("\n").trim();
 
 const isRenderableNarrativeBlock = (block: AssistantMessageBlock): boolean =>
@@ -286,8 +286,8 @@ const isRenderableNarrativeBlock = (block: AssistantMessageBlock): boolean =>
   block.status !== "pending" &&
   normalizeText(block.content).length > 0;
 
-const extractTrailingPendingNarrativeBlocks = (blocks: AssistantMessageBlock[]): AssistantMessageBlock[] => {
-  const trailing: AssistantMessageBlock[] = [];
+const extractTrailingPendingNarrativeBlocks = (blocks: Array<AssistantMessageBlock>): Array<AssistantMessageBlock> => {
+  const trailing: Array<AssistantMessageBlock> = [];
 
   for (let index = blocks.length - 1; index >= 0; index -= 1) {
     const block = blocks[index];
@@ -300,7 +300,7 @@ const extractTrailingPendingNarrativeBlocks = (blocks: AssistantMessageBlock[]):
   return trailing;
 };
 
-export const buildRemoteDraftText = (blocks: AssistantMessageBlock[]): string =>
+export const buildRemoteDraftText = (blocks: Array<AssistantMessageBlock>): string =>
   extractTrailingPendingNarrativeBlocks(blocks)
     .map((block) => {
       const content = normalizeText(block.content);
@@ -314,7 +314,7 @@ export const buildRemoteDraftText = (blocks: AssistantMessageBlock[]): string =>
     .join("\n\n")
     .trim();
 
-export const buildRemoteStreamText = (blocks: AssistantMessageBlock[]): string =>
+export const buildRemoteStreamText = (blocks: Array<AssistantMessageBlock>): string =>
   blocks
     .filter((block) => block.type === "content")
     .map((block) => normalizeText(block.content))
@@ -324,13 +324,13 @@ export const buildRemoteStreamText = (blocks: AssistantMessageBlock[]): string =
 
 export const buildRemoteDeliverySegments = (
   messageId: string,
-  blocks: AssistantMessageBlock[],
-): RemoteDeliverySegment[] => {
-  const segments: RemoteDeliverySegment[] = [];
+  blocks: Array<AssistantMessageBlock>,
+): Array<RemoteDeliverySegment> => {
+  const segments: Array<RemoteDeliverySegment> = [];
   let current: {
     key: string;
     kind: "process" | "answer";
-    parts: string[];
+    parts: Array<string>;
   } | null = null;
 
   const flushCurrent = () => {
@@ -397,7 +397,7 @@ export const buildRemoteDeliverySegments = (
 const isToolCallArgsComplete = (block: AssistantMessageBlock): boolean =>
   block.status !== "pending" || block.extra?.toolCallArgsComplete === true;
 
-const getLastMeaningfulBlock = (blocks: AssistantMessageBlock[]): AssistantMessageBlock | null => {
+const getLastMeaningfulBlock = (blocks: Array<AssistantMessageBlock>): AssistantMessageBlock | null => {
   for (let index = blocks.length - 1; index >= 0; index -= 1) {
     const block = blocks[index];
     if (block.type === "action" && block.extra?.needsUserAction) {
@@ -417,7 +417,10 @@ const getLastMeaningfulBlock = (blocks: AssistantMessageBlock[]): AssistantMessa
   return null;
 };
 
-export const buildRemoteStatusText = (blocks: AssistantMessageBlock[], pendingInteraction: boolean = false): string => {
+export const buildRemoteStatusText = (
+  blocks: Array<AssistantMessageBlock>,
+  pendingInteraction: boolean = false,
+): string => {
   if (pendingInteraction) {
     return REMOTE_WAITING_STATUS_TEXT;
   }
@@ -452,7 +455,7 @@ export const buildRemoteStatusText = (blocks: AssistantMessageBlock[], pendingIn
 };
 
 export const buildRemoteFinalText = (
-  blocks: AssistantMessageBlock[],
+  blocks: Array<AssistantMessageBlock>,
   options?: {
     preferTerminalError?: boolean;
     fallbackErrorText?: string;
@@ -508,16 +511,16 @@ export const buildRemoteFinalText = (
 
 type BuildRemoteRenderableBlocksParams = {
   messageId: string;
-  blocks: AssistantMessageBlock[];
-  loadSearchResults: (messageId: string, searchId?: string) => Promise<SearchResult[]>;
+  blocks: Array<AssistantMessageBlock>;
+  loadSearchResults: (messageId: string, searchId?: string) => Promise<Array<SearchResult>>;
   imageAssetsByKey?: Map<string, RemoteGeneratedImageAsset>;
 };
 
 export const buildRemoteRenderableBlocks = async (
   params: BuildRemoteRenderableBlocksParams,
-): Promise<RemoteRenderableBlock[]> => {
+): Promise<Array<RemoteRenderableBlock>> => {
   const { messageId, blocks, loadSearchResults } = params;
-  const rendered: RemoteRenderableBlock[] = [];
+  const rendered: Array<RemoteRenderableBlock> = [];
 
   for (const [index, block] of blocks.entries()) {
     // Remote rendering intentionally leaves `plan`, `action`, `audio`, and
@@ -610,7 +613,7 @@ export const buildRemoteRenderableBlocks = async (
   return rendered;
 };
 
-export const buildRemoteFullText = (renderBlocks: RemoteRenderableBlock[]): string =>
+export const buildRemoteFullText = (renderBlocks: Array<RemoteRenderableBlock>): string =>
   renderBlocks
     .map((block) => normalizeText(block.text))
     .filter(Boolean)

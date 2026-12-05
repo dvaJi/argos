@@ -26,7 +26,7 @@ const syncStore = new Store({
   } | null,
   cloudConfig: null as CloudSyncConfigView | null,
   isCloudBusy: false,
-  backups: [] as SyncBackupInfo[],
+  backups: [] as Array<SyncBackupInfo>,
   backupsLoading: false,
 });
 

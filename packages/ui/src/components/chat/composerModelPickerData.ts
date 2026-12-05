@@ -24,7 +24,7 @@ export type PickerFavoriteModel = {
  * model name, model id, and provider name — identical to the inline logic
  * this extracts.
  */
-export const filterModelGroups = (groups: PickerModelGroup[], keyword: string): PickerModelGroup[] => {
+export const filterModelGroups = (groups: Array<PickerModelGroup>, keyword: string): Array<PickerModelGroup> => {
   const kw = keyword.trim().toLowerCase();
   if (!kw) return groups;
   return groups.flatMap((group) => {
@@ -41,14 +41,17 @@ export const filterModelGroups = (groups: PickerModelGroup[], keyword: string): 
  * last); favorites whose model is no longer selectable are skipped but not
  * removed from storage.
  */
-export const selectFavoriteModels = (groups: PickerModelGroup[], favoriteKeys: string[]): PickerFavoriteModel[] => {
+export const selectFavoriteModels = (
+  groups: Array<PickerModelGroup>,
+  favoriteKeys: Array<string>,
+): Array<PickerFavoriteModel> => {
   const modelsByProviderId = new Map(
     groups.map((group) => [
       group.providerId,
       new Map(group.models.map((model) => [model.id, { ...model, providerName: group.providerName }])),
     ]),
   );
-  const resolved: PickerFavoriteModel[] = [];
+  const resolved: Array<PickerFavoriteModel> = [];
   for (const key of favoriteKeys) {
     const separator = key.indexOf(":");
     if (separator <= 0) continue;
@@ -62,7 +65,10 @@ export const selectFavoriteModels = (groups: PickerModelGroup[], favoriteKeys: s
 };
 
 /** Filter resolved favorites by keyword (same match semantics as groups). */
-export const filterFavoriteModels = (favorites: PickerFavoriteModel[], keyword: string): PickerFavoriteModel[] => {
+export const filterFavoriteModels = (
+  favorites: Array<PickerFavoriteModel>,
+  keyword: string,
+): Array<PickerFavoriteModel> => {
   const kw = keyword.trim().toLowerCase();
   if (!kw) return favorites;
   return favorites.filter((favorite) =>

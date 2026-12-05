@@ -45,7 +45,7 @@ export class BunS3CloudStorageService {
     });
   }
 
-  async listBackups(): Promise<CloudBackupInfo[]> {
+  async listBackups(): Promise<Array<CloudBackupInfo>> {
     const result = await this.client.list({
       prefix: this.prefix ? `${this.prefix}/` : undefined,
       maxKeys: 1000,

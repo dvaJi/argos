@@ -4,7 +4,7 @@ import type { WorkspaceDraft } from "#/components/workspace/WorkspaceSelectorDia
 import type { WorkspaceEntry } from "@argos/shared/workspaceConfig";
 
 export interface RemoteSetupHandlers {
-  remoteUrls: string[];
+  remoteUrls: Array<string>;
   onSave: (workspace: WorkspaceDraft) => Promise<void>;
   onSaveAndSwitch?: (workspace: WorkspaceDraft) => Promise<void>;
 }

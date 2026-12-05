@@ -28,19 +28,19 @@ type InternalStore = {
   enabled?: boolean;
   version?: string;
   registryStates?: Record<string, AcpAgentState>;
-  manualAgents?: AcpManualAgent[];
+  manualAgents?: Array<AcpManualAgent>;
   installStates?: Record<string, AcpAgentInstallState>;
-  sharedMcpSelections?: string[];
-  builtins?: AcpBuiltinAgent[];
-  customs?: AcpCustomAgent[];
-  agents?: AcpAgentConfig[];
+  sharedMcpSelections?: Array<string>;
+  builtins?: Array<AcpBuiltinAgent>;
+  customs?: Array<AcpCustomAgent>;
+  agents?: Array<AcpAgentConfig>;
   builtinsVersion?: string;
   useBuiltinRuntime?: boolean;
 };
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-const normalizeArgs = (args?: string[] | null): string[] | undefined => {
+const normalizeArgs = (args?: Array<string> | null): Array<string> | undefined => {
   if (!Array.isArray(args)) {
     return undefined;
   }
@@ -64,7 +64,7 @@ const normalizeEnv = (env?: Record<string, string> | null): Record<string, strin
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 };
 
-const normalizeMcpSelections = (value: unknown): string[] | undefined => {
+const normalizeMcpSelections = (value: unknown): Array<string> | undefined => {
   if (!Array.isArray(value)) {
     return undefined;
   }
@@ -137,8 +137,8 @@ const normalizeManualAgent = (
   };
 };
 
-const mergeMcpSelections = (...groups: Array<unknown>): string[] => {
-  const merged: string[] = [];
+const mergeMcpSelections = (...groups: Array<unknown>): Array<string> => {
+  const merged: Array<string> = [];
   const seen = new Set<string>();
 
   groups.forEach((group) => {
@@ -288,7 +288,7 @@ export class AcpConfHelper {
     return this.getRegistryStates()[resolveAcpAgentAlias(agentId)]?.envOverride;
   }
 
-  getManualAgents(): AcpManualAgent[] {
+  getManualAgents(): Array<AcpManualAgent> {
     const raw = this.store.get("manualAgents");
     if (!Array.isArray(raw)) {
       return [];
@@ -300,11 +300,11 @@ export class AcpConfHelper {
       .map(clone);
   }
 
-  getSharedMcpSelections(): string[] {
+  getSharedMcpSelections(): Array<string> {
     return normalizeMcpSelections(this.store.get("sharedMcpSelections")) ?? [];
   }
 
-  async setSharedMcpSelections(mcpIds: string[]): Promise<void> {
+  async setSharedMcpSelections(mcpIds: Array<string>): Promise<void> {
     const validated = await this.validateMcpSelections(mcpIds);
     this.store.set("sharedMcpSelections", validated);
   }
@@ -393,12 +393,12 @@ export class AcpConfHelper {
     return Object.fromEntries(entries) as Record<string, AcpAgentInstallState>;
   }
 
-  async getAgentMcpSelections(agentId: string, _isBuiltin?: boolean): Promise<string[]> {
+  async getAgentMcpSelections(agentId: string, _isBuiltin?: boolean): Promise<Array<string>> {
     void agentId;
     return this.getSharedMcpSelections();
   }
 
-  async setAgentMcpSelections(agentId: string, _isBuiltin: boolean, mcpIds: string[]): Promise<void> {
+  async setAgentMcpSelections(agentId: string, _isBuiltin: boolean, mcpIds: Array<string>): Promise<void> {
     void agentId;
     await this.setSharedMcpSelections(mcpIds);
   }
@@ -427,8 +427,8 @@ export class AcpConfHelper {
 
   private migrateStore(): void {
     const registryStates: Record<string, AcpAgentState> = {};
-    const manualAgents: AcpManualAgent[] = [];
-    const sharedMcpSelections: string[] = [];
+    const manualAgents: Array<AcpManualAgent> = [];
+    const sharedMcpSelections: Array<string> = [];
     const rawSharedMcpSelections = this.store.get("sharedMcpSelections");
     const pushSelections = (...groups: Array<unknown>) => {
       sharedMcpSelections.splice(0, sharedMcpSelections.length, ...mergeMcpSelections(sharedMcpSelections, ...groups));
@@ -545,7 +545,7 @@ export class AcpConfHelper {
     this.store.delete("useBuiltinRuntime");
   }
 
-  private async validateMcpSelections(selections: string[]): Promise<string[]> {
+  private async validateMcpSelections(selections: Array<string>): Promise<Array<string>> {
     if (!selections.length) {
       return [];
     }

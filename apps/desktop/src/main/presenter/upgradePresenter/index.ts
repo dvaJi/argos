@@ -53,7 +53,7 @@ const buildReleaseUrl = (version: string): string => {
   return `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/tag/${formatTagVersion(version)}`;
 };
 
-const formatReleaseNotes = (notes?: string | ReleaseNoteItem[] | null): string => {
+const formatReleaseNotes = (notes?: string | Array<ReleaseNoteItem> | null): string => {
   if (!notes) return "";
   if (typeof notes === "string") return notes;
   if (!Array.isArray(notes)) return String(notes);

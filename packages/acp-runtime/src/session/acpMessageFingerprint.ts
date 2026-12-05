@@ -46,6 +46,6 @@ export function fingerprintMessage(input: FingerprintMessageInput): string {
   return hashString(`${role}::${text}::${blocks}`);
 }
 
-export function fingerprintMessages(messages: Array<FingerprintMessageInput>): string[] {
+export function fingerprintMessages(messages: Array<FingerprintMessageInput>): Array<string> {
   return messages.map(fingerprintMessage);
 }

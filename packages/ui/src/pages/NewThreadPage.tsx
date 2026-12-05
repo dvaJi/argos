@@ -276,10 +276,10 @@ function createModelResolution(input: {
 type ThreadSubmissionInput = {
   toast: ReturnType<typeof useToast>["toast"];
   message: string;
-  attachedFiles: MessageFile[];
+  attachedFiles: Array<MessageFile>;
   setMessage: (message: string) => void;
-  setAttachedFiles: (files: MessageFile[]) => void;
-  prepareFiles: (files: MessageFile[]) => Promise<MessageFile[]>;
+  setAttachedFiles: (files: Array<MessageFile>) => void;
+  prepareFiles: (files: Array<MessageFile>) => Promise<Array<MessageFile>>;
   isAcpWorkdirUnavailable: boolean;
   isDaemonConnected: boolean;
   isAcpSelectedAgent: boolean;
@@ -294,7 +294,7 @@ type ThreadSubmissionInput = {
   agentId: string;
   firstChatGuideHostRef: RefObject<HTMLDivElement | null>;
   composerRef: RefObject<ThreadComposerHandle | null>;
-  pendingSkillsRef: RefObject<string[]>;
+  pendingSkillsRef: RefObject<Array<string>>;
 };
 
 /** Worktree/ACP/plain submission flow for the new-thread composer. */
@@ -324,7 +324,7 @@ function useThreadSubmission(input: ThreadSubmissionInput) {
   const shouldIgnoreManualCompactionDraft = (text: string): boolean => {
     return !isAcpSelectedAgent && isManualCompactionCommand(text);
   };
-  const submitText = async (text: string, files: MessageFile[]) => {
+  const submitText = async (text: string, files: Array<MessageFile>) => {
     if (!text.trim()) return;
     if (isAcpWorkdirUnavailable || !isDaemonConnected) return;
     const chatInputBoxEl = firstChatGuideHostRef.current?.querySelector(
@@ -1017,11 +1017,11 @@ function NewThreadComposerBlock(input: {
   isAcpWorkdirMissing: boolean;
   message: string;
   onMessageChange: (message: string) => void;
-  attachedFiles: MessageFile[];
-  onFilesChange: (files: MessageFile[]) => void;
+  attachedFiles: Array<MessageFile>;
+  onFilesChange: (files: Array<MessageFile>) => void;
   onSubmit: () => void;
   onCommandSubmit: (command: string) => void;
-  onPendingSkillsChange: (skills: string[]) => void;
+  onPendingSkillsChange: (skills: Array<string>) => void;
   acpDraftSessionId: string | null;
   workspacePath: string | null;
   isAcpSession: boolean;
@@ -1034,7 +1034,7 @@ function NewThreadComposerBlock(input: {
   selectedProjectUnavailableTooltip: string;
   canClearProjectSelection: boolean;
   onClearProject: () => void;
-  projects: NewThreadProjectOption[];
+  projects: Array<NewThreadProjectOption>;
   isSelectedInvalidProjectPath: (projectPath: string | null | undefined) => boolean;
   onAddProject: (tab: AddProjectTab) => void;
   worktreeDraft: WorktreeDraftConfig;
@@ -1208,8 +1208,8 @@ function NewThreadPage() {
   const activeMachine = useWorkspaceStore().activeWorkspace;
   const isDaemonConnected = connectionState.connected;
   const [message, setMessage] = useState("");
-  const [attachedFiles, setAttachedFiles] = useState<MessageFile[]>([]);
-  const pendingSkillsRef = useRef<string[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<Array<MessageFile>>([]);
+  const pendingSkillsRef = useRef<Array<string>>([]);
   const firstChatGuideHostRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<ThreadComposerHandle | null>(null);
   const [isCreatingWorktree, setIsCreatingWorktree] = useState(false);
@@ -1288,7 +1288,7 @@ function NewThreadPage() {
     composerRef,
     pendingSkillsRef,
   });
-  const onPendingSkillsChange = (skills: string[]) => {
+  const onPendingSkillsChange = (skills: Array<string>) => {
     pendingSkillsRef.current = [...skills];
   };
   const clearSelectedProject = () => {

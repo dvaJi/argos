@@ -17,10 +17,10 @@ interface AcpDebugDialogProps {
 function createDebugSessionId() {
   return `debug-${nanoid(6)}`;
 }
-const methodOptions: {
+const methodOptions: Array<{
   value: AcpDebugRequest["action"];
   label: string;
-}[] = [
+}> = [
   {
     value: "initialize",
     label: "Initialize",
@@ -88,14 +88,14 @@ export default function AcpDebugDialog({ open, onOpenChange, agentId, agentName 
   const configClient = createConfigClient();
   const [selectedMethod, setSelectedMethod] = useState<AcpDebugRequest["action"]>("newSession");
   const [loading, setLoading] = useState(false);
-  const [events, setEvents] = useState<AcpDebugEventEntry[]>([]);
+  const [events, setEvents] = useState<Array<AcpDebugEventEntry>>([]);
   const [processReady, setProcessReady] = useState(false);
   const [customMethod, setCustomMethod] = useState("");
   const [debugSessionId, setDebugSessionId] = useState(() => createDebugSessionId());
   const seenIds = useRef(new Set<string>());
   const requiresCustomMethod = ["extMethod", "extNotification"].includes(selectedMethod);
   const sortedEvents = events.toSorted((a, b) => b.timestamp - a.timestamp);
-  const appendEvents = (items: AcpDebugEventEntry[]) => {
+  const appendEvents = (items: Array<AcpDebugEventEntry>) => {
     const newItems = items.filter((e) => !seenIds.current.has(e.id));
     newItems.forEach((e) => seenIds.current.add(e.id));
     if (newItems.length) setEvents((prev) => [...prev, ...newItems]);

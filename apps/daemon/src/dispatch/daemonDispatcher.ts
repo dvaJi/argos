@@ -400,7 +400,7 @@ type DaemonAcpSessionExecutionPort = {
   respondAcpAuthElicitation?(
     requestId: string,
     action: "accept" | "decline" | "cancel",
-    content?: Record<string, string | number | boolean | string[]>,
+    content?: Record<string, string | number | boolean | Array<string>>,
   ): Promise<boolean>;
 };
 
@@ -464,21 +464,21 @@ type DaemonMcpConfigPort = {
 };
 
 type DaemonProviderConfigPort = {
-  getDefaultProviders(): unknown[];
+  getDefaultProviders(): Array<unknown>;
   setProviderById(id: string, provider: unknown): void;
   updateProviderAtomic(id: string, updates: unknown): boolean;
   addProviderAtomic(provider: unknown): void;
   removeProviderAtomic(providerId: string): void;
-  reorderProvidersAtomic(providers: unknown[]): void;
-  refreshProviderModels(providerId: string): Promise<unknown[]>;
-  getProviderModelsWithAutoRefresh(providerId: string): Promise<unknown[]>;
-  listOllamaModels(providerId: string): Promise<unknown[]>;
-  listOllamaRunningModels(providerId: string): Promise<unknown[]>;
+  reorderProvidersAtomic(providers: Array<unknown>): void;
+  refreshProviderModels(providerId: string): Promise<Array<unknown>>;
+  getProviderModelsWithAutoRefresh(providerId: string): Promise<Array<unknown>>;
+  listOllamaModels(providerId: string): Promise<Array<unknown>>;
+  listOllamaRunningModels(providerId: string): Promise<Array<unknown>>;
   pullOllamaModel(providerId: string, modelName: string): Promise<boolean>;
   getModelConfig(modelId: string, providerId?: string): unknown;
   setModelConfig(modelId: string, providerId: string, config: unknown): void;
   resetModelConfig(modelId: string, providerId: string): void;
-  getProviderModelConfigs(providerId: string): unknown[];
+  getProviderModelConfigs(providerId: string): Array<unknown>;
   hasUserModelConfig(modelId: string, providerId: string): boolean;
   exportModelConfigs(): Record<string, unknown>;
   importModelConfigs(configs: Record<string, unknown>, overwrite?: boolean): void;
@@ -500,11 +500,11 @@ type DaemonProviderConfigPort = {
 
 /** Map with a bounded number of in-flight tasks (git subprocesses on Windows are expensive). */
 async function mapWithConcurrency<T, R>(
-  items: readonly T[],
+  items: ReadonlyArray<T>,
   limit: number,
   task: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = Array.from({ length: items.length });
+): Promise<Array<R>> {
+  const results: Array<R> = Array.from({ length: items.length });
   let cursor = 0;
   const worker = async () => {
     while (cursor < items.length) {
@@ -533,17 +533,17 @@ type DaemonSessionRepositoryPort = BaseSessionRepository & {
     parentSessionId?: string;
     archived?: "exclude" | "only";
   }): Promise<{
-    records: SessionWithState[];
+    records: Array<SessionWithState>;
     nextCursor: {
       updatedAt: number;
       id: string;
     } | null;
     hasMore: boolean;
   }>;
-  getMany(ids: string[]): Promise<SessionWithState[]>;
+  getMany(ids: Array<string>): Promise<Array<SessionWithState>>;
   listRecentProjectDirs(limit?: number): Promise<Array<{ path: string; lastAccessedAt: number }>>;
   listEnvironmentDirs(): Promise<Array<{ path: string; sessionCount: number; lastUsedAt: number }>>;
-  listProjectSettings(): Promise<unknown[]>;
+  listProjectSettings(): Promise<Array<unknown>>;
   updateProjectSettings(path: string, patch: unknown): Promise<unknown>;
   listMessagesPage(
     sessionId: string,
@@ -560,13 +560,13 @@ type DaemonSessionRepositoryPort = BaseSessionRepository & {
     projectDir: string;
     permissionMode?: "default" | "full_access";
   }): Promise<SessionWithState>;
-  listPendingInputs(sessionId: string): Promise<PendingSessionInputRecord[]>;
+  listPendingInputs(sessionId: string): Promise<Array<PendingSessionInputRecord>>;
   resumePendingQueue(sessionId: string): Promise<void>;
-  getSearchResults(messageId: string, searchId?: string): Promise<unknown[]>;
-  listMessageTraces(messageId: string): Promise<unknown[]>;
-  getViewManifests(sessionId: string): Promise<unknown[]>;
-  getViewLineage(sessionId: string): Promise<unknown[]>;
-  getUsageStatsRows(window: UsageWindow): UsageStatRecord[];
+  getSearchResults(messageId: string, searchId?: string): Promise<Array<unknown>>;
+  listMessageTraces(messageId: string): Promise<Array<unknown>>;
+  getViewManifests(sessionId: string): Promise<Array<unknown>>;
+  getViewLineage(sessionId: string): Promise<Array<unknown>>;
+  getUsageStatsRows(window: UsageWindow): Array<UsageStatRecord>;
 };
 
 function readHeadlessWindowState() {
@@ -640,11 +640,11 @@ function isDesktopOnlyRoute(route: string): boolean {
  */
 async function dispatchRemoteRoute(
   runtime: {
-    listRemoteChannels(): Promise<unknown[]>;
+    listRemoteChannels(): Promise<Array<unknown>>;
     getChannelSettings(channel: string): Promise<unknown>;
     saveChannelSettings(channel: string, settings: unknown): Promise<unknown>;
     getChannelStatus(channel: string): Promise<unknown>;
-    getChannelBindings(channel: string): Promise<unknown[]>;
+    getChannelBindings(channel: string): Promise<Array<unknown>>;
     removeChannelBinding(channel: string, endpointKey: string): Promise<void>;
     removeChannelPrincipal(channel: string, principalId: string): Promise<void>;
     getChannelPairingSnapshot(channel: string): Promise<unknown>;
@@ -840,10 +840,10 @@ type DaemonKnowledgeRuntimePort = {
   addFile(id: string, filePath: string): Promise<unknown>;
   deleteFile(id: string, fileId: string): Promise<void>;
   reAddFile(id: string, fileId: string): Promise<unknown>;
-  listFiles(id: string): Promise<unknown[]>;
-  similarityQuery(id: string, key: string): Promise<unknown[]>;
+  listFiles(id: string): Promise<Array<unknown>>;
+  similarityQuery(id: string, key: string): Promise<Array<unknown>>;
   validateFile(filePath: string): Promise<unknown>;
-  getSupportedFileExtensions(): Promise<string[]>;
+  getSupportedFileExtensions(): Promise<Array<string>>;
   pauseAllRunningTasks(id: string): Promise<void>;
   resumeAllPausedTasks(id: string): Promise<void>;
   getTaskQueueStatus(): Promise<{ totalTasks: number; runningTasks: number; queuedTasks: number }>;
@@ -862,14 +862,14 @@ export function createDaemonDispatcher(
     stopServer(n: string): Promise<void>;
     isServerRunning(n: string): boolean;
     refreshNpmRegistry(): Promise<string>;
-    listToolDefinitions(e?: string[]): Promise<unknown[]>;
-    getClients(): Promise<unknown[]>;
+    listToolDefinitions(e?: Array<string>): Promise<Array<unknown>>;
+    getClients(): Promise<Array<unknown>>;
     callTool(r: unknown): Promise<unknown>;
-    listPrompts(): Promise<unknown[]>;
+    listPrompts(): Promise<Array<unknown>>;
     getPrompt(p: unknown, a?: Record<string, unknown>): Promise<unknown>;
-    listResources(): Promise<unknown[]>;
+    listResources(): Promise<Array<unknown>>;
     readResource(r: unknown): Promise<unknown>;
-    listResourceTemplates(): Promise<unknown[]>;
+    listResourceTemplates(): Promise<Array<unknown>>;
     completeArgument(serverName: string, params: unknown): Promise<unknown>;
     invalidateOAuthCredentials(
       serverName: string,
@@ -880,7 +880,7 @@ export function createDaemonDispatcher(
   },
   skillRuntime: {
     presenter: {
-      getMetadataList(): Promise<unknown[]>;
+      getMetadataList(): Promise<Array<unknown>>;
       getSkillsDir(): Promise<string>;
       installFromFolder(folderPath: string, options?: unknown): Promise<unknown>;
       installFromZip(zipPath: string, options?: unknown): Promise<unknown>;
@@ -888,29 +888,29 @@ export function createDaemonDispatcher(
       uninstallSkill(name: string): Promise<unknown>;
       updateSkillFile(name: string, content: string): Promise<unknown>;
       saveSkillWithExtension(name: string, content: string, config: unknown): Promise<unknown>;
-      getSkillFolderTree(name: string): Promise<unknown[]>;
+      getSkillFolderTree(name: string): Promise<Array<unknown>>;
       openSkillsFolder(): Promise<void>;
       getSkillExtension(name: string): Promise<unknown>;
       saveSkillExtension(name: string, config: unknown): Promise<void>;
-      listSkillScripts(name: string): Promise<unknown[]>;
-      getActiveSkills(conversationId: string): Promise<string[]>;
-      setActiveSkills(conversationId: string, skills: string[]): Promise<string[]>;
+      listSkillScripts(name: string): Promise<Array<unknown>>;
+      getActiveSkills(conversationId: string): Promise<Array<string>>;
+      setActiveSkills(conversationId: string, skills: Array<string>): Promise<Array<string>>;
     };
     piProfiles?: {
-      listPackages(agentId: string): unknown[];
-      searchPackages(query: string): Promise<unknown[]>;
-      installPackage(agentId: string, entry: any): unknown[];
-      removePackage(agentId: string, source: string): unknown[];
+      listPackages(agentId: string): Array<unknown>;
+      searchPackages(query: string): Promise<Array<unknown>>;
+      installPackage(agentId: string, entry: any): Array<unknown>;
+      removePackage(agentId: string, source: string): Array<unknown>;
       isProjectTrusted(agentId: string, projectDir: string): boolean;
       setProjectTrusted(agentId: string, projectDir: string, trusted: boolean): boolean;
     };
   },
   scheduledTasks: {
-    list(): { version: 2; tasks: unknown[] };
-    upsert(input: unknown): { task: unknown; settings: { version: 2; tasks: unknown[] } };
-    delete(id: string): { settings: { version: 2; tasks: unknown[] } };
-    toggle(id: string, enabled: boolean): { task: unknown; settings: { version: 2; tasks: unknown[] } };
-    fireNow(id: string): Promise<{ task: unknown; settings: { version: 2; tasks: unknown[] } }>;
+    list(): { version: 2; tasks: Array<unknown> };
+    upsert(input: unknown): { task: unknown; settings: { version: 2; tasks: Array<unknown> } };
+    delete(id: string): { settings: { version: 2; tasks: Array<unknown> } };
+    toggle(id: string, enabled: boolean): { task: unknown; settings: { version: 2; tasks: Array<unknown> } };
+    fireNow(id: string): Promise<{ task: unknown; settings: { version: 2; tasks: Array<unknown> } }>;
   },
   syncRuntime: {
     getBackupStatus(): Promise<{ autoSyncEnabled: boolean; lastBackupTimestamp: number | null }>;
@@ -945,9 +945,9 @@ export function createDaemonDispatcher(
   },
   memoryRuntime: {
     presenter: {
-      listMemories(agentId: string): unknown[];
+      listMemories(agentId: string): Array<unknown>;
       getStatus(agentId: string): { total: number; pendingEmbedding: number; hasPersona: boolean };
-      recall(agentId: string, query: string): Promise<unknown[]>;
+      recall(agentId: string, query: string): Promise<Array<unknown>>;
       deleteMemory(agentId: string, memoryId: string): Promise<boolean>;
       clearMemories(agentId: string): Promise<number>;
     };
@@ -961,11 +961,11 @@ export function createDaemonDispatcher(
   },
   remoteControl: {
     runtime: {
-      listRemoteChannels(): Promise<unknown[]>;
+      listRemoteChannels(): Promise<Array<unknown>>;
       getChannelSettings(channel: string): Promise<unknown>;
       saveChannelSettings(channel: string, settings: unknown): Promise<unknown>;
       getChannelStatus(channel: string): Promise<unknown>;
-      getChannelBindings(channel: string): Promise<unknown[]>;
+      getChannelBindings(channel: string): Promise<Array<unknown>>;
       removeChannelBinding(channel: string, endpointKey: string): Promise<void>;
       removeChannelPrincipal(channel: string, principalId: string): Promise<void>;
       getChannelPairingSnapshot(channel: string): Promise<unknown>;
@@ -979,7 +979,7 @@ export function createDaemonDispatcher(
     };
   },
   pluginRuntime: {
-    listPlugins(): Promise<unknown[]>;
+    listPlugins(): Promise<Array<unknown>>;
     getPlugin(pluginId: string): Promise<unknown>;
     enablePlugin(pluginId: string): Promise<unknown>;
     disablePlugin(pluginId: string): Promise<unknown>;
@@ -988,13 +988,13 @@ export function createDaemonDispatcher(
   providerImportService: ProviderImportService,
   settingsActivityDb: {
     prepare(sql: string): {
-      all(...p: unknown[]): unknown[];
-      run(...p: unknown[]): { changes: number };
+      all(...p: Array<unknown>): Array<unknown>;
+      run(...p: Array<unknown>): { changes: number };
     };
   },
   environmentId = "unknown",
   orchestrationRuntime?: {
-    definitions(): unknown[];
+    definitions(): Array<unknown>;
   },
   workspacePresenter?: {
     registerWorkspace(workspacePath: string): Promise<void>;
@@ -1003,8 +1003,8 @@ export function createDaemonDispatcher(
     unregisterWorkdir(workdir: string): Promise<void>;
     watchWorkspace(workspacePath: string): Promise<void>;
     unwatchWorkspace(workspacePath: string): Promise<void>;
-    readDirectory(dirPath: string): Promise<unknown[]>;
-    expandDirectory(dirPath: string): Promise<unknown[]>;
+    readDirectory(dirPath: string): Promise<Array<unknown>>;
+    expandDirectory(dirPath: string): Promise<Array<unknown>>;
     readFilePreview(filePath: string): Promise<unknown>;
     readFileText(filePath: string): Promise<{ content: string | null; exists: boolean }>;
     writeFile(filePath: string, content: string): Promise<void>;
@@ -1018,7 +1018,7 @@ export function createDaemonDispatcher(
     ): Promise<{ repoRoot: string | null; isLinkedWorktree: boolean; branch: string | null }>;
     getGitDiff(workspacePath: string, filePath?: string): Promise<unknown>;
     listGitBranches(workspacePath: string): Promise<unknown>;
-    listGitWorktrees(workspacePath: string): Promise<unknown[]>;
+    listGitWorktrees(workspacePath: string): Promise<Array<unknown>>;
     createGitWorktree(input: {
       workspacePath: string;
       baseBranch: string;
@@ -1031,13 +1031,13 @@ export function createDaemonDispatcher(
       force: boolean;
       deleteBranch: boolean;
     }): Promise<void>;
-    searchFiles(workspacePath: string, query: string): Promise<unknown[]>;
+    searchFiles(workspacePath: string, query: string): Promise<Array<unknown>>;
   },
   knowledgeRuntime?: DaemonKnowledgeRuntimePort,
   terminalRuntime?: DaemonTerminalRuntime,
   toolchains?: ToolchainService,
   triggerRuntime?: {
-    list(): TriggerRecord[];
+    list(): Array<TriggerRecord>;
     upsert(input: TriggerUpsertInput): TriggerRecord;
     remove(id: string): boolean;
     toggle(id: string, enabled: boolean): TriggerRecord;
@@ -1055,9 +1055,9 @@ export function createDaemonDispatcher(
     ): Promise<{
       userMessageId: string;
       inputText: string;
-      restored: string[];
-      deleted: string[];
-      skipped: string[];
+      restored: Array<string>;
+      deleted: Array<string>;
+      skipped: Array<string>;
       note: string | null;
     }>;
     redo(
@@ -1066,13 +1066,13 @@ export function createDaemonDispatcher(
     ): Promise<{
       userMessageId: string;
       inputText: string;
-      restored: string[];
-      deleted: string[];
-      skipped: string[];
+      restored: Array<string>;
+      deleted: Array<string>;
+      skipped: Array<string>;
       note: string | null;
     }>;
-    recordUndo(sessionId: string, userMessageId: string, messages: unknown[]): void;
-    getUndoMessages(sessionId: string, userMessageId: string): unknown[] | null;
+    recordUndo(sessionId: string, userMessageId: string, messages: Array<unknown>): void;
+    getUndoMessages(sessionId: string, userMessageId: string): Array<unknown> | null;
     clearUndo(sessionId: string, userMessageId: string): void;
   },
 ): RouteDispatcher {
@@ -1694,13 +1694,13 @@ export function createDaemonDispatcher(
       createdAt: number;
       lastFiredAt: number | null;
     };
-    type ScheduledTasksSettings = { version: 2; tasks: ScheduledTask[] };
+    type ScheduledTasksSettings = { version: 2; tasks: Array<ScheduledTask> };
     const readScheduledTasks = (): ScheduledTasksSettings => {
       if (scheduledTasks) {
         return scheduledTasks.list() as ScheduledTasksSettings;
       }
       const stored = daemonSettings.getSetting("scheduledTasks") as
-        | { version?: number; tasks?: ScheduledTask[] }
+        | { version?: number; tasks?: Array<ScheduledTask> }
         | undefined;
       return { version: 2 as const, tasks: Array.isArray(stored?.tasks) ? stored.tasks : [] };
     };
@@ -1786,7 +1786,7 @@ export function createDaemonDispatcher(
 
     if (route === memoryListRoute.name) {
       const input = memoryListRoute.input.parse(rawInput);
-      const rows = memoryRuntime.presenter.listMemories(input.agentId) as any[];
+      const rows = memoryRuntime.presenter.listMemories(input.agentId) as Array<any>;
       return memoryListRoute.output.parse({ memories: rows.map(mapMemoryRow) });
     }
     if (route === memoryGetStatusRoute.name) {
@@ -1795,8 +1795,8 @@ export function createDaemonDispatcher(
     }
     if (route === memorySearchRoute.name) {
       const input = memorySearchRoute.input.parse(rawInput);
-      const recallItems = (await memoryRuntime.presenter.recall(input.agentId, input.query)) as any[];
-      const rows = memoryRuntime.presenter.listMemories(input.agentId) as any[];
+      const recallItems = (await memoryRuntime.presenter.recall(input.agentId, input.query)) as Array<any>;
+      const rows = memoryRuntime.presenter.listMemories(input.agentId) as Array<any>;
       const rowMap = new Map(rows.map((r) => [r.id, r]));
       const results = recallItems.map((item) => {
         const row = rowMap.get(item.memoryId ?? item.id) ?? {};
@@ -1972,9 +1972,9 @@ export function createDaemonDispatcher(
       }
 
       const entries: Array<{ name: string; path: string; isDirectory: boolean }> = [];
-      let children: string[] = [];
+      let children: Array<string> = [];
       try {
-        children = readdirSync(target) as string[];
+        children = readdirSync(target) as Array<string>;
       } catch {
         children = [];
       }
@@ -2667,7 +2667,7 @@ export function createDaemonDispatcher(
       const input = providersListModelsRoute.input.parse(rawInput);
       // Re-fetches first when the stored list is empty, stale, or from an older
       // list schema (and credentials exist); otherwise returns the stored list.
-      const providerModels = (await daemonConfig.getProviderModelsWithAutoRefresh(input.providerId)) as any[];
+      const providerModels = (await daemonConfig.getProviderModelsWithAutoRefresh(input.providerId)) as Array<any>;
       const customModels = configPresenter.getCustomModels(input.providerId) ?? [];
       return providersListModelsRoute.output.parse({
         providerModels: providerModels.map((m: any) => ({ ...m, providerId: input.providerId })),
@@ -2753,7 +2753,7 @@ export function createDaemonDispatcher(
       const input = modelsGetProviderCatalogRoute.input.parse(rawInput);
       // Re-fetches first when the stored list is empty, stale, or from an older
       // list schema (and credentials exist); otherwise returns the stored list.
-      const providerModels = (await daemonConfig.getProviderModelsWithAutoRefresh(input.providerId)) as any[];
+      const providerModels = (await daemonConfig.getProviderModelsWithAutoRefresh(input.providerId)) as Array<any>;
       const customModels = configPresenter.getCustomModels(input.providerId) ?? [];
       return modelsGetProviderCatalogRoute.output.parse({
         catalog: {
@@ -3407,8 +3407,8 @@ export function createDaemonDispatcher(
       // cancelling the source sessions.
       await resolveMoveTargetContext(input.toAgentId);
       const sessions = await repo.list({ agentId: input.fromAgentId, includeSubagents: true });
-      const movedSessionIds: string[] = [];
-      const deletedSessionIds: string[] = [];
+      const movedSessionIds: Array<string> = [];
+      const deletedSessionIds: Array<string> = [];
 
       for (const session of sessions) {
         // Settle before the ownership change: discard queued inputs, cancel a
@@ -3444,7 +3444,7 @@ export function createDaemonDispatcher(
       const input = sessionsDeleteAgentSessionsRoute.input.parse(rawInput);
       const repo = runtime.sessionRepository as any;
       const sessions = await repo.list({ agentId: input.agentId, includeSubagents: true });
-      const deletedSessionIds: string[] = [];
+      const deletedSessionIds: Array<string> = [];
       for (const session of sessions) {
         // Settle first: cancel a running turn (bounded wait) and discard
         // queued inputs so deletion cannot race the runtime.

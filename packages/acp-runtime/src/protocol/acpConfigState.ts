@@ -5,12 +5,12 @@ export const LEGACY_MODEL_CONFIG_ID = "__acp_legacy_model__";
 export const LEGACY_MODE_CONFIG_ID = "__acp_legacy_mode__";
 
 type NormalizableConfigStateInput = {
-  configOptions?: schema.SessionConfigOption[] | null;
+  configOptions?: Array<schema.SessionConfigOption> | null;
   modes?: schema.SessionModeState | null;
 };
 
-const normalizeSelectOptions = (options: schema.SessionConfigSelectOptions): AcpConfigOptionValue[] => {
-  return options.flatMap((entry): AcpConfigOptionValue[] => {
+const normalizeSelectOptions = (options: schema.SessionConfigSelectOptions): Array<AcpConfigOptionValue> => {
+  return options.flatMap((entry): Array<AcpConfigOptionValue> => {
     if ("group" in entry) {
       return entry.options.map((option) => ({
         value: option.value,

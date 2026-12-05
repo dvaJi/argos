@@ -56,12 +56,12 @@ export type MachineUpdateRow = {
   isSelf: boolean;
   online: boolean;
   argos: ArgosTarget | null;
-  agents: AgentUpdate[];
+  agents: Array<AgentUpdate>;
   run: RowRunState;
 };
 
 type UpdateCenterState = {
-  rows: MachineUpdateRow[];
+  rows: Array<MachineUpdateRow>;
   checking: boolean;
   running: boolean;
   lastCheckedAt: number | null;
@@ -79,13 +79,13 @@ const updateCenterStore = new Store<UpdateCenterState>({
  * a release published since the daemon loaded its registry shows up here.
  * Daemons that predate the refresh route fall back to their loaded registry.
  */
-async function loadAgentUpdates(machineId: string, force: boolean): Promise<AgentUpdate[]> {
-  let agents: AcpRegistryAgent[];
+async function loadAgentUpdates(machineId: string, force: boolean): Promise<Array<AgentUpdate>> {
+  let agents: Array<AcpRegistryAgent>;
   try {
-    agents = (await updateClient.refreshAcpRegistry(machineId, force)).agents as unknown as AcpRegistryAgent[];
+    agents = (await updateClient.refreshAcpRegistry(machineId, force)).agents as unknown as Array<AcpRegistryAgent>;
   } catch (error) {
     if (!isUnknownRouteError(error)) throw error;
-    agents = (await updateClient.listAcpRegistryAgents(machineId)).agents as unknown as AcpRegistryAgent[];
+    agents = (await updateClient.listAcpRegistryAgents(machineId)).agents as unknown as Array<AcpRegistryAgent>;
   }
   return getAgentsWithUpdates(agents).map((agent) => ({
     id: agent.id,
@@ -180,7 +180,7 @@ async function loadRow(
             () => readAppTarget(null),
           )
         : loadDaemonTarget(machine.id, force, latestRelease),
-      loadAgentUpdates(machine.id, force).catch(() => [] as AgentUpdate[]),
+      loadAgentUpdates(machine.id, force).catch(() => [] as Array<AgentUpdate>),
     ]);
     return { ...base, online: true, argos, agents };
   } catch {
@@ -284,7 +284,7 @@ async function waitForDaemonVersion(machineId: string, version: string, timeoutM
   return false;
 }
 
-async function updateAgents(row: MachineUpdateRow): Promise<string[]> {
+async function updateAgents(row: MachineUpdateRow): Promise<Array<string>> {
   if (row.agents.length === 0) return [];
   setRunState(row.machineId, { state: "running", step: "Updating agents." });
   const outcomes = await updateAgentsSequentially(
@@ -301,7 +301,7 @@ type DaemonRunOutcome = {
   /** Note for the row once everything is applied (or null). */
   note: string | null;
   /** Per-agent failures. The daemon part still ran; these don't undo it. */
-  failures: string[];
+  failures: Array<string>;
   /** The daemon was updated and is back up on the new version. */
   restarted: boolean;
 };

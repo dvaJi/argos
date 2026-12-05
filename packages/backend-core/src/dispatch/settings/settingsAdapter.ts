@@ -6,12 +6,12 @@ import {
   type SettingsSnapshotValues,
 } from "@argos/shared-contracts/routes";
 
-const ALL_SETTINGS_KEYS: readonly SettingsKey[] = SETTINGS_KEYS;
+const ALL_SETTINGS_KEYS: ReadonlyArray<SettingsKey> = SETTINGS_KEYS;
 
 export interface SettingsRouteAdapter {
   readSnapshot(): SettingsSnapshotValues;
   applyChange(change: SettingsChange): void;
-  listSystemFonts(): Promise<string[]>;
+  listSystemFonts(): Promise<Array<string>>;
 }
 
 export const readSettingsSnapshot = (configPresenter: IConfigPresenter): SettingsSnapshotValues => ({
@@ -36,7 +36,7 @@ export const readSettingsSnapshot = (configPresenter: IConfigPresenter): Setting
 
 export const pickSettingsSnapshot = (
   snapshot: SettingsSnapshotValues,
-  keys?: SettingsKey[],
+  keys?: Array<SettingsKey>,
 ): Partial<SettingsSnapshotValues> => {
   const selectedKeys = keys && keys.length > 0 ? keys : ALL_SETTINGS_KEYS;
   const result: Partial<SettingsSnapshotValues> = {};

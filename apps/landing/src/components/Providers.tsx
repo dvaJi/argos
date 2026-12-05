@@ -1,4 +1,4 @@
-const LOGOS: { slug: string; name: string }[] = [
+const LOGOS: Array<{ slug: string; name: string }> = [
   { slug: "deepseek", name: "DeepSeek" },
   { slug: "google", name: "Google Gemini" },
   { slug: "anthropic", name: "Anthropic" },

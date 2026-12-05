@@ -13,12 +13,12 @@ export interface INpmRegistryCache {
 interface IMcpSettings {
   mcpServers: Record<string, MCPServerConfig>;
   defaultServer?: string;
-  defaultServers?: string[];
+  defaultServers?: Array<string>;
   mcpEnabled: boolean; // Add MCP enabled status field
   npmRegistryCache?: INpmRegistryCache; // NPM registry cache
   customNpmRegistry?: string; // User custom NPM registry
   autoDetectNpmRegistry?: boolean; // Whether to enable auto detection
-  removedBuiltInServers?: string[]; // Track built-in servers removed by user
+  removedBuiltInServers?: Array<string>; // Track built-in servers removed by user
   [key: string]: unknown; // Allow arbitrary keys
 }
 export type MCPServerType = "stdio" | "sse" | "inmemory" | "http";
@@ -27,7 +27,7 @@ export type MCPServerType = "stdio" | "sse" | "inmemory" | "http";
 export interface ExtendedMCPServerConfig {
   name: string;
   description: string;
-  args: string[];
+  args: Array<string>;
   env: Record<string, string>;
   enabled: boolean;
   type: MCPServerType;
@@ -36,7 +36,7 @@ export interface ExtendedMCPServerConfig {
   source?: string;
   logo_url?: string;
   publisher?: string;
-  tags?: string[];
+  tags?: Array<string>;
   view_count?: number;
 }
 
@@ -345,7 +345,7 @@ export class McpConfHelper {
     this.mcpStore = store;
   }
 
-  private getDefaultEnabledServerNames(): string[] {
+  private getDefaultEnabledServerNames(): Array<string> {
     return [...DEFAULT_ENABLED_SERVER_NAMES];
   }
 
@@ -370,7 +370,7 @@ export class McpConfHelper {
   private resolveLegacyEnabledServers(): Set<string> {
     const enabled = new Set<string>();
     const oldDefaultServer = this.mcpStore.get("defaultServer");
-    const oldDefaultServersValue = this.mcpStore.get<string[]>("defaultServers", []);
+    const oldDefaultServersValue = this.mcpStore.get<Array<string>>("defaultServers", []);
     const oldDefaultServers = Array.isArray(oldDefaultServersValue) ? oldDefaultServersValue : [];
 
     if (typeof oldDefaultServer === "string" && oldDefaultServer.trim()) {
@@ -440,11 +440,11 @@ export class McpConfHelper {
     return servers;
   }
 
-  private getRemovedBuiltInServers(): string[] {
+  private getRemovedBuiltInServers(): Array<string> {
     return this.mcpStore.get("removedBuiltInServers") || [];
   }
 
-  private setRemovedBuiltInServers(servers: string[]): void {
+  private setRemovedBuiltInServers(servers: Array<string>): void {
     this.mcpStore.set("removedBuiltInServers", Array.from(new Set(servers)));
   }
 
@@ -479,7 +479,7 @@ export class McpConfHelper {
     return JSON.parse(JSON.stringify(config)) as MCPServerConfig;
   }
 
-  migrateBuiltinKnowledgeConfigsFromEnv(existingConfigs: BuiltinKnowledgeConfig[]): BuiltinKnowledgeConfig[] {
+  migrateBuiltinKnowledgeConfigsFromEnv(existingConfigs: Array<BuiltinKnowledgeConfig>): Array<BuiltinKnowledgeConfig> {
     const mcpServers = this.mcpStore.get<Record<string, MCPServerConfig>>("mcpServers", {}) ?? {};
     const builtinKnowledge = mcpServers.builtinKnowledge;
     const rawEnv = builtinKnowledge?.env as unknown;
@@ -510,7 +510,7 @@ export class McpConfHelper {
       ? (env.configs.filter(
           (config): config is BuiltinKnowledgeConfig =>
             Boolean(config) && typeof config === "object" && typeof (config as { id?: unknown }).id === "string",
-        ) as BuiltinKnowledgeConfig[])
+        ) as Array<BuiltinKnowledgeConfig>)
       : [];
     const mergedConfigs = [...existingConfigs];
     const existingIds = new Set(existingConfigs.map((config) => config.id));
@@ -582,7 +582,7 @@ export class McpConfHelper {
     }
 
     // Remove services not supported on the current platform
-    const serversToRemove: string[] = [];
+    const serversToRemove: Array<string> = [];
     for (const [serverName, serverConfig] of Object.entries(updatedServers)) {
       if (serverConfig.type === "inmemory") {
         // Check if it's a platform-specific service
@@ -640,7 +640,7 @@ export class McpConfHelper {
     this.emitConfigChanged(servers);
   }
 
-  async getEnabledMcpServers(): Promise<string[]> {
+  async getEnabledMcpServers(): Promise<Array<string>> {
     const servers = await this.getMcpServers();
     return Object.entries(servers)
       .filter(([, config]) => config.enabled)
@@ -804,7 +804,7 @@ export class McpConfHelper {
       package: string;
       version?: string;
       type?: MCPServerType;
-      args?: string[];
+      args?: Array<string>;
       env?: Record<string, string>;
       enabled?: boolean;
       source?: string;
@@ -815,12 +815,12 @@ export class McpConfHelper {
       enableByDefault?: boolean;
       overwriteExisting?: boolean;
     } = {},
-  ): Promise<{ imported: number; skipped: number; errors: string[] }> {
+  ): Promise<{ imported: number; skipped: number; errors: Array<string> }> {
     const { skipExisting = true, enableByDefault = false, overwriteExisting = false } = options;
     const result = {
       imported: 0,
       skipped: 0,
-      errors: [] as string[],
+      errors: [] as Array<string>,
     };
 
     const existingServers = await this.getMcpServers();
@@ -856,7 +856,7 @@ export class McpConfHelper {
           source: serverConfig.source as string | undefined,
           logo_url: serverConfig.logo_url as string | undefined,
           publisher: serverConfig.publisher as string | undefined,
-          tags: serverConfig.tags as string[] | undefined,
+          tags: serverConfig.tags as Array<string> | undefined,
           view_count: serverConfig.view_count as number | undefined,
         };
 
@@ -1020,7 +1020,7 @@ export class McpConfHelper {
       }
 
       // Remove services not supported on the current platform
-      const serversToRemove: string[] = [];
+      const serversToRemove: Array<string> = [];
       for (const [serverName] of Object.entries(mcpServers)) {
         if (serverName === "argos/apple-server" && !isMacOS()) {
           serversToRemove.push(serverName);

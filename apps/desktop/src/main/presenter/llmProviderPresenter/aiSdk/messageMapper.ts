@@ -167,7 +167,7 @@ function mapAudioUserContentPart(
   };
 }
 
-function mapUserContent(content: ChatMessage["content"], options: MapMessagesToModelMessagesOptions): any[] {
+function mapUserContent(content: ChatMessage["content"], options: MapMessagesToModelMessagesOptions): Array<any> {
   if (typeof content === "string" || content == null) {
     return [
       {
@@ -219,8 +219,8 @@ function mapUserContent(content: ChatMessage["content"], options: MapMessagesToM
     );
 }
 
-function mapAssistantTextAndReasoning(message: ChatMessage): any[] {
-  const content: any[] = [];
+function mapAssistantTextAndReasoning(message: ChatMessage): Array<any> {
+  const content: Array<any> = [];
 
   if (hasOwnReasoningContent(message)) {
     content.push({
@@ -265,9 +265,9 @@ function mapAssistantTextAndReasoning(message: ChatMessage): any[] {
 }
 
 export interface MapMessagesToModelMessagesOptions {
-  tools: MCPToolDefinition[];
+  tools: Array<MCPToolDefinition>;
   supportsNativeTools: boolean;
-  buildLegacyFunctionCallPrompt?: (tools: MCPToolDefinition[]) => string;
+  buildLegacyFunctionCallPrompt?: (tools: Array<MCPToolDefinition>) => string;
   preserveOpenAICompatibleReasoningContent?: boolean;
   preferOpenAICompatibleAudioDataUrl?: boolean;
 }
@@ -291,7 +291,7 @@ function buildAssistantProviderOptions(
 
 function buildAssistantModelMessage(
   message: ChatMessage,
-  content: any[],
+  content: Array<any>,
   options: MapMessagesToModelMessagesOptions,
 ): ModelMessage {
   const providerOptions = buildAssistantProviderOptions(message, options);
@@ -303,11 +303,11 @@ function buildAssistantModelMessage(
 }
 
 export function mapMessagesToModelMessages(
-  messages: ChatMessage[],
+  messages: Array<ChatMessage>,
   options: MapMessagesToModelMessagesOptions,
-): ModelMessage[] {
-  const pendingNativeToolCalls: PendingToolCall[] = [];
-  const pendingMockToolCalls: PendingToolCall[] = [];
+): Array<ModelMessage> {
+  const pendingNativeToolCalls: Array<PendingToolCall> = [];
+  const pendingMockToolCalls: Array<PendingToolCall> = [];
 
   const enqueueNativeToolCall = (id: string, name: string, args?: string) => {
     pendingNativeToolCalls.push({ id, name, args });
@@ -317,7 +317,7 @@ export function mapMessagesToModelMessages(
     pendingMockToolCalls.push({ id, name, args });
   };
 
-  const consumeToolCall = (source: PendingToolCall[], preferredId?: string): PendingToolCall | undefined => {
+  const consumeToolCall = (source: Array<PendingToolCall>, preferredId?: string): PendingToolCall | undefined => {
     if (preferredId) {
       const index = source.findIndex((toolCall) => toolCall.id === preferredId);
       if (index !== -1) {
@@ -328,7 +328,7 @@ export function mapMessagesToModelMessages(
     return source.shift();
   };
 
-  const modelMessages = messages.reduce<ModelMessage[]>((acc, message) => {
+  const modelMessages = messages.reduce<Array<ModelMessage>>((acc, message) => {
     if (message.role === "system") {
       acc.push({
         role: "system",
@@ -420,7 +420,7 @@ export function mapMessagesToModelMessages(
                   ],
                 } as ModelMessage;
               })
-              .filter(Boolean) as ModelMessage[]),
+              .filter(Boolean) as Array<ModelMessage>),
           );
 
           return acc;

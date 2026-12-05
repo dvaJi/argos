@@ -113,7 +113,7 @@ const GROUP_LABELS: Record<string, string> = {
   yobrowser: "Browser",
 };
 
-type ToolGroup = { name: string; label: string; tools: MCPToolDefinition[] };
+type ToolGroup = { name: string; label: string; tools: Array<MCPToolDefinition> };
 
 type TabId = "general" | "models" | "behavior" | "tools" | "memory" | "subagents";
 
@@ -127,7 +127,7 @@ const TABS: Array<{ id: TabId; label: string; icon: string }> = [
 ];
 
 /** Which tab owns each form key — used to mark tabs that contain unsaved edits. */
-const FIELD_TABS: Partial<Record<keyof AgentConfigForm, TabId[]>> = {
+const FIELD_TABS: Partial<Record<keyof AgentConfigForm, Array<TabId>>> = {
   name: ["general"],
   description: ["general"],
   avatarKind: ["general"],
@@ -218,7 +218,7 @@ const editorFromAgent = (agent: Agent | null): EditorState => {
 };
 
 const useAgentEditor = () => {
-  const [allAgents, setAllAgents] = useState<Agent[]>([]);
+  const [allAgents, setAllAgents] = useState<Array<Agent>>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editor, setEditor] = useState<EditorState>(() => editorFromAgent(null));
@@ -364,13 +364,13 @@ type Editor = ReturnType<typeof useAgentEditor>;
 // ---------------------------------------------------------------------------
 
 const useAgentToolGroups = () => {
-  const [groups, setGroups] = useState<ToolGroup[]>([]);
+  const [groups, setGroups] = useState<Array<ToolGroup>>([]);
   useEffect(() => {
     void toolClient
       .getAllToolDefinitions({ chatMode: "agent" })
       .then((definitions) => {
         const tools = Array.isArray(definitions) ? definitions.filter((tool) => tool.source === "agent") : [];
-        const byServer = new Map<string, MCPToolDefinition[]>();
+        const byServer = new Map<string, Array<MCPToolDefinition>>();
         for (const tool of tools) byServer.set(tool.server.name, [...(byServer.get(tool.server.name) ?? []), tool]);
         const rank = (name: string) => {
           const index = GROUP_ORDER.indexOf(name as (typeof GROUP_ORDER)[number]);
@@ -732,7 +732,7 @@ const AgentSidebar = ({
   onCreate,
   onRetry,
 }: {
-  agents: Agent[];
+  agents: Array<Agent>;
   totalCount: number;
   selectedId: string | null;
   dirty: boolean;
@@ -924,7 +924,7 @@ const EditorHeader = ({
   );
 };
 
-const SaveBar = ({ editor, dirtyTabs }: { editor: Editor; dirtyTabs: string[] }) => {
+const SaveBar = ({ editor, dirtyTabs }: { editor: Editor; dirtyTabs: Array<string> }) => {
   if (!editor.dirty && !editor.saving) return null;
   const nameMissing = !editor.form.name.trim();
   // Same detection as ShortcutSettings; the hint is display-only.
@@ -1229,7 +1229,7 @@ const GeneralTab = ({
   onRestoreLogo: () => void;
 }) => {
   const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [templates, setTemplates] = useState<SystemPrompt[] | null>(null);
+  const [templates, setTemplates] = useState<Array<SystemPrompt> | null>(null);
   const openTemplates = async () => {
     setTemplatesOpen(true);
     setTemplates(null);
@@ -1664,7 +1664,7 @@ const ToolsTab = ({
   agentId,
 }: {
   editor: Editor;
-  groups: ToolGroup[];
+  groups: Array<ToolGroup>;
   powershell: GlobalToggleSetting;
   codemode: GlobalToggleSetting;
   agentId: string;
@@ -1673,7 +1673,7 @@ const ToolsTab = ({
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const disabledTools = new Set(form.disabledAgentTools);
 
-  const setToolsEnabled = (names: string[], enabled: boolean) =>
+  const setToolsEnabled = (names: Array<string>, enabled: boolean) =>
     patchForm((current) => {
       const next = new Set(current.disabledAgentTools);
       for (const name of names) {
@@ -2122,7 +2122,7 @@ const SystemPromptTemplatesDialog = ({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  templates: SystemPrompt[] | null;
+  templates: Array<SystemPrompt> | null;
   hasCurrentPrompt: boolean;
   onSelect: (prompt: SystemPrompt) => void;
 }) => (

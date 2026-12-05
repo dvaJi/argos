@@ -43,7 +43,7 @@ const log = createLogger("Window");
 
 type PendingSettingsMessage = {
   channel: string;
-  args: unknown[];
+  args: Array<unknown>;
 };
 
 /**
@@ -58,7 +58,7 @@ type PendingSettingsMessage = {
 function safeSendWebContents(
   target: Electron.WebContents | null | undefined,
   channel: string,
-  ...args: unknown[]
+  ...args: Array<unknown>
 ): boolean {
   if (!target || target.isDestroyed()) {
     return false;
@@ -118,8 +118,8 @@ export class WindowPresenter implements IWindowPresenter {
   private floatingChatWindow: FloatingChatWindow | null = null;
   private settingsWindow: BrowserWindow | null = null;
   private settingsWindowReady = false;
-  private pendingSettingsMessages: PendingSettingsMessage[] = [];
-  private pendingSettingsProviderInstalls: ProviderInstallPreview[] = [];
+  private pendingSettingsMessages: Array<PendingSettingsMessage> = [];
+  private pendingSettingsProviderInstalls: Array<ProviderInstallPreview> = [];
   private readonly startupWorkloadCoordinator?: StartupWorkloadCoordinator;
 
   constructor(configPresenter: IConfigPresenter, startupWorkloadCoordinator?: StartupWorkloadCoordinator) {
@@ -492,7 +492,7 @@ export class WindowPresenter implements IWindowPresenter {
    * @param channel IPC channel name.
    * @param args Message arguments.
    */
-  async sendToAllWindows(channel: string, ...args: unknown[]): Promise<void> {
+  async sendToAllWindows(channel: string, ...args: Array<unknown>): Promise<void> {
     // Iterate a copy of the Map's values to avoid mutation during iteration
     for (const window of Array.from(this.windows.values())) {
       if (!window.isDestroyed()) {
@@ -548,7 +548,7 @@ export class WindowPresenter implements IWindowPresenter {
    * @param args Message arguments.
    * @returns true if the message was attempted; otherwise false.
    */
-  sendToWindow(windowId: number, channel: string, ...args: unknown[]): boolean {
+  sendToWindow(windowId: number, channel: string, ...args: Array<unknown>): boolean {
     log.info(`Sending message "${channel}" to window ${windowId}.`);
 
     if (this.settingsWindow && !this.settingsWindow.isDestroyed() && this.settingsWindow.id === windowId) {
@@ -598,7 +598,11 @@ export class WindowPresenter implements IWindowPresenter {
     return false;
   }
 
-  async sendToDefaultWindow(channel: string, switchToTarget: boolean = false, ...args: unknown[]): Promise<boolean> {
+  async sendToDefaultWindow(
+    channel: string,
+    switchToTarget: boolean = false,
+    ...args: Array<unknown>
+  ): Promise<boolean> {
     const targetWindow = this.getFocusedWindow() || this.getAllWindows()[0];
     if (!targetWindow || targetWindow.isDestroyed() || targetWindow.webContents.isDestroyed()) {
       return false;
@@ -615,7 +619,7 @@ export class WindowPresenter implements IWindowPresenter {
     return true;
   }
 
-  async sendToWebContents(webContentsId: number, channel: string, ...args: unknown[]): Promise<boolean> {
+  async sendToWebContents(webContentsId: number, channel: string, ...args: Array<unknown>): Promise<boolean> {
     const target = electronWebContents.fromId(webContentsId);
     if (!target || target.isDestroyed()) {
       return false;
@@ -1092,7 +1096,7 @@ export class WindowPresenter implements IWindowPresenter {
    * Get all valid (non-destroyed) BrowserWindow instances.
    * @returns Array of BrowserWindow instances.
    */
-  getAllWindows(): BrowserWindow[] {
+  getAllWindows(): Array<BrowserWindow> {
     return Array.from(this.windows.values()).filter((window) => !window.isDestroyed());
   }
 
@@ -1144,7 +1148,7 @@ export class WindowPresenter implements IWindowPresenter {
    * @param args Event arguments.
    * @returns true if the event was sent to a valid active tab; otherwise false.
    */
-  async sendToActiveTab(windowId: number, channel: string, ...args: unknown[]): Promise<boolean> {
+  async sendToActiveTab(windowId: number, channel: string, ...args: Array<unknown>): Promise<boolean> {
     log.info(`Sending event "${channel}" to active tab of window ${windowId}.`);
     const tabPresenterInstance = presenter.tabPresenter as TabPresenter;
     const activeTabId = await tabPresenterInstance.getActiveTabId(windowId);
@@ -1182,7 +1186,7 @@ export class WindowPresenter implements IWindowPresenter {
    * @param args Message arguments.
    * @returns true if the message was sent; otherwise false.
    */
-  async sendToDefaultTab(channel: string, switchToTarget: boolean = false, ...args: unknown[]): Promise<boolean> {
+  async sendToDefaultTab(channel: string, switchToTarget: boolean = false, ...args: Array<unknown>): Promise<boolean> {
     log.info(`Sending message "${channel}" to default tab. Switch to target: ${switchToTarget}.`);
     try {
       // Prefer the currently focused window
@@ -1442,7 +1446,7 @@ export class WindowPresenter implements IWindowPresenter {
     this.settingsWindowReady = false;
   }
 
-  private tryNavigateSettingsWindowByUrl(channel: string, args: unknown[]): boolean {
+  private tryNavigateSettingsWindowByUrl(channel: string, args: Array<unknown>): boolean {
     if (
       channel !== SETTINGS_EVENTS.NAVIGATE ||
       !this.settingsWindow ||

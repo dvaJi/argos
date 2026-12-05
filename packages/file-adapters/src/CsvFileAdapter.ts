@@ -16,7 +16,7 @@ export class CsvFileAdapter extends BaseFileAdapter {
     return "CSV File";
   }
 
-  private parseDelimitedContent(content: string): string[][] {
+  private parseDelimitedContent(content: string): Array<Array<string>> {
     const delimiter = path.extname(this.filePath).toLowerCase() === ".tsv" ? "\t" : ",";
     const rows = content
       .split("\n")
@@ -24,7 +24,7 @@ export class CsvFileAdapter extends BaseFileAdapter {
     return rows.filter((row) => row.some((cell) => cell.length > 0));
   }
 
-  private generateTableMarkdown(rows: string[][]): string {
+  private generateTableMarkdown(rows: Array<Array<string>>): string {
     if (rows.length === 0) return "";
 
     const headers = rows[0];

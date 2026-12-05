@@ -16,7 +16,7 @@ export default function ModelScopeMcpSync({ provider }: ModelScopeMcpSyncProps) 
   const [syncResult, setSyncResult] = useState<{
     imported: number;
     skipped: number;
-    errors: string[];
+    errors: Array<string>;
   } | null>(null);
 
   const [syncOptions, setSyncOptions] = useState({

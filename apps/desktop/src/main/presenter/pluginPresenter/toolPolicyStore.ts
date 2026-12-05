@@ -9,7 +9,7 @@ type StoredToolPolicy = {
 };
 
 type ToolPolicySettings = {
-  policies: StoredToolPolicy[];
+  policies: Array<StoredToolPolicy>;
 };
 
 // Lazily instantiated to avoid an import-time side effect (electron-store

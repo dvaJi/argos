@@ -26,7 +26,7 @@ export interface InMemoryMcpServerHandle {
  */
 export type InMemoryMcpServerFactory = (
   name: string,
-  args: string[],
+  args: Array<string>,
   env: Record<string, unknown>,
   shared: InMemoryMcpSharedState,
 ) => InMemoryMcpServerHandle | null;
@@ -73,7 +73,7 @@ type ConnectionEntry = {
  * Builds made for the request being served right now, on this async context,
  * so each can be released as soon as that request is answered.
  */
-const buildsForCurrentRequest = new AsyncLocalStorage<InMemoryMcpServerHandle[]>();
+const buildsForCurrentRequest = new AsyncLocalStorage<Array<InMemoryMcpServerHandle>>();
 
 export interface InMemoryMcpBridgeOptions {
   createServer?: InMemoryMcpServerFactory;
@@ -114,7 +114,7 @@ export class InMemoryMcpBridge {
   declare(
     connection: HasConnectionContext,
     name: string,
-    args: string[],
+    args: Array<string>,
     env: Record<string, unknown>,
   ): McpServerAcpDeclaration | null {
     const createServer = this.options.createServer;
@@ -189,7 +189,7 @@ export class InMemoryMcpBridge {
    * research starts an interval in its constructor).
    */
   private serving(adapter: McpServerAdapter, cx: Parameters<McpServerAdapter["handler"]>[0]) {
-    const builds: InMemoryMcpServerHandle[] = [];
+    const builds: Array<InMemoryMcpServerHandle> = [];
     return buildsForCurrentRequest.run(builds, async () => {
       try {
         return await adapter.handler(cx);

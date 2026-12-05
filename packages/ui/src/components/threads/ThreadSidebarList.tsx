@@ -66,7 +66,7 @@ interface ThreadSidebarListProps {
   /** Alt/⌘+1..9 badge label for a session id, or null while badges are hidden. */
   getShortcutBadge?: (sessionId: string) => string | null;
   /** Publishes the rendered row order so the shell derives shortcut targets from exactly what is visible. */
-  onVisibleRowsChange?: (rows: UISession[]) => void;
+  onVisibleRowsChange?: (rows: Array<UISession>) => void;
 }
 
 const SECTION_ORDER = ["pinned", "working", "active", "snoozed", "settled"] as const;
@@ -131,7 +131,7 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
   const searching = searchQuery.trim().length > 0;
   const filtered: ThreadSections = useMemo(() => {
     if (!searching) return sections;
-    const byTitle = (rows: UISession[]) => filterByTitle(rows, searchQuery);
+    const byTitle = (rows: Array<UISession>) => filterByTitle(rows, searchQuery);
     return {
       pinned: byTitle(sections.pinned),
       active: byTitle(sections.active),
@@ -145,7 +145,7 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
   // shelf still renders the open thread (t3code routeThreadOnly). The settled
   // shelf pages, but the open thread is always included.
   const rendered = useMemo(() => {
-    const shelf = (rows: UISession[], id: ThreadShelf) =>
+    const shelf = (rows: Array<UISession>, id: ThreadShelf) =>
       visibleShelfRows(rows, searching || lifecycle.shelfExpanded[id], activeSessionId);
     const settledPage = searching ? filtered.settled : filtered.settled.slice(0, settledVisibleCount);
     if (activeSessionId && !settledPage.some((session) => session.id === activeSessionId)) {
@@ -353,7 +353,7 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
     })();
   }, [deleteTarget, sessionStore, reportActionError]);
 
-  const renderRows = (rows: UISession[], section: ThreadSectionId) => (
+  const renderRows = (rows: Array<UISession>, section: ThreadSectionId) => (
     <ul className="flex flex-col gap-px">
       {rows.map((session) => {
         const snooze = lifecycle.snoozeById[session.id];

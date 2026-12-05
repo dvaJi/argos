@@ -5,9 +5,9 @@ type BunDatabase = {
   query<T = unknown>(
     sql: string,
   ): {
-    get(...params: unknown[]): T | null | undefined;
-    all(...params: unknown[]): T[];
-    run(...params: unknown[]): { changes: number };
+    get(...params: Array<unknown>): T | null | undefined;
+    all(...params: Array<unknown>): Array<T>;
+    run(...params: Array<unknown>): { changes: number };
   };
   close(): void;
 };
@@ -514,7 +514,7 @@ export function runMigrations(db: BunDatabase, currentVersion: number): void {
   // v5: multi-device pairing. Pairing tokens gain a short, human-typeable code
   // (stored hashed) and sessions record which device they belong to. Additive only.
   if (currentVersion < 5) {
-    const addColumnsIfMissing = (table: string, additions: [string, string][]) => {
+    const addColumnsIfMissing = (table: string, additions: Array<[string, string]>) => {
       const existing = new Set(
         db
           .query<{ name: string }>(`PRAGMA table_info(${table})`)

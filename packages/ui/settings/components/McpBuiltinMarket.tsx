@@ -30,7 +30,7 @@ const mcpClient = createMcpClient();
 export default function McpBuiltinMarket({ embedded = false, onBack }: McpBuiltinMarketProps) {
   const { toast } = useToast();
 
-  const [items, setItems] = useState<MarketItem[]>([]);
+  const [items, setItems] = useState<Array<MarketItem>>([]);
   const pageRef = useRef(1);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -57,7 +57,7 @@ export default function McpBuiltinMarket({ embedded = false, onBack }: McpBuilti
     window.open("https://mcprouter.co/settings/keys", "_blank", "noopener,noreferrer");
   };
 
-  const checkInstalledServers = async (currentItems: MarketItem[]) => {
+  const checkInstalledServers = async (currentItems: Array<MarketItem>) => {
     const installed = new Set<string>();
     await Promise.all(
       currentItems.map(async (item) => {

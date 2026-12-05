@@ -415,7 +415,7 @@ const McpServerGrid = ({
   onViewPrompts,
   onViewResources,
 }: {
-  servers: McpServerListItem[];
+  servers: Array<McpServerListItem>;
   isBuiltInServer: (serverName: string) => boolean;
   isManagedServer: (serverName: string) => boolean;
   isLoadingServer: (serverName: string) => boolean | undefined;

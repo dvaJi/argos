@@ -7,9 +7,9 @@ const MAX_SECTIONS = 5_000;
 const CACHE_MS = 60_000;
 
 export class DaemonManualRuntime {
-  private sections: ManualSection[] | null = null;
+  private sections: Array<ManualSection> | null = null;
   private loadedAt = 0;
-  private loading: Promise<ManualSection[]> | null = null;
+  private loading: Promise<Array<ManualSection>> | null = null;
 
   async search(query: string, limit = 5): Promise<string> {
     const sections = await this.loadSections();
@@ -31,7 +31,7 @@ export class DaemonManualRuntime {
       .join("\n\n---\n\n");
   }
 
-  private async loadSections(): Promise<ManualSection[]> {
+  private async loadSections(): Promise<Array<ManualSection>> {
     if (this.sections && Date.now() - this.loadedAt < CACHE_MS) return this.sections;
     if (this.loading) return this.loading;
     this.loading = this.readAll().then(
@@ -50,7 +50,7 @@ export class DaemonManualRuntime {
     return this.loading;
   }
 
-  private async readAll(): Promise<ManualSection[]> {
+  private async readAll(): Promise<Array<ManualSection>> {
     const roots = [
       path.resolve(process.cwd(), "docs"),
       path.resolve(import.meta.dir, "../../../../docs"),
@@ -59,7 +59,7 @@ export class DaemonManualRuntime {
     const root = roots.find((candidate) => existsSync(candidate));
     if (!root) return [];
     const files = await collectMarkdown(root);
-    const sections: ManualSection[] = [];
+    const sections: Array<ManualSection> = [];
     for (const file of files) {
       if (sections.length >= MAX_SECTIONS) break;
       const relative = path.relative(root, file).split(path.sep).join("/");
@@ -76,8 +76,8 @@ export class DaemonManualRuntime {
   }
 }
 
-async function collectMarkdown(root: string): Promise<string[]> {
-  const files: string[] = [];
+async function collectMarkdown(root: string): Promise<Array<string>> {
+  const files: Array<string> = [];
   const walk = async (directory: string) => {
     let entries;
     try {
@@ -96,10 +96,10 @@ async function collectMarkdown(root: string): Promise<string[]> {
   return files;
 }
 
-function chunkMarkdown(filePath: string, text: string): ManualSection[] {
-  const sections: ManualSection[] = [];
+function chunkMarkdown(filePath: string, text: string): Array<ManualSection> {
+  const sections: Array<ManualSection> = [];
   let heading = filePath;
-  let body: string[] = [];
+  let body: Array<string> = [];
   const flush = () => {
     const content = body.join("\n").trim();
     if (content.length > 0) sections.push({ path: filePath, heading, body: content });

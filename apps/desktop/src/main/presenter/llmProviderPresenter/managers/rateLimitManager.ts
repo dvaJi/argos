@@ -176,7 +176,7 @@ export class RateLimitManager {
     });
   }
 
-  syncProviders(providers: LLM_PROVIDER[]): void {
+  syncProviders(providers: Array<LLM_PROVIDER>): void {
     for (const provider of providers) {
       if (provider.rateLimit) {
         this.setProviderRateLimitConfig(provider.id, {

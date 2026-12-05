@@ -76,11 +76,11 @@ interface TerminalSession {
   cols: number;
   rows: number;
   /** Bounded output tail retained for `terminal.attach` replay. */
-  scrollbackChunks: Buffer[];
+  scrollbackChunks: Array<Buffer>;
   scrollbackBytes: number;
   /** Per-terminal monotonic counter of published output events. */
   seq: number;
-  pendingChunks: Buffer[];
+  pendingChunks: Array<Buffer>;
   pendingBytes: number;
   flushTimer: ReturnType<typeof setTimeout> | null;
   exitStatus: TerminalExitStatus | null;
@@ -104,7 +104,7 @@ function isDirectory(cwd: string): boolean {
   }
 }
 
-function findExecutableOnPath(executables: string[]): string | null {
+function findExecutableOnPath(executables: Array<string>): string | null {
   const pathEnv = process.env.PATH ?? "";
   const extensions = process.platform === "win32" ? (process.env.PATHEXT ?? ".EXE").split(";") : [""];
   for (const dir of pathEnv.split(delimiter)) {
@@ -127,7 +127,7 @@ function findExecutableOnPath(executables: string[]): string | null {
 
 interface ResolvedShell {
   shell: string;
-  args: string[];
+  args: Array<string>;
 }
 
 function resolvePlatformShell(): ResolvedShell {
@@ -185,7 +185,7 @@ export class DaemonTerminalRuntime {
     }
     const cols = input.cols ?? 80;
     const rows = input.rows ?? 24;
-    const { shell, args } = input.shell ? { shell: input.shell, args: [] as string[] } : resolvePlatformShell();
+    const { shell, args } = input.shell ? { shell: input.shell, args: [] as Array<string> } : resolvePlatformShell();
     const env: Record<string, string | undefined> = { ...process.env };
     if (process.platform !== "win32") {
       env.TERM = env.TERM || "xterm-256color";
@@ -273,7 +273,7 @@ export class DaemonTerminalRuntime {
     }
   }
 
-  list(): TerminalSummary[] {
+  list(): Array<TerminalSummary> {
     return Array.from(this.sessions.values()).map((session) => ({
       terminalId: session.terminalId,
       shell: session.shell,

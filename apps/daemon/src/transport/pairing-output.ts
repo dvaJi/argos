@@ -5,7 +5,7 @@ export type PairingInstructionsInput = {
   shortCode: string;
   expiresAt: number;
   /** Origins other devices can reach (see resolveReachableOrigins). */
-  reachableOrigins: string[];
+  reachableOrigins: Array<string>;
   /** Used when no reachable origin exists (loopback bind): same-machine browser access. */
   fallbackOrigin: string;
 };

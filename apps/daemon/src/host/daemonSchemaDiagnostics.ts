@@ -17,9 +17,9 @@ type BunDatabase = {
   query<T = unknown>(
     sql: string,
   ): {
-    get(...params: unknown[]): T | null | undefined;
-    all(...params: unknown[]): T[];
-    run(...params: unknown[]): { changes: number };
+    get(...params: Array<unknown>): T | null | undefined;
+    all(...params: Array<unknown>): Array<T>;
+    run(...params: Array<unknown>): { changes: number };
   };
   close(): void;
 };
@@ -31,14 +31,14 @@ interface ExpectedColumn {
 
 interface ExpectedTable {
   name: string;
-  columns: ExpectedColumn[];
+  columns: Array<ExpectedColumn>;
 }
 
-function parseCreateTableColumns(sql: string): ExpectedColumn[] {
+function parseCreateTableColumns(sql: string): Array<ExpectedColumn> {
   const match = sql.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+|"[^"]+"|`[^`]+`)\s*\(([\s\S]*)\)/i);
   if (!match) return [];
   const body = match[2];
-  const columns: ExpectedColumn[] = [];
+  const columns: Array<ExpectedColumn> = [];
   const lines = splitTopLevel(body);
   for (const line of lines) {
     const trimmed = line.trim();
@@ -63,8 +63,8 @@ function parseCreateTableColumns(sql: string): ExpectedColumn[] {
   return columns;
 }
 
-function splitTopLevel(body: string): string[] {
-  const parts: string[] = [];
+function splitTopLevel(body: string): Array<string> {
+  const parts: Array<string> = [];
   let depth = 0;
   let current = "";
   for (const ch of body) {
@@ -81,8 +81,8 @@ function splitTopLevel(body: string): string[] {
   return parts;
 }
 
-function getExpectedTables(): ExpectedTable[] {
-  const tables: ExpectedTable[] = [];
+function getExpectedTables(): Array<ExpectedTable> {
+  const tables: Array<ExpectedTable> = [];
   for (const sql of CORE_TABLES) {
     const match = sql.match(/CREATE\s+(?:VIRTUAL\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+|"[^"]+"|`[^`]+`)/i);
     if (!match) continue;
@@ -111,7 +111,7 @@ function tableExists(db: BunDatabase, tableName: string): boolean {
 
 export function diagnoseDaemonSchema(db: BunDatabase): DatabaseSchemaDiagnosis {
   const checkedAt = Date.now();
-  const issues: DatabaseSchemaIssue[] = [];
+  const issues: Array<DatabaseSchemaIssue> = [];
   const expectedTables = getExpectedTables();
 
   for (const expected of expectedTables) {

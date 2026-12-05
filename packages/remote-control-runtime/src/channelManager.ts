@@ -23,7 +23,7 @@ export class AdapterRegistry {
     return this.factories.get(factoryKey(channelType, source)) ?? null;
   }
 
-  listFactories(): ChannelFactory[] {
+  listFactories(): Array<ChannelFactory> {
     return [...this.factories.values()];
   }
 }

@@ -53,7 +53,7 @@ export default function SettingsOverview() {
   const mcpStore = useMcpStore();
   const syncStore = useSyncStore();
   const agentStore = useAgentStore();
-  const [activities, setActivities] = useState<SettingsActivityRecord[]>([]);
+  const [activities, setActivities] = useState<Array<SettingsActivityRecord>>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const usageDashboardRef = useRef<HTMLDivElement>(null);
   const settingsItemLabels = settingsItems.map((item) => ({

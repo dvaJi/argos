@@ -24,14 +24,14 @@ export type SessionListFilters = {
 export interface SessionRepository {
   create(input: CreateSessionInput, webContentsId: number): Promise<SessionWithState>;
   get(sessionId: string): Promise<SessionWithState | null>;
-  list(filters?: SessionListFilters): Promise<SessionWithState[]>;
+  list(filters?: SessionListFilters): Promise<Array<SessionWithState>>;
   activate(webContentsId: number, sessionId: string): Promise<void>;
   deactivate(webContentsId: number): Promise<void>;
   getActive(webContentsId: number): Promise<SessionWithState | null>;
 }
 
 export interface MessageRepository {
-  listBySession(sessionId: string): Promise<ChatMessageRecord[]>;
+  listBySession(sessionId: string): Promise<Array<ChatMessageRecord>>;
   listPageBySession(
     sessionId: string,
     options?: {
@@ -76,7 +76,7 @@ export interface ProviderExecutionPort {
   respondAcpAuthElicitation?(
     requestId: string,
     action: "accept" | "decline" | "cancel",
-    content?: Record<string, string | number | boolean | string[]>,
+    content?: Record<string, string | number | boolean | Array<string>>,
   ): Promise<boolean>;
   generateCompletion?(input: {
     providerId: string;
@@ -116,8 +116,8 @@ type ModelIdentity = {
 };
 
 export interface ProviderCatalogPort {
-  getProviderModels(providerId: string): ModelIdentity[];
-  getCustomModels(providerId: string): ModelIdentity[];
+  getProviderModels(providerId: string): Array<ModelIdentity>;
+  getCustomModels(providerId: string): Array<ModelIdentity>;
   getAgentType(agentId: string): Promise<"argos" | "acp" | null>;
 }
 

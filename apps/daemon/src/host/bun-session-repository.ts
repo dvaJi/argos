@@ -35,7 +35,7 @@ interface PendingInputRow {
 
 interface DaemonSessionMetadata {
   generationSettings?: Partial<SessionGenerationSettings> | null;
-  disabledAgentTools?: string[];
+  disabledAgentTools?: Array<string>;
   piSessionFile?: string;
 }
 
@@ -192,8 +192,8 @@ function extractUserMessageInput(content: string): SendMessageInput {
 function buildEditedUserContent(rawContent: string, text: string): string {
   const fallback = {
     text,
-    files: [] as MessageFile[],
-    links: [] as unknown[],
+    files: [] as Array<MessageFile>,
+    links: [] as Array<unknown>,
     search: false,
     think: false,
   };
@@ -237,7 +237,7 @@ function buildEditedUserContent(rawContent: string, text: string): string {
   }
 }
 
-function normalizeDisabledAgentTools(disabledAgentTools?: string[]): string[] {
+function normalizeDisabledAgentTools(disabledAgentTools?: Array<string>): Array<string> {
   if (!Array.isArray(disabledAgentTools)) {
     return [];
   }
@@ -640,7 +640,7 @@ export class BunSessionRepository implements SessionRepository {
     });
   }
 
-  async listPendingInputs(sessionId: string): Promise<PendingSessionInputRecord[]> {
+  async listPendingInputs(sessionId: string): Promise<Array<PendingSessionInputRecord>> {
     return this.listPendingRows(sessionId)
       .filter((row) => row.state !== "claimed")
       .map((row) => this.toPendingRecord(row));
@@ -705,7 +705,7 @@ export class BunSessionRepository implements SessionRepository {
     return this.toPendingRecord(updated);
   }
 
-  async moveQueuedInput(sessionId: string, itemId: string, toIndex: number): Promise<PendingSessionInputRecord[]> {
+  async moveQueuedInput(sessionId: string, itemId: string, toIndex: number): Promise<Array<PendingSessionInputRecord>> {
     this.assertQueueInput(sessionId, itemId);
     const queueRows = this.getActiveQueueRows(sessionId);
     const fromIndex = queueRows.findIndex((row) => row.id === itemId);
@@ -864,7 +864,7 @@ export class BunSessionRepository implements SessionRepository {
     modelId: string;
     message: string | null;
     generationSettings?: Partial<SessionGenerationSettings> | null;
-    disabledAgentTools?: string[];
+    disabledAgentTools?: Array<string>;
   }): Promise<SessionWithState> {
     const id = crypto.randomUUID();
     const now = Date.now();
@@ -963,7 +963,7 @@ export class BunSessionRepository implements SessionRepository {
     return this.db.prepare("SELECT * FROM daemon_pending_inputs WHERE id = ?").get(id) as PendingInputRow | undefined;
   }
 
-  private listPendingRows(sessionId: string): PendingInputRow[] {
+  private listPendingRows(sessionId: string): Array<PendingInputRow> {
     return this.db
       .prepare(
         `SELECT *
@@ -977,10 +977,10 @@ export class BunSessionRepository implements SessionRepository {
            END ASC,
            created_at ASC`,
       )
-      .all(sessionId) as PendingInputRow[];
+      .all(sessionId) as Array<PendingInputRow>;
   }
 
-  private getActiveQueueRows(sessionId: string): PendingInputRow[] {
+  private getActiveQueueRows(sessionId: string): Array<PendingInputRow> {
     return this.listPendingRows(sessionId).filter((row) => row.mode === "queue" && row.state !== "consumed");
   }
 
@@ -993,7 +993,7 @@ export class BunSessionRepository implements SessionRepository {
     this.resequenceQueueRows(this.getActiveQueueRows(sessionId));
   }
 
-  private resequenceQueueRows(rows: PendingInputRow[]): void {
+  private resequenceQueueRows(rows: Array<PendingInputRow>): void {
     rows.forEach((row, index) => {
       this.db
         .prepare("UPDATE daemon_pending_inputs SET queue_order = ?, updated_at = ? WHERE id = ?")
@@ -1053,7 +1053,7 @@ export class BunSessionRepository implements SessionRepository {
     };
   }
 
-  private emitSessionUpdated(sessionIds: string[], reason: "created" | "updated" | "deleted" = "updated"): void {
+  private emitSessionUpdated(sessionIds: Array<string>, reason: "created" | "updated" | "deleted" = "updated"): void {
     this.eventPublisher?.publish("sessions.updated", {
       sessionIds,
       reason,
@@ -1076,10 +1076,10 @@ export class BunSessionRepository implements SessionRepository {
     return row ? this.toSessionWithState(row) : null;
   }
 
-  async list(filters?: SessionListFilters): Promise<SessionWithState[]> {
+  async list(filters?: SessionListFilters): Promise<Array<SessionWithState>> {
     let sql = this.sessionSelect();
-    const params: any[] = [];
-    const conditions: string[] = [];
+    const params: Array<any> = [];
+    const conditions: Array<string> = [];
 
     if (filters?.agentId) {
       conditions.push("agent_id = ?");
@@ -1106,7 +1106,7 @@ export class BunSessionRepository implements SessionRepository {
 
     sql += archived === "only" ? " ORDER BY archived_at DESC, id DESC" : " ORDER BY updated_at DESC";
 
-    const rows = this.db.prepare(sql).all(...params) as any[];
+    const rows = this.db.prepare(sql).all(...params) as Array<any>;
     return rows.map((row) => this.toSessionWithState(row));
   }
 
@@ -1126,7 +1126,7 @@ export class BunSessionRepository implements SessionRepository {
     parentSessionId?: string;
     archived?: "exclude" | "only";
   }): Promise<{
-    records: SessionWithState[];
+    records: Array<SessionWithState>;
     nextCursor: { updatedAt: number; id: string } | null;
     hasMore: boolean;
   }> {
@@ -1156,7 +1156,7 @@ export class BunSessionRepository implements SessionRepository {
     };
   }
 
-  async getMany(ids: string[]): Promise<SessionWithState[]> {
+  async getMany(ids: Array<string>): Promise<Array<SessionWithState>> {
     const uniqueIds = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)));
     const sessions = await Promise.all(uniqueIds.map(async (id) => await this.get(id)));
     return sessions.filter((session): session is SessionWithState => session !== null);
@@ -1196,13 +1196,13 @@ export class BunSessionRepository implements SessionRepository {
    *
    * @returns the recovered session ids (for status-change event publishing).
    */
-  async recoverInterruptedTurns(): Promise<string[]> {
+  async recoverInterruptedTurns(): Promise<Array<string>> {
     const rows = this.db
       .prepare("SELECT id FROM daemon_sessions WHERE generation_status = 'generating'")
       .all() as Array<{ id: string }>;
     if (rows.length === 0) return [];
 
-    const recovered: string[] = [];
+    const recovered: Array<string> = [];
     for (const row of rows) {
       const sessionId = row.id;
       try {
@@ -1365,8 +1365,8 @@ export class BunSessionRepository implements SessionRepository {
     };
   }
 
-  async listProjectSettings(): Promise<ProjectSettingsRecord[]> {
-    const rows = this.db.prepare("SELECT * FROM daemon_project_settings ORDER BY updated_at DESC").all() as any[];
+  async listProjectSettings(): Promise<Array<ProjectSettingsRecord>> {
+    const rows = this.db.prepare("SELECT * FROM daemon_project_settings ORDER BY updated_at DESC").all() as Array<any>;
     return rows.map((row) => this.toProjectSettings(row));
   }
 
@@ -1563,7 +1563,7 @@ export class BunSessionRepository implements SessionRepository {
       permissionMode: "default" | "full_access";
       subagentEnabled: boolean;
       generationSettings?: Partial<SessionGenerationSettings> | null;
-      disabledAgentTools?: string[];
+      disabledAgentTools?: Array<string>;
     },
   ): Promise<SessionWithState> {
     this.ensureSessionExists(sessionId);
@@ -1622,7 +1622,7 @@ export class BunSessionRepository implements SessionRepository {
     return next;
   }
 
-  async getDisabledAgentTools(sessionId: string): Promise<string[]> {
+  async getDisabledAgentTools(sessionId: string): Promise<Array<string>> {
     const metadata = this.getSessionMetadata(sessionId);
     return normalizeDisabledAgentTools(metadata.disabledAgentTools);
   }
@@ -1635,7 +1635,7 @@ export class BunSessionRepository implements SessionRepository {
     this.updateSessionMetadata(sessionId, (metadata) => ({ ...metadata, piSessionFile: sessionFile }));
   }
 
-  async updateDisabledAgentTools(sessionId: string, disabledAgentTools: string[]): Promise<string[]> {
+  async updateDisabledAgentTools(sessionId: string, disabledAgentTools: Array<string>): Promise<Array<string>> {
     const normalized = normalizeDisabledAgentTools(disabledAgentTools);
     this.updateSessionMetadata(sessionId, (metadata) => ({
       ...metadata,
@@ -1656,7 +1656,7 @@ export class BunSessionRepository implements SessionRepository {
     this.emitSessionUpdated([sessionId], "updated");
   }
 
-  async truncateMessagesFrom(sessionId: string, messageId: string): Promise<ChatMessageRecord[]> {
+  async truncateMessagesFrom(sessionId: string, messageId: string): Promise<Array<ChatMessageRecord>> {
     const messages = await this.listMessages(sessionId);
     const target = messages.find((message) => message.id === messageId);
     if (!target) throw new Error(`Message not found: ${messageId}`);
@@ -1668,7 +1668,7 @@ export class BunSessionRepository implements SessionRepository {
     return removed;
   }
 
-  async restoreMessages(sessionId: string, messages: ChatMessageRecord[]): Promise<void> {
+  async restoreMessages(sessionId: string, messages: Array<ChatMessageRecord>): Promise<void> {
     this.ensureSessionExists(sessionId);
     messages.forEach((message, index) => {
       const createdAt = message.createdAt + index;
@@ -1762,10 +1762,10 @@ export class BunSessionRepository implements SessionRepository {
     return fork;
   }
 
-  async listMessages(sessionId: string): Promise<ChatMessageRecord[]> {
+  async listMessages(sessionId: string): Promise<Array<ChatMessageRecord>> {
     const rows = this.db
       .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC")
-      .all(sessionId) as any[];
+      .all(sessionId) as Array<any>;
     return rows.map((row, index) => this.toChatMessageRecord(row, index + 1));
   }
 
@@ -1861,13 +1861,13 @@ export class BunSessionRepository implements SessionRepository {
     return id;
   }
 
-  async updateAssistantContent(messageId: string, blocks: unknown[]): Promise<void> {
+  async updateAssistantContent(messageId: string, blocks: Array<unknown>): Promise<void> {
     this.db
       .prepare(`UPDATE daemon_messages SET content = ?, updated_at = ? WHERE id = ? AND role = 'assistant'`)
       .run(JSON.stringify(blocks), Date.now(), messageId);
   }
 
-  async finalizeAssistantMessage(messageId: string, blocks: unknown[], metadataJson: string): Promise<void> {
+  async finalizeAssistantMessage(messageId: string, blocks: Array<unknown>, metadataJson: string): Promise<void> {
     this.db
       .prepare(
         `UPDATE daemon_messages SET content = ?, status = 'sent', metadata = ?, updated_at = ? WHERE id = ? AND role = 'assistant'`,
@@ -1924,7 +1924,7 @@ export class BunSessionRepository implements SessionRepository {
   }
 
   /** Raw rows within a window (for aggregation). `window` selects the date cutoff. */
-  getUsageStatsRows(window: UsageWindow): UsageStatRecord[] {
+  getUsageStatsRows(window: UsageWindow): Array<UsageStatRecord> {
     const cutoff = usageWindowCutoffMs(window);
     const rows = this.db
       .prepare(
@@ -1969,7 +1969,7 @@ export class BunSessionRepository implements SessionRepository {
     }));
   }
 
-  async setMessageError(messageId: string, blocks: unknown[], metadataJson: string): Promise<void> {
+  async setMessageError(messageId: string, blocks: Array<unknown>, metadataJson: string): Promise<void> {
     this.db
       .prepare(
         `UPDATE daemon_messages SET content = ?, status = 'error', metadata = ?, updated_at = ? WHERE id = ? AND role = 'assistant'`,
@@ -1978,7 +1978,7 @@ export class BunSessionRepository implements SessionRepository {
     this.emitSessionUpdated(this.sessionIdsForMessage(messageId), "updated");
   }
 
-  private sessionIdsForMessage(messageId: string): string[] {
+  private sessionIdsForMessage(messageId: string): Array<string> {
     const row = this.db.prepare(`SELECT session_id FROM daemon_messages WHERE id = ?`).get(messageId) as
       | { session_id: string }
       | undefined;
@@ -2012,7 +2012,7 @@ export class BunSessionRepository implements SessionRepository {
     };
   }
 
-  async getSearchResults(messageId: string, searchId?: string): Promise<SearchResult[]> {
+  async getSearchResults(messageId: string, searchId?: string): Promise<Array<SearchResult>> {
     const normalizedMessageId = messageId?.trim();
     if (!normalizedMessageId) {
       return [];
@@ -2024,9 +2024,9 @@ export class BunSessionRepository implements SessionRepository {
          WHERE message_id = ?
          ORDER BY created_at ASC, CASE WHEN rank IS NULL THEN 2147483647 ELSE rank END ASC`,
       )
-      .all(normalizedMessageId) as MessageSearchResultRow[];
+      .all(normalizedMessageId) as Array<MessageSearchResultRow>;
 
-    const parsed: SearchResult[] = [];
+    const parsed: Array<SearchResult> = [];
     for (const row of rows) {
       try {
         const result = JSON.parse(row.content) as SearchResult;
@@ -2054,7 +2054,7 @@ export class BunSessionRepository implements SessionRepository {
     return parsed;
   }
 
-  async listMessageTraces(messageId: string): Promise<MessageTraceRecord[]> {
+  async listMessageTraces(messageId: string): Promise<Array<MessageTraceRecord>> {
     const normalizedMessageId = messageId?.trim();
     if (!normalizedMessageId) {
       return [];
@@ -2062,7 +2062,7 @@ export class BunSessionRepository implements SessionRepository {
 
     const rows = this.db
       .prepare("SELECT * FROM daemon_message_traces WHERE message_id = ? ORDER BY request_seq DESC")
-      .all(normalizedMessageId) as MessageTraceRow[];
+      .all(normalizedMessageId) as Array<MessageTraceRow>;
 
     return rows.map((row) => ({
       id: row.id,
@@ -2079,7 +2079,7 @@ export class BunSessionRepository implements SessionRepository {
     }));
   }
 
-  async getViewManifests(sessionId: string): Promise<ArgosTapeViewManifestRecord[]> {
+  async getViewManifests(sessionId: string): Promise<Array<ArgosTapeViewManifestRecord>> {
     const normalizedSessionId = sessionId?.trim();
     if (!normalizedSessionId) {
       return [];
@@ -2087,8 +2087,8 @@ export class BunSessionRepository implements SessionRepository {
 
     const rows = this.db
       .prepare("SELECT * FROM daemon_tape_entries WHERE session_id = ? ORDER BY entry_id ASC")
-      .all(normalizedSessionId) as TapeEntryRow[];
-    const records: ArgosTapeViewManifestRecord[] = [];
+      .all(normalizedSessionId) as Array<TapeEntryRow>;
+    const records: Array<ArgosTapeViewManifestRecord> = [];
 
     for (const row of rows) {
       if (row.kind !== "event" || row.name !== "tape/view-manifest") {
@@ -2123,7 +2123,7 @@ export class BunSessionRepository implements SessionRepository {
     return records;
   }
 
-  async getViewLineage(sessionId: string): Promise<ArgosTapeViewManifestRecord[]> {
+  async getViewLineage(sessionId: string): Promise<Array<ArgosTapeViewManifestRecord>> {
     const records = await this.getViewManifests(sessionId);
     return records
       .slice()
@@ -2282,7 +2282,7 @@ export class BunSessionRepository implements SessionRepository {
   private deleteMessagesFromOrderSeq(sessionId: string, orderSeq: number): void {
     const messages = this.db
       .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC")
-      .all(sessionId) as any[];
+      .all(sessionId) as Array<any>;
     const sorted = messages.sort((a, b) => a.created_at - b.created_at || String(a.id).localeCompare(String(b.id)));
     const ids = sorted.slice(Math.max(orderSeq - 1, 0)).map((row) => row.id);
     for (const id of ids) {

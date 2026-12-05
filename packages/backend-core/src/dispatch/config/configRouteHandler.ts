@@ -204,7 +204,7 @@ export async function dispatchConfigRoute(
 
     case configSetCustomPromptsRoute.name: {
       const input = configSetCustomPromptsRoute.input.parse(rawInput);
-      await configPresenter.setCustomPrompts(input.prompts as Prompt[]);
+      await configPresenter.setCustomPrompts(input.prompts as Array<Prompt>);
       return configSetCustomPromptsRoute.output.parse({
         prompts: await configPresenter.getCustomPrompts(),
       });

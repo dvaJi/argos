@@ -19,7 +19,7 @@ import ragflowPng from "#/assets/images/ragflow.png";
 interface RagflowConfig {
   description: string;
   apiKey: string;
-  datasetIds: string[];
+  datasetIds: Array<string>;
   endpoint: string;
   enabled?: boolean;
 }
@@ -31,7 +31,7 @@ const RagflowKnowledgeSettings = () => {
   const [isConfigPanelOpen, setIsConfigPanelOpen] = useState(false);
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [configs, setConfigs] = useState<RagflowConfig[]>([]);
+  const [configs, setConfigs] = useState<Array<RagflowConfig>>([]);
   const [editingConfig, setEditingConfig] = useState<EditingConfig>({
     description: "",
     apiKey: "",

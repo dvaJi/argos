@@ -8,7 +8,7 @@ type AgentMcpServerConfig = {
   ownerPluginId?: string;
 };
 interface AgentMcpSelectorProps {
-  onUpdateSelections?: (selections: string[]) => void;
+  onUpdateSelections?: (selections: Array<string>) => void;
 }
 const configClient = createConfigClient();
 const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => {
@@ -21,7 +21,7 @@ const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => 
       config: AgentMcpServerConfig;
     }>
   >([]);
-  const [selections, setSelections] = useState<string[]>([]);
+  const [selections, setSelections] = useState<Array<string>>([]);
   // Liveness flag flipped by the load effect; post-await state writes are skipped
   // once the effect is torn down so unmounted loads never write state.
   const loadLiveRef = useRef(false);
@@ -35,7 +35,7 @@ const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => 
   // don't support it simply don't receive them.
   const selectableServers = availableServers;
   const selectionSet = new Set(selections);
-  const persist = async (nextSelections: string[], previousSelections: string[] = selections) => {
+  const persist = async (nextSelections: Array<string>, previousSelections: Array<string> = selections) => {
     setSaving(true);
     try {
       await configClient.setAcpSharedMcpSelections(nextSelections);

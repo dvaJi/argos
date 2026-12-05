@@ -84,7 +84,7 @@ const cleanupMcpTaskProgress = () => {
   }
 };
 
-export function useMcpTaskProgress(): McpTaskProgressEntry[] {
+export function useMcpTaskProgress(): Array<McpTaskProgressEntry> {
   const state = useSelector(mcpTaskProgressStore);
   useEffect(() => {
     initMcpTaskProgress();

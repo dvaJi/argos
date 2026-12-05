@@ -26,9 +26,9 @@ interface RagflowSearchResponse {
       highlight?: string;
       id: string;
       image_id: string;
-      important_keywords: string[];
+      important_keywords: Array<string>;
       kb_id: string;
-      positions: string[];
+      positions: Array<string>;
       similarity: number;
       term_similarity: number;
       vector_similarity: number;
@@ -50,7 +50,7 @@ export class RagflowKnowledgeServer {
   private configs: Array<{
     apiKey: string;
     endpoint: string;
-    datasetIds: string[];
+    datasetIds: Array<string>;
     description: string;
     enabled: boolean;
   }> = [];
@@ -195,7 +195,7 @@ export class RagflowKnowledgeServer {
   private async performRagflowKnowledgeSearch(
     parameters: Record<string, unknown> | undefined,
     configIndex: number = 0,
-  ): Promise<{ content: MCPTextContent[] }> {
+  ): Promise<{ content: Array<MCPTextContent> }> {
     const {
       query,
       topK = 5,

@@ -43,8 +43,8 @@ export abstract class BaseLLMProvider {
   protected static readonly DEFAULT_MODEL_FETCH_TIMEOUT = 12000; // Increased to 12 seconds as universal default
 
   protected provider: LLM_PROVIDER;
-  protected models: MODEL_META[] = [];
-  protected customModels: MODEL_META[] = [];
+  protected models: Array<MODEL_META> = [];
+  protected customModels: Array<MODEL_META> = [];
   protected isInitialized: boolean = false;
   protected configPresenter: IConfigPresenter;
   protected readonly mcpRuntime?: ProviderMcpRuntimePort;
@@ -227,7 +227,7 @@ export abstract class BaseLLMProvider {
    * Fetch the provider's model list
    * @returns the model list
    */
-  public async fetchModels(options?: { suppressErrors?: boolean }): Promise<MODEL_META[]> {
+  public async fetchModels(options?: { suppressErrors?: boolean }): Promise<Array<MODEL_META>> {
     const suppressErrors = options?.suppressErrors ?? true;
     try {
       return this.fetchProviderModels().then((models) => {
@@ -278,13 +278,13 @@ export abstract class BaseLLMProvider {
    * Implemented by concrete provider subclasses
    * @returns the list of models supported by the provider
    */
-  protected abstract fetchProviderModels(): Promise<MODEL_META[]>;
+  protected abstract fetchProviderModels(): Promise<Array<MODEL_META>>;
 
   /**
    * Get all models (including custom models)
    * @returns the model list
    */
-  public getModels(): MODEL_META[] {
+  public getModels(): Array<MODEL_META> {
     return [...this.models, ...this.customModels];
   }
 
@@ -353,7 +353,7 @@ export abstract class BaseLLMProvider {
    * Get all custom models
    * @returns the custom model list
    */
-  public getCustomModels(): MODEL_META[] {
+  public getCustomModels(): Array<MODEL_META> {
     return this.customModels;
   }
 
@@ -363,7 +363,7 @@ export abstract class BaseLLMProvider {
    * @param tools the list of tool definitions
    * @returns the formatted prompt
    */
-  protected getFunctionCallWrapPrompt(tools: MCPToolDefinition[]): string {
+  protected getFunctionCallWrapPrompt(tools: Array<MCPToolDefinition>): string {
     const locale = this.configPresenter.getLanguage?.() || "zh-CN";
 
     return `You can call external tools to help solve the user's problems.
@@ -505,7 +505,7 @@ The user's instructions are as follows:
    */
   protected parseFunctionCalls(
     response: string,
-  ): { id: string; type: string; function: { name: string; arguments: string } }[] {
+  ): Array<{ id: string; type: string; function: { name: string; arguments: string } }> {
     try {
       // Use a regex to match all function_call tag pairs
       const functionCallMatches = response.match(/<function_call>(.*?)<\/function_call>/gs);
@@ -625,7 +625,7 @@ The user's instructions are as follows:
    * @param modelId the model ID
    * @returns the conversation title
    */
-  public abstract summaryTitles(messages: ChatMessage[], modelId: string): Promise<string>;
+  public abstract summaryTitles(messages: Array<ChatMessage>, modelId: string): Promise<string>;
 
   /**
    * Synchronously get the full LLM response
@@ -644,7 +644,7 @@ The user's instructions are as follows:
    * @returns the response object containing content, reasoning_content, and totalUsage
    */
   abstract completions(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -688,12 +688,12 @@ The user's instructions are as follows:
    * @returns an async generator of normalized stream events (LLMCoreStreamEvent)
    */
   abstract coreStream(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     modelConfig: ModelConfig,
     temperature: number,
     maxTokens: number,
-    tools: MCPToolDefinition[],
+    tools: Array<MCPToolDefinition>,
   ): AsyncGenerator<LLMCoreStreamEvent>;
 
   /**
@@ -703,7 +703,7 @@ The user's instructions are as follows:
    * @returns an array of embeddings, each element is number[]
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public async getEmbeddings(_modelId: string, _texts: string[]): Promise<number[][]> {
+  public async getEmbeddings(_modelId: string, _texts: Array<string>): Promise<Array<Array<number>>> {
     throw new Error("embedding is not supported by this provider");
   }
 
@@ -766,7 +766,7 @@ The user's instructions are as follows:
    * @param tools an array of MCPToolDefinition
    * @returns the XML-formatted tool definition string
    */
-  protected convertToolsToXml(tools: MCPToolDefinition[]): string {
+  protected convertToolsToXml(tools: Array<MCPToolDefinition>): string {
     const resolveParameterType = (parameter: unknown): string | undefined => {
       if (!parameter || typeof parameter !== "object" || Array.isArray(parameter)) {
         return undefined;

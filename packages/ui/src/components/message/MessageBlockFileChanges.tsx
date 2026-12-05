@@ -19,7 +19,7 @@ interface TurnDiffTreeDirectoryNode {
   name: string;
   path: string;
   stat: TurnDiffStat;
-  children: TurnDiffTreeNode[];
+  children: Array<TurnDiffTreeNode>;
 }
 interface TurnDiffTreeFileNode {
   kind: "file";
@@ -33,13 +33,13 @@ interface MutableDirectoryNode {
   path: string;
   stat: TurnDiffStat;
   directories: Map<string, MutableDirectoryNode>;
-  files: TurnDiffTreeFileNode[];
+  files: Array<TurnDiffTreeFileNode>;
 }
 const SORT_LOCALE_OPTIONS: Intl.CollatorOptions = {
   numeric: true,
   sensitivity: "base",
 };
-const normalizePathSegments = (pathValue: string): string[] =>
+const normalizePathSegments = (pathValue: string): Array<string> =>
   pathValue
     .replaceAll("\\", "/")
     .split("/")
@@ -61,7 +61,7 @@ const readStat = (file: TurnFileChange): TurnDiffStat | null => {
     deletions: file.deletions,
   };
 };
-const summarizeTurnDiffStats = (files: TurnFileChange[]): TurnDiffStat =>
+const summarizeTurnDiffStats = (files: Array<TurnFileChange>): TurnDiffStat =>
   files.reduce(
     (acc, file) => {
       const stat = readStat(file);
@@ -96,8 +96,8 @@ const compactDirectoryNode = (node: TurnDiffTreeDirectoryNode): TurnDiffTreeDire
   }
   return compactedNode;
 };
-const toTreeNodes = (directory: MutableDirectoryNode): TurnDiffTreeNode[] => {
-  const subdirectories: TurnDiffTreeDirectoryNode[] = Array.from(directory.directories.values())
+const toTreeNodes = (directory: MutableDirectoryNode): Array<TurnDiffTreeNode> => {
+  const subdirectories: Array<TurnDiffTreeDirectoryNode> = Array.from(directory.directories.values())
     .toSorted(compareByName)
     .map<TurnDiffTreeDirectoryNode>((subdirectory) =>
       compactDirectoryNode({
@@ -114,7 +114,7 @@ const toTreeNodes = (directory: MutableDirectoryNode): TurnDiffTreeNode[] => {
   const files = directory.files.toSorted(compareByName);
   return [...subdirectories, ...files];
 };
-const buildTurnDiffTree = (files: TurnFileChange[]): TurnDiffTreeNode[] => {
+const buildTurnDiffTree = (files: Array<TurnFileChange>): Array<TurnDiffTreeNode> => {
   const root: MutableDirectoryNode = {
     name: "",
     path: "",
@@ -136,7 +136,7 @@ const buildTurnDiffTree = (files: TurnFileChange[]): TurnDiffTreeNode[] => {
       continue;
     }
     const stat = readStat(file);
-    const ancestors: MutableDirectoryNode[] = [root];
+    const ancestors: Array<MutableDirectoryNode> = [root];
     let currentDirectory = root;
     for (const segment of segments.slice(0, -1)) {
       const nextPath = currentDirectory.path ? `${currentDirectory.path}/${segment}` : segment;
@@ -258,7 +258,7 @@ const fileIcon = (path: string): string => {
 // change sets start collapsed and reveal on click (t3code behavior).
 const AUTO_EXPAND_FILE_LIMIT = 5;
 const AUTO_EXPAND_LINE_LIMIT = 200;
-const shouldAutoExpand = (files: TurnFileChange[]): boolean => {
+const shouldAutoExpand = (files: Array<TurnFileChange>): boolean => {
   if (files.length > AUTO_EXPAND_FILE_LIMIT) return false;
   const stat = summarizeTurnDiffStats(files);
   return stat.additions + stat.deletions <= AUTO_EXPAND_LINE_LIMIT;
@@ -383,7 +383,7 @@ const ChangedFilesTree = function ChangedFilesTree({
   allDirectoriesExpanded,
   onOpenFileDiff,
 }: {
-  files: TurnFileChange[];
+  files: Array<TurnFileChange>;
   allDirectoriesExpanded: boolean;
   onOpenFileDiff: (path?: string) => void;
 }) {
@@ -478,8 +478,8 @@ const ChangedFilesTree = function ChangedFilesTree({
   };
   return <div className="space-y-0.5">{treeNodes.map((node) => renderTreeNode(node, 0))}</div>;
 };
-const collectDirectoryPaths = (nodes: TurnDiffTreeNode[]): string[] => {
-  const paths: string[] = [];
+const collectDirectoryPaths = (nodes: Array<TurnDiffTreeNode>): Array<string> => {
+  const paths: Array<string> = [];
   for (const node of nodes) {
     if (node.kind !== "directory") continue;
     paths.push(node.path);

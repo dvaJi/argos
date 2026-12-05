@@ -15,8 +15,8 @@ import { getInMemoryServer } from "./inMemoryServers/builder";
  */
 export function createDesktopMcpPorts(configPresenter: {
   getMcpServers: () => Promise<Record<string, unknown>>;
-  getProviderModels: (providerId: string) => unknown[];
-  getCustomModels?: (providerId: string) => unknown[];
+  getProviderModels: (providerId: string) => Array<unknown>;
+  getCustomModels?: (providerId: string) => Array<unknown>;
 }): McpHostPorts {
   const runtimeHelper = RuntimeHelper.getInstance();
   return {

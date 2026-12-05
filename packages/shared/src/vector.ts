@@ -7,7 +7,7 @@ export const EMBEDDING_TEST_KEY = "sample";
  * @param vector Input vector
  * @returns
  */
-function calcNorm(vector: number[]): number {
+function calcNorm(vector: Array<number>): number {
   return Math.sqrt(vector.reduce((sum, v) => sum + v * v, 0));
 }
 
@@ -17,7 +17,7 @@ function calcNorm(vector: number[]): number {
  * @param tolerance Floating-point error tolerance, default 1e-3
  * @returns true indicates the vector is normalized
  */
-export function isNormalized(vector: number[], tolerance = 1e-3): boolean {
+export function isNormalized(vector: Array<number>, tolerance = 1e-3): boolean {
   if (!vector || !Array.isArray(vector) || vector.length === 0) return false;
   if (tolerance < 0) throw new Error("Tolerance must be non-negative");
   if (vector.some((v) => typeof v !== "number" || !isFinite(v))) return false;
@@ -30,7 +30,7 @@ export function isNormalized(vector: number[], tolerance = 1e-3): boolean {
  * @param vector Input vector
  * @returns Normalized vector
  */
-export function normalized(vector: number[]): number[] {
+export function normalized(vector: Array<number>): Array<number> {
   if (!vector || !Array.isArray(vector) || vector.length === 0) {
     throw new Error("Vector cannot be empty");
   }
@@ -47,7 +47,7 @@ export function normalized(vector: number[]): number[] {
  * @returns Normalized vector
  * @description Since vector length carries meaning in multimodal (and some RAG) applications, embedding results are not force-normalized; call this explicitly if needed
  */
-export function ensureNormalized(vector: number[], tolerance = 1e-3): number[] {
+export function ensureNormalized(vector: Array<number>, tolerance = 1e-3): Array<number> {
   if (!vector || !Array.isArray(vector) || vector.length === 0) {
     throw new Error("Vector cannot be empty");
   }

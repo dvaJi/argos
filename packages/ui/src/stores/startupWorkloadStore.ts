@@ -13,7 +13,7 @@ type StartupSectionId =
   | "settings.skills"
   | "settings.mcp"
   | "settings.remote";
-const SECTION_TASK_IDS: Record<StartupSectionId, StartupWorkloadTask["id"][]> = {
+const SECTION_TASK_IDS: Record<StartupSectionId, Array<StartupWorkloadTask["id"]>> = {
   "main.bootstrap": ["main.bootstrap"],
   "main.sessions": ["main.session.firstPage"],
   "main.provider": ["main.provider.warmup"],

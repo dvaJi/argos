@@ -19,7 +19,7 @@ export type WorkspaceEntry = {
   environmentId?: string;
   lastKnownServerVersion?: string;
   lastKnownProtocolVersion?: number;
-  lastKnownCapabilities?: string[];
+  lastKnownCapabilities?: Array<string>;
   lastConnectedAt?: number;
   trustState?: WorkspaceTrustState;
 };
@@ -29,7 +29,7 @@ export type MachineEntry = WorkspaceEntry;
 
 export type WorkspaceConfig = {
   schemaVersion?: number;
-  workspaces: WorkspaceEntry[];
+  workspaces: Array<WorkspaceEntry>;
   activeWorkspaceId: string;
 };
 

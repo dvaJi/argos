@@ -113,14 +113,14 @@ const normalizeNewApiHintValue = (value: string | undefined): string =>
     .toLowerCase()
     .replace(/[./_-]+/g, " ") ?? "";
 
-const addUniqueProviderId = (providerIds: string[], providerId: string): void => {
+const addUniqueProviderId = (providerIds: Array<string>, providerId: string): void => {
   if (!providerIds.includes(providerId)) {
     providerIds.push(providerId);
   }
 };
 
 const addNewApiCapabilityProviderHints = (
-  providerIds: string[],
+  providerIds: Array<string>,
   modelId: string,
   ownedBy?: string,
   endpointType?: NewApiEndpointType,
@@ -201,8 +201,8 @@ const getNewApiPreferredCapabilityProviderIds = (
   modelId: string,
   ownedBy?: string,
   endpointType?: NewApiEndpointType,
-): string[] => {
-  const providerIds: string[] = [];
+): Array<string> => {
+  const providerIds: Array<string> = [];
   addNewApiCapabilityProviderHints(providerIds, modelId, ownedBy, endpointType);
   return providerIds;
 };
@@ -572,7 +572,7 @@ export class AiSdkProvider extends BaseLLMProvider {
       .join("\n");
   }
 
-  public buildFallbackSummaryTitle(messages: ChatMessage[]): string {
+  public buildFallbackSummaryTitle(messages: Array<ChatMessage>): string {
     const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
     const textContent = this.stringifyMessageContent(latestUserMessage?.content ?? "");
     const normalizedTitle = textContent.replace(/\s+/g, " ").trim();
@@ -583,7 +583,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     return normalizedTitle.slice(0, 60);
   }
 
-  public getDbProviderModels(providerId = this.provider.id): MODEL_META[] {
+  public getDbProviderModels(providerId = this.provider.id): Array<MODEL_META> {
     return this.configPresenter.getDbProviderModels(providerId);
   }
 
@@ -951,9 +951,9 @@ export class AiSdkProvider extends BaseLLMProvider {
   public async fetchDefaultOpenAIModels(
     options?: { timeout: number },
     decision?: RouteDecision,
-  ): Promise<MODEL_META[]> {
+  ): Promise<Array<MODEL_META>> {
     const response = await this.fetchOpenAIModelRecords(options, decision);
-    const models: MODEL_META[] = [];
+    const models: Array<MODEL_META> = [];
 
     for (const model of response) {
       if (typeof model.id !== "string") {
@@ -975,7 +975,7 @@ export class AiSdkProvider extends BaseLLMProvider {
   }
 
   public async runText(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -993,12 +993,12 @@ export class AiSdkProvider extends BaseLLMProvider {
   }
 
   public async *streamText(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     modelConfig: ModelConfig,
     temperature: number,
     maxTokens: number,
-    tools: MCPToolDefinition[],
+    tools: Array<MCPToolDefinition>,
   ): AsyncGenerator<LLMCoreStreamEvent> {
     if (!this.isInitialized) {
       throw new Error("Provider not initialized");
@@ -1012,11 +1012,11 @@ export class AiSdkProvider extends BaseLLMProvider {
   }
 
   public async collectStreamResponse(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
-    tools: MCPToolDefinition[] = [],
+    tools: Array<MCPToolDefinition> = [],
     modelConfig?: ModelConfig,
   ): Promise<LLMResponse> {
     const response: LLMResponse = {
@@ -1060,16 +1060,16 @@ export class AiSdkProvider extends BaseLLMProvider {
     return response;
   }
 
-  public async runEmbeddings(modelId: string, texts: string[]): Promise<number[][]> {
+  public async runEmbeddings(modelId: string, texts: Array<string>): Promise<Array<Array<number>>> {
     const { context } = this.buildRuntimeContext(modelId);
     return runAiSdkEmbeddings(context, modelId, texts);
   }
 
   private async runEmbeddingsWithDecision(
     modelId: string,
-    texts: string[],
+    texts: Array<string>,
     decision: RouteDecision,
-  ): Promise<number[][]> {
+  ): Promise<Array<Array<number>>> {
     const runtimeProvider = this.getRuntimeProvider(decision);
     const defaultHeaders = {
       ...this.defaultHeaders,
@@ -1157,7 +1157,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     }
   }
 
-  private mapConfigDbModels(providerId = this.provider.id): MODEL_META[] {
+  private mapConfigDbModels(providerId = this.provider.id): Array<MODEL_META> {
     return this.getDbProviderModels(providerId).map((model) => ({
       id: model.id,
       name: model.name,
@@ -1173,7 +1173,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     }));
   }
 
-  private async fetchAnthropicModelsWithFallback(): Promise<MODEL_META[]> {
+  private async fetchAnthropicModelsWithFallback(): Promise<Array<MODEL_META>> {
     const fallbackModels = this.mapConfigDbModels(this.definition.providerDbSourceId);
     const apiKey = this.provider.apiKey?.trim();
     if (!apiKey) {
@@ -1242,7 +1242,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     }
   }
 
-  private async fetchGeminiModelsWithFallback(): Promise<MODEL_META[]> {
+  private async fetchGeminiModelsWithFallback(): Promise<Array<MODEL_META>> {
     const fallbackModels = this.mapConfigDbModels(this.definition.providerDbSourceId);
     const apiKey = this.provider.apiKey?.trim();
     if (!apiKey) {
@@ -1331,7 +1331,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     }
   }
 
-  private async fetchConfigDbModels(): Promise<MODEL_META[]> {
+  private async fetchConfigDbModels(): Promise<Array<MODEL_META>> {
     if (!this.provider.custom) {
       return this.mapConfigDbModels(this.definition.providerDbSourceId);
     }
@@ -1346,7 +1346,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     }
   }
 
-  private mapProviderDbModels(group: string): MODEL_META[] {
+  private mapProviderDbModels(group: string): Array<MODEL_META> {
     const sourceId = this.definition.providerDbSourceId || this.provider.id;
     const resolvedId = modelCapabilities.resolveProviderId(sourceId) || sourceId;
     const provider = providerDbLoader.getProvider(resolvedId);
@@ -1394,7 +1394,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     }
   }
 
-  private async fetchProviderModelsByStrategy(strategy: AiSdkModelSourceStrategy): Promise<MODEL_META[]> {
+  private async fetchProviderModelsByStrategy(strategy: AiSdkModelSourceStrategy): Promise<Array<MODEL_META>> {
     switch (strategy) {
       case "config-db":
         return this.fetchConfigDbModels();
@@ -1479,10 +1479,10 @@ export class AiSdkProvider extends BaseLLMProvider {
 
   private async fetchOpenAiDerivedModels(
     strategy: "openrouter" | "ppio" | "groq" | "tokenflux" | "302ai",
-  ): Promise<MODEL_META[]> {
+  ): Promise<Array<MODEL_META>> {
     try {
       const response = await this.fetchOpenAIModelRecords({ timeout: this.getModelFetchTimeout() });
-      const models: MODEL_META[] = [];
+      const models: Array<MODEL_META> = [];
 
       for (const model of response) {
         const modelId = typeof model.id === "string" ? model.id : "";
@@ -1513,7 +1513,7 @@ export class AiSdkProvider extends BaseLLMProvider {
           ? model.supported_parameters.filter((item): item is string => typeof item === "string")
           : [];
         const inputModalities = Array.isArray((model.architecture as Record<string, unknown>)?.input_modalities)
-          ? ((model.architecture as Record<string, unknown>).input_modalities as unknown[]).filter(
+          ? ((model.architecture as Record<string, unknown>).input_modalities as Array<unknown>).filter(
               (item): item is string => typeof item === "string",
             )
           : [];
@@ -1521,7 +1521,7 @@ export class AiSdkProvider extends BaseLLMProvider {
         // probabilities — they are not chat-completable and must not appear
         // in chat pickers (docs/features/decision-models).
         const outputModalities = Array.isArray((model.architecture as Record<string, unknown>)?.output_modalities)
-          ? ((model.architecture as Record<string, unknown>).output_modalities as unknown[]).filter(
+          ? ((model.architecture as Record<string, unknown>).output_modalities as Array<unknown>).filter(
               (item): item is string => typeof item === "string",
             )
           : [];
@@ -1662,7 +1662,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     }
   }
 
-  private async fetchBedrockModels(): Promise<MODEL_META[]> {
+  private async fetchBedrockModels(): Promise<Array<MODEL_META>> {
     const provider = this.provider as AWS_BEDROCK_PROVIDER;
     const accessKeyId = provider.credential?.accessKeyId || process.env.BEDROCK_ACCESS_KEY_ID;
     const secretAccessKey = provider.credential?.secretAccessKey || process.env.BEDROCK_SECRET_ACCESS_KEY;
@@ -1719,7 +1719,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     }
   }
 
-  private async fetchNewApiModels(): Promise<MODEL_META[]> {
+  private async fetchNewApiModels(): Promise<Array<MODEL_META>> {
     type NewApiModelRecord = {
       id?: unknown;
       name?: unknown;
@@ -1737,7 +1737,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     };
 
     type NewApiModelsResponse = {
-      data?: NewApiModelRecord[];
+      data?: Array<NewApiModelRecord>;
     };
 
     const host = this.getNormalizedNewApiHost();
@@ -1885,7 +1885,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     return models;
   }
 
-  protected async fetchProviderModels(): Promise<MODEL_META[]> {
+  protected async fetchProviderModels(): Promise<Array<MODEL_META>> {
     return this.fetchProviderModelsByStrategy(this.definition.modelSource);
   }
 
@@ -2162,12 +2162,12 @@ export class AiSdkProvider extends BaseLLMProvider {
     }
   }
 
-  private buildTranscript(messages: ChatMessage[]): string {
+  private buildTranscript(messages: Array<ChatMessage>): string {
     return messages.map((message) => `${message.role}: ${this.stringifyMessageContent(message.content)}`).join("\n");
   }
 
   private async runSummaryTitlePrompt(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature: number,
     maxTokens?: number,
@@ -2206,12 +2206,12 @@ export class AiSdkProvider extends BaseLLMProvider {
 
   private async getSuggestionsByPreset(
     preset: AiSdkBehaviorPreset,
-    context: string | ChatMessage[],
+    context: string | Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
     systemPrompt?: string,
-  ): Promise<string[]> {
+  ): Promise<Array<string>> {
     const promptContext = Array.isArray(context) ? this.buildTranscript(context) : context;
 
     if (preset === "anthropic") {
@@ -2270,7 +2270,7 @@ export class AiSdkProvider extends BaseLLMProvider {
       .filter((item) => item.length > 0 && !item.match(/^[0-9.\-*\s]*/));
   }
 
-  public async summaryTitles(messages: ChatMessage[], modelId: string): Promise<string> {
+  public async summaryTitles(messages: Array<ChatMessage>, modelId: string): Promise<string> {
     const decision = this.resolveRouteDecision(modelId);
     if (decision.endpointType === "image-generation") {
       return this.buildFallbackSummaryTitle(messages);
@@ -2297,7 +2297,7 @@ export class AiSdkProvider extends BaseLLMProvider {
   }
 
   public async completions(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -2404,12 +2404,12 @@ export class AiSdkProvider extends BaseLLMProvider {
   }
 
   public async suggestions(
-    context: string | ChatMessage[],
+    context: string | Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
     systemPrompt?: string,
-  ): Promise<string[]> {
+  ): Promise<Array<string>> {
     const decision = this.resolveRouteDecision(modelId);
     return this.getSuggestionsByPreset(
       this.getBehaviorPreset(decision),
@@ -2422,12 +2422,12 @@ export class AiSdkProvider extends BaseLLMProvider {
   }
 
   public async *coreStream(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     modelConfig: ModelConfig,
     temperature: number,
     maxTokens: number,
-    tools: MCPToolDefinition[],
+    tools: Array<MCPToolDefinition>,
   ): AsyncGenerator<LLMCoreStreamEvent> {
     yield* this.streamText(messages, modelId, modelConfig, temperature, maxTokens, tools);
   }
@@ -2436,7 +2436,7 @@ export class AiSdkProvider extends BaseLLMProvider {
     return this.definition.embeddingStrategy ?? "none";
   }
 
-  public async getEmbeddings(modelId: string, texts: string[]): Promise<number[][]> {
+  public async getEmbeddings(modelId: string, texts: Array<string>): Promise<Array<Array<number>>> {
     switch (this.getEmbeddingStrategy()) {
       case "openai":
       case "google":

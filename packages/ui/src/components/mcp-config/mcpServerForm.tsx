@@ -14,7 +14,7 @@ import { createDeviceClient } from "#api/DeviceClient";
 import { nanoid } from "nanoid";
 import { Checkbox } from "#shadcn/components/ui/checkbox";
 type MCPServerTypeOption = "sse" | "stdio" | "inmemory" | "http";
-const VALID_MCP_TYPES: MCPServerTypeOption[] = ["stdio", "sse", "http", "inmemory"];
+const VALID_MCP_TYPES: Array<MCPServerTypeOption> = ["stdio", "sse", "http", "inmemory"];
 interface McpServerFormProps {
   serverName?: string;
   initialConfig?: MCPServerConfig;
@@ -69,7 +69,7 @@ const maskSensitiveValue = (value: string): string =>
     if (trimmedVal.length <= 12) return "=" + trimmedVal.substring(0, 1) + "*".repeat(6);
     return "=" + trimmedVal.substring(0, 2) + "*".repeat(8) + trimmedVal.substring(trimmedVal.length - 2);
   });
-const createArgsRows = (values: string[]) =>
+const createArgsRows = (values: Array<string>) =>
   values.map((value) => ({
     id: nanoid(),
     value,
@@ -91,7 +91,7 @@ type McpServerFormState = {
     id: string;
     value: string;
   }>;
-  foldersList: string[];
+  foldersList: Array<string>;
   currentStep: "simple" | "detailed";
 };
 type McpServerFormAction =
@@ -130,7 +130,7 @@ type McpServerFormAction =
         id: string;
         value: string;
       }>;
-      foldersList: string[];
+      foldersList: Array<string>;
     };
 const createInitialMcpServerFormState = (
   serverName: string | undefined,
@@ -376,7 +376,7 @@ const McpServerForm: FC<McpServerFormProps> = ({
   const handleSubmit = (e?: FormEvent) => {
     e?.preventDefault();
     if (!isFormValid) return;
-    const autoApprove: string[] = [];
+    const autoApprove: Array<string> = [];
     if (form.autoApproveAll) {
       autoApprove.push("all");
     } else {
@@ -715,7 +715,7 @@ const McpServerFoldersField = ({
   onAdd,
   onRemove,
 }: {
-  folders: string[];
+  folders: Array<string>;
   onAdd: () => void;
   onRemove: (index: number) => void;
 }) => (

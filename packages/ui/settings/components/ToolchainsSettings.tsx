@@ -183,7 +183,7 @@ function ToolchainCard({
 }
 
 export default function ToolchainsSettings() {
-  const [tools, setTools] = useState<ToolchainStatus[] | null>(null);
+  const [tools, setTools] = useState<Array<ToolchainStatus> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const pollRef = useRef<number | null>(null);

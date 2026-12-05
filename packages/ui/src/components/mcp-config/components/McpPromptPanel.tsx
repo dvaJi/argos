@@ -220,7 +220,7 @@ const McpPromptPanel: FC<McpPromptPanelProps> = ({ serverName, open, onOpenChang
 };
 interface PromptListPaneProps {
   loading: boolean;
-  prompts: PromptListEntry[];
+  prompts: Array<PromptListEntry>;
   selectedPrompt: string;
   onSelect: (prompt: PromptListEntry) => void;
 }
@@ -273,7 +273,7 @@ interface PromptArgumentSummary {
   required: boolean;
 }
 interface PromptParametersCardProps {
-  args: PromptArgumentSummary[];
+  args: Array<PromptArgumentSummary>;
   expanded: boolean;
   onToggle: () => void;
 }

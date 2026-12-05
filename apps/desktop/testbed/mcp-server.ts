@@ -46,7 +46,7 @@ const AUTH_PORT = PORT + 1;
 const NAME = option("--name", STDIO ? "testbed-stdio" : `testbed-${PORT}`);
 
 // stdout is the protocol channel in stdio mode: log to stderr only.
-const log = (...parts: unknown[]) => console.error(`[${NAME}]`, ...parts);
+const log = (...parts: Array<unknown>) => console.error(`[${NAME}]`, ...parts);
 
 // ---------------------------------------------------------------- helpers
 const sleep = (ms: number, signal?: AbortSignal) =>
@@ -412,7 +412,7 @@ async function startStdio() {
 }
 
 // ---------------------------------------------------------------- http
-function listenOrExplain(app: { listen: (...args: any[]) => any }, port: number, what: string) {
+function listenOrExplain(app: { listen: (...args: Array<any>) => any }, port: number, what: string) {
   const httpServer = app.listen(port, "127.0.0.1", () => log(`${what} listening on http://127.0.0.1:${port}`));
   httpServer.on("error", (error: NodeJS.ErrnoException) => {
     if (error.code === "EADDRINUSE") {

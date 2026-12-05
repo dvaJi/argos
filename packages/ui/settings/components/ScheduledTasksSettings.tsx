@@ -94,8 +94,8 @@ interface TaskTriggerSectionProps {
   task: ScheduledTask;
   index: number;
   settings: ScheduledTasksSettings;
-  onceInputValues: string[];
-  recurringTimeValues: string[];
+  onceInputValues: Array<string>;
+  recurringTimeValues: Array<string>;
   setSettings: (next: ScheduledTasksSettings) => void;
   commitTask: (index: number, override?: ScheduledTask) => Promise<void>;
 }
@@ -337,7 +337,7 @@ interface PromptActionFieldsProps {
   task: ScheduledTask;
   index: number;
   settings: ScheduledTasksSettings;
-  enabledAgents: Agent[];
+  enabledAgents: Array<Agent>;
   modelPickerOpen: boolean;
   onModelPickerOpenChange: (open: boolean) => void;
   getModelLabel: (action: PromptAction) => string;
@@ -565,7 +565,7 @@ interface TaskActionSectionProps {
   task: ScheduledTask;
   index: number;
   settings: ScheduledTasksSettings;
-  enabledAgents: Agent[];
+  enabledAgents: Array<Agent>;
   modelPickerOpen: boolean;
   onModelPickerOpenChange: (open: boolean) => void;
   getModelLabel: (action: PromptAction) => string;
@@ -696,9 +696,9 @@ interface TaskEditorPanelProps {
   task: ScheduledTask;
   index: number;
   settings: ScheduledTasksSettings;
-  enabledAgents: Agent[];
-  onceInputValues: string[];
-  recurringTimeValues: string[];
+  enabledAgents: Array<Agent>;
+  onceInputValues: Array<string>;
+  recurringTimeValues: Array<string>;
   /** Whether the model picker popover is open for this task. */
   modelPickerOpen: boolean;
   onModelPickerOpenChange: (open: boolean) => void;
@@ -858,7 +858,7 @@ export default function ScheduledTasksSettings() {
   const { toast } = useToast();
   const modelStore = useModelStore();
   const [settings, setSettings] = useState<ScheduledTasksSettings | null>(null);
-  const [agents, setAgents] = useState<Agent[]>([]);
+  const [agents, setAgents] = useState<Array<Agent>>([]);
   const [isLoading, setIsLoading] = useState(true);
   // Counter of in-flight mutations. A single boolean races when two operations
   // (e.g. toggling one task while saving another) overlap — the first to finish
@@ -866,9 +866,9 @@ export default function ScheduledTasksSettings() {
   const [pendingMutations, setPendingMutations] = useState(0);
   const [firingId, setFiringId] = useState<string | null>(null);
   const [modelPickerOpen, setModelPickerOpen] = useState<Record<string, boolean>>({});
-  const [openTaskIds, setOpenTaskIds] = useState<string[]>([]);
-  const [onceInputValues, setOnceInputValues] = useState<string[]>([]);
-  const [recurringTimeValues, setRecurringTimeValues] = useState<string[]>([]);
+  const [openTaskIds, setOpenTaskIds] = useState<Array<string>>([]);
+  const [onceInputValues, setOnceInputValues] = useState<Array<string>>([]);
+  const [recurringTimeValues, setRecurringTimeValues] = useState<Array<string>>([]);
   const tasks = settings?.tasks ?? [];
   const settingsRef = useRef(settings);
   // Single ordered queue for EVERY settings-mutating operation (upsert, toggle,

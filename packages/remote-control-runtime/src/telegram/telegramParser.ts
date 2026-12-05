@@ -25,7 +25,7 @@ export class TelegramParser {
       return null;
     }
 
-    const attachments: RemoteInputAttachment[] = [];
+    const attachments: Array<RemoteInputAttachment> = [];
     const largestPhoto = [...(message.photo ?? [])].sort(
       (left, right) => (right.file_size ?? 0) - (left.file_size ?? 0),
     )[0];

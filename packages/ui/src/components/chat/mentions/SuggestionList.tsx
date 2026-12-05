@@ -9,7 +9,7 @@ interface SuggestionListItem {
   payload: unknown;
 }
 interface SuggestionListProps {
-  items: SuggestionListItem[];
+  items: Array<SuggestionListItem>;
   command: (item: SuggestionListItem) => void;
 }
 const categoryTag = (category: SuggestionCategory): string => {
@@ -35,7 +35,7 @@ const SuggestionList = forwardRef<
   SuggestionListProps
 >(({ items, command }, ref) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const itemElements = useRef<(HTMLButtonElement | null)[]>([]);
+  const itemElements = useRef<Array<HTMLButtonElement | null>>([]);
   const filteredItems = items;
 
   // Clamp the selection to the current item count during render (React's

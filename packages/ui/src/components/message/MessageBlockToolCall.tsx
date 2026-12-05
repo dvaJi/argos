@@ -49,7 +49,7 @@ type RawSubagentProgressTask = Partial<SubagentProgressTask> & {
 type SubagentProgressPayload = {
   runId: string;
   mode: "parallel" | "chain";
-  tasks: RawSubagentProgressTask[];
+  tasks: Array<RawSubagentProgressTask>;
 };
 const parseSubagentProgress = (value: unknown): SubagentProgressPayload | null => {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -163,7 +163,7 @@ const resolveSummaryText = (
     toolName: functionLabel,
   });
 };
-const resolveSubagentTasks = (block: DisplayAssistantMessageBlock): NormalizedSubagentTask[] => {
+const resolveSubagentTasks = (block: DisplayAssistantMessageBlock): Array<NormalizedSubagentTask> => {
   const progress =
     parseSubagentProgress(block.extra?.subagentProgress) ?? parseSubagentProgress(block.extra?.subagentFinal);
   return (progress?.tasks ?? []).map((task, index) => {
@@ -354,7 +354,7 @@ const SubagentTaskList = ({
   tasks,
   onOpen,
 }: {
-  tasks: NormalizedSubagentTask[];
+  tasks: Array<NormalizedSubagentTask>;
   onOpen: (task: NormalizedSubagentTask) => void;
 }) => (
   <div className="flex flex-col gap-1.5">

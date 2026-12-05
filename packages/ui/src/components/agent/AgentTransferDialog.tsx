@@ -20,7 +20,7 @@ interface AgentTransferDialogProps {
   mode: "delete-agent" | "move-session";
   sourceAgentId: string;
   sourceAgentName: string;
-  agents: TransferDialogAgent[];
+  agents: Array<TransferDialogAgent>;
   impact?: AgentTransferImpact | null;
   sessionTitle?: string;
   loading?: boolean;

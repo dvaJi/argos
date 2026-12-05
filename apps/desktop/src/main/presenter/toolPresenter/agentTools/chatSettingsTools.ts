@@ -43,7 +43,7 @@ const SUPPORTED_LANGUAGES = [
   "it-IT",
   "pl-PL",
   "vi-VN",
-] as const satisfies readonly ChatLanguage[];
+] as const satisfies ReadonlyArray<ChatLanguage>;
 
 const SUPPORTED_THEMES = ["dark", "light", "system"] as const;
 
@@ -102,7 +102,7 @@ const OPEN_SECTIONS = [
   "database",
   "shortcut",
   "about",
-] as const satisfies readonly OpenChatSettingsSection[];
+] as const satisfies ReadonlyArray<OpenChatSettingsSection>;
 
 const OPEN_SECTION_ALIASES = [
   "appearance",
@@ -121,7 +121,7 @@ const OPEN_SECTION_ALIASES = [
 const OPEN_SECTION_VALUES = [...OPEN_SECTIONS, ...OPEN_SECTION_ALIASES] as const;
 
 const openSchema = z.strictObject({
-  section: z.enum([...OPEN_SECTION_VALUES] as [string, ...string[]]).optional(),
+  section: z.enum([...OPEN_SECTION_VALUES] as [string, ...Array<string>]).optional(),
 });
 
 const SETTINGS_ROUTE_NAMES: Record<OpenChatSettingsSection, string> = {
@@ -382,8 +382,8 @@ export class ChatSettingsToolHandler {
   }
 }
 
-export const buildChatSettingsToolDefinitions = (allowedTools: string[]): MCPToolDefinition[] => {
-  const definitions: MCPToolDefinition[] = [];
+export const buildChatSettingsToolDefinitions = (allowedTools: Array<string>): Array<MCPToolDefinition> => {
+  const definitions: Array<MCPToolDefinition> = [];
   const allowToggle = allowedTools.includes(CHAT_SETTINGS_TOOL_NAMES.toggle);
   const allowLanguage = allowedTools.includes(CHAT_SETTINGS_TOOL_NAMES.setLanguage);
   const allowTheme = allowedTools.includes(CHAT_SETTINGS_TOOL_NAMES.setTheme);
@@ -399,7 +399,7 @@ export const buildChatSettingsToolDefinitions = (allowedTools: string[]): MCPToo
         parameters: toJSONSchema(toggleSchema, { unrepresentable: "any" }) as {
           type: string;
           properties: Record<string, unknown>;
-          required?: string[];
+          required?: Array<string>;
         },
       },
       server: {
@@ -419,7 +419,7 @@ export const buildChatSettingsToolDefinitions = (allowedTools: string[]): MCPToo
         parameters: toJSONSchema(languageSchema, { unrepresentable: "any" }) as {
           type: string;
           properties: Record<string, unknown>;
-          required?: string[];
+          required?: Array<string>;
         },
       },
       server: {
@@ -439,7 +439,7 @@ export const buildChatSettingsToolDefinitions = (allowedTools: string[]): MCPToo
         parameters: toJSONSchema(themeSchema, { unrepresentable: "any" }) as {
           type: string;
           properties: Record<string, unknown>;
-          required?: string[];
+          required?: Array<string>;
         },
       },
       server: {
@@ -459,7 +459,7 @@ export const buildChatSettingsToolDefinitions = (allowedTools: string[]): MCPToo
         parameters: toJSONSchema(fontSizeSchema, { unrepresentable: "any" }) as {
           type: string;
           properties: Record<string, unknown>;
-          required?: string[];
+          required?: Array<string>;
         },
       },
       server: {
@@ -480,7 +480,7 @@ export const buildChatSettingsToolDefinitions = (allowedTools: string[]): MCPToo
         parameters: toJSONSchema(openSchema, { unrepresentable: "any" }) as {
           type: string;
           properties: Record<string, unknown>;
-          required?: string[];
+          required?: Array<string>;
         },
       },
       server: {

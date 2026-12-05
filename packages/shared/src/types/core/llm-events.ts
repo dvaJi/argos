@@ -218,7 +218,7 @@ export interface PermissionRequestPayload {
   server_icons?: string;
   command?: string;
   commandSignature?: string;
-  paths?: string[];
+  paths?: Array<string>;
   commandInfo?: {
     command: string;
     riskLevel: "low" | "medium" | "high" | "critical";
@@ -226,6 +226,6 @@ export interface PermissionRequestPayload {
     signature?: string;
     baseCommand?: string;
   };
-  options?: PermissionRequestOption[];
+  options?: Array<PermissionRequestOption>;
   metadata?: Record<string, unknown>;
 }

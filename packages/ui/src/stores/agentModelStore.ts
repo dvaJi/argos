@@ -4,12 +4,12 @@ import { ModelType } from "@argos/shared/model";
 import { createConfigClient } from "../../api/ConfigClient";
 
 export interface AgentModelRefreshResult {
-  rendererModels: RENDERER_MODEL_META[];
-  modelMetas: MODEL_META[];
+  rendererModels: Array<RENDERER_MODEL_META>;
+  modelMetas: Array<MODEL_META>;
 }
 
 interface AgentModelState {
-  agentModels: Record<string, RENDERER_MODEL_META[]>;
+  agentModels: Record<string, Array<RENDERER_MODEL_META>>;
   sessionStatus: Record<string, AgentSessionState>;
   processStatus: Record<string, AgentProcessHandle>;
 }
@@ -41,7 +41,7 @@ export const refreshAgentModels = async (providerId: string): Promise<AgentModel
   }
 
   const agents = await configClient.getAcpAgents();
-  const rendererModels: RENDERER_MODEL_META[] = agents.map((agent) => ({
+  const rendererModels: Array<RENDERER_MODEL_META> = agents.map((agent) => ({
     id: agent.id,
     name: agent.name,
     group: "ACP",
@@ -64,7 +64,7 @@ export const refreshAgentModels = async (providerId: string): Promise<AgentModel
     agentModels: { ...prev.agentModels, [providerId]: rendererModels },
   }));
 
-  const modelMetas: MODEL_META[] = rendererModels.map((model) => ({
+  const modelMetas: Array<MODEL_META> = rendererModels.map((model) => ({
     id: model.id,
     name: model.name,
     group: model.group,

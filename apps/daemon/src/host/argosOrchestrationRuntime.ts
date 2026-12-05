@@ -13,7 +13,7 @@ type ProvisioningActions = {
   updateAgent(agentId: string, updates: Record<string, unknown>): Promise<unknown>;
   listMcpServers(): Promise<unknown>;
   upsertMcpServer(serverName: string, config: Record<string, unknown>): Promise<unknown>;
-  setAgentMcpServers(agentId: string, serverNames: string[]): Promise<unknown>;
+  setAgentMcpServers(agentId: string, serverNames: Array<string>): Promise<unknown>;
   listAgentSkills(agentId: string): Promise<unknown>;
   writeAgentSkill(
     agentId: string,
@@ -28,7 +28,7 @@ const tool = (
   name: string,
   description: string,
   properties: Record<string, unknown>,
-  required?: string[],
+  required?: Array<string>,
 ): MCPToolDefinition => ({
   type: "function",
   source: "agent",
@@ -42,7 +42,7 @@ export class ArgosOrchestrationRuntime {
 
   constructor(
     private readonly db: Database,
-    private readonly listAgents: () => Promise<unknown[]>,
+    private readonly listAgents: () => Promise<Array<unknown>>,
   ) {
     db.exec(
       `CREATE TABLE IF NOT EXISTS argos_orchestration_projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT, description TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
@@ -52,7 +52,7 @@ export class ArgosOrchestrationRuntime {
     );
   }
 
-  definitions(): MCPToolDefinition[] {
+  definitions(): Array<MCPToolDefinition> {
     return [
       tool("argos_projects_list", "List Argos orchestration projects.", {}),
       tool(
@@ -266,8 +266,8 @@ export class ArgosOrchestrationRuntime {
         break;
       }
       case "argos_tasks_list": {
-        const clauses: string[] = [];
-        const values: string[] = [];
+        const clauses: Array<string> = [];
+        const values: Array<string> = [];
         if (typeof args.projectId === "string") {
           clauses.push("project_id=?");
           values.push(args.projectId);

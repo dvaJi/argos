@@ -6,7 +6,7 @@ export type QuestionOption = {
 export type QuestionInfo = {
   header?: string;
   question: string;
-  options: QuestionOption[];
+  options: Array<QuestionOption>;
   multiple?: boolean;
   custom?: boolean;
 };

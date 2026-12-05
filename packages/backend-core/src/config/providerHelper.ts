@@ -15,7 +15,7 @@ export interface ProviderChangedEvent {
 export interface ProviderHelperOptions {
   store: StoreLike<any>;
   setSetting: SetSetting;
-  defaultProviders: LLM_PROVIDER[];
+  defaultProviders: Array<LLM_PROVIDER>;
   onProviderChanged?: (event: ProviderChangedEvent) => void;
 }
 
@@ -27,7 +27,7 @@ export interface ProviderCleanupHooks {
 export class ProviderHelper {
   private store: StoreLike<any>;
   private readonly setSetting: SetSetting;
-  private readonly defaultProviders: LLM_PROVIDER[];
+  private readonly defaultProviders: Array<LLM_PROVIDER>;
   private readonly onProviderChanged?: (event: ProviderChangedEvent) => void;
   private cleanupHooks: ProviderCleanupHooks = {};
 
@@ -46,13 +46,13 @@ export class ProviderHelper {
     this.store = store;
   }
 
-  getProviders(): LLM_PROVIDER[] {
-    const providers = this.store.get(PROVIDERS_STORE_KEY) as LLM_PROVIDER[] | undefined;
+  getProviders(): Array<LLM_PROVIDER> {
+    const providers = this.store.get(PROVIDERS_STORE_KEY) as Array<LLM_PROVIDER> | undefined;
 
     if (Array.isArray(providers) && providers.length > 0) {
       const defaultMap = new Map(this.defaultProviders.map((p) => [p.id, p]));
 
-      const repairedProviders: LLM_PROVIDER[] = [];
+      const repairedProviders: Array<LLM_PROVIDER> = [];
       let hasValidProvider = false;
 
       for (const item of providers) {
@@ -81,7 +81,7 @@ export class ProviderHelper {
 
       if (!hasValidProvider) {
         console.error(`[Config] Providers store is corrupted (no valid providers found), restoring from defaults`);
-        this.setSetting<LLM_PROVIDER[]>(PROVIDERS_STORE_KEY, this.defaultProviders);
+        this.setSetting<Array<LLM_PROVIDER>>(PROVIDERS_STORE_KEY, this.defaultProviders);
         return this.defaultProviders;
       }
 
@@ -98,21 +98,21 @@ export class ProviderHelper {
         console.log(
           `[Config] Repaired providers store: ${providers.length} entries -> ${repairedProviders.length} valid providers`,
         );
-        this.setSetting<LLM_PROVIDER[]>(PROVIDERS_STORE_KEY, repairedProviders);
+        this.setSetting<Array<LLM_PROVIDER>>(PROVIDERS_STORE_KEY, repairedProviders);
         this.onProviderChanged?.({ type: "changed" });
       }
       return repairedProviders;
     }
 
     if (!Array.isArray(providers) || providers.length === 0) {
-      this.setSetting<LLM_PROVIDER[]>(PROVIDERS_STORE_KEY, this.defaultProviders);
+      this.setSetting<Array<LLM_PROVIDER>>(PROVIDERS_STORE_KEY, this.defaultProviders);
       return this.defaultProviders;
     }
 
     return this.defaultProviders;
   }
 
-  setProviders(providers: LLM_PROVIDER[]): void {
+  setProviders(providers: Array<LLM_PROVIDER>): void {
     const validProviders = providers.filter((p) => {
       if (!p || typeof p.id !== "string" || !(p as any).apiType) {
         console.warn(`[Config] Skipping invalid provider entry in setProviders: ${JSON.stringify(p)}`);
@@ -125,7 +125,7 @@ export class ProviderHelper {
       console.error(`[Config] setProviders: ${providers.length - validProviders.length} invalid entries filtered out`);
     }
 
-    this.setSetting<LLM_PROVIDER[]>(PROVIDERS_STORE_KEY, validProviders);
+    this.setSetting<Array<LLM_PROVIDER>>(PROVIDERS_STORE_KEY, validProviders);
     this.onProviderChanged?.({ type: "changed" });
   }
 
@@ -155,7 +155,7 @@ export class ProviderHelper {
 
     const requiresRebuild = checkRequiresRebuild(updates);
     providers[index] = { ...providers[index], ...updates };
-    this.setSetting<LLM_PROVIDER[]>(PROVIDERS_STORE_KEY, providers);
+    this.setSetting<Array<LLM_PROVIDER>>(PROVIDERS_STORE_KEY, providers);
 
     const change: ProviderChange = {
       operation: "update",
@@ -169,14 +169,14 @@ export class ProviderHelper {
   }
 
   updateProvidersBatch(batchUpdate: ProviderBatchUpdate): void {
-    this.setSetting<LLM_PROVIDER[]>(PROVIDERS_STORE_KEY, batchUpdate.providers);
+    this.setSetting<Array<LLM_PROVIDER>>(PROVIDERS_STORE_KEY, batchUpdate.providers);
     this.onProviderChanged?.({ type: "batch_update", batchUpdate });
   }
 
   addProviderAtomic(provider: LLM_PROVIDER): void {
     const providers = this.getProviders();
     providers.push(provider);
-    this.setSetting<LLM_PROVIDER[]>(PROVIDERS_STORE_KEY, providers);
+    this.setSetting<Array<LLM_PROVIDER>>(PROVIDERS_STORE_KEY, providers);
 
     const change: ProviderChange = {
       operation: "add",
@@ -190,7 +190,7 @@ export class ProviderHelper {
   removeProviderAtomic(providerId: string): void {
     const providers = this.getProviders();
     const filteredProviders = providers.filter((p) => p.id !== providerId);
-    this.setSetting<LLM_PROVIDER[]>(PROVIDERS_STORE_KEY, filteredProviders);
+    this.setSetting<Array<LLM_PROVIDER>>(PROVIDERS_STORE_KEY, filteredProviders);
 
     try {
       this.cleanupHooks.deleteProviderModelStatuses?.(providerId);
@@ -212,8 +212,8 @@ export class ProviderHelper {
     this.onProviderChanged?.({ type: "atomic_update", change });
   }
 
-  reorderProvidersAtomic(providers: LLM_PROVIDER[]): void {
-    this.setSetting<LLM_PROVIDER[]>(PROVIDERS_STORE_KEY, providers);
+  reorderProvidersAtomic(providers: Array<LLM_PROVIDER>): void {
+    this.setSetting<Array<LLM_PROVIDER>>(PROVIDERS_STORE_KEY, providers);
 
     const change: ProviderChange = {
       operation: "reorder",
@@ -223,11 +223,11 @@ export class ProviderHelper {
     this.onProviderChanged?.({ type: "atomic_update", change });
   }
 
-  getDefaultProviders(): LLM_PROVIDER[] {
+  getDefaultProviders(): Array<LLM_PROVIDER> {
     return this.defaultProviders;
   }
 
-  getEnabledProviders(): LLM_PROVIDER[] {
+  getEnabledProviders(): Array<LLM_PROVIDER> {
     return this.getProviders().filter((provider) => provider.enable);
   }
 }

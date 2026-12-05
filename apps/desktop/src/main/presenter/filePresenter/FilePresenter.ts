@@ -528,7 +528,7 @@ export class FilePresenter implements IFilePresenter {
    * Gets all supported file extensions for knowledge base processing
    * @returns Array of supported file extensions (without dots)
    */
-  getSupportedExtensions(): string[] {
+  getSupportedExtensions(): Array<string> {
     try {
       return this.fileValidationService.getSupportedExtensions();
     } catch (error) {

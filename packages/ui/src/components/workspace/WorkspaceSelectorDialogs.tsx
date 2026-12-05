@@ -20,7 +20,7 @@ export type WorkspaceDraft = {
   environmentId?: string;
   daemonVersion?: string;
   protocolVersion?: number;
-  capabilities?: string[];
+  capabilities?: Array<string>;
 };
 
 export type MachineEdit = {

@@ -36,7 +36,7 @@ interface ModelProviderSettingsDetailProps {
   onProviderConfigured?: () => void;
   onProviderModelEnabled?: () => void;
 }
-const emptyModels: RENDERER_MODEL_META[] = [];
+const emptyModels: Array<RENDERER_MODEL_META> = [];
 export default function ModelProviderSettingsDetail({
   provider,
   activeOnboardingStepId,
@@ -47,8 +47,8 @@ export default function ModelProviderSettingsDetail({
   const modelStore = useModelStore();
   const [azureApiVersion, setAzureApiVersion] = useState("");
   const [geminiSafetyLevels, setGeminiSafetyLevels] = useState<Record<string, number>>({});
-  const [providerModels, setProviderModels] = useState<RENDERER_MODEL_META[]>([]);
-  const [customModels, setCustomModels] = useState<RENDERER_MODEL_META[]>([]);
+  const [providerModels, setProviderModels] = useState<Array<RENDERER_MODEL_META>>([]);
+  const [customModels, setCustomModels] = useState<Array<RENDERER_MODEL_META>>([]);
   const [isModelListLoading, setIsModelListLoading] = useState(true);
   const [hasInitializedModelList, setHasInitializedModelList] = useState(false);
   const [modelToDisable, setModelToDisable] = useState<RENDERER_MODEL_META | null>(null);

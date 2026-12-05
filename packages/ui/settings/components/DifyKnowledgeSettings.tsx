@@ -30,7 +30,7 @@ const DifyKnowledgeSettings = () => {
   const [isConfigPanelOpen, setIsConfigPanelOpen] = useState(false);
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [configs, setConfigs] = useState<DifyConfig[]>([]);
+  const [configs, setConfigs] = useState<Array<DifyConfig>>([]);
   const [editingConfig, setEditingConfig] = useState<DifyConfig>({
     description: "",
     apiKey: "",

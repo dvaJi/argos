@@ -12,7 +12,7 @@ export type RemoteMachineCommandSet = {
   docsAnchor: string;
 };
 
-export const REMOTE_MACHINE_COMMANDS: readonly RemoteMachineCommandSet[] = [
+export const REMOTE_MACHINE_COMMANDS: ReadonlyArray<RemoteMachineCommandSet> = [
   {
     platform: "macos",
     available: false,

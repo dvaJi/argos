@@ -205,7 +205,7 @@ function CustomPromptCard({
 const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle>(
   function CustomPromptSettingsSection(_props, ref) {
     const { toast } = useToast();
-    const [prompts, setPrompts] = useState<PromptItem[]>([]);
+    const [prompts, setPrompts] = useState<Array<PromptItem>>([]);
     const [expandedPrompts, setExpandedPrompts] = useState<Set<string>>(new Set());
     const [editorOpen, setEditorOpen] = useState(false);
     const [editingPrompt, setEditingPrompt] = useState<PromptForm | null>(null);

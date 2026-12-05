@@ -88,8 +88,8 @@ const validateCloudSyncForm = (
     hasStoredSecret: boolean;
   },
 ) => {
-  const errors: string[] = [];
-  const warnings: string[] = [];
+  const errors: Array<string> = [];
+  const warnings: Array<string> = [];
   const endpoint = normalizeCloudEndpoint(form.endpoint);
   const bucket = normalizeCloudBucket(form.bucket);
   const region = normalizeCloudRegion(form.region);
@@ -803,8 +803,8 @@ const CloudFormFields = ({
   cloudForm: CloudSyncForm;
   onFieldChange: (field: keyof CloudSyncForm, value: string) => void;
   providerMode: CloudSyncProviderMode;
-  validationErrors: string[];
-  validationWarnings: string[];
+  validationErrors: Array<string>;
+  validationWarnings: Array<string>;
   secretPlaceholder: string;
   secretStatusText: string;
 }) => (

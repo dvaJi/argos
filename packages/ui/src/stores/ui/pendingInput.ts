@@ -9,7 +9,7 @@ const sessionClient = createSessionClient();
 
 const pendingInputStore = new Store({
   currentSessionId: null as string | null,
-  items: [] as PendingSessionInputRecord[],
+  items: [] as Array<PendingSessionInputRecord>,
   loading: false,
   error: null as string | null,
 });

@@ -223,7 +223,7 @@ export class CommandPermissionService {
     };
   }
 
-  private tokenize(command: string): string[] {
+  private tokenize(command: string): Array<string> {
     return command.trim().split(/\s+/).filter(Boolean);
   }
 }

@@ -60,11 +60,11 @@ interface RunningShellProcessResult {
 type ShellProcessResult = CompletedShellProcessResult | RunningShellProcessResult;
 
 export class AgentBashHandler {
-  private allowedDirectories: string[];
+  private allowedDirectories: Array<string>;
   private readonly commandPermissionHandler?: CommandPermissionService;
 
   constructor(
-    allowedDirectories: string[],
+    allowedDirectories: Array<string>,
     commandPermissionHandler?: CommandPermissionService,
     _configPresenter?: Pick<IConfigPresenter, "getSetting">,
   ) {
@@ -379,7 +379,7 @@ export class AgentBashHandler {
   }
 
   private formatCompletedResult(result: CompletedShellProcessResult): string {
-    const responseLines: string[] = [];
+    const responseLines: Array<string> = [];
     if (result.output) {
       responseLines.push(result.output.trimEnd());
     }

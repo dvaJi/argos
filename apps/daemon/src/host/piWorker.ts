@@ -117,7 +117,7 @@ function createHostExtension(config: PiWorkerInit): InlineExtension {
   };
 }
 
-function createMcpTools(config: PiWorkerInit): ToolDefinition[] {
+function createMcpTools(config: PiWorkerInit): Array<ToolDefinition> {
   return config.tools.map((tool) =>
     defineTool({
       name: tool.function.name,
@@ -354,7 +354,7 @@ async function initialize(config: PiWorkerInit): Promise<void> {
         api: apiFor(config.provider.api),
         cost: config.provider.model.cost ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       },
-      ...(nonChatModels as any[]),
+      ...(nonChatModels as Array<any>),
     ],
   });
   await modelRuntime.setRuntimeApiKey(config.provider.id, config.provider.apiKey);

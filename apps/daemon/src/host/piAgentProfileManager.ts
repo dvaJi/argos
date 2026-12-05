@@ -8,17 +8,17 @@ export type PiPackageEntry =
   | string
   | {
       source: string;
-      extensions?: string[];
-      skills?: string[];
-      prompts?: string[];
-      themes?: string[];
+      extensions?: Array<string>;
+      skills?: Array<string>;
+      prompts?: Array<string>;
+      themes?: Array<string>;
     };
 
 export interface PiAgentSettings {
-  packages?: PiPackageEntry[];
-  extensions?: string[];
-  skills?: string[];
-  prompts?: string[];
+  packages?: Array<PiPackageEntry>;
+  extensions?: Array<string>;
+  skills?: Array<string>;
+  prompts?: Array<string>;
   defaultProvider?: string;
   defaultModel?: string;
   defaultThinkingLevel?: string;
@@ -34,8 +34,8 @@ export interface PiAgentSettings {
     maxRetries?: number;
     baseDelayMs?: number;
   };
-  trustedProjects?: string[];
-  appliedArgosDefaults?: string[];
+  trustedProjects?: Array<string>;
+  appliedArgosDefaults?: Array<string>;
   [key: string]: unknown;
 }
 
@@ -116,7 +116,7 @@ export class PiAgentProfileManager {
     return profileDir;
   }
 
-  listManagedSkills(agentId: string): ManagedAgentSkillRecord[] {
+  listManagedSkills(agentId: string): Array<ManagedAgentSkillRecord> {
     this.ensureProfile(agentId);
     return this.readManagedSkillsRegistry(agentId);
   }
@@ -207,13 +207,13 @@ export class PiAgentProfileManager {
     fs.renameSync(temporaryPath, settingsPath);
   }
 
-  listPackages(agentId: string): PiPackageEntry[] {
+  listPackages(agentId: string): Array<PiPackageEntry> {
     this.ensureProfile(agentId);
     const packages = this.readSettings(agentId).packages;
     return Array.isArray(packages) ? packages : [];
   }
 
-  installPackage(agentId: string, entry: PiPackageEntry): PiPackageEntry[] {
+  installPackage(agentId: string, entry: PiPackageEntry): Array<PiPackageEntry> {
     this.ensureProfile(agentId);
     const source = packageSource(entry).trim();
     if (!source) throw new Error("A Pi package source is required.");
@@ -224,7 +224,7 @@ export class PiAgentProfileManager {
     return next;
   }
 
-  removePackage(agentId: string, source: string): PiPackageEntry[] {
+  removePackage(agentId: string, source: string): Array<PiPackageEntry> {
     this.ensureProfile(agentId);
     const settings = this.readSettings(agentId);
     const current = Array.isArray(settings.packages) ? settings.packages : [];
@@ -329,11 +329,11 @@ export class PiAgentProfileManager {
     }
   }
 
-  private readManagedSkillsRegistry(agentId: string): ManagedAgentSkillRecord[] {
+  private readManagedSkillsRegistry(agentId: string): Array<ManagedAgentSkillRecord> {
     const registryPath = this.getManagedSkillsRegistryPath(agentId);
     if (!fs.existsSync(registryPath)) return [];
     try {
-      const parsed = JSON.parse(fs.readFileSync(registryPath, "utf8")) as { skills?: ManagedAgentSkillRecord[] };
+      const parsed = JSON.parse(fs.readFileSync(registryPath, "utf8")) as { skills?: Array<ManagedAgentSkillRecord> };
       return Array.isArray(parsed.skills) ? parsed.skills : [];
     } catch (error) {
       // A corrupt registry must not be silently treated as empty: that would let
@@ -346,7 +346,7 @@ export class PiAgentProfileManager {
     }
   }
 
-  private writeManagedSkillsRegistry(agentId: string, skills: ManagedAgentSkillRecord[]): void {
+  private writeManagedSkillsRegistry(agentId: string, skills: Array<ManagedAgentSkillRecord>): void {
     const registryPath = this.getManagedSkillsRegistryPath(agentId);
     fs.mkdirSync(path.dirname(registryPath), { recursive: true });
     const temporaryPath = `${registryPath}.${process.pid}.${Date.now()}.tmp`;

@@ -36,7 +36,7 @@ type ElicitationFormView = {
   title?: string | null;
   description?: string | null;
   properties?: Record<string, ElicitationPropertyView>;
-  required?: string[];
+  required?: Array<string>;
   toolCallId?: string | null;
   url?: string;
   elicitationId?: string;
@@ -52,7 +52,7 @@ const parseElicitationPayload = (raw: unknown): ElicitationFormView | null => {
   }
 };
 
-type ElicitationFieldValue = string | boolean | string[];
+type ElicitationFieldValue = string | boolean | Array<string>;
 
 /** URL-mode elicitation: direct the user to the agent's URL and wait for completion. */
 const ChatUrlElicitationCard: FC<{
@@ -133,8 +133,8 @@ const ChatElicitationForm: FC<{
     setValues((prev) => ({ ...prev, [key]: value }));
   };
 
-  const buildContent = (): Record<string, string | number | boolean | string[]> => {
-    const content: Record<string, string | number | boolean | string[]> = {};
+  const buildContent = (): Record<string, string | number | boolean | Array<string>> => {
+    const content: Record<string, string | number | boolean | Array<string>> = {};
     for (const [key, prop] of Object.entries(properties)) {
       const value = values[key];
       if (value === undefined) continue;
@@ -323,7 +323,7 @@ const ChatToolInteractionOverlay: FC<ChatToolInteractionOverlayProps> = ({
   };
   const questionOptions = (() => {
     const raw = interaction.block.extra?.questionOptions;
-    let items: unknown[] = [];
+    let items: Array<unknown> = [];
     if (Array.isArray(raw)) {
       items = raw;
     } else if (typeof raw === "string" && raw.trim()) {

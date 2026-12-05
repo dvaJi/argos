@@ -78,7 +78,7 @@ export type WeixinIlinkInboundApiMessage = {
   create_time_ms?: number;
   message_type?: number;
   message_state?: number;
-  item_list?: WeixinIlinkMessageItem[];
+  item_list?: Array<WeixinIlinkMessageItem>;
   context_token?: string;
 };
 
@@ -86,7 +86,7 @@ export type WeixinIlinkGetUpdatesResponse = {
   ret?: number;
   errcode?: number;
   errmsg?: string;
-  msgs?: WeixinIlinkInboundApiMessage[];
+  msgs?: Array<WeixinIlinkInboundApiMessage>;
   get_updates_buf?: string;
   longpolling_timeout_ms?: number;
 };

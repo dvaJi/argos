@@ -114,7 +114,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
   }
 
   const connection = handle.connection;
-  const events: AcpDebugEventEntry[] =
+  const events: Array<AcpDebugEventEntry> =
     typeof processManager.getDebugEvents === "function" ? [...processManager.getDebugEvents(agent.id)] : [];
 
   const pushEvent = (entry: Omit<AcpDebugEventEntry, "id" | "timestamp" | "agentId">): void => {
@@ -213,7 +213,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
     return normalizeWorkdir(workdir);
   };
 
-  const resolveMcpServers = async (): Promise<schema.McpServer[]> => {
+  const resolveMcpServers = async (): Promise<Array<schema.McpServer>> => {
     if (typeof sessionManager?.resolveMcpServersForAgent !== "function") {
       return [];
     }
@@ -338,7 +338,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
             body.cwd = payloadWorkdir;
           }
           if (Array.isArray(request.payload.mcpServers)) {
-            body.mcpServers = request.payload.mcpServers as schema.McpServer[];
+            body.mcpServers = request.payload.mcpServers as Array<schema.McpServer>;
           }
           if (isPlainObject(request.payload._meta)) {
             body._meta = request.payload._meta;
@@ -376,7 +376,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
             body.cwd = payloadWorkdir;
           }
           if (Array.isArray(payloadOverrides.mcpServers)) {
-            body.mcpServers = payloadOverrides.mcpServers as schema.McpServer[];
+            body.mcpServers = payloadOverrides.mcpServers as Array<schema.McpServer>;
           }
           if (isPlainObject(payloadOverrides._meta)) {
             body._meta = payloadOverrides._meta;
@@ -421,7 +421,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
           }
         }
         const shouldSyncRemoteSessions = Boolean(payloadOverrides?.sync);
-        const allSessions: schema.SessionInfo[] = [];
+        const allSessions: Array<schema.SessionInfo> = [];
         let cursor: string | null | undefined = body.cursor;
         do {
           const pageBody = { ...body, cursor };
@@ -482,7 +482,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
             body.cwd = payloadWorkdir;
           }
           if (Array.isArray(payloadOverrides.mcpServers)) {
-            body.mcpServers = payloadOverrides.mcpServers as schema.McpServer[];
+            body.mcpServers = payloadOverrides.mcpServers as Array<schema.McpServer>;
           }
           if (isPlainObject(payloadOverrides._meta)) {
             body._meta = payloadOverrides._meta;
@@ -562,7 +562,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
             body.cwd = payloadWorkdir;
           }
           if (Array.isArray(payloadOverrides.mcpServers)) {
-            body.mcpServers = payloadOverrides.mcpServers as schema.McpServer[];
+            body.mcpServers = payloadOverrides.mcpServers as Array<schema.McpServer>;
           }
         }
         if (payloadOverrides && isPlainObject(payloadOverrides._meta)) {
@@ -609,7 +609,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
             body.cwd = payloadWorkdir;
           }
           if (Array.isArray(payloadOverrides.mcpServers)) {
-            body.mcpServers = payloadOverrides.mcpServers as schema.McpServer[];
+            body.mcpServers = payloadOverrides.mcpServers as Array<schema.McpServer>;
           }
         }
         const conversationId =
@@ -641,7 +641,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
         // session/update notifications are captured (not lost to the buffer).
         // After load, the captured content is fingerprinted and persisted as
         // conversation metadata so repeated imports do not duplicate.
-        const stagedNotifications: schema.SessionNotification[] = [];
+        const stagedNotifications: Array<schema.SessionNotification> = [];
         const disposeStaging = processManager.registerSessionListener(agent.id, sessionToImport, (notification) => {
           stagedNotifications.push(notification);
         });
@@ -663,7 +663,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
         activeSessionId = sessionToImport;
         if (typeof sessionPersistence?.saveSessionData === "function") {
           const existing = await sessionPersistence.getSessionData(importedConversationId, agent.id);
-          const replay = (existing?.metadata as { replay?: { fingerprints?: unknown[] } } | undefined)?.replay;
+          const replay = (existing?.metadata as { replay?: { fingerprints?: Array<unknown> } } | undefined)?.replay;
           const previousFingerprints = Array.isArray(replay?.fingerprints)
             ? replay.fingerprints.filter((fingerprint): fingerprint is string => typeof fingerprint === "string")
             : [];
@@ -948,7 +948,7 @@ export function computeAcpDiagnostics(
       type?: string;
       vars?: Array<{ name: string; label?: string; secret?: boolean; optional?: boolean }>;
       link?: string | null;
-      args?: string[];
+      args?: Array<string>;
       env?: Record<string, string>;
     } = {
       id: method.id,

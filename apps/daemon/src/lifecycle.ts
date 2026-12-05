@@ -7,11 +7,11 @@ export type WebRootResolution =
   | {
       ok: true;
       root: string;
-      searched: string[];
+      searched: Array<string>;
     }
   | {
       ok: false;
-      searched: string[];
+      searched: Array<string>;
       message: string;
     };
 
@@ -19,7 +19,7 @@ function hasWebIndex(root: string): boolean {
   return existsSync(join(root, "index.html"));
 }
 
-function uniquePaths(paths: string[]): string[] {
+function uniquePaths(paths: Array<string>): Array<string> {
   return [...new Set(paths)];
 }
 
@@ -79,7 +79,7 @@ export type DaemonOptions = {
   noUpdateCheck?: boolean;
 };
 
-export function parseArgs(argv: string[]): DaemonOptions {
+export function parseArgs(argv: Array<string>): DaemonOptions {
   const args = argv.slice(2);
   const opts: DaemonOptions = {};
 

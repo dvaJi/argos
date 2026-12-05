@@ -69,7 +69,7 @@ async function handleRequest(
   request: BackgroundExecRpcRequest,
 ): Promise<void> {
   try {
-    const target = manager as unknown as Record<string, (...args: unknown[]) => unknown>;
+    const target = manager as unknown as Record<string, (...args: Array<unknown>) => unknown>;
     const method = target[request.method];
     if (typeof method !== "function") {
       throw new Error(`Unknown background exec method: ${request.method}`);

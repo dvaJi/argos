@@ -21,7 +21,7 @@ type SessionPermissionRequest = {
   toolName?: string;
   command?: string;
   commandSignature?: string;
-  paths?: string[];
+  paths?: Array<string>;
   commandInfo?: {
     command: string;
     riskLevel: "low" | "medium" | "high" | "critical";
@@ -32,8 +32,8 @@ type SessionPermissionRequest = {
 };
 
 export interface ProviderCatalogPort {
-  getProviderModels(providerId: string): ModelIdentity[];
-  getCustomModels(providerId: string): ModelIdentity[];
+  getProviderModels(providerId: string): Array<ModelIdentity>;
+  getCustomModels(providerId: string): Array<ModelIdentity>;
   getAgentType(agentId: string): Promise<"argos" | "acp" | null>;
 }
 
@@ -73,11 +73,11 @@ export interface AcpDaemonPort {
 }
 
 export interface DaemonSessionQueryPort {
-  searchHistory(query: string, options?: { limit?: number }): Promise<HistorySearchHit[]>;
-  getSearchResults(messageId: string, searchId?: string): Promise<SearchResult[]>;
-  listMessageTraces(messageId: string): Promise<MessageTraceRecord[]>;
-  getViewManifests(sessionId: string): Promise<ArgosTapeViewManifestRecord[]>;
-  getViewLineage(sessionId: string): Promise<ArgosTapeViewManifestRecord[]>;
+  searchHistory(query: string, options?: { limit?: number }): Promise<Array<HistorySearchHit>>;
+  getSearchResults(messageId: string, searchId?: string): Promise<Array<SearchResult>>;
+  listMessageTraces(messageId: string): Promise<Array<MessageTraceRecord>>;
+  getViewManifests(sessionId: string): Promise<Array<ArgosTapeViewManifestRecord>>;
+  getViewLineage(sessionId: string): Promise<Array<ArgosTapeViewManifestRecord>>;
   translateText(text: string, locale?: string, agentId?: string): Promise<string>;
   summaryTitles(input: {
     messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
@@ -95,8 +95,8 @@ export interface DaemonSessionActionPort {
   moveAgentSessions(
     fromAgentId: string,
     toAgentId: string,
-  ): Promise<{ movedSessionIds: string[]; deletedSessionIds: string[] }>;
-  deleteAgentSessions(agentId: string): Promise<string[]>;
+  ): Promise<{ movedSessionIds: Array<string>; deletedSessionIds: Array<string> }>;
+  deleteAgentSessions(agentId: string): Promise<Array<string>>;
   moveSessionToAgent(sessionId: string, toAgentId: string): Promise<SessionWithState>;
 }
 

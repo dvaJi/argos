@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 
 const getMcpServers = vi.fn<() => Promise<Record<string, { type?: string }>>>(async () => ({ fs: { type: "stdio" } }));
-const getAcpSharedMcpSelections = vi.fn<() => Promise<string[]>>(async () => ["fs"]);
+const getAcpSharedMcpSelections = vi.fn<() => Promise<Array<string>>>(async () => ["fs"]);
 
 vi.mock("#api/ConfigClient", () => ({
   createConfigClient: () => ({

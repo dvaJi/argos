@@ -153,7 +153,7 @@ export class ClaudeCodeAdapter implements IFormatAdapter {
   /**
    * Parse allowed-tools field (supports both string and array)
    */
-  private parseAllowedTools(value: unknown): string[] | undefined {
+  private parseAllowedTools(value: unknown): Array<string> | undefined {
     if (!value) {
       return undefined;
     }
@@ -177,7 +177,7 @@ export class ClaudeCodeAdapter implements IFormatAdapter {
    * Serialize frontmatter object to YAML string
    */
   private serializeFrontmatter(data: Record<string, unknown>): string {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
 
     for (const [key, value] of Object.entries(data)) {
       if (value === undefined || value === null) {

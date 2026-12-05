@@ -140,7 +140,7 @@ function findBunExecutable(): string {
   return "bun";
 }
 
-function getExecutableArgs(executable: string, options: SidecarOptions, webRoot: string | null): string[] {
+function getExecutableArgs(executable: string, options: SidecarOptions, webRoot: string | null): Array<string> {
   const isDev = process.env.NODE_ENV === "development" || executable.endsWith(".ts");
 
   const base = isDev
@@ -172,7 +172,7 @@ function getExecutableArgs(executable: string, options: SidecarOptions, webRoot:
  */
 function resolveSidecarWebRoot(isDev: boolean): string | null {
   if (isDev) {
-    const seeds = [process.cwd(), process.resourcesPath].filter(Boolean) as string[];
+    const seeds = [process.cwd(), process.resourcesPath].filter(Boolean) as Array<string>;
     for (const seed of seeds) {
       let current = seed;
       const visited = new Set<string>();

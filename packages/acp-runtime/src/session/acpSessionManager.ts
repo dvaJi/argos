@@ -40,7 +40,7 @@ interface SessionHooks {
 
 type AcpConnectionWithUnstableSessionLifecycle = ClientConnection;
 
-const summarizeMcpServers = (mcpServers: schema.McpServer[]) =>
+const summarizeMcpServers = (mcpServers: Array<schema.McpServer>) =>
   mcpServers.map((server) => {
     const record = server as Record<string, unknown>;
     return {
@@ -149,7 +149,7 @@ export class AcpSessionManager {
     return this.sessionsById.get(sessionId) ?? null;
   }
 
-  listSessions(): AcpSessionRecord[] {
+  listSessions(): Array<AcpSessionRecord> {
     return Array.from(this.sessionsByConversation.values());
   }
 
@@ -311,7 +311,7 @@ export class AcpSessionManager {
 
   private readRememberedConfigOptions(
     persistedSession: { metadata?: Record<string, unknown> | null } | null,
-  ): schema.SessionConfigOption[] {
+  ): Array<schema.SessionConfigOption> {
     const raw = persistedSession?.metadata?.["configOptions"];
     if (!Array.isArray(raw)) return [];
     return raw.filter(
@@ -664,7 +664,7 @@ export class AcpSessionManager {
     agentId: string,
     mcpCapabilities?: schema.McpCapabilities,
     handle?: AcpProcessHandle,
-  ): Promise<schema.McpServer[]> {
+  ): Promise<Array<schema.McpServer>> {
     try {
       const selections = await this.configPresenter.getAgentMcpSelections(agentId);
       if (selections.length === 0) {

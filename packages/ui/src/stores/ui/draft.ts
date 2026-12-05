@@ -9,7 +9,7 @@ export interface StartDeeplinkPayload {
   msg: string;
   modelId: string | null;
   systemPrompt: string;
-  mentions: string[];
+  mentions: Array<string>;
   autoSend: boolean;
 }
 
@@ -36,7 +36,7 @@ export const draftStore = new Store({
   planMode: false as boolean,
   manualApproval: false as boolean,
   restricted: false as boolean,
-  disabledAgentTools: [] as string[],
+  disabledAgentTools: [] as Array<string>,
   subagentEnabled: false as boolean,
   pendingStartDeeplink: null as StartDeeplinkPayload | null,
 });

@@ -6,7 +6,7 @@ import type { QuestionOption } from "./question";
 
 export type Message = {
   id: string;
-  content: UserMessageContent | AssistantMessageBlock[];
+  content: UserMessageContent | Array<AssistantMessageBlock>;
   role: MESSAGE_ROLE;
   timestamp: number;
   avatar: string;
@@ -26,18 +26,18 @@ export type UserMessageMentionBlock = {
 
 export type UserMessageContent = {
   continue?: boolean;
-  files: MessageFile[];
+  files: Array<MessageFile>;
   resources?: Array<{ uri: string; name?: string; client: { name: string; icon: string } }>;
   prompts?: Array<{
     name: string;
     description?: string;
-    arguments?: { name: string; description?: string; required: boolean }[];
+    arguments?: Array<{ name: string; description?: string; required: boolean }>;
   }>;
-  links: string[];
+  links: Array<string>;
   think: boolean;
   search: boolean;
   text: string;
-  content?: (UserMessageTextBlock | UserMessageMentionBlock | UserMessageCodeBlock)[];
+  content?: Array<UserMessageTextBlock | UserMessageMentionBlock | UserMessageCodeBlock>;
 };
 
 export type MessageFile = {
@@ -86,7 +86,7 @@ export type AssistantMessageBlock = {
     rtkApplied?: boolean;
     rtkMode?: "rewrite" | "direct" | "bypass";
     rtkFallbackReason?: string;
-    imagePreviews?: ToolCallImagePreview[];
+    imagePreviews?: Array<ToolCallImagePreview>;
     server_name?: string;
     server_icons?: string;
     server_description?: string;
@@ -104,7 +104,7 @@ export type AssistantMessageBlock = {
   };
 };
 
-export type AssistantMessageExtra = Record<string, string | number | object[] | boolean> & {
+export type AssistantMessageExtra = Record<string, string | number | Array<object> | boolean> & {
   needsUserAction?: boolean;
   permissionType?: "read" | "write" | "all" | "command";
   grantedPermissions?: "read" | "write" | "all" | "command";
@@ -117,7 +117,7 @@ export type AssistantMessageExtra = Record<string, string | number | object[] | 
   rememberable?: boolean;
   questionHeader?: string;
   questionText?: string;
-  questionOptions?: QuestionOption[] | string;
+  questionOptions?: Array<QuestionOption> | string;
   questionMultiple?: boolean;
   questionCustom?: boolean;
   questionResolution?: "asked" | "replied" | "rejected";
@@ -130,7 +130,7 @@ export type AssistantMessageExtra = Record<string, string | number | object[] | 
   skillDraftStatus?: string;
   skillDraftError?: string;
   internalTool?: boolean;
-  plan_entries?: AgentPlanDisplayItem[];
+  plan_entries?: Array<AgentPlanDisplayItem>;
   plan_explanation?: string;
   plan_revision?: number;
   plan_updated_at?: string;

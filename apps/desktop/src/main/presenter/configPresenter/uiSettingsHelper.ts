@@ -50,7 +50,7 @@ const emitSettingsChanged = (changedKey: SettingsKey, value: string | number | b
 export class UiSettingsHelper {
   private readonly getSetting: GetSetting;
   private readonly setSetting: SetSetting;
-  private systemFontsCache: string[] | null = null;
+  private systemFontsCache: Array<string> | null = null;
 
   constructor(options: UiSettingsHelperOptions) {
     this.getSetting = options.getSetting;
@@ -185,7 +185,7 @@ export class UiSettingsHelper {
     this.setCodeFontFamily("");
   }
 
-  async getSystemFonts(): Promise<string[]> {
+  async getSystemFonts(): Promise<Array<string>> {
     if (this.systemFontsCache) {
       return this.systemFontsCache;
     }
@@ -215,7 +215,7 @@ export class UiSettingsHelper {
     return collapsed;
   }
 
-  private async loadSystemFonts(): Promise<string[]> {
+  private async loadSystemFonts(): Promise<Array<string>> {
     try {
       const detected = await fontList.getFonts();
       const normalized = detected
@@ -228,9 +228,9 @@ export class UiSettingsHelper {
     }
   }
 
-  private uniqueFonts(fonts: string[]): string[] {
+  private uniqueFonts(fonts: Array<string>): Array<string> {
     const seen = new Set<string>();
-    const result: string[] = [];
+    const result: Array<string> = [];
     fonts.forEach((font) => {
       const name = font.trim();
       if (!name) return;

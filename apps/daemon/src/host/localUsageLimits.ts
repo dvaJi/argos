@@ -63,7 +63,7 @@ interface CodexSnapshot {
 /** Rollouts can hold tens of thousands of lines; scan backwards in bounded chunks. */
 const CHUNK_BYTES = 256 * 1024;
 const LIMITS_CACHE_TTL_MS = 10_000;
-let limitsCache: { key: string; expiresAt: number; providers: UsageLimitProvider[] } | null = null;
+let limitsCache: { key: string; expiresAt: number; providers: Array<UsageLimitProvider> } | null = null;
 
 function parseRateLimitsLine(line: string): CodexSnapshot | null {
   if (!line.includes('"rate_limits"')) return null;
@@ -141,7 +141,7 @@ async function scanCodexLimits(home: string, now: number): Promise<UsageLimitPro
 
 export async function scanLocalUsageLimits(
   options: { home?: string; now?: number } = {},
-): Promise<UsageLimitProvider[]> {
+): Promise<Array<UsageLimitProvider>> {
   const home = options.home ?? process.env.ARGOS_USAGE_HOME ?? os.homedir();
   const now = options.now ?? Date.now();
   if (limitsCache && limitsCache.key === home && limitsCache.expiresAt > now && options.now === undefined) {
@@ -154,7 +154,9 @@ export async function scanLocalUsageLimits(
 }
 
 /** All providers with quota windows: Codex from local logs, Claude Code from its usage endpoint. */
-export async function readUsageLimits(options: { home?: string; now?: number } = {}): Promise<UsageLimitProvider[]> {
+export async function readUsageLimits(
+  options: { home?: string; now?: number } = {},
+): Promise<Array<UsageLimitProvider>> {
   const home = options.home ?? process.env.ARGOS_USAGE_HOME ?? os.homedir();
   const now = options.now ?? Date.now();
   const claude = await readClaudeLimits({ home, now }).catch(() => null);

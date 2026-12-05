@@ -237,15 +237,14 @@ const AcpOptionPicker = ({
   const matches = (e: AcpOptionEntry) => `${e.label} ${e.value} ${e.description ?? ""}`.toLowerCase().includes(kw);
   const filtered = isSearching ? entries.filter(matches) : entries;
 
-  const allGroups = entries.reduce<Map<string, { label: string; labId: string | null; entries: AcpOptionEntry[] }>>(
-    (acc, entry) => {
-      const g = resolveGroup(entry);
-      if (!acc.has(g.key)) acc.set(g.key, { label: g.label, labId: g.labId, entries: [] });
-      acc.get(g.key)!.entries.push(entry);
-      return acc;
-    },
-    new Map(),
-  );
+  const allGroups = entries.reduce<
+    Map<string, { label: string; labId: string | null; entries: Array<AcpOptionEntry> }>
+  >((acc, entry) => {
+    const g = resolveGroup(entry);
+    if (!acc.has(g.key)) acc.set(g.key, { label: g.label, labId: g.labId, entries: [] });
+    acc.get(g.key)!.entries.push(entry);
+    return acc;
+  }, new Map());
   const namedGroups = [...allGroups.entries()].filter(([, g]) => g.label);
   const favoriteEntries = filtered.filter(isFavorite);
   // Lab icons only make sense for model lists (some entry maps to a lab).
@@ -266,7 +265,7 @@ const AcpOptionPicker = ({
       !isSearching && activeRail !== "all" ? filtered.filter((e) => resolveGroup(e).key === activeRail) : filtered;
     return [
       ...scoped
-        .reduce<Map<string, { label: string; labId: string | null; entries: AcpOptionEntry[] }>>((acc, entry) => {
+        .reduce<Map<string, { label: string; labId: string | null; entries: Array<AcpOptionEntry> }>>((acc, entry) => {
           const g = resolveGroup(entry);
           if (!acc.has(g.key)) acc.set(g.key, { label: g.label, labId: g.labId, entries: [] });
           acc.get(g.key)!.entries.push(entry);

@@ -39,7 +39,7 @@ export function createUpdateClient() {
   const canTargetMachines = (): boolean => !isBrowserMode() && Boolean(getArgosBridge().workspace?.invokeOn);
 
   /** Every machine the update center shows a row for. */
-  const listMachines = (): UpdateMachine[] => {
+  const listMachines = (): Array<UpdateMachine> => {
     if (!canTargetMachines()) {
       return [{ id: BROWSER_MACHINE_ID, name: "This server", isSelf: true }];
     }

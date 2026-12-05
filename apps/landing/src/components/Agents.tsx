@@ -17,7 +17,7 @@ function SettingsPath({ path }: { path: string }) {
   );
 }
 
-const ROWS: AgentRow[] = [
+const ROWS: Array<AgentRow> = [
   {
     title: "Connect ACP agents",
     description:

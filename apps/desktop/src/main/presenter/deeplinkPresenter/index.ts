@@ -21,11 +21,11 @@ interface MCPInstallConfig {
     string,
     {
       command?: string;
-      args?: string[];
+      args?: Array<string>;
       env?: Record<string, string> | string;
       descriptions?: string;
       icons?: string;
-      autoApprove?: string[];
+      autoApprove?: Array<string>;
       disable?: boolean;
       url?: string;
       type?: "sse" | "stdio" | "http";
@@ -164,7 +164,7 @@ export class DeeplinkPresenter implements IDeeplinkPresenter {
       systemPrompt = "";
     }
 
-    let mentions: string[] = [];
+    let mentions: Array<string> = [];
     const mentionsParam = params.get("mentions");
     if (mentionsParam && mentionsParam.trim() !== "") {
       mentions = decodeURIComponent(mentionsParam)

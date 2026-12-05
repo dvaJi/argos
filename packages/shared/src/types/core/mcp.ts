@@ -9,7 +9,7 @@ export interface MCPToolDefinition {
     parameters: {
       type: string;
       properties: Record<string, unknown>;
-      required?: string[];
+      required?: Array<string>;
     };
   };
   server: {
@@ -70,14 +70,14 @@ export interface MCPResourceContent {
 
 export interface MCPToolResponse {
   toolCallId: string;
-  content: string | MCPContentItem[];
+  content: string | Array<MCPContentItem>;
   _meta?: Record<string, unknown>;
   isError?: boolean;
   toolResult?: unknown;
   rtkApplied?: boolean;
   rtkMode?: "rewrite" | "direct" | "bypass";
   rtkFallbackReason?: string;
-  imagePreviews?: ToolCallImagePreview[];
+  imagePreviews?: Array<ToolCallImagePreview>;
   requiresPermission?: boolean;
   permissionRequest?: {
     toolName: string;
@@ -131,7 +131,7 @@ export interface McpSamplingRequestPayload {
   maxTokens?: number;
   modelPreferences?: McpSamplingModelPreferences;
   requiresVision: boolean;
-  messages: McpSamplingMessage[];
+  messages: Array<McpSamplingMessage>;
 }
 
 export interface McpSamplingDecision {
@@ -154,6 +154,6 @@ export interface McpElicitationDecision {
   requestId: string;
   action: "accept" | "decline" | "cancel";
   /** User-provided values matching the requested schema (accept only). */
-  content?: Record<string, string | number | boolean | string[]>;
+  content?: Record<string, string | number | boolean | Array<string>>;
   reason?: string;
 }

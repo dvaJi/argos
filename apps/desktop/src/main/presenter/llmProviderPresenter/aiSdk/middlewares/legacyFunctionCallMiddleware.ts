@@ -40,10 +40,10 @@ function appendTextToUserMessage(message: ModelMessage, extraText: string): Mode
 }
 
 export function applyLegacyFunctionCallPrompt(
-  messages: ModelMessage[],
-  tools: MCPToolDefinition[],
-  buildPrompt: ((tools: MCPToolDefinition[]) => string) | undefined,
-): ModelMessage[] {
+  messages: Array<ModelMessage>,
+  tools: Array<MCPToolDefinition>,
+  buildPrompt: ((tools: Array<MCPToolDefinition>) => string) | undefined,
+): Array<ModelMessage> {
   if (!tools.length || !buildPrompt) {
     return messages;
   }

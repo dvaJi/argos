@@ -15,7 +15,7 @@ export interface FoldGroup {
   /** Work rows between narrative blocks: each tool call is its own row;
    *  consecutive reasoning blocks collapse into a single thought row. */
   kind: "activity";
-  blocks: DisplayAssistantMessageBlock[];
+  blocks: Array<DisplayAssistantMessageBlock>;
 }
 
 /**
@@ -28,7 +28,7 @@ export interface FoldGroup {
  * (placeholder actions, plans) are skipped entirely so they don't create gaps.
  */
 export const collapseFoldBlocks = (
-  blocks: DisplayAssistantMessageBlock[],
+  blocks: Array<DisplayAssistantMessageBlock>,
 ): Array<
   | FoldGroup
   | {
