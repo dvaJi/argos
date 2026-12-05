@@ -57,6 +57,8 @@ Adopt the three rulesets through `@cloudflare/oxlint-config` + `@shadcn/lint` + 
 - **D8** `@shadcn/lint`: component-definition directories (`packages/ui/shadcn/**`) exempt from `no-restyle`; token rules stay on everywhere.
 - **D9** `**/test/**` stays in ignorePatterns until Phase 4, then un-ignored.
 - **D10** Test mock policy unchanged (`vi.mock` stays; `no-module-mocking` / `no-test-doubles` not adopted — testing-strategy rewrite is out of scope).
+- **D11** (added during Phase 2, commit `c4aa2f16`) Chained `as unknown as` casts are banned via `quality/no-chained-type-assertions`; the single audited escape hatch is `unsafeCoerce<T>()` in `packages/shared/src/lib/coerce.ts`. Every coercion call site is greppable and must carry a justifying comment. Prefer parsers, schemas, or named type guards.
+- **D12** (added during Phase 4) Landmines rules that only fire in test files stay dormant while `**/test/**` is ignored (D9); the co-located `*.test.*` files are linted, so `no-test-doubles` (84 findings) remains off per D10 until the mock policy is revisited.
 
 ## Acceptance criteria
 
