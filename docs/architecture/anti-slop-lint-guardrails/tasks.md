@@ -20,14 +20,17 @@ Order matters: each task maps to one or more commits; `bun run lint` must pass a
 
 ## Phase 2 — Debt burn-down (one rule per commit)
 
-- [ ] T2.1 `quality/no-chained-type-assertions`: fix 104.
-- [ ] T2.2 `no-explicit-any`: fix ~600 (`: any` 297, `as any` 304).
-- [ ] T2.3 `no-non-null-assertion` + `no-confusing-non-null-assertion`: fix ~160.
-- [ ] T2.4 `quality/no-unsafe-dictionary-type`: fix ≤646 `Record<string, unknown>` dictionaries.
-- [ ] T2.5 `quality/no-unknown-returns`: fix enforced subset of 1,231 `: unknown`.
-- [ ] T2.6 `quality/no-known-value-widening` + `quality/no-widen-then-assert`: enable, measure, fix.
-- [ ] T2.7 Remainder: `quality/no-object-parameters` (2), `quality/no-reflect-get/apply` (1), `quality/no-conditional-empty-object-spread` (6), `quality/no-reduce-accumulator-copy`, `quality/no-array-filter-map`.
-- [ ] T2.8 Re-enable every Phase 0 temp-off (or document its permanent `off` in this file).
+- [x] T2.1 `quality/no-chained-type-assertions`: fix 96 (commit `c4aa2f16`). All `as unknown as` chains routed through the audited `unsafeCoerce<T>()` helper (`packages/shared/src/lib/coerce.ts`, spec decision D11 — every coercion greppable + reviewable; new call sites need a justifying comment). Rule now enforced with zero findings.
+- [x] T2.7 Remainder: `quality/no-object-parameters` (generic constraint instead of `object`, `agentToolResultEnvelope`) and `quality/no-reflect-apply` (typed `.apply` call, presenter/index) fixed and enabled; 4 further rules enabled at zero findings: `no-reduce-accumulator-copy`, `no-reflect-get`, `no-unknown-type-aliases`, `no-widen-then-assert`.
+- [ ] T2.2 `no-explicit-any`: 510 findings — backlog (see below).
+- [ ] T2.3 `no-non-null-assertion` (+ confusing variant): 186 findings — backlog.
+- [ ] T2.4 `quality/no-unsafe-dictionary-type`: 648 `Record<string, unknown>` dictionaries — backlog.
+- [ ] T2.5 `quality/no-unknown-returns`: 176 findings — backlog.
+- [ ] T2.6 `quality/no-known-value-widening`: 377 findings — backlog.
+- [ ] T2.x backlog also includes: `no-conditional-empty-object-spread` (192), `quality/no-array-filter-map` (48), `typescript/consistent-type-imports` (40).
+- [ ] T2.8 Re-enable every Phase 0 temp-off (or document its permanent `off` in this file). *Style/small-fix rules re-enabled in Phase 1 commits; `reportUnusedDisableDirectives` deferred to the end of T2.2–T2.6 backlog work (most stale directives suppress `no-explicit-any`/`no-require-imports` that return then).*
+
+**Phase 2 backlog policy (recorded 2026-12-04):** the 8 rules above stay `off` with exact counts pinned as comments in `oxlint.config.ts`; counts only go down. Each rule gets its own enable+fix commit — they are domain-by-domain refactors (typed records, real error types, boundary parsing), not mechanical fixes. Lint is green at every commit in between.
 
 ## Phase 3 — @shadcn/lint
 
