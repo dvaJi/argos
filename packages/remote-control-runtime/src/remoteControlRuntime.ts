@@ -34,17 +34,19 @@ import {
   normalizeTelegramSettingsInput,
   normalizeWeixinIlinkSettingsInput,
   parseTelegramEndpointKey,
-  type DiscordRuntimeStatusSnapshot,
-  type QQBotRuntimeStatusSnapshot,
-  type TelegramPollerStatusSnapshot,
-  type WeixinIlinkRuntimeStatusSnapshot,
+} from "./types";
+import type {
+  DiscordRuntimeStatusSnapshot,
+  QQBotRuntimeStatusSnapshot,
+  TelegramPollerStatusSnapshot,
+  WeixinIlinkRuntimeStatusSnapshot,
 } from "./types";
 import type { ChannelAdapterConfig } from "./types/channel";
 import { REMOTE_CONTROL_ERROR_MESSAGES } from "@argos/shared-contracts/remoteControlErrors";
 import type { RemoteControlRuntimePorts } from "./ports";
 import { RemoteBindingStore } from "./services/remoteBindingStore";
 import { RemoteConversationRunner, setRuntimeDataDir } from "./services/remoteConversationRunner";
-import { TelegramClient } from "./telegram/telegramClient";
+import type { TelegramClient } from "./telegram/telegramClient";
 import { ChannelManager } from "./channelManager";
 import { TelegramAdapter } from "./adapters/telegram/TelegramAdapter";
 import { DiscordAdapter } from "./adapters/discord/DiscordAdapter";
@@ -792,7 +794,9 @@ export class RemoteControlRuntime {
   }
 
   private async rebuildTelegramRuntime(): Promise<void> {
-    if (this.ports.configOnly) return;
+    if (this.ports.configOnly) {
+      return;
+    }
     const settings = this.buildTelegramSettingsSnapshot();
     const botToken = settings.botToken.trim();
 
@@ -829,7 +833,9 @@ export class RemoteControlRuntime {
   }
 
   private async rebuildQQBotRuntime(): Promise<void> {
-    if (this.ports.configOnly) return;
+    if (this.ports.configOnly) {
+      return;
+    }
     const settings = this.buildQQBotSettingsSnapshot();
 
     if (!settings.remoteEnabled || !settings.appId.trim() || !settings.clientSecret.trim()) {
@@ -866,7 +872,9 @@ export class RemoteControlRuntime {
   }
 
   private async rebuildDiscordRuntime(): Promise<void> {
-    if (this.ports.configOnly) return;
+    if (this.ports.configOnly) {
+      return;
+    }
     const settings = this.buildDiscordSettingsSnapshot();
 
     if (!settings.remoteEnabled || !settings.botToken.trim()) {
@@ -924,7 +932,9 @@ export class RemoteControlRuntime {
   }
 
   private async rebuildWeixinIlinkAccountRuntime(accountId: string): Promise<void> {
-    if (this.ports.configOnly) return;
+    if (this.ports.configOnly) {
+      return;
+    }
     const remoteConfig = this.bindingStore.getWeixinIlinkConfig();
     const account = remoteConfig.accounts.find((entry) => entry.accountId === accountId.trim());
     if (

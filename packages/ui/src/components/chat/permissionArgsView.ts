@@ -31,7 +31,9 @@ function str(value: unknown): string | undefined {
 
 export function describePermissionArgs(toolName: string, rawArgs: string): PermissionArgsView {
   const raw = rawArgs.trim();
-  if (!raw) return { sections: [] };
+  if (!raw) {
+    return { sections: [] };
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -46,7 +48,9 @@ export function describePermissionArgs(toolName: string, rawArgs: string): Permi
     if (command !== undefined) {
       const sections: Array<PermissionArgsSection> = [{ label: "Command", code: command }];
       const timeout = args.timeout;
-      if (typeof timeout === "number") sections.push({ label: "Timeout", text: `${timeout}s` });
+      if (typeof timeout === "number") {
+        sections.push({ label: "Timeout", text: `${timeout}s` });
+      }
       const lines = lineCount(command);
       return { summary: lines > 1 ? `Run a ${lines}-line command` : "Run a command", sections };
     }
@@ -71,7 +75,9 @@ export function describePermissionArgs(toolName: string, rawArgs: string): Permi
     const sections = edits.flatMap((edit, index) => {
       const oldText = str(edit.oldText) ?? str(edit.old_string);
       const newText = str(edit.newText) ?? str(edit.new_string);
-      if (oldText === undefined || newText === undefined) return [];
+      if (oldText === undefined || newText === undefined) {
+        return [];
+      }
       const suffix = edits.length > 1 ? ` ${index + 1}` : "";
       return [
         { label: `Replace${suffix}`, code: oldText },

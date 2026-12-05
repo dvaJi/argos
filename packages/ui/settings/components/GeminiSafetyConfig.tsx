@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "#shadcn/components/ui/accordion";
 import { Label } from "#shadcn/components/ui/label";
 import { Slider } from "#shadcn/components/ui/slider";
-import { levelToValueMap, safetyCategories, type SafetyCategoryKey, type SafetySettingValue } from "#/lib/gemini";
+import { levelToValueMap, safetyCategories } from "#/lib/gemini";
+import type { SafetyCategoryKey, SafetySettingValue } from "#/lib/gemini";
 import type { LLM_PROVIDER } from "@argos/shared/presenter";
 
 interface GeminiSafetyConfigProps {

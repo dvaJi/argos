@@ -235,6 +235,8 @@ export function resolveConflictFromDecisions(
 }
 
 export function decisionsUsageFromResult(result: MemoryDecisionsResult | null): { cost?: number } | null {
-  if (!result?.usage) return null;
+  if (!result?.usage) {
+    return null;
+  }
   return { cost: result.usage.cost };
 }

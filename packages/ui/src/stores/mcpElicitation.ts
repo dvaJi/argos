@@ -99,13 +99,19 @@ const buildContent = (): Record<string, ElicitationFieldValue> => {
   for (const [key, prop] of Object.entries(properties)) {
     const raw = mcpElicitationStore.state.values[key];
     if (Array.isArray(raw)) {
-      if (raw.length > 0) content[key] = raw;
+      if (raw.length > 0) {
+        content[key] = raw;
+      }
       continue;
     }
-    if (typeof raw !== "string" || !raw.trim()) continue;
+    if (typeof raw !== "string" || !raw.trim()) {
+      continue;
+    }
     if (prop.type === "number" || prop.type === "integer") {
       const parsed = Number(raw);
-      if (Number.isFinite(parsed)) content[key] = prop.type === "integer" ? Math.trunc(parsed) : parsed;
+      if (Number.isFinite(parsed)) {
+        content[key] = prop.type === "integer" ? Math.trunc(parsed) : parsed;
+      }
       continue;
     }
     if (prop.type === "boolean") {
@@ -117,7 +123,9 @@ const buildContent = (): Record<string, ElicitationFieldValue> => {
         .split(",")
         .map((item) => item.trim())
         .filter(Boolean);
-      if (list.length > 0) content[key] = list;
+      if (list.length > 0) {
+        content[key] = list;
+      }
       continue;
     }
     content[key] = raw;
@@ -127,7 +135,9 @@ const buildContent = (): Record<string, ElicitationFieldValue> => {
 
 const submitDecision = async (action: McpElicitationDecision["action"]) => {
   const request = mcpElicitationStore.state.request;
-  if (!request) return;
+  if (!request) {
+    return;
+  }
   const missing = [...requiredFields(request)].filter((key) => {
     return action === "accept" && !hasInput(mcpElicitationStore.state.values[key]);
   });
@@ -150,22 +160,30 @@ const submitDecision = async (action: McpElicitationDecision["action"]) => {
 };
 
 const handleElicitationRequest = (payload: { request: unknown }) => {
-  if (!payload?.request) return;
+  if (!payload?.request) {
+    return;
+  }
   openRequest(payload.request as McpElicitationRequestPayload);
 };
 
 const handleElicitationCancelled = (payload: { requestId: string }) => {
-  if (payload?.requestId) removeRequest(payload.requestId);
+  if (payload?.requestId) {
+    removeRequest(payload.requestId);
+  }
 };
 
 const handleElicitationDecision = (payload: { decision: unknown }) => {
   const decision = payload.decision as McpElicitationDecision | undefined;
-  if (decision?.requestId) removeRequest(decision.requestId);
+  if (decision?.requestId) {
+    removeRequest(decision.requestId);
+  }
 };
 
 const initMcpElicitation = () => {
   subscriberCount += 1;
-  if (eventCleanups.length > 0) return;
+  if (eventCleanups.length > 0) {
+    return;
+  }
   eventCleanups = [
     mcpClient.onElicitationRequest(handleElicitationRequest),
     mcpClient.onElicitationCancelled(handleElicitationCancelled),
@@ -175,10 +193,14 @@ const initMcpElicitation = () => {
 
 const cleanupMcpElicitation = () => {
   subscriberCount = Math.max(0, subscriberCount - 1);
-  if (subscriberCount > 0) return;
+  if (subscriberCount > 0) {
+    return;
+  }
   const cleanups = eventCleanups;
   eventCleanups = [];
-  for (const cleanup of cleanups) cleanup();
+  for (const cleanup of cleanups) {
+    cleanup();
+  }
 };
 
 export function useMcpElicitationStore() {

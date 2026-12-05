@@ -5,7 +5,7 @@ import { Badge } from "#shadcn/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "#shadcn/components/ui/popover";
 import { Icon } from "@iconify/react";
 import ModelConfigItem from "#/components/settings/ModelConfigItem";
-import { type RENDERER_MODEL_META } from "@argos/shared/presenter";
+import type { RENDERER_MODEL_META } from "@argos/shared/presenter";
 import { ModelType } from "@argos/shared/model";
 import { useModelStore } from "#/stores/modelStore";
 import AddCustomModelButton from "./AddCustomModelButton";
@@ -110,7 +110,9 @@ const statusSortWeight = (model: RENDERER_MODEL_META) => (model.enabled ? 0 : 1)
 const buildStatusSortOrder = (models: Array<RENDERER_MODEL_META>) => {
   const orderedModels = models.toSorted((left, right) => {
     const statusDifference = statusSortWeight(left) - statusSortWeight(right);
-    if (statusDifference !== 0) return statusDifference;
+    if (statusDifference !== 0) {
+      return statusDifference;
+    }
     return modelNameCollator.compare(left.name, right.name);
   });
   const nextOrder: Record<string, number> = {};
@@ -127,7 +129,9 @@ type ModelFilterContext = {
   selectedTypes: Array<ModelType>;
 };
 const matchesSearch = (model: RENDERER_MODEL_META, normalizedSearchQuery: string) => {
-  if (!normalizedSearchQuery) return true;
+  if (!normalizedSearchQuery) {
+    return true;
+  }
   return (
     model.name.toLowerCase().includes(normalizedSearchQuery) ||
     model.id.toLowerCase().includes(normalizedSearchQuery) ||
@@ -164,15 +168,23 @@ const sortModels = (
     if (filterSort === "newest") {
       // Undated models sink below dated ones; ties fall back to name.
       const dateDifference = (right.createdAt ?? 0) - (left.createdAt ?? 0);
-      if (dateDifference !== 0) return dateDifference;
+      if (dateDifference !== 0) {
+        return dateDifference;
+      }
       return modelNameCollator.compare(left.name, right.name);
     }
     const leftRank = statusSortOrder[getModelKey(left)];
     const rightRank = statusSortOrder[getModelKey(right)];
     if (leftRank !== undefined || rightRank !== undefined) {
-      if (leftRank === undefined) return 1;
-      if (rightRank === undefined) return -1;
-      if (leftRank !== rightRank) return leftRank - rightRank;
+      if (leftRank === undefined) {
+        return 1;
+      }
+      if (rightRank === undefined) {
+        return -1;
+      }
+      if (leftRank !== rightRank) {
+        return leftRank - rightRank;
+      }
     }
     return modelNameCollator.compare(left.name, right.name);
   });
@@ -205,11 +217,21 @@ const buildFacetCounts = (allModels: Array<RENDERER_MODEL_META>): ModelFacetCoun
   };
   for (const model of allModels) {
     counts.total += 1;
-    if (model.vision) counts.capabilities.vision += 1;
-    if (model.functionCall) counts.capabilities.functionCall += 1;
-    if (model.reasoning) counts.capabilities.reasoning += 1;
-    if (model.enableSearch) counts.capabilities.search += 1;
-    if (model.isFree) counts.capabilities.free += 1;
+    if (model.vision) {
+      counts.capabilities.vision += 1;
+    }
+    if (model.functionCall) {
+      counts.capabilities.functionCall += 1;
+    }
+    if (model.reasoning) {
+      counts.capabilities.reasoning += 1;
+    }
+    if (model.enableSearch) {
+      counts.capabilities.search += 1;
+    }
+    if (model.isFree) {
+      counts.capabilities.free += 1;
+    }
     const type = getModelTypeValue(model);
     counts.types[type] = (counts.types[type] ?? 0) + 1;
   }
@@ -669,14 +691,22 @@ export default function ProviderModelList({
   const getBatchTargetModels = (providerId: string) => {
     const pModels = filteredProviderModels.find((p) => p.providerId === providerId)?.models ?? [];
     const pCustomModels = filteredCustomModels.filter((model) => model.providerId === providerId);
-    if (pCustomModels.length === 0) return pModels;
+    if (pCustomModels.length === 0) {
+      return pModels;
+    }
     const dedupedModels = new Map<string, RENDERER_MODEL_META>();
-    for (const model of pModels) dedupedModels.set(getModelKey(model), model);
-    for (const model of pCustomModels) dedupedModels.set(getModelKey(model), model);
+    for (const model of pModels) {
+      dedupedModels.set(getModelKey(model), model);
+    }
+    for (const model of pCustomModels) {
+      dedupedModels.set(getModelKey(model), model);
+    }
     return Array.from(dedupedModels.values());
   };
   const enableAllModels = async (providerId: string) => {
-    if (isProviderBatchPending(providerId)) return;
+    if (isProviderBatchPending(providerId)) {
+      return;
+    }
     setProviderBatchPendingAction(providerId, "enable");
     try {
       await modelStore.enableAllModels(providerId, getBatchTargetModels(providerId));
@@ -686,7 +716,9 @@ export default function ProviderModelList({
     setProviderBatchPendingAction(providerId);
   };
   const disableAllModels = async (providerId: string) => {
-    if (isProviderBatchPending(providerId)) return;
+    if (isProviderBatchPending(providerId)) {
+      return;
+    }
     setProviderBatchPendingAction(providerId, "disable");
     try {
       await modelStore.disableAllModels(providerId, getBatchTargetModels(providerId));

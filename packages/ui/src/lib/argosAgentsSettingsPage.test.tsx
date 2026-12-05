@@ -44,7 +44,9 @@ vi.mock("#settings/components/AgentExtensionPolicyPanel", () => ({ default: () =
 vi.mock("#settings/components/PiPackagesPanel", () => ({ default: () => null }));
 
 const flush = async () => {
-  for (let i = 0; i < 8; i++) await act(async () => await Promise.resolve());
+  for (let i = 0; i < 8; i++) {
+    await act(async () => await Promise.resolve());
+  }
 };
 
 const typeInto = (input: HTMLInputElement | HTMLTextAreaElement, value: string) => {

@@ -7,8 +7,8 @@ import {
   classifyRemoteMachineTransportError,
   isRemoteMachinePairingErrorCode,
   parseRemoteMachinePairingLink,
-  type RemoteMachinePairingErrorCode,
 } from "@argos/shared/remoteMachinePairing";
+import type { RemoteMachinePairingErrorCode } from "@argos/shared/remoteMachinePairing";
 
 const DAEMON_PORT_CHANNEL = "get-daemon-port";
 const PAIR_REMOTE_MACHINE_CHANNEL = "pair-remote-machine";
@@ -36,7 +36,9 @@ function credentialPath(): string {
 
 function readCredentials(): StoredCredentials {
   try {
-    if (!existsSync(credentialPath())) return {};
+    if (!existsSync(credentialPath())) {
+      return {};
+    }
     const parsed = JSON.parse(readFileSync(credentialPath(), "utf8"));
     return parsed && typeof parsed === "object" ? (parsed as StoredCredentials) : {};
   } catch (error) {
@@ -57,7 +59,9 @@ function writeCredentials(credentials: StoredCredentials): void {
 }
 
 async function encryptCredential(value: string): Promise<string> {
-  if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error("Secure credential storage is unavailable");
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) {
+    throw new Error("Secure credential storage is unavailable");
+  }
   return (await safeStorage.encryptStringAsync(value)).toString("base64");
 }
 
@@ -76,7 +80,9 @@ async function reEncryptCredential(credentialRef: string, token: string, previou
     // No await from here on: compare and write atomically with respect to other handlers.
     const credentials = readCredentials();
     const stored = credentials[credentialRef];
-    if (!stored || stored.encrypted !== previousEncrypted) return;
+    if (!stored || stored.encrypted !== previousEncrypted) {
+      return;
+    }
     credentials[credentialRef] = { ...stored, encrypted };
     writeCredentials(credentials);
   } catch (error) {
@@ -85,7 +91,9 @@ async function reEncryptCredential(credentialRef: string, token: string, previou
 }
 
 async function revokeIssuedSession(remoteUrl: string, sessionId: string | undefined, token: string): Promise<void> {
-  if (!sessionId) return;
+  if (!sessionId) {
+    return;
+  }
   try {
     await fetch(`${remoteUrl}/api/v1/sessions/${encodeURIComponent(sessionId)}`, {
       method: "DELETE",
@@ -114,10 +122,14 @@ export function registerDaemonPortHandler(): void {
       }
     };
     reportProgress("parsing");
-    if (typeof pairingUrl !== "string") return pairingError("pairing_invalid", "Enter a pairing link.");
+    if (typeof pairingUrl !== "string") {
+      return pairingError("pairing_invalid", "Enter a pairing link.");
+    }
 
     const parsed = parseRemoteMachinePairingLink(pairingUrl);
-    if (!parsed.ok) return pairingError(parsed.error.code, parsed.error.message);
+    if (!parsed.ok) {
+      return pairingError(parsed.error.code, parsed.error.message);
+    }
 
     let issuedSession: { remoteUrl: string; sessionId?: string; token: string } | null = null;
     try {
@@ -229,12 +241,18 @@ export function registerDaemonPortHandler(): void {
 
   ipcMain.removeHandler(GET_REMOTE_MACHINE_CREDENTIAL_CHANNEL);
   ipcMain.handle(GET_REMOTE_MACHINE_CREDENTIAL_CHANNEL, async (_event, credentialRef: unknown) => {
-    if (typeof credentialRef !== "string") return null;
+    if (typeof credentialRef !== "string") {
+      return null;
+    }
     const stored = readCredentials()[credentialRef];
-    if (!stored) return null;
+    if (!stored) {
+      return null;
+    }
     try {
       const { token, shouldReEncrypt } = await decryptCredential(stored.encrypted);
-      if (shouldReEncrypt) await reEncryptCredential(credentialRef, token, stored.encrypted);
+      if (shouldReEncrypt) {
+        await reEncryptCredential(credentialRef, token, stored.encrypted);
+      }
       return { token, remoteUrl: stored.remoteUrl, sessionId: stored.sessionId };
     } catch {
       return null;
@@ -245,10 +263,14 @@ export function registerDaemonPortHandler(): void {
   ipcMain.handle(
     DELETE_REMOTE_MACHINE_CREDENTIAL_CHANNEL,
     async (_event, credentialRef: unknown, revokeRemoteSession: unknown = true) => {
-      if (typeof credentialRef !== "string") return { localRemoved: false, remoteRevoked: null };
+      if (typeof credentialRef !== "string") {
+        return { localRemoved: false, remoteRevoked: null };
+      }
       const credentials = readCredentials();
       const stored = credentials[credentialRef];
-      if (!stored) return { localRemoved: false, remoteRevoked: null };
+      if (!stored) {
+        return { localRemoved: false, remoteRevoked: null };
+      }
       let remoteRevoked: boolean | null = null;
       if (revokeRemoteSession !== false && stored.sessionId) {
         try {

@@ -14,7 +14,9 @@ interface SettledBannerProps {
  */
 export default function SettledBanner({ sessionId }: SettledBannerProps) {
   const isSettled = useIsSessionSettled(sessionId);
-  if (!sessionId || !isSettled) return null;
+  if (!sessionId || !isSettled) {
+    return null;
+  }
 
   const handleUnsettle = () => {
     unsettleSession(sessionId);

@@ -30,14 +30,18 @@ function loadFastGptConfigsFromMcp(
 ) {
   try {
     const serverConfig = mcpServers["fastGptKnowledge"];
-    if (!serverConfig?.env) return;
+    if (!serverConfig?.env) {
+      return;
+    }
     const envObj = typeof serverConfig.env === "string" ? JSON.parse(serverConfig.env) : serverConfig.env;
     const configs = (
       envObj as {
         configs?: Array<FastGptConfig>;
       } | null
     )?.configs;
-    if (configs) setConfigs(configs);
+    if (configs) {
+      setConfigs(configs);
+    }
   } catch {}
 }
 const FastGptKnowledgeSettings = () => {
@@ -84,7 +88,9 @@ const FastGptKnowledgeSettings = () => {
     editingIndexRef.current = -1;
   };
   const saveConfig = async () => {
-    if (!isValid) return;
+    if (!isValid) {
+      return;
+    }
     if (isEditing && editingIndexRef.current !== -1) {
       setConfigs((prev) =>
         prev.map((config, index) =>
@@ -133,16 +139,22 @@ const FastGptKnowledgeSettings = () => {
     } catch {}
   };
   const toggleMcpServer = async () => {
-    if (!mcpStore.mcpEnabled) return;
+    if (!mcpStore.mcpEnabled) {
+      return;
+    }
     await mcpStore.toggleServer("fastGptKnowledge");
   };
   const { ready: configReady, mcpServers } = mcpStore.config;
   useEffect(() => {
-    if (!configReady) return;
+    if (!configReady) {
+      return;
+    }
     loadFastGptConfigsFromMcp(mcpServers, setConfigs);
   }, [configReady, mcpServers]);
   useEffect(() => {
-    if (!mcpStore.mcpEnabled && isMcpEnabled) mcpStore.toggleServer("fastGptKnowledge");
+    if (!mcpStore.mcpEnabled && isMcpEnabled) {
+      mcpStore.toggleServer("fastGptKnowledge");
+    }
   }, [mcpStore, isMcpEnabled]);
   return (
     <div className="border rounded-lg overflow-hidden">
@@ -202,7 +214,7 @@ const FastGptKnowledgeSettings = () => {
                   <span className="font-medium text-sm">{config.description}</span>
                   <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                     <div>
-                      <span className="font-medium">API Key:</span> {config.apiKey.substring(0, 8) + "****"}
+                      <span className="font-medium">API Key:</span> {config.apiKey.slice(0, 8) + "****"}
                     </div>
                     <div>
                       <span className="font-medium">Dataset ID:</span> {config.datasetId}

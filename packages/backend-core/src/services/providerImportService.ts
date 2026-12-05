@@ -6,22 +6,21 @@ import { nanoid } from "nanoid";
 import type { IConfigPresenter, LLM_PROVIDER, MODEL_META } from "@argos/shared/presenter";
 import type { SqliteReaderFactory } from "../host/interfaces";
 import { ModelType } from "@argos/shared/model";
-import {
-  PROVIDER_IMPORT_CUSTOM_API_TYPES,
-  PROVIDER_IMPORT_SOURCE_IDS,
-  type ProviderImportApplyMode,
-  type ProviderImportApplyResult,
-  type ProviderImportApplyResultItem,
-  type ProviderImportCustomApiType,
-  type ProviderImportMapping,
-  type ProviderImportPlannedProvider,
-  type ProviderImportProviderPreview,
-  type ProviderImportRawModel,
-  type ProviderImportRawProvider,
-  type ProviderImportScanResult,
-  type ProviderImportSelection,
-  type ProviderImportSourceId,
-  type ProviderImportSourceScan,
+import { PROVIDER_IMPORT_CUSTOM_API_TYPES, PROVIDER_IMPORT_SOURCE_IDS } from "@argos/shared/providerImport";
+import type {
+  ProviderImportApplyMode,
+  ProviderImportApplyResult,
+  ProviderImportApplyResultItem,
+  ProviderImportCustomApiType,
+  ProviderImportMapping,
+  ProviderImportPlannedProvider,
+  ProviderImportProviderPreview,
+  ProviderImportRawModel,
+  ProviderImportRawProvider,
+  ProviderImportScanResult,
+  ProviderImportSelection,
+  ProviderImportSourceId,
+  ProviderImportSourceScan,
 } from "@argos/shared/providerImport";
 import type { ProviderChange } from "@argos/shared/provider-operations";
 
@@ -178,13 +177,13 @@ const normalizeToken = (value: string | undefined): string =>
   (value ?? "")
     .trim()
     .toLowerCase()
-    .replace(/[_\s.]+/g, "-");
+    .replaceAll(/[_\s.]+/g, "-");
 
 const normalizeUrl = (value: string | undefined): string => (value ?? "").trim().replace(/\/+$/, "");
 
 const hasHttpBaseUrl = (value: string | undefined): boolean => /^https?:\/\//i.test(normalizeUrl(value));
 
-const normalizeName = (value: string | undefined): string => normalizeToken(value).replace(/[^a-z0-9-]/g, "");
+const normalizeName = (value: string | undefined): string => normalizeToken(value).replaceAll(/[^a-z0-9-]/g, "");
 
 const isOpenAIName = (value: string): boolean => {
   const normalized = normalizeName(value);
@@ -192,14 +191,22 @@ const isOpenAIName = (value: string): boolean => {
 };
 
 const maskApiKey = (value: string): string => {
-  if (!value) return "";
-  if (value.length <= 4) return "****";
-  if (value.length <= 8) return `${value.slice(0, 2)}***${value.slice(-2)}`;
+  if (!value) {
+    return "";
+  }
+  if (value.length <= 4) {
+    return "****";
+  }
+  if (value.length <= 8) {
+    return `${value.slice(0, 2)}***${value.slice(-2)}`;
+  }
   return `${value.slice(0, 4)}...${value.slice(-4)}`;
 };
 
 const safeJsonParse = (value: unknown): unknown => {
-  if (typeof value !== "string") return value;
+  if (typeof value !== "string") {
+    return value;
+  }
   try {
     return JSON.parse(value);
   } catch {
@@ -214,8 +221,12 @@ const toObjectValue = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
 const toBooleanValue = (value: unknown, fallback: boolean): boolean => {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "number") return value !== 0;
+  if (typeof value === "boolean") {
+    return value;
+  }
+  if (typeof value === "number") {
+    return value !== 0;
+  }
   return fallback;
 };
 
@@ -224,7 +235,9 @@ const uniqueStrings = (values: Array<string>): Array<string> => {
   const result: Array<string> = [];
   for (const value of values) {
     const trimmed = value.trim();
-    if (!trimmed || seen.has(trimmed)) continue;
+    if (!trimmed || seen.has(trimmed)) {
+      continue;
+    }
     seen.add(trimmed);
     result.push(trimmed);
   }
@@ -242,13 +255,19 @@ const replaceDisallowedControlCharacters = (value: string): string => {
 
 const isImportableApiKey = (value: string): boolean => {
   const trimmed = value.trim();
-  if (!trimmed) return false;
-  if (trimmed.includes("${") || trimmed.includes("{{")) return false;
+  if (!trimmed) {
+    return false;
+  }
+  if (trimmed.includes("${") || trimmed.includes("{{")) {
+    return false;
+  }
   return !API_KEY_PLACEHOLDERS.has(trimmed.toLowerCase());
 };
 
 const normalizeModels = (models: unknown): Array<ProviderImportRawModel> => {
-  if (!Array.isArray(models)) return [];
+  if (!Array.isArray(models)) {
+    return [];
+  }
 
   return models
     .flatMap((model) => {
@@ -261,7 +280,9 @@ const normalizeModels = (models: unknown): Array<ProviderImportRawModel> => {
 
       const item = model as Record<string, unknown>;
       const id = toStringValue(item.id ?? item.name ?? item.model);
-      if (!id) return [];
+      if (!id) {
+        return [];
+      }
       return [
         {
           id,
@@ -285,7 +306,9 @@ const normalizeModelCollection = (models: unknown): Array<ProviderImportRawModel
   return Object.entries(models as Record<string, unknown>)
     .flatMap(([id, model]) => {
       const modelId = id.trim();
-      if (!modelId) return [];
+      if (!modelId) {
+        return [];
+      }
       const item = toObjectValue(model);
       return [
         {
@@ -402,7 +425,9 @@ export class ProviderImportService {
     }
     const selectedProviders = PROVIDER_IMPORT_SOURCE_IDS.flatMap((sourceId) => {
       const selectedIds = selectedBySource.get(sourceId);
-      if (!selectedIds || selectedIds.size === 0) return [];
+      if (!selectedIds || selectedIds.size === 0) {
+        return [];
+      }
       return session.rawProviders.filter((provider) => provider.sourceId === sourceId && selectedIds.has(provider.id));
     });
 
@@ -441,10 +466,18 @@ export class ProviderImportService {
       .filter((result): result is ProviderImportApplyResultItem => Boolean(result));
     const summary = orderedResults.reduce(
       (acc, result) => {
-        if (result.status === "created") acc.created += 1;
-        if (result.status === "updated") acc.updated += 1;
-        if (result.status === "skipped") acc.skipped += 1;
-        if (result.status === "overwritten") acc.overwritten += 1;
+        if (result.status === "created") {
+          acc.created += 1;
+        }
+        if (result.status === "updated") {
+          acc.updated += 1;
+        }
+        if (result.status === "skipped") {
+          acc.skipped += 1;
+        }
+        if (result.status === "overwritten") {
+          acc.overwritten += 1;
+        }
         if (result.status === "created" || result.status === "updated") {
           acc.imported += 1;
           acc.models += result.modelCount;
@@ -580,11 +613,15 @@ export class ProviderImportService {
   }
 
   private readAlma(definition: SourceDefinition, dbPath: string): Array<ProviderImportRawProvider> {
-    if (!this.sqliteReader) return [];
+    if (!this.sqliteReader) {
+      return [];
+    }
     const db = this.sqliteReader(dbPath);
     try {
       const table = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'providers'").get();
-      if (!table) return [];
+      if (!table) {
+        return [];
+      }
 
       const rows = db
         .prepare(
@@ -652,7 +689,9 @@ export class ProviderImportService {
         }
 
         return providers.flatMap((provider, index) => {
-          if (!provider || typeof provider !== "object") return [];
+          if (!provider || typeof provider !== "object") {
+            return [];
+          }
           const item = provider as Record<string, unknown>;
           const apiKey = toStringValue(item.apiKey);
           const type = toStringValue(item.type || item.id);
@@ -729,7 +768,9 @@ export class ProviderImportService {
 
   private readYamlProviders(definition: SourceDefinition, providers: Array<unknown>): Array<ProviderImportRawProvider> {
     return providers.flatMap((provider, index) => {
-      if (!provider || typeof provider !== "object") return [];
+      if (!provider || typeof provider !== "object") {
+        return [];
+      }
       const item = provider as Record<string, unknown>;
       const apiKey = toStringValue(item.apiKey || item.api_key);
       const type = toStringValue(item.type);
@@ -752,11 +793,15 @@ export class ProviderImportService {
   }
 
   private readCcSwitch(definition: SourceDefinition, dbPath: string): Array<ProviderImportRawProvider> {
-    if (!this.sqliteReader) return [];
+    if (!this.sqliteReader) {
+      return [];
+    }
     const db = this.sqliteReader(dbPath);
     try {
       const table = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'providers'").get();
-      if (!table) return [];
+      if (!table) {
+        return [];
+      }
 
       const rows = db
         .prepare(
@@ -893,11 +938,21 @@ export class ProviderImportService {
 
   private resolveCcSwitchOpenCodeApiType(npmPackage: string): string {
     const normalized = npmPackage.trim().toLowerCase();
-    if (normalized.includes("anthropic")) return "anthropic";
-    if (normalized.includes("google")) return "gemini";
-    if (normalized.includes("amazon-bedrock")) return "aws-bedrock";
-    if (normalized.includes("openai-compatible")) return "openai-completions";
-    if (normalized.includes("openai")) return "openai-responses";
+    if (normalized.includes("anthropic")) {
+      return "anthropic";
+    }
+    if (normalized.includes("google")) {
+      return "gemini";
+    }
+    if (normalized.includes("amazon-bedrock")) {
+      return "aws-bedrock";
+    }
+    if (normalized.includes("openai-compatible")) {
+      return "openai-completions";
+    }
+    if (normalized.includes("openai")) {
+      return "openai-responses";
+    }
     return "openai-completions";
   }
 
@@ -1080,28 +1135,66 @@ export class ProviderImportService {
   }
 
   private detectProviderIdFromBaseUrl(baseUrl: string): string {
-    if (baseUrl.includes("api.anthropic.com")) return "anthropic";
-    if (baseUrl.includes("ppinfra.com")) return "ppio";
-    if (baseUrl.includes("api.deepseek.com")) return "deepseek";
+    if (baseUrl.includes("api.anthropic.com")) {
+      return "anthropic";
+    }
+    if (baseUrl.includes("ppinfra.com")) {
+      return "ppio";
+    }
+    if (baseUrl.includes("api.deepseek.com")) {
+      return "deepseek";
+    }
     if (baseUrl.includes("api.minimaxi.com") || baseUrl.includes("api.minimax.io")) {
       return "minimax";
     }
-    if (baseUrl.includes("bigmodel.cn") || baseUrl.includes("api.z.ai")) return "zhipu";
-    if (baseUrl.includes("api.moonshot.cn") || baseUrl.includes("api.kimi.com")) return "moonshot";
-    if (baseUrl.includes("dashscope.aliyuncs.com")) return "dashscope";
-    if (baseUrl.includes("volces.com") || baseUrl.includes("bytepluses.com")) return "doubao";
-    if (baseUrl.includes("api.siliconflow.cn")) return "silicon";
-    if (baseUrl.includes("openrouter.ai")) return "openrouter";
-    if (baseUrl.includes("aihubmix.com")) return "aihubmix";
-    if (baseUrl.includes("modelscope.cn")) return "modelscope";
-    if (baseUrl.includes("api.mistral.ai")) return "mistral";
-    if (baseUrl.includes("api.x.ai")) return "grok";
-    if (baseUrl.includes("api.groq.com")) return "groq";
-    if (baseUrl.includes("api.together.xyz")) return "together";
-    if (baseUrl.includes("jiekou.ai")) return "jiekou";
-    if (baseUrl.includes("zenmux.ai")) return "zenmux";
-    if (baseUrl.includes("api.poe.com")) return "poe";
-    if (baseUrl.includes("generativelanguage.googleapis.com")) return "gemini";
+    if (baseUrl.includes("bigmodel.cn") || baseUrl.includes("api.z.ai")) {
+      return "zhipu";
+    }
+    if (baseUrl.includes("api.moonshot.cn") || baseUrl.includes("api.kimi.com")) {
+      return "moonshot";
+    }
+    if (baseUrl.includes("dashscope.aliyuncs.com")) {
+      return "dashscope";
+    }
+    if (baseUrl.includes("volces.com") || baseUrl.includes("bytepluses.com")) {
+      return "doubao";
+    }
+    if (baseUrl.includes("api.siliconflow.cn")) {
+      return "silicon";
+    }
+    if (baseUrl.includes("openrouter.ai")) {
+      return "openrouter";
+    }
+    if (baseUrl.includes("aihubmix.com")) {
+      return "aihubmix";
+    }
+    if (baseUrl.includes("modelscope.cn")) {
+      return "modelscope";
+    }
+    if (baseUrl.includes("api.mistral.ai")) {
+      return "mistral";
+    }
+    if (baseUrl.includes("api.x.ai")) {
+      return "grok";
+    }
+    if (baseUrl.includes("api.groq.com")) {
+      return "groq";
+    }
+    if (baseUrl.includes("api.together.xyz")) {
+      return "together";
+    }
+    if (baseUrl.includes("jiekou.ai")) {
+      return "jiekou";
+    }
+    if (baseUrl.includes("zenmux.ai")) {
+      return "zenmux";
+    }
+    if (baseUrl.includes("api.poe.com")) {
+      return "poe";
+    }
+    if (baseUrl.includes("generativelanguage.googleapis.com")) {
+      return "gemini";
+    }
     return "";
   }
 
@@ -1183,7 +1276,7 @@ export class ProviderImportService {
   }
 
   private buildCustomProviderBaseId(rawProvider: ProviderImportRawProvider): string {
-    const rawId = normalizeToken(rawProvider.sourceProviderId || rawProvider.name).replace(/[^a-z0-9-]/g, "-");
+    const rawId = normalizeToken(rawProvider.sourceProviderId || rawProvider.name).replaceAll(/[^a-z0-9-]/g, "-");
     return `${SOURCE_PREFIX[rawProvider.sourceId]}_${rawId || "provider"}`;
   }
 

@@ -35,7 +35,7 @@ export class ModelStatusHelper {
   }
 
   private getStatusKey(providerId: string, modelId: string): string {
-    const formattedModelId = modelId.replace(/\./g, "-");
+    const formattedModelId = modelId.replaceAll(".", "-");
     return `${MODEL_STATUS_KEY_PREFIX}${providerId}_${formattedModelId}`;
   }
 

@@ -41,7 +41,7 @@ const installCommands = [
   {
     title: "PowerShell installer",
     platform: "Windows",
-    detail: "Installs to %USERPROFILE%\\.argos\\bin unless ARGOS_INSTALL_DIR is set.",
+    detail: String.raw`Installs to %USERPROFILE%\.argos\bin unless ARGOS_INSTALL_DIR is set.`,
     language: "powershell",
     command: `irm ${INSTALL_RAW}/install.ps1 | iex`,
   },

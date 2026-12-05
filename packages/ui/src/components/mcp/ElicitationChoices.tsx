@@ -28,8 +28,11 @@ export function ElicitationChoices({
   const selected = Array.isArray(value) ? value : typeof value === "string" && value ? [value] : [];
   const pick = (option: string) => {
     const isOn = selected.includes(option);
-    if (multiple) onChange(isOn ? selected.filter((item) => item !== option) : [...selected, option]);
-    else onChange(isOn ? "" : option);
+    if (multiple) {
+      onChange(isOn ? selected.filter((item) => item !== option) : [...selected, option]);
+    } else {
+      onChange(isOn ? "" : option);
+    }
   };
   return (
     <div className="space-y-1.5" role="group" aria-label={label}>

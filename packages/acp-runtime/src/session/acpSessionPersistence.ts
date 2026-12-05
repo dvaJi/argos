@@ -1,4 +1,4 @@
-import * as fs from "fs";
+import * as fs from "node:fs";
 import type * as schema from "@agentclientprotocol/sdk/unstable";
 import type {
   CONVERSATION_SETTINGS,
@@ -305,7 +305,9 @@ export class AcpSessionPersistence {
 
   isWorkdirUsable(workdir?: string | null): boolean {
     const trimmed = workdir?.trim();
-    if (!trimmed) return false;
+    if (!trimmed) {
+      return false;
+    }
 
     try {
       return Boolean(fs.existsSync(trimmed) && fs.statSync(trimmed).isDirectory());
@@ -364,7 +366,9 @@ export class AcpSessionPersistence {
 
   private buildRemoteSessionTitle(agentName: string, session: schema.SessionInfo): string {
     const title = session.title?.trim();
-    if (title) return title;
+    if (title) {
+      return title;
+    }
 
     const shortSessionId = session.sessionId.length > 12 ? session.sessionId.slice(0, 12) : session.sessionId;
     return `${agentName} ${shortSessionId}`;

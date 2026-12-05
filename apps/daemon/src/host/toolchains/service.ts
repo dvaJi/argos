@@ -51,7 +51,9 @@ export class ToolchainService {
           const timer = setTimeout(() => proc.kill(), 5000);
           const exitCode = await proc.exited;
           clearTimeout(timer);
-          if (exitCode !== 0) return null;
+          if (exitCode !== 0) {
+            return null;
+          }
           const text = await new Response(proc.stdout).text();
           return text.trim().split(/\s+/).pop() || null;
         } catch {

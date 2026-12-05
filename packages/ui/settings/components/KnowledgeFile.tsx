@@ -65,24 +65,34 @@ export default function KnowledgeFile({ builtinKnowledgeDetail, onHideKnowledgeF
   const loadLiveRef = useRef(false);
   const ctrlBtn = (() => {
     if (fileList.length > 0) {
-      if (fileList.find((f) => f.status === "processing")) return "processing";
-      if (fileList.find((f) => f.status === "paused")) return "paused";
+      if (fileList.some((f) => f.status === "processing")) {
+        return "processing";
+      }
+      if (fileList.some((f) => f.status === "paused")) {
+        return "paused";
+      }
     }
     return null;
   })();
   const loadList = async () => {
     const list = (await knowledgeClient.listFiles(builtinKnowledgeDetail.id)) || [];
-    if (!loadLiveRef.current) return;
+    if (!loadLiveRef.current) {
+      return;
+    }
     setFileList(list);
   };
   const loadSupportedExtensions = async () => {
     try {
       const extensions = await knowledgeClient.getSupportedFileExtensions();
-      if (!loadLiveRef.current) return;
+      if (!loadLiveRef.current) {
+        return;
+      }
       const uniqueExts = extensions.filter((ext: string) => !defaultSupported.includes(ext));
       setAcceptExts([...defaultSupported, ...uniqueExts]);
     } catch {
-      if (!loadLiveRef.current) return;
+      if (!loadLiveRef.current) {
+        return;
+      }
       setAcceptExts([...defaultSupported]);
     }
   };
@@ -176,7 +186,9 @@ export default function KnowledgeFile({ builtinKnowledgeDetail, onHideKnowledgeF
     }
   };
   const handleSearch = async () => {
-    if (!search.key) return;
+    if (!search.key) {
+      return;
+    }
     dispatchSearch({ type: "SET_COPY_ID", value: "" });
     dispatchSearch({ type: "SET_LOADING", value: true });
     try {
@@ -209,7 +221,9 @@ export default function KnowledgeFile({ builtinKnowledgeDetail, onHideKnowledgeF
       "knowledge.fileUpdated",
       (payload: ArgosEventPayload<typeof knowledgeFileUpdatedEvent.name>) => {
         const data = payload?.file;
-        if (!data) return;
+        if (!data) {
+          return;
+        }
         setFileList((prev) =>
           prev.map((f) =>
             f.id === data.id

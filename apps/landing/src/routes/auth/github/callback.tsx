@@ -41,11 +41,11 @@ export const Route = createFileRoute("/auth/github/callback")({
             redirectUri: DEFAULT_REDIRECT_URI,
           });
           return redirectToApp(scheme, { state, token: accessToken });
-        } catch (err) {
+        } catch (error_) {
           // Report to ErrorDX (no-op unless ERRORDX_DSN is configured); the
           // redirect below would otherwise swallow the failure entirely.
-          captureException(err);
-          const message = err instanceof GitHubOAuthError ? err.message : "token_exchange_failed";
+          captureException(error_);
+          const message = error_ instanceof GitHubOAuthError ? error_.message : "token_exchange_failed";
           console.error("[auth/github/callback] token exchange failed:", message);
           return redirectToApp(scheme, { state, error: message });
         }
@@ -58,7 +58,9 @@ export const Route = createFileRoute("/auth/github/callback")({
 function redirectToApp(scheme: string, params: Record<string, string | null | undefined>): Response {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value != null) search.set(key, value);
+    if (value != null) {
+      search.set(key, value);
+    }
   }
   const target = `${scheme}://auth/callback?${search.toString()}`;
   const body = fallbackPage(target);
@@ -78,7 +80,7 @@ function fallbackPage(target: string): string {
   // escaped for the HTML attribute context and `</script>`-safe for the
   // inline script context.
   const href = escapeHtml(target);
-  const scriptTarget = JSON.stringify(target).replace(/</g, "\\u003c");
+  const scriptTarget = JSON.stringify(target).replaceAll("<", String.raw`\u003c`);
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Returning to Argos…</title>
 <style>body{font-family:system-ui,sans-serif;background:#0b1020;color:#e2e8f0;display:grid;place-items:center;min-height:100vh;margin:0}
 .box{text-align:center;max-width:420px;padding:2rem}
@@ -91,11 +93,11 @@ a{color:#22d3ee;font-weight:600}</style></head>
 /** Escape a value for safe interpolation into HTML text/attribute context. */
 function escapeHtml(value: string): string {
   return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
 
 /** Plain status page for non-redirect errors. */

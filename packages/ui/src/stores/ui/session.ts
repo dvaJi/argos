@@ -19,7 +19,8 @@ import { agentStore, setSelectedAgent } from "./agent";
 import { goToChat, goToNewThread } from "./pageRouter";
 import { setCurrentSessionId, clearStreamingState, loadMessages } from "./message";
 import { bindSessionStoreIpc } from "./sessionIpc";
-import { mapSessionStatus, mapToUISession, type UISession } from "./sessionMapping";
+import { mapSessionStatus, mapToUISession } from "./sessionMapping";
+import type { UISession } from "./sessionMapping";
 
 export { mapToUISession, type UISession } from "./sessionMapping";
 
@@ -88,8 +89,8 @@ function startOfDay(timestamp: number): number {
 function groupByTime(sessions: Array<UISession>): Array<SessionGroup> {
   const now = Date.now();
   const today = startOfDay(now);
-  const yesterday = startOfDay(now - 86400000);
-  const lastWeek = startOfDay(now - 7 * 86400000);
+  const yesterday = startOfDay(now - 86_400_000);
+  const lastWeek = startOfDay(now - 7 * 86_400_000);
 
   const groups: Record<string, Array<UISession>> = {
     "common.time.today": [],
@@ -99,10 +100,15 @@ function groupByTime(sessions: Array<UISession>): Array<SessionGroup> {
   };
 
   for (const session of sessions) {
-    if (session.updatedAt >= today) groups["common.time.today"].push(session);
-    else if (session.updatedAt >= yesterday) groups["common.time.yesterday"].push(session);
-    else if (session.updatedAt >= lastWeek) groups["common.time.lastWeek"].push(session);
-    else groups["common.time.older"].push(session);
+    if (session.updatedAt >= today) {
+      groups["common.time.today"].push(session);
+    } else if (session.updatedAt >= yesterday) {
+      groups["common.time.yesterday"].push(session);
+    } else if (session.updatedAt >= lastWeek) {
+      groups["common.time.lastWeek"].push(session);
+    } else {
+      groups["common.time.older"].push(session);
+    }
   }
 
   const timeGroupLabels: Record<string, string> = {
@@ -229,7 +235,9 @@ const setActiveSessionId = (sessionId: string | null): void => {
 };
 
 const notifyRendererReady = (): void => {
-  if (rendererReadyNotified) return;
+  if (rendererReadyNotified) {
+    return;
+  }
   rendererReadyNotified = true;
   void tabClient.notifyRendererReady();
 };
@@ -391,7 +399,9 @@ const applySessionStatus = (sessionId: string, status: string): void => {
       changed = true;
       nextSummary = { ...nextSummary, status: nextStatus };
     }
-    if (!changed) return prev;
+    if (!changed) {
+      return prev;
+    }
     return {
       ...prev,
       sessions: nextSessions,
@@ -623,7 +633,9 @@ export async function archiveSession(sessionId: string): Promise<void> {
 
 export async function unarchiveSession(sessionId: string): Promise<void> {
   await sessionClient.setSessionArchived(sessionId, false);
-  for (const listener of unarchivedListeners) listener(sessionId);
+  for (const listener of unarchivedListeners) {
+    listener(sessionId);
+  }
   await refreshSessionsByIds([sessionId]);
 }
 
@@ -633,10 +645,14 @@ export async function unarchiveSession(sessionId: string): Promise<void> {
  * the open thread is visible and never swept while being read.
  */
 async function restoreIfArchived(sessionId: string): Promise<void> {
-  if (sessionStore.state.sessions.some((session) => session.id === sessionId)) return;
+  if (sessionStore.state.sessions.some((session) => session.id === sessionId)) {
+    return;
+  }
   try {
     const [item] = await sessionClient.getLightweightByIds([sessionId]);
-    if (item?.archivedAt) await unarchiveSession(sessionId);
+    if (item?.archivedAt) {
+      await unarchiveSession(sessionId);
+    }
   } catch (restoreError) {
     console.warn("[session] Failed to restore archived session:", restoreError);
   }
@@ -972,7 +988,9 @@ function getPinnedSessions(agentId: string | null): Array<UISession> {
     sessionStore.state.sessions.filter((session) => isRegularSession(session) && session.isPinned && !session.isDraft),
   );
 
-  if (agentId === null) return pinned;
+  if (agentId === null) {
+    return pinned;
+  }
 
   return pinned.filter((session) => session.agentId === agentId);
 }
@@ -984,7 +1002,9 @@ function getFilteredGroups(agentId: string | null): Array<SessionGroup> {
   const grouped =
     sessionStore.state.groupMode === "time" ? groupByTime(visibleSessions) : groupByProject(visibleSessions);
 
-  if (agentId === null) return grouped;
+  if (agentId === null) {
+    return grouped;
+  }
 
   return grouped.flatMap((group) => {
     const sessions = group.sessions.filter((session) => session.agentId === agentId);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mapToUISession, type UISession } from "#/stores/ui/sessionMapping";
+import { mapToUISession } from "#/stores/ui/sessionMapping";
+import type { UISession } from "#/stores/ui/sessionMapping";
 import {
   AUTO_SETTLE_AFTER_MS,
   DEFAULT_LIFECYCLE_SETTINGS,
@@ -19,9 +20,8 @@ import {
   returnAt,
   shouldRecede,
   visibleShelfRows,
-  type LifecycleContext,
-  type ThreadSections,
 } from "./threadSidebarLogic";
+import type { LifecycleContext, ThreadSections } from "./threadSidebarLogic";
 
 const NOW = 2_000_000_000_000;
 const HOUR = 3_600_000;

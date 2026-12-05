@@ -1,4 +1,5 @@
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { PromptArgumentFields } from "./PromptArgumentFields";
 import { Button } from "#shadcn/components/ui/button";
@@ -27,7 +28,9 @@ const McpPromptPanel: FC<McpPromptPanelProps> = ({ serverName, open, onOpenChang
     : mcpStore.prompts;
   const selectedPromptObj = serverPrompts.find((p) => p.name === selectedPrompt);
   const defaultPromptParams = (() => {
-    if (!selectedPromptObj) return "{}";
+    if (!selectedPromptObj) {
+      return "{}";
+    }
     const promptArgs = selectedPromptObj.arguments || {};
     if (Array.isArray(promptArgs)) {
       const argsObject: Record<string, string> = {};
@@ -75,8 +78,12 @@ const McpPromptPanel: FC<McpPromptPanelProps> = ({ serverName, open, onOpenChang
     setSelectedPrompt(prompt.name);
   };
   const callPrompt = async (prompt: PromptListEntry) => {
-    if (!prompt) return;
-    if (!validatePromptJson(promptParams)) return;
+    if (!prompt) {
+      return;
+    }
+    if (!validatePromptJson(promptParams)) {
+      return;
+    }
     try {
       setPromptLoading(true);
       const params = JSON.parse(promptParams);
@@ -108,7 +115,9 @@ const McpPromptPanel: FC<McpPromptPanelProps> = ({ serverName, open, onOpenChang
     setPromptParams(formatJson(promptParams));
   };
   const promptArgsDescription = (() => {
-    if (!selectedPromptObj) return [];
+    if (!selectedPromptObj) {
+      return [];
+    }
     const promptArgs = selectedPromptObj.arguments || {};
     if (Array.isArray(promptArgs)) {
       return promptArgs.map((arg) => ({
@@ -280,7 +289,9 @@ interface PromptParametersCardProps {
 
 /** Collapsible card describing the selected prompt's arguments. */
 function PromptParametersCard({ args, expanded, onToggle }: PromptParametersCardProps) {
-  if (args.length === 0) return null;
+  if (args.length === 0) {
+    return null;
+  }
   return (
     <div className="border rounded-lg">
       <Button variant="ghost" className="w-full justify-between p-3 h-auto" onClick={onToggle}>
@@ -341,7 +352,9 @@ function PromptRunCard({
   const fieldValues = (() => {
     try {
       const parsed: unknown = JSON.parse(params);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return {};
+      }
       return Object.fromEntries(
         Object.entries(parsed as Record<string, unknown>).map(([key, value]) => [
           key,
@@ -363,7 +376,9 @@ function PromptRunCard({
   const handleFieldValuesChange = (values: Record<string, string>) => {
     const paramsObject: Record<string, string> = {};
     for (const [key, value] of Object.entries(values)) {
-      if (value !== "") paramsObject[key] = value;
+      if (value !== "") {
+        paramsObject[key] = value;
+      }
     }
     onParamsChange(JSON.stringify(paramsObject, null, 2));
   };

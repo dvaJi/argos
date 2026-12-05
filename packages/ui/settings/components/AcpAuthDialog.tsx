@@ -76,7 +76,9 @@ export default function AcpAuthDialog({
 
   // Load methods when the dialog opens.
   useEffect(() => {
-    if (!open || !agentId) return;
+    if (!open || !agentId) {
+      return;
+    }
     queueMicrotask(() => {
       setLoading(true);
       reset();
@@ -92,10 +94,16 @@ export default function AcpAuthDialog({
   // embedded terminal is mounted is buffered and flushed on open — the
   // daemon does not replay it.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const off = providerClient.onAcpAuthChanged((payload) => {
-      if (payload.agentId !== agentId) return;
-      if (payload.runId && runId && payload.runId !== runId) return;
+      if (payload.agentId !== agentId) {
+        return;
+      }
+      if (payload.runId && runId && payload.runId !== runId) {
+        return;
+      }
       if (payload.output) {
         if (xtermRef.current) {
           xtermRef.current.write(payload.output);
@@ -121,7 +129,9 @@ export default function AcpAuthDialog({
 
   // Embedded terminal lifecycle for terminal methods.
   useEffect(() => {
-    if (flowState !== "running" || activeMethod?.mode !== "terminal" || !terminalRef.current) return;
+    if (flowState !== "running" || activeMethod?.mode !== "terminal" || !terminalRef.current) {
+      return;
+    }
     const terminal = new Terminal({
       convertEol: false,
       fontSize: 12,
@@ -134,7 +144,9 @@ export default function AcpAuthDialog({
     }
     pendingOutputRef.current = [];
     terminal.onData((data) => {
-      if (runId) void providerClient.writeAcpAuthInput(agentId, runId, data);
+      if (runId) {
+        void providerClient.writeAcpAuthInput(agentId, runId, data);
+      }
     });
     terminal.focus();
     xtermRef.current = terminal;
@@ -158,8 +170,8 @@ export default function AcpAuthDialog({
         setRunId(result.runId);
         setFlowState((current) => (current === "starting" ? "running" : current));
       })
-      .catch((err) => {
-        setError(err instanceof Error ? err.message : String(err));
+      .catch((error_) => {
+        setError(error_ instanceof Error ? error_.message : String(error_));
         setFlowState((current) => (current === "starting" ? "error" : current));
       })
       .finally(() => setLoading(false));

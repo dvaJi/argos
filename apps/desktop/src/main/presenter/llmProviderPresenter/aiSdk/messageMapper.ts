@@ -1,5 +1,6 @@
 import type { ChatMessage, MCPToolDefinition } from "@argos/shared/presenter";
-import { generateId, type ModelMessage } from "ai";
+import { generateId } from "ai";
+import type { ModelMessage } from "ai";
 import { applyLegacyFunctionCallPrompt } from "./middlewares/legacyFunctionCallMiddleware";
 import {
   buildFunctionCallRecordContent,
@@ -77,10 +78,18 @@ function resolveImageMediaType(value: string): string | undefined {
   }
 
   const normalized = value.toLowerCase();
-  if (normalized.endsWith(".png")) return "image/png";
-  if (normalized.endsWith(".jpg") || normalized.endsWith(".jpeg")) return "image/jpeg";
-  if (normalized.endsWith(".webp")) return "image/webp";
-  if (normalized.endsWith(".gif")) return "image/gif";
+  if (normalized.endsWith(".png")) {
+    return "image/png";
+  }
+  if (normalized.endsWith(".jpg") || normalized.endsWith(".jpeg")) {
+    return "image/jpeg";
+  }
+  if (normalized.endsWith(".webp")) {
+    return "image/webp";
+  }
+  if (normalized.endsWith(".gif")) {
+    return "image/gif";
+  }
 
   return undefined;
 }

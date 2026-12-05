@@ -5,13 +5,18 @@
 import { BrowserWindow, nativeImage } from "electron";
 import { eventBus } from "../../eventbus";
 import { LIFECYCLE_EVENTS, WINDOW_EVENTS } from "#/events";
-import { ISplashWindowManager } from "@argos/shared/presenter";
+import type { ISplashWindowManager } from "@argos/shared/presenter";
 import { is } from "@electron-toolkit/utils";
 import { getDaemonUiBase, getDevServerBase } from "#/lib/daemonUi";
 import icon from "../../../../resources/icon.png?asset"; // App icon (macOS/Linux)
 import iconWin from "../../../../resources/icon.ico?asset"; // App icon (Windows)
 import { LifecyclePhase } from "@argos/shared/lifecycle";
-import { ErrorOccurredEventData, HookExecutedEventData, HookFailedEventData, ProgressUpdatedEventData } from "./types";
+import type {
+  ErrorOccurredEventData,
+  HookExecutedEventData,
+  HookFailedEventData,
+  ProgressUpdatedEventData,
+} from "./types";
 import { releasePresenterCallErrorStateForWebContents } from "../presenterCallErrorHandler";
 import { activateAppOnMac } from "#/lib/activateApp";
 import { getPreloadPath } from "#/lib/paths";
@@ -51,7 +56,7 @@ const MAX_SPLASH_ACTIVITIES = 3;
 const SPLASH_SHOW_DELAY_MS = 200;
 // Upper bound for keeping the splash up while waiting for the main window to
 // become ready to show (e.g. it was destroyed early or never created).
-const MAIN_WINDOW_HANDOFF_TIMEOUT_MS = 15000;
+const MAIN_WINDOW_HANDOFF_TIMEOUT_MS = 15_000;
 
 export class SplashWindowManager implements ISplashWindowManager {
   private splashWindow: BrowserWindow | null = null;

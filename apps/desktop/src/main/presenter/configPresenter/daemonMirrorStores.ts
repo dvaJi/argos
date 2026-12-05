@@ -161,7 +161,7 @@ export function createModelStatusMirror(): DaemonMirrorStore<Record<string, bool
       }>(modelsStatusSnapshotRoute.name, {});
       const snapshot: Record<string, boolean> = {};
       for (const entry of result.entries ?? []) {
-        snapshot[`model_status_${entry.providerId}_${entry.modelId.replace(/\./g, "-")}`] = entry.enabled;
+        snapshot[`model_status_${entry.providerId}_${entry.modelId.replaceAll(".", "-")}`] = entry.enabled;
       }
       return snapshot;
     },
@@ -226,9 +226,13 @@ export function createModelConfigMirror(): DaemonMirrorStore<Record<string, unkn
       }
       const configs: Record<string, unknown> = {};
       for (const key of changedKeys) {
-        if (key === "__meta__") continue;
+        if (key === "__meta__") {
+          continue;
+        }
         const value = next[key] as { __source?: string } | undefined;
-        if (!value) continue;
+        if (!value) {
+          continue;
+        }
         const { __source, ...config } = value as Record<string, unknown>;
         configs[key] = {
           id: key,
@@ -257,7 +261,9 @@ export function createMcpSettingsMirror(): DaemonMirrorStore<Record<string, unkn
       return result.snapshot ?? {};
     },
     persist: ({ changedKeys, next }) => {
-      if (changedKeys.length === 0) return;
+      if (changedKeys.length === 0) {
+        return;
+      }
       const patch: Record<string, unknown> = {};
       for (const key of changedKeys) {
         patch[key] = next[key];

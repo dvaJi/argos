@@ -151,8 +151,7 @@ export class SqliteArgosAgentStore {
     }
 
     sets.push("updated_at = ?");
-    params.push(Date.now());
-    params.push(id);
+    params.push(Date.now(), id);
 
     this.db.prepare(`UPDATE agents SET ${sets.join(", ")} WHERE id = ? AND agent_type = ?`).run(...params, "argos");
   }

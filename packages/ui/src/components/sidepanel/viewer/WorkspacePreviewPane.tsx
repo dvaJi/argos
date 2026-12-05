@@ -15,7 +15,9 @@ interface WorkspacePreviewPaneProps {
 }
 export function WorkspacePreviewPane({ sessionId, previewKind, artifact, filePreview }: WorkspacePreviewPaneProps) {
   const artifactBlock = (() => {
-    if (!artifact) return null;
+    if (!artifact) {
+      return null;
+    }
     return {
       content: artifact.content,
       artifact: {
@@ -25,7 +27,9 @@ export function WorkspacePreviewPane({ sessionId, previewKind, artifact, filePre
     };
   })();
   const fileBlock = (() => {
-    if (!filePreview) return null;
+    if (!filePreview) {
+      return null;
+    }
     const artifactType =
       filePreview.kind === "markdown"
         ? "text/markdown"
@@ -61,12 +65,18 @@ export function WorkspacePreviewPane({ sessionId, previewKind, artifact, filePre
   const resolvedTitle = artifact?.title ?? filePreview?.name ?? "Preview";
   const imageSrc = filePreview?.content || filePreview?.thumbnail || "";
   const documentPreviewUrl = (() => {
-    if (!filePreview?.previewUrl) return null;
-    if (!["html", "pdf", "svg"].includes(previewKind)) return null;
+    if (!filePreview?.previewUrl) {
+      return null;
+    }
+    if (!["html", "pdf", "svg"].includes(previewKind)) {
+      return null;
+    }
     return filePreview.previewUrl;
   })();
   const documentPreviewSandbox = (() => {
-    if (previewKind === "html" || previewKind === "svg") return "allow-scripts allow-same-origin";
+    if (previewKind === "html" || previewKind === "svg") {
+      return "allow-scripts allow-same-origin";
+    }
     return undefined;
   })();
   if (previewKind === "markdown") {

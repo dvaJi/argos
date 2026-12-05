@@ -1,4 +1,5 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { createServer } from "node:net";
@@ -65,7 +66,9 @@ function findDaemonExecutable(): string {
   const sourceCandidateSuffixes = [join("apps", "daemon", "src", "index.ts"), join("daemon", "src", "index.ts")];
 
   for (const seed of [process.cwd(), process.resourcesPath]) {
-    if (!seed) continue;
+    if (!seed) {
+      continue;
+    }
 
     let current = seed;
     const visited = new Set<string>();
@@ -115,7 +118,9 @@ function findDaemonExecutable(): string {
  * recently. The launcher falls back to the source entry by itself.
  */
 function resolveDevEntrypoint(sourceEntry: string): string {
-  if (process.env.ARGOS_DAEMON_DEV_BUNDLE === "0") return sourceEntry;
+  if (process.env.ARGOS_DAEMON_DEV_BUNDLE === "0") {
+    return sourceEntry;
+  }
   const launcher = join(dirname(sourceEntry), "dev-bundle.ts");
   return existsSync(launcher) ? launcher : sourceEntry;
 }
@@ -183,7 +188,9 @@ function resolveSidecarWebRoot(isDev: boolean): string | null {
           return join(current, "packages", "ui", "dist");
         }
         const parent = dirname(current);
-        if (parent === current) break;
+        if (parent === current) {
+          break;
+        }
         current = parent;
       }
     }
@@ -231,7 +238,9 @@ async function checkHealth(host: string, port: number, timeoutMs: number): Promi
     });
     clearTimeout(timeout);
 
-    if (!response.ok) return false;
+    if (!response.ok) {
+      return false;
+    }
     const body = await response.json();
     return body.status === "ok";
   } catch {
@@ -245,7 +254,7 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
     port = 0,
     maxRetries = 3,
     healthCheckIntervalMs = 100,
-    healthCheckTimeoutMs = 10000,
+    healthCheckTimeoutMs = 10_000,
     onStatusChange,
     onPortAssigned,
   } = options;
@@ -264,7 +273,9 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
 
   function rejectListeningWaiters(error: Error): void {
     for (const waiter of listeningWaiters) {
-      if (waiter.timer) clearTimeout(waiter.timer);
+      if (waiter.timer) {
+        clearTimeout(waiter.timer);
+      }
       waiter.reject(error);
     }
     listeningWaiters.clear();
@@ -273,10 +284,14 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
   /** The daemon bound `boundPort`: publish it exactly once per process start. */
   function markListening(boundPort: number): void {
     currentPort = boundPort;
-    if (listening) return;
+    if (listening) {
+      return;
+    }
     listening = true;
     for (const waiter of listeningWaiters) {
-      if (waiter.timer) clearTimeout(waiter.timer);
+      if (waiter.timer) {
+        clearTimeout(waiter.timer);
+      }
       waiter.resolve(boundPort);
     }
     listeningWaiters.clear();
@@ -285,7 +300,9 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
 
   function resolveHealthyWaiters(): void {
     for (const waiter of healthyWaiters) {
-      if (waiter.timer) clearTimeout(waiter.timer);
+      if (waiter.timer) {
+        clearTimeout(waiter.timer);
+      }
       waiter.resolve();
     }
     healthyWaiters.clear();
@@ -293,7 +310,9 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
 
   function rejectHealthyWaiters(error: Error): void {
     for (const waiter of healthyWaiters) {
-      if (waiter.timer) clearTimeout(waiter.timer);
+      if (waiter.timer) {
+        clearTimeout(waiter.timer);
+      }
       waiter.reject(error);
     }
     healthyWaiters.clear();
@@ -334,7 +353,7 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
     isRunning() {
       return child !== null && !child.killed && status === "healthy";
     },
-    whenHealthy(timeoutMs = 30000): Promise<void> {
+    whenHealthy(timeoutMs = 30_000): Promise<void> {
       if (status === "healthy") {
         return Promise.resolve();
       }
@@ -348,7 +367,7 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
         healthyWaiters.add(waiter);
       });
     },
-    whenListening(timeoutMs = 30000): Promise<number> {
+    whenListening(timeoutMs = 30_000): Promise<number> {
       if (listening) {
         return Promise.resolve(currentPort);
       }
@@ -394,7 +413,9 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
   }
 
   async function probeHealth(generation: number, startedAt: number): Promise<void> {
-    if (generation !== healthWatchGeneration || healthProbeInFlight) return;
+    if (generation !== healthWatchGeneration || healthProbeInFlight) {
+      return;
+    }
 
     if (currentPort > 0) {
       healthProbeInFlight = true;
@@ -404,7 +425,9 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
       } finally {
         healthProbeInFlight = false;
       }
-      if (generation !== healthWatchGeneration) return;
+      if (generation !== healthWatchGeneration) {
+        return;
+      }
       if (healthy) {
         stopHealthWatch();
         // Covers daemons whose "Listening on" line was missed or never printed.
@@ -477,14 +500,16 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
     child.stdout?.on("data", (data: Buffer) => {
       pendingStdout += data.toString();
       const lastNewline = pendingStdout.lastIndexOf("\n");
-      if (lastNewline < 0) return;
+      if (lastNewline < 0) {
+        return;
+      }
       const text = pendingStdout.slice(0, lastNewline);
       pendingStdout = pendingStdout.slice(lastNewline + 1);
       const urlMatch = text.match(/Listening on (https?:\/\/\S+)/);
       if (urlMatch) {
         const portMatch = urlMatch[1].match(/:(\d+)(?:\/|$)/);
         if (portMatch) {
-          markListening(parseInt(portMatch[1], 10));
+          markListening(Number.parseInt(portMatch[1], 10));
         }
       }
       // The daemon logs right as it changes state (bound / ready), so probe
@@ -499,7 +524,9 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
     });
 
     child.on("exit", (code) => {
-      if (stopped) return;
+      if (stopped) {
+        return;
+      }
 
       console.warn(`[sidecar] Process exited with code ${code}`);
       listening = false;

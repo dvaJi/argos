@@ -5,7 +5,8 @@ import { createSessionClient } from "#api/SessionClient";
 import { enabledAgents } from "./agent";
 import { goToNewThread } from "./pageRouter";
 import { setSelectedAgent } from "./agent";
-import { SETTINGS_NAVIGATION_ITEMS, type SettingsNavigationItem } from "@argos/shared/settingsNavigation";
+import { SETTINGS_NAVIGATION_ITEMS } from "@argos/shared/settingsNavigation";
+import type { SettingsNavigationItem } from "@argos/shared/settingsNavigation";
 import type { HistorySearchHit } from "@argos/shared/presenter";
 
 type SpotlightItemKind = "session" | "message" | "agent" | "setting" | "action";
@@ -43,18 +44,24 @@ const normalizeQuery = (value: string): string => value.trim().toLowerCase();
 
 const scoreTextMatch = (query: string, ...parts: Array<string | null | undefined>): number => {
   const normalizedQuery = normalizeQuery(query);
-  if (!normalizedQuery) return 0;
+  if (!normalizedQuery) {
+    return 0;
+  }
 
   const values = parts
     .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
     .map((part) => part.toLowerCase());
 
   for (const value of values) {
-    if (value.startsWith(normalizedQuery)) return 320;
+    if (value.startsWith(normalizedQuery)) {
+      return 320;
+    }
   }
 
   for (const value of values) {
-    if (value.includes(normalizedQuery)) return 220;
+    if (value.includes(normalizedQuery)) {
+      return 220;
+    }
   }
 
   return 0;
@@ -241,9 +248,13 @@ const buildProviderMatches = (normalizedQuery: string): Array<SpotlightItem> =>
   !external
     ? []
     : external.getSortedProviders().flatMap((provider) => {
-        if (provider.id === "acp") return [];
+        if (provider.id === "acp") {
+          return [];
+        }
         const score = scoreTextMatch(normalizedQuery, provider.name, provider.id, provider.apiType, provider.baseUrl);
-        if (score <= 0) return [];
+        if (score <= 0) {
+          return [];
+        }
         return [
           {
             id: `setting:provider:${provider.id}`,
@@ -263,9 +274,13 @@ const buildProviderMatches = (normalizedQuery: string): Array<SpotlightItem> =>
 
 const buildSettingMatches = (normalizedQuery: string): Array<SpotlightItem> =>
   SETTINGS_NAVIGATION_ITEMS.flatMap((item) => {
-    if (item.routeName === "settings-provider") return [];
+    if (item.routeName === "settings-provider") {
+      return [];
+    }
     const score = scoreTextMatch(normalizedQuery, item.routeName, item.path, ...item.keywords);
-    if (score <= 0) return [];
+    if (score <= 0) {
+      return [];
+    }
     return [
       {
         id: `setting:${item.routeName}`,
@@ -294,7 +309,9 @@ const buildActionMatches = (normalizedQuery: string): Array<SpotlightItem> =>
 const sortResults = (items: Array<SpotlightItem>) =>
   items
     .toSorted((left, right) => {
-      if (right.score !== left.score) return right.score - left.score;
+      if (right.score !== left.score) {
+        return right.score - left.score;
+      }
       return (right.updatedAt ?? 0) - (left.updatedAt ?? 0);
     })
     .slice(0, MAX_RESULTS);
@@ -309,7 +326,9 @@ const resetActiveIndex = () => {
 function debounce<T extends (...args: Array<unknown>) => unknown>(fn: T, delay: number): T {
   let timer: ReturnType<typeof setTimeout> | null = null;
   return ((...args: Parameters<T>) => {
-    if (timer !== null) clearTimeout(timer);
+    if (timer !== null) {
+      clearTimeout(timer);
+    }
     timer = setTimeout(() => fn(...args), delay);
   }) as T;
 }
@@ -327,7 +346,9 @@ const runSearch = debounce(
       limit: MAX_RESULTS,
     });
 
-    if (seq !== spotlightStore.state.requestSeq) return;
+    if (seq !== spotlightStore.state.requestSeq) {
+      return;
+    }
 
     spotlightStore.setState((prev) => ({
       ...prev,
@@ -349,7 +370,9 @@ const navigateToSettings = async (
   routeName?: SettingsNavigationItem["routeName"],
   routeParams?: Record<string, string>,
 ) => {
-  if (!routeName) return;
+  if (!routeName) {
+    return;
+  }
   await settingsClient.openSettings(routeParams ? { routeName, params: routeParams } : { routeName });
 };
 
@@ -374,7 +397,9 @@ const refreshOpenResults = (currentQuery: string) => {
 
 const setQuery = (value: string) => {
   spotlightStore.setState((prev) => ({ ...prev, query: value }));
-  if (!spotlightStore.state.open) return;
+  if (!spotlightStore.state.open) {
+    return;
+  }
   refreshOpenResults(value);
 };
 
@@ -437,7 +462,9 @@ const moveActiveItem = (delta: number) => {
 };
 
 const executeItem = async (item: SpotlightItem | undefined) => {
-  if (!item) return;
+  if (!item) {
+    return;
+  }
 
   closeSpotlight();
 
@@ -491,7 +518,9 @@ const executeItem = async (item: SpotlightItem | undefined) => {
 
 const executeActiveItem = async () => {
   const { activeIndex, results } = spotlightStore.state;
-  if (activeIndex < 0) return;
+  if (activeIndex < 0) {
+    return;
+  }
   await executeItem(results[activeIndex]);
 };
 

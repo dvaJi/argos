@@ -17,9 +17,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "#shadcn/components/ui/alert-dialog";
-import { createMemoryClient, type MemoryClient } from "#api/MemoryClient";
+import { createMemoryClient } from "#api/MemoryClient";
+import type { MemoryClient } from "#api/MemoryClient";
 import { useToast } from "#/components/use-toast";
-import { AGENT_MEMORY_CATEGORIES, type AgentMemoryCategory } from "@argos/shared/types/agent-memory";
+import { AGENT_MEMORY_CATEGORIES } from "@argos/shared/types/agent-memory";
+import type { AgentMemoryCategory } from "@argos/shared/types/agent-memory";
 import type { MemoryAddResult, MemoryItem, MemoryStatusDto } from "@argos/shared-contracts/routes";
 const ADD_CATEGORY_NONE = "none";
 const IMPORTANCE_VALUES: Record<string, number> = {
@@ -29,14 +31,22 @@ const IMPORTANCE_VALUES: Record<string, number> = {
 };
 type CategoryFilter = AgentMemoryCategory | "all" | "uncategorized";
 function statusVariant(status: MemoryItem["status"]): "default" | "secondary" | "destructive" | "outline" {
-  if (status === "error" || status === "conflicted") return "destructive";
-  if (status === "embedded") return "default";
-  if (status === "archived") return "outline";
+  if (status === "error" || status === "conflicted") {
+    return "destructive";
+  }
+  if (status === "embedded") {
+    return "default";
+  }
+  if (status === "archived") {
+    return "outline";
+  }
   return "secondary";
 }
 function categoryLabel(category: AgentMemoryCategory | null | undefined): string {
-  if (category == null) return "Uncategorized";
-  return category.replace(/_/g, " ");
+  if (category == null) {
+    return "Uncategorized";
+  }
+  return category.replaceAll("_", " ");
 }
 function formatTime(ms: number): string {
   return new Date(ms).toLocaleString();
@@ -90,15 +100,23 @@ export function MemoryManagerPanel({
   const displayedMemories = (() => {
     const base = searchActive ? searchResults : memories;
     return base.filter((memory) => {
-      if (categoryFilter === "all") return true;
-      if (categoryFilter === "uncategorized") return memory.category == null;
+      if (categoryFilter === "all") {
+        return true;
+      }
+      if (categoryFilter === "uncategorized") {
+        return memory.category == null;
+      }
       return memory.category === categoryFilter;
     });
   })();
   const emptyMessage = (() => {
     const base = searchActive ? searchResults : memories;
-    if (searchActive && base.length === 0) return "No memories matched your search.";
-    if (categoryFilterActive) return "No memories in this category.";
+    if (searchActive && base.length === 0) {
+      return "No memories matched your search.";
+    }
+    if (categoryFilterActive) {
+      return "No memories in this category.";
+    }
     return "No memories yet.";
   })();
   const notifyActionFailed = (e?: unknown) => {
@@ -112,19 +130,29 @@ export function MemoryManagerPanel({
     setSearchError(null);
     try {
       const results = await memoryClient.search(targetAgentId, query);
-      if (!panelLiveRef.current) return;
-      if (requestId !== searchRequestIdRef.current || agentIdRef.current !== targetAgentId) return;
+      if (!panelLiveRef.current) {
+        return;
+      }
+      if (requestId !== searchRequestIdRef.current || agentIdRef.current !== targetAgentId) {
+        return;
+      }
       setSearchResults(results);
-    } catch (e) {
-      if (!panelLiveRef.current) return;
-      if (requestId !== searchRequestIdRef.current || agentIdRef.current !== targetAgentId) return;
+    } catch (error_) {
+      if (!panelLiveRef.current) {
+        return;
+      }
+      if (requestId !== searchRequestIdRef.current || agentIdRef.current !== targetAgentId) {
+        return;
+      }
       setSearchResults([]);
-      setSearchError(e instanceof Error ? e.message : "Search failed.");
+      setSearchError(error_ instanceof Error ? error_.message : "Search failed.");
     }
   };
   const refresh = async () => {
     const targetAgentId = agentIdRef.current;
-    if (!targetAgentId) return;
+    if (!targetAgentId) {
+      return;
+    }
     refreshRequestIdRef.current += 1;
     const requestId = refreshRequestIdRef.current;
     setLoading(true);
@@ -134,20 +162,30 @@ export function MemoryManagerPanel({
         memoryClient.list(targetAgentId),
         memoryClient.getStatus(targetAgentId),
       ]);
-      if (!panelLiveRef.current) return;
-      if (requestId !== refreshRequestIdRef.current || agentIdRef.current !== targetAgentId) return;
+      if (!panelLiveRef.current) {
+        return;
+      }
+      if (requestId !== refreshRequestIdRef.current || agentIdRef.current !== targetAgentId) {
+        return;
+      }
       setMemories(list);
       setStatus(currentStatus);
       if (searchQuery.trim()) {
         searchRequestIdRef.current += 1;
         void runSearch(targetAgentId, searchQuery.trim(), searchRequestIdRef.current);
       }
-    } catch (e) {
-      if (!panelLiveRef.current) return;
-      if (requestId !== refreshRequestIdRef.current || agentIdRef.current !== targetAgentId) return;
-      setError(e instanceof Error ? e.message : String(e));
+    } catch (error_) {
+      if (!panelLiveRef.current) {
+        return;
+      }
+      if (requestId !== refreshRequestIdRef.current || agentIdRef.current !== targetAgentId) {
+        return;
+      }
+      setError(error_ instanceof Error ? error_.message : String(error_));
     }
-    if (!panelLiveRef.current) return;
+    if (!panelLiveRef.current) {
+      return;
+    }
     if (requestId === refreshRequestIdRef.current && agentIdRef.current === targetAgentId) {
       setLoading(false);
     }
@@ -162,7 +200,9 @@ export function MemoryManagerPanel({
   });
   useEffect(() => {
     panelLiveRef.current = true;
-    if (!agentId) return;
+    if (!agentId) {
+      return;
+    }
     void refreshRef.current();
     return () => {
       panelLiveRef.current = false;
@@ -171,12 +211,16 @@ export function MemoryManagerPanel({
   const onRunSearch = useEffectEvent(runSearch);
   useEffect(() => {
     const query = searchQuery.trim();
-    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+    }
     searchRequestIdRef.current += 1;
     const requestId = searchRequestIdRef.current;
     if (!query) {
       return () => {
-        if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+        if (searchTimerRef.current) {
+          clearTimeout(searchTimerRef.current);
+        }
       };
     }
     const targetAgentId = agentIdRef.current;
@@ -184,7 +228,9 @@ export function MemoryManagerPanel({
       void onRunSearch(targetAgentId, query, requestId);
     }, 200);
     return () => {
-      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+      }
     };
   }, [searchQuery]);
   const notifyAddOutcome = (result: MemoryAddResult) => {
@@ -213,7 +259,9 @@ export function MemoryManagerPanel({
   };
   const handleAdd = async () => {
     const content = addContent.trim();
-    if (!content || adding || memoryDisabled) return;
+    if (!content || adding || memoryDisabled) {
+      return;
+    }
     setAdding(true);
     try {
       const importance = IMPORTANCE_VALUES[addImportance];
@@ -233,18 +281,20 @@ export function MemoryManagerPanel({
       notifyAddOutcome(result);
       resetAddForm();
       await refresh();
-    } catch (e) {
-      notifyActionFailed(e);
+    } catch (error_) {
+      notifyActionFailed(error_);
     }
     setAdding(false);
   };
   const handleDelete = async (memoryId: string) => {
     try {
       const ok = await memoryClient.remove(agentIdRef.current, memoryId);
-      if (!ok) return notifyActionFailed();
+      if (!ok) {
+        return notifyActionFailed();
+      }
       await refresh();
-    } catch (e) {
-      notifyActionFailed(e);
+    } catch (error_) {
+      notifyActionFailed(error_);
     }
   };
   const handleClear = async () => {
@@ -267,8 +317,8 @@ export function MemoryManagerPanel({
             }
           : null,
       );
-    } catch (e) {
-      notifyActionFailed(e);
+    } catch (error_) {
+      notifyActionFailed(error_);
     }
   };
   return (

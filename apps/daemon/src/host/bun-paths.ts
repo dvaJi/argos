@@ -1,5 +1,5 @@
-import { join } from "path";
-import { homedir } from "os";
+import { join } from "node:path";
+import { homedir } from "node:os";
 import type { IPathResolver } from "@argos/backend-core";
 
 export class BunPathResolver implements IPathResolver {

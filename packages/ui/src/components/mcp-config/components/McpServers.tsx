@@ -1,4 +1,5 @@
-import { type ReactNode, useState, useEffect, useImperativeHandle, forwardRef } from "react";
+import { useState, useEffect, useImperativeHandle, forwardRef } from "react";
+import type { ReactNode } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";
@@ -60,7 +61,9 @@ export const McpServers = forwardRef<McpServersRef, McpServersProps>(
     >([]);
 
     useEffect(() => {
-      if (!selectedDetailServerName) return;
+      if (!selectedDetailServerName) {
+        return;
+      }
       let cancelled = false;
       mcpClient
         .getAllResourceTemplates()
@@ -70,7 +73,9 @@ export const McpServers = forwardRef<McpServersRef, McpServersProps>(
           }
         })
         .catch(() => {
-          if (!cancelled) setDetailResourceTemplates([]);
+          if (!cancelled) {
+            setDetailResourceTemplates([]);
+          }
         });
       return () => {
         cancelled = true;
@@ -99,12 +104,18 @@ export const McpServers = forwardRef<McpServersRef, McpServersProps>(
     const [searchQuery, setSearchQuery] = useState("");
     const [activeFilter, setActiveFilter] = useState<McpFilter>("all");
     useEffect(() => {
-      if (!mcpStore.mcpInstallCache) return;
+      if (!mcpStore.mcpInstallCache) {
+        return;
+      }
       void Promise.resolve().then(() => setIsAddServerDialogOpen(true));
     }, [mcpStore.mcpInstallCache]);
     useEffect(() => {
-      if (isAddServerDialogOpen) return;
-      if (!mcpStore.mcpInstallCache) return;
+      if (isAddServerDialogOpen) {
+        return;
+      }
+      if (!mcpStore.mcpInstallCache) {
+        return;
+      }
       mcpStore.clearMcpInstallCache();
     }, [isAddServerDialogOpen, mcpStore]);
     const isArgosManagedServer = (config?: MCPServerConfig) => config?.source === "argos";
@@ -134,7 +145,9 @@ export const McpServers = forwardRef<McpServersRef, McpServersProps>(
       mcpStore.getVisibleResources().filter((resource) => resource.client.name === serverName).length;
     const handleAddServer = async (serverName: string, serverConfig: MCPServerConfig) => {
       const result = await mcpStore.addServer(serverName, serverConfig);
-      if (result.success) setIsAddServerDialogOpen(false);
+      if (result.success) {
+        setIsAddServerDialogOpen(false);
+      }
     };
     const openAddServerDialog = () => setIsAddServerDialogOpen(true);
     useImperativeHandle(ref, () => ({
@@ -173,7 +186,9 @@ export const McpServers = forwardRef<McpServersRef, McpServersProps>(
         });
         return;
       }
-      if (mcpStore.serverLoadingStates[serverName]) return;
+      if (mcpStore.serverLoadingStates[serverName]) {
+        return;
+      }
       const success = await mcpStore.toggleServer(serverName);
       if (!success) {
         const message = mcpStore.getServerError(serverName) || "The server lifecycle request failed";
@@ -232,7 +247,9 @@ export const McpServers = forwardRef<McpServersRef, McpServersProps>(
       setIsResourceViewerOpen(true);
     };
     const closeDetail = (open: boolean) => {
-      if (!open) setSelectedDetailServerName("");
+      if (!open) {
+        setSelectedDetailServerName("");
+      }
     };
     return (
       <div className="h-full min-h-0 flex flex-col">

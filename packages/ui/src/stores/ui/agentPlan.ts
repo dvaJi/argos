@@ -25,7 +25,9 @@ export const agentPlanStore = new Store({
 
 export const applySnapshot = (snapshot: AgentPlanViewSnapshot): void => {
   const current = agentPlanStore.state.snapshots[snapshot.sessionId];
-  if (current && current.revision >= snapshot.revision) return;
+  if (current && current.revision >= snapshot.revision) {
+    return;
+  }
 
   agentPlanStore.setState((prev) => ({
     ...prev,
@@ -34,7 +36,9 @@ export const applySnapshot = (snapshot: AgentPlanViewSnapshot): void => {
 };
 
 export const clear = (sessionId: string): void => {
-  if (!agentPlanStore.state.snapshots[sessionId]) return;
+  if (!agentPlanStore.state.snapshots[sessionId]) {
+    return;
+  }
   const next = { ...agentPlanStore.state.snapshots };
   delete next[sessionId];
   agentPlanStore.setState((prev) => ({ ...prev, snapshots: next }));

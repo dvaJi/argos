@@ -13,8 +13,8 @@ import {
   getNextGuidedOnboardingStepId,
   isGuidedOnboardingChatStepId,
   resolveGuidedOnboardingStepTarget,
-  type GuidedOnboardingSettingsRouteName,
 } from "@argos/shared/guidedOnboarding";
+import type { GuidedOnboardingSettingsRouteName } from "@argos/shared/guidedOnboarding";
 import { resolveSettingsNavigationPath } from "@argos/shared/settingsNavigation";
 import ModelIcon from "#/components/icons/ModelIcon";
 import type {
@@ -287,7 +287,9 @@ export function WelcomePage() {
   const showGuide = Boolean(onboardingState && onboardingState.status !== "completed");
 
   const syncOnboardingStep = async (stepId?: GuidedOnboardingStepId) => {
-    if (!stepId) return;
+    if (!stepId) {
+      return;
+    }
     try {
       setOnboardingState(
         await onboardingClient.start({
@@ -410,11 +412,15 @@ export function WelcomePage() {
     void (async () => {
       try {
         let state = await onboardingClient.getState();
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         if (state.status === "idle") {
           state = await onboardingClient.start();
         }
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setOnboardingState(state);
       } catch (error) {
         console.error("Failed to sync welcome onboarding state:", error);

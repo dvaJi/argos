@@ -5,10 +5,14 @@ export async function getAgentFilteredTools(
   allTools: Array<MCPToolDefinition>,
   configPresenter: IConfigPresenter,
 ): Promise<Array<MCPToolDefinition>> {
-  if (!agentId) return [];
+  if (!agentId) {
+    return [];
+  }
 
   const selections = await configPresenter.getAgentMcpSelections(agentId);
-  if (!selections?.length) return [];
+  if (!selections?.length) {
+    return [];
+  }
 
   const selectionSet = new Set(selections);
   return allTools.filter((tool) => selectionSet.has(tool.server?.name));

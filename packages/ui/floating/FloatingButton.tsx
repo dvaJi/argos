@@ -1,4 +1,5 @@
-import { type CSSProperties, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import type { FloatingWidgetSnapshot } from "@argos/shared/types/floating-widget";
 import FloatingSessionItem from "./components/FloatingSessionItem";
 import logoSrc from "../src/assets/logo.png";
@@ -90,7 +91,9 @@ export default function FloatingButton({ theme }: FloatingButtonProps) {
     window.floatingButtonAPI.setExpanded(expanded);
   };
   const setHovering = (hovering: boolean) => {
-    if (isHoveringRef.current === hovering) return;
+    if (isHoveringRef.current === hovering) {
+      return;
+    }
     isHoveringRef.current = hovering;
     window.floatingButtonAPI.setHovering(hovering);
   };
@@ -102,7 +105,9 @@ export default function FloatingButton({ theme }: FloatingButtonProps) {
   };
   const handleMouseMove = (event: MouseEvent) => {
     const ds = dragStateRef.current;
-    if (!ds.isMouseDown) return;
+    if (!ds.isMouseDown) {
+      return;
+    }
     const deltaX = Math.abs(event.clientX - ds.startX);
     const deltaY = Math.abs(event.clientY - ds.startY);
     if (!ds.isDragging && (deltaX > DRAG_THRESHOLD || deltaY > DRAG_THRESHOLD)) {
@@ -118,7 +123,9 @@ export default function FloatingButton({ theme }: FloatingButtonProps) {
     }
   };
   const handleMouseUp = function handleMouseUp(event: MouseEvent) {
-    if (event.button !== 0) return;
+    if (event.button !== 0) {
+      return;
+    }
     const ds = dragStateRef.current;
     const wasDragging = ds.isDragging;
     clearDragTimer();
@@ -136,9 +143,13 @@ export default function FloatingButton({ theme }: FloatingButtonProps) {
     document.removeEventListener("mouseup", handleMouseUp);
   };
   const handleMouseDown = (event: React.MouseEvent) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0) {
+      return;
+    }
     const target = event.target as HTMLElement | null;
-    if (target?.closest("[data-no-drag]")) return;
+    if (target?.closest("[data-no-drag]")) {
+      return;
+    }
     event.preventDefault();
     const ds = dragStateRef.current;
     ds.isMouseDown = true;
@@ -159,7 +170,9 @@ export default function FloatingButton({ theme }: FloatingButtonProps) {
     setHovering(true);
   };
   const handleMouseLeave = () => {
-    if (dragStateRef.current.isDragging) return;
+    if (dragStateRef.current.isDragging) {
+      return;
+    }
     setHovering(false);
   };
   const handleRightClick = (event: React.MouseEvent) => {

@@ -88,7 +88,7 @@ export function parseArgs(argv: Array<string>): DaemonOptions {
     if (arg === "--host" && args[i + 1]) {
       opts.host = args[++i];
     } else if (arg === "--port" && args[i + 1]) {
-      opts.port = parseInt(args[++i], 10);
+      opts.port = Number.parseInt(args[++i], 10);
     } else if (arg === "--data-dir" && args[i + 1]) {
       opts.dataDir = args[++i];
     } else if (arg === "--no-update-check") {
@@ -110,7 +110,7 @@ export function parseArgs(argv: Array<string>): DaemonOptions {
 export function mergeOptions(parsed: DaemonOptions, env: Record<string, string | undefined>): DaemonOptions {
   return {
     host: parsed.host || env.ARGOS_HOST || "127.0.0.1",
-    port: parsed.port ?? (parseInt(env.ARGOS_PORT || "0", 10) || 9527),
+    port: parsed.port ?? (Number.parseInt(env.ARGOS_PORT || "0", 10) || 9527),
     dataDir: parsed.dataDir || env.ARGOS_DATA_DIR || undefined,
     desktopBootstrap: parsed.desktopBootstrap || env.ARGOS_DESKTOP_BOOTSTRAP || undefined,
     web: parsed.web || env.ARGOS_WEB === "1" || env.ARGOS_WEB === "true",
@@ -146,7 +146,9 @@ export function setupGracefulShutdown(
   let shutdownInProgress = false;
 
   async function shutdown(signal: string, exitCode = 0) {
-    if (shutdownInProgress) return;
+    if (shutdownInProgress) {
+      return;
+    }
     shutdownInProgress = true;
 
     console.log(`\n[daemon] Received ${signal}, shutting down gracefully...`);

@@ -33,9 +33,9 @@ import {
   buildTelegramPendingInteractionPrompt,
 } from "../telegram/telegramInteractionPrompt";
 import type { RemoteConversationExecution } from "./remoteConversationRunner";
-import { RemoteAuthGuard } from "./remoteAuthGuard";
-import { RemoteBindingStore } from "./remoteBindingStore";
-import { RemoteConversationRunner } from "./remoteConversationRunner";
+import type { RemoteAuthGuard } from "./remoteAuthGuard";
+import type { RemoteBindingStore } from "./remoteBindingStore";
+import type { RemoteConversationRunner } from "./remoteConversationRunner";
 
 export interface RemoteCommandRouteResult {
   replies: Array<string>;

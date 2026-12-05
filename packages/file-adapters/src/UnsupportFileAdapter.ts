@@ -1,5 +1,5 @@
 import { BaseFileAdapter } from "./BaseFileAdapter";
-import fs from "fs/promises";
+import fs from "node:fs/promises";
 export class UnsupportFileAdapter extends BaseFileAdapter {
   private maxFileSize: number;
   constructor(filePath: string, maxFileSize: number) {

@@ -65,13 +65,17 @@ export default function ModelCheckDialog({ open, providerId, onOpenChange }: Mod
   }, [isOpen]);
   const handleOpenChange = (value: boolean) => {
     setIsOpen(value);
-    if (!value) resetDialog();
+    if (!value) {
+      resetDialog();
+    }
   };
   const closeDialog = () => {
     setIsOpen(false);
   };
   const handleCheck = async () => {
-    if (!selectedModelId) return;
+    if (!selectedModelId) {
+      return;
+    }
     try {
       setIsChecking(true);
       setResult(null);

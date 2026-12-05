@@ -1,6 +1,6 @@
 import { BaseFileAdapter } from "./BaseFileAdapter";
-import fs from "fs/promises";
-import path from "path";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 export class CsvFileAdapter extends BaseFileAdapter {
   private fileContent: string | undefined;
@@ -25,7 +25,9 @@ export class CsvFileAdapter extends BaseFileAdapter {
   }
 
   private generateTableMarkdown(rows: Array<Array<string>>): string {
-    if (rows.length === 0) return "";
+    if (rows.length === 0) {
+      return "";
+    }
 
     const headers = rows[0];
     const data = rows.slice(1);
@@ -46,7 +48,9 @@ export class CsvFileAdapter extends BaseFileAdapter {
     // const fullPath = path.join(this.filePath)
     const content = await this.getContent();
 
-    if (!content) return undefined;
+    if (!content) {
+      return undefined;
+    }
 
     const csvRows = this.parseDelimitedContent(content);
     const headers = csvRows[0] || [];
@@ -72,7 +76,7 @@ export class CsvFileAdapter extends BaseFileAdapter {
       const fullPath = path.join(this.filePath);
       const stats = await fs.stat(fullPath);
       if (stats.size <= this.maxFileSize) {
-        this.fileContent = await fs.readFile(fullPath, "utf-8");
+        this.fileContent = await fs.readFile(fullPath, "utf8");
       }
     }
     return this.fileContent;

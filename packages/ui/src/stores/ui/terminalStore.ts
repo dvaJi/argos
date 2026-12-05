@@ -2,7 +2,8 @@ import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import type { ArgosEventPayload } from "@argos/shared-contracts/events";
 import type { TerminalExitStatus } from "@argos/shared-contracts/routes";
-import { createTerminalClient, type TerminalClient } from "#api/TerminalClient";
+import { createTerminalClient } from "#api/TerminalClient";
+import type { TerminalClient } from "#api/TerminalClient";
 
 export interface TerminalTab {
   terminalId: string;
@@ -43,14 +44,18 @@ function createTerminalStore({ client }: { client: TerminalClient }) {
   const activateNeighbor = (removedId: string) => {
     const tabs = store.state.tabs;
     const index = tabs.findIndex((tab) => tab.terminalId === removedId);
-    if (index === -1) return null;
+    if (index === -1) {
+      return null;
+    }
     const neighbor = tabs[index + 1] ?? tabs[index - 1];
     return neighbor?.terminalId ?? null;
   };
 
   const ingestOutput = (payload: ArgosEventPayload<"terminal.output">) => {
     const sink = sinks.get(payload.terminalId);
-    if (!sink) return;
+    if (!sink) {
+      return;
+    }
     const bytes = Uint8Array.from(atob(payload.data), (char) => char.charCodeAt(0));
     sink(bytes, payload.seq);
   };
@@ -78,7 +83,9 @@ function createTerminalStore({ client }: { client: TerminalClient }) {
 
   /** Restore sessions that survive from a previous window (daemon keeps PTYs). */
   const ensureLoaded = async () => {
-    if (store.state.loaded) return;
+    if (store.state.loaded) {
+      return;
+    }
     store.setState((prev) => ({ ...prev, loaded: true }));
     try {
       const terminals = await client.list();
@@ -86,7 +93,9 @@ function createTerminalStore({ client }: { client: TerminalClient }) {
         const knownIds = new Set(prev.tabs.map((tab) => tab.terminalId));
         const restored: Array<TerminalTab> = [];
         for (const terminal of terminals) {
-          if (knownIds.has(terminal.terminalId)) continue;
+          if (knownIds.has(terminal.terminalId)) {
+            continue;
+          }
           restored.push({
             terminalId: terminal.terminalId,
             shell: terminal.shell,
@@ -108,7 +117,9 @@ function createTerminalStore({ client }: { client: TerminalClient }) {
   };
 
   const createTerminal = async (cwd: string, label?: string) => {
-    if (store.state.creating) return null;
+    if (store.state.creating) {
+      return null;
+    }
     store.setState((prev) => ({ ...prev, creating: true, error: null }));
     try {
       const result = await client.create({ cwd });
@@ -151,7 +162,9 @@ function createTerminalStore({ client }: { client: TerminalClient }) {
   /** Replace an exited tab with a fresh shell session. */
   const restartTerminal = async (terminalId: string) => {
     const tab = store.state.tabs.find((candidate) => candidate.terminalId === terminalId);
-    if (!tab) return null;
+    if (!tab) {
+      return null;
+    }
     closeTerminal(terminalId);
     return createTerminal(tab.cwd, tab.label);
   };
@@ -159,7 +172,9 @@ function createTerminalStore({ client }: { client: TerminalClient }) {
   const registerSink = (terminalId: string, sink: TerminalOutputSink) => {
     sinks.set(terminalId, sink);
     return () => {
-      if (sinks.get(terminalId) === sink) sinks.delete(terminalId);
+      if (sinks.get(terminalId) === sink) {
+        sinks.delete(terminalId);
+      }
     };
   };
 

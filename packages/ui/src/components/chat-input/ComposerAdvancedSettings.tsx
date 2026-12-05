@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, type RefObject } from "react";
+import { useState, useEffect, useRef } from "react";
+import type { RefObject } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Popover, PopoverContent } from "#shadcn/components/ui/popover";
@@ -10,7 +11,8 @@ import { createSkillClient } from "#api/SkillClient";
 import { createToolClient } from "#api/ToolClient";
 import type { MCPToolDefinition } from "@argos/shared/presenter";
 import { useMcpStore, getVisibleTools, getEnabledServers, getEnabledPluginServers } from "#/stores/mcp";
-import { useSessionStore, type UIActiveSessionSummary, type UISession } from "#/stores/ui/session";
+import { useSessionStore } from "#/stores/ui/session";
+import type { UIActiveSessionSummary, UISession } from "#/stores/ui/session";
 import { draftStore as draftStoreRef, useDraftStore } from "#/stores/ui/draft";
 import { useAgentStore, selectedAgent as getSelectedAgent } from "#/stores/ui/agent";
 import { useProjectStore } from "#/stores/ui/project";
@@ -56,11 +58,15 @@ const sessionClient = createSessionClient();
 const settingsClient = createSettingsClient();
 const skillClient = createSkillClient();
 function normalizeToolNames(toolNames: Array<string> | null | undefined): Array<string> {
-  if (!Array.isArray(toolNames)) return [];
+  if (!Array.isArray(toolNames)) {
+    return [];
+  }
   return Array.from(
     new Set(
       toolNames.flatMap((s) => {
-        if (typeof s !== "string") return [];
+        if (typeof s !== "string") {
+          return [];
+        }
         const trimmed = s.trim();
         return trimmed ? [trimmed] : [];
       }),
@@ -76,8 +82,12 @@ function resolveActiveSession(input: {
   bootstrapActiveSession: UISession | null;
 }): UISession | UIActiveSessionSummary | undefined {
   const { activeSessionId, activeSessionSummary, sessions, bootstrapActiveSession } = input;
-  if (!activeSessionId) return undefined;
-  if (activeSessionSummary?.id === activeSessionId) return activeSessionSummary;
+  if (!activeSessionId) {
+    return undefined;
+  }
+  if (activeSessionSummary?.id === activeSessionId) {
+    return activeSessionSummary;
+  }
   return (
     sessions.find((session) => session.id === activeSessionId) ??
     (bootstrapActiveSession?.id === activeSessionId ? bootstrapActiveSession : undefined)
@@ -121,7 +131,9 @@ async function loadAgentTools(args: LoadAgentToolsArgs): Promise<void> {
         ? sessionClient.getSessionDisabledAgentTools(argosSessionId)
         : Promise.resolve([...draftStoreRef.state.disabledAgentTools]),
     ]);
-    if (loadToken !== loadTokenRef.current) return;
+    if (loadToken !== loadTokenRef.current) {
+      return;
+    }
     setAgentTools(Array.isArray(toolDefinitions) ? toolDefinitions.filter((t) => t.source === "agent") : []);
     setDisabledToolNames(
       normalizeToolNames(
@@ -129,10 +141,14 @@ async function loadAgentTools(args: LoadAgentToolsArgs): Promise<void> {
       ),
     );
   } catch {
-    if (loadToken !== loadTokenRef.current) return;
+    if (loadToken !== loadTokenRef.current) {
+      return;
+    }
     setAgentTools([]);
   }
-  if (loadToken === loadTokenRef.current) setToolsLoading(false);
+  if (loadToken === loadTokenRef.current) {
+    setToolsLoading(false);
+  }
 }
 /**
  * Self-contained composer footer control ("Advanced Settings"): agent tools,
@@ -167,7 +183,9 @@ export default function ComposerAdvancedSettings() {
       const sessionAgentId = activeSession?.agentId ?? "argos";
       const matchedAgent = availableAgents.find((a) => a.id === sessionAgentId);
       const agentType = matchedAgent?.agentType ?? matchedAgent?.type ?? getSelectedAgent()?.type;
-      if (agentType === "argos" || agentType === "acp") return agentType === "argos";
+      if (agentType === "argos" || agentType === "acp") {
+        return agentType === "argos";
+      }
       return sessionAgentId === "argos";
     }
     const selectedAgent = availableAgents.find((a) => a.id === agentStore.selectedAgentId);
@@ -217,9 +235,15 @@ export default function ComposerAdvancedSettings() {
       .sort((a, b) => {
         const ai = GROUP_ORDER.indexOf(a.name);
         const bi = GROUP_ORDER.indexOf(b.name);
-        if (ai >= 0 && bi >= 0) return ai - bi;
-        if (ai >= 0) return -1;
-        if (bi >= 0) return 1;
+        if (ai >= 0 && bi >= 0) {
+          return ai - bi;
+        }
+        if (ai >= 0) {
+          return -1;
+        }
+        if (bi >= 0) {
+          return 1;
+        }
         return a.name.localeCompare(b.name);
       });
   })();
@@ -259,16 +283,23 @@ export default function ComposerAdvancedSettings() {
     });
   };
   const toggleAgentTool = async (toolName: string) => {
-    if (!isArgosContext || pendingToolNames.includes(toolName)) return;
+    if (!isArgosContext || pendingToolNames.includes(toolName)) {
+      return;
+    }
     const next = new Set(disabledToolNames);
-    if (next.has(toolName)) next.delete(toolName);
-    else next.add(toolName);
+    if (next.has(toolName)) {
+      next.delete(toolName);
+    } else {
+      next.add(toolName);
+    }
     const nextList = Array.from(next).sort();
     await persistDisabledTools(nextList, [toolName]);
   };
   const toggleGroupItem = async (item: ToolGroupItem) => {
     if (item.kind === "subagent") {
-      if (!isArgosContext) return;
+      if (!isArgosContext) {
+        return;
+      }
       draftStoreRef.setState((prev) => ({ ...prev, subagentEnabled: !prev.subagentEnabled }));
       return;
     }
@@ -282,8 +313,11 @@ export default function ComposerAdvancedSettings() {
     const groupToolNames = group.items.flatMap((item) => (item.kind === "tool" ? [item.toolName] : []));
     const next = new Set(disabledToolNames);
     for (const toolName of groupToolNames) {
-      if (enabled) next.delete(toolName);
-      else next.add(toolName);
+      if (enabled) {
+        next.delete(toolName);
+      } else {
+        next.add(toolName);
+      }
     }
     const nextList = Array.from(next).sort();
     await persistDisabledTools(nextList, groupToolNames);
@@ -321,8 +355,12 @@ export default function ComposerAdvancedSettings() {
   };
   useEffect(() => {
     const handleSkillChange = (payload: { conversationId?: string | null }) => {
-      if (!isArgosContext || !argosSessionId) return;
-      if (payload?.conversationId !== argosSessionId) return;
+      if (!isArgosContext || !argosSessionId) {
+        return;
+      }
+      if (payload?.conversationId !== argosSessionId) {
+        return;
+      }
       void loadAgentTools({
         isArgosContext,
         argosSessionId,

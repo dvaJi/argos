@@ -52,17 +52,23 @@ function fingerprint(path: string): Fingerprint | null {
 }
 
 async function isBundleFresh(): Promise<boolean> {
-  if (!existsSync(bundleEntry) || !existsSync(bundleWorker)) return false;
+  if (!existsSync(bundleEntry) || !existsSync(bundleWorker)) {
+    return false;
+  }
   let manifest: Manifest;
   try {
     manifest = (await Bun.file(manifestPath).json()) as Manifest;
   } catch {
     return false;
   }
-  if (manifest.bunVersion !== Bun.version) return false;
+  if (manifest.bunVersion !== Bun.version) {
+    return false;
+  }
   for (const [path, expected] of Object.entries(manifest.inputs)) {
     const actual = fingerprint(path);
-    if (!actual || actual[0] !== expected[0] || actual[1] !== expected[1]) return false;
+    if (!actual || actual[0] !== expected[0] || actual[1] !== expected[1]) {
+      return false;
+    }
   }
   return true;
 }
@@ -93,7 +99,9 @@ async function buildBundle(): Promise<void> {
     const inputs: Record<string, Fingerprint> = {};
     for (const path of [...Object.keys(result.metafile.inputs).map((input) => resolve(input)), ...EXTRA_INPUTS]) {
       const value = fingerprint(path);
-      if (value) inputs[path] = value;
+      if (value) {
+        inputs[path] = value;
+      }
     }
 
     // Drop the manifest first so an interrupted swap is seen as stale, not fresh.
@@ -107,7 +115,9 @@ async function buildBundle(): Promise<void> {
 }
 
 async function ensureBundle(): Promise<string | null> {
-  if (process.env.ARGOS_DAEMON_DEV_BUNDLE === "0") return null;
+  if (process.env.ARGOS_DAEMON_DEV_BUNDLE === "0") {
+    return null;
+  }
   const startedAt = performance.now();
   try {
     if (await isBundleFresh()) {

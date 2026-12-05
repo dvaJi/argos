@@ -1,4 +1,5 @@
-import { spawn, type ChildProcess, type SpawnOptions } from "node:child_process";
+import { spawn } from "node:child_process";
+import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
@@ -6,7 +7,8 @@ import os from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-import { CUA_PLUGIN_ID, type CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
+import { CUA_PLUGIN_ID } from "@argos/shared/types/plugin";
+import type { CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
 
 import { terminateProcessTree, terminateProcessTreeByPid } from "../runtime/processTree";
 import { createMinimalProcessEnvironment } from "./processEnvironment";
@@ -18,7 +20,7 @@ import type {
 } from "./types";
 
 const DEFAULT_STARTUP_TIMEOUT_MS = 10_000;
-const DEFAULT_SHUTDOWN_TIMEOUT_MS = 2_000;
+const DEFAULT_SHUTDOWN_TIMEOUT_MS = 2000;
 const HANDSHAKE_ATTEMPT_TIMEOUT_MS = 500;
 const MAX_HANDSHAKE_BYTES = 64 * 1024;
 const UNIX_SOCKET_PATH_LIMIT = 104;
@@ -719,7 +721,6 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
       return true;
     }
     return await new Promise<boolean>((resolve) => {
-      let timeout: NodeJS.Timeout | undefined;
       const finish = (result: boolean) => {
         child.removeListener("close", onClose);
         if (timeout) {
@@ -729,7 +730,7 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
       };
       const onClose = () => finish(true);
       child.once("close", onClose);
-      timeout = setTimeout(() => finish(false), timeoutMs);
+      const timeout = setTimeout(() => finish(false), timeoutMs);
     });
   }
 

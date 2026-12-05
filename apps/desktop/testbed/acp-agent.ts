@@ -100,7 +100,9 @@ const configOptions = (values: ConfigValues): Array<schema.SessionConfigOption> 
 
 function getSession(sessionId: string): TestbedSession {
   const session = sessions.get(sessionId);
-  if (!session) throw RequestError.resourceNotFound(sessionId);
+  if (!session) {
+    throw RequestError.resourceNotFound(sessionId);
+  }
   return session;
 }
 
@@ -145,8 +147,12 @@ async function streamText(
   delayMs = 40,
 ) {
   for (const word of text.split(/(\s+)/)) {
-    if (signal?.aborted) return;
-    if (!word) continue;
+    if (signal?.aborted) {
+      return;
+    }
+    if (!word) {
+      continue;
+    }
     await send({ sessionUpdate: "agent_message_chunk", messageId, content: { type: "text", text: word } });
     await sleep(delayMs, signal);
   }
@@ -298,7 +304,9 @@ const scenarios: Record<string, Scenario> = {
         status: index < done ? "completed" : index === done ? "in_progress" : "pending",
       }));
     for (let done = 0; done <= 3; done++) {
-      if (signal.aborted) return "cancelled";
+      if (signal.aborted) {
+        return "cancelled";
+      }
       await send({ sessionUpdate: "plan", entries: entries(done) });
       await sleep(900, signal);
     }
@@ -327,7 +335,9 @@ const scenarios: Record<string, Scenario> = {
       const messageId = nextId("submsg");
       await send({ sessionUpdate: "session_message", messageId, senderSessionId: child, content: null });
       for (const word of `${index === 0 ? "Researcher" : "Reviewer"} streaming its own message.`.split(" ")) {
-        if (signal.aborted) return "cancelled";
+        if (signal.aborted) {
+          return "cancelled";
+        }
         await send({ sessionUpdate: "session_message_chunk", messageId, content: { type: "text", text: `${word} ` } });
         await sleep(120, signal);
       }
@@ -408,7 +418,9 @@ const app = agent({ name: "argos-acp-testbed" })
     return {};
   })
   .onRequest("session/new", async ({ params, client }) => {
-    if (!authenticated) throw RequestError.authRequired();
+    if (!authenticated) {
+      throw RequestError.authRequired();
+    }
     const session = createSession(params.cwd);
     log("session/new", { sessionId: session.sessionId, cwd: params.cwd, mcpServers: params.mcpServers?.length ?? 0 });
     queueMicrotask(() => {
@@ -491,8 +503,12 @@ const app = agent({ name: "argos-acp-testbed" })
   .onRequest("session/set_config_option", ({ params }) => {
     const session = getSession(params.sessionId);
     log("session/set_config_option", { sessionId: params.sessionId, configId: params.configId, value: params.value });
-    if (params.configId === "model" && typeof params.value === "string") session.config.model = params.value;
-    if (params.configId === "verbose") session.config.verbose = Boolean(params.value);
+    if (params.configId === "model" && typeof params.value === "string") {
+      session.config.model = params.value;
+    }
+    if (params.configId === "verbose") {
+      session.config.verbose = Boolean(params.value);
+    }
     return { configOptions: configOptions(session.config) };
   })
   .onRequest("session/prompt", async ({ params, client, signal }) => {

@@ -229,8 +229,8 @@ export class KiroAdapter implements IFormatAdapter {
    */
   private removeKiroMetaComments(instructions: string): string {
     return instructions
-      .replace(/<!-- Kiro inclusion: \w+ -->\n?/g, "")
-      .replace(/<!-- file_patterns: [^>]+ -->\n?/g, "")
+      .replaceAll(/<!-- Kiro inclusion: \w+ -->\n?/g, "")
+      .replaceAll(/<!-- file_patterns: [^>]+ -->\n?/g, "")
       .trim();
   }
 
@@ -240,10 +240,10 @@ export class KiroAdapter implements IFormatAdapter {
   private titleToName(title: string): string {
     return title
       .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "");
+      .replaceAll(/[^a-z0-9\s-]/g, "")
+      .replaceAll(/\s+/g, "-")
+      .replaceAll(/-+/g, "-")
+      .replaceAll(/^-|-$/g, "");
   }
 
   /**
@@ -308,6 +308,9 @@ export class KiroAdapter implements IFormatAdapter {
    * Escape special characters in YAML string
    */
   private escapeYamlString(value: string): string {
-    return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+    return value
+      .replaceAll("\\", String.raw`\\`)
+      .replaceAll('"', String.raw`\"`)
+      .replaceAll("\n", String.raw`\n`);
   }
 }

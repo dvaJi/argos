@@ -6,7 +6,8 @@ import { createSessionClient } from "#api/SessionClient";
 import { createSkillClient } from "#api/SkillClient";
 import { createWorkspaceClient } from "#api/WorkspaceClient";
 import { createPluginClient } from "#api/PluginClient";
-import { CUA_PLUGIN_ID, type PluginListItem } from "@argos/shared/types/plugin";
+import { CUA_PLUGIN_ID } from "@argos/shared/types/plugin";
+import type { PluginListItem } from "@argos/shared/types/plugin";
 import type { PromptListEntry, WorkspaceFileNode } from "@argos/shared/presenter";
 import {
   mcpStore,
@@ -31,9 +32,8 @@ import {
   resolveSlashSelectionAction,
   shouldShowManualCompactionCommand,
   sortSlashSuggestionItems,
-  type AcpSessionCommand,
-  type SlashSuggestionItem,
 } from "../mentions/utils";
+import type { AcpSessionCommand, SlashSuggestionItem } from "../mentions/utils";
 export interface MentionDialogState {
   mode: "command" | "prompt";
   title: string;
@@ -75,10 +75,14 @@ const normalizeAcpCommands = (commands: unknown): Array<AcpSessionCommand> => {
   }
   return commands
     .map((command) => {
-      if (!command || typeof command !== "object") return null;
+      if (!command || typeof command !== "object") {
+        return null;
+      }
       const record = command as Record<string, unknown>;
       const name = typeof record.name === "string" ? record.name.trim() : "";
-      if (!name) return null;
+      if (!name) {
+        return null;
+      }
       const description = typeof record.description === "string" ? record.description.trim() : "";
       const inputRecord =
         record.input && typeof record.input === "object" ? (record.input as Record<string, unknown>) : null;
@@ -390,11 +394,15 @@ export function useChatInputMentions(options: UseChatInputMentionsOptions) {
     return sortSlashSuggestionItems(items);
   })();
   const activateSkill = async (skillName: string) => {
-    if (!skillName) return;
+    if (!skillName) {
+      return;
+    }
     const sessionId = options.sessionId;
     if (!sessionId) {
       setPendingSkills((prev) => {
-        if (prev.includes(skillName)) return prev;
+        if (prev.includes(skillName)) {
+          return prev;
+        }
         return [...prev, skillName];
       });
       options.onPendingSkillsChange?.([...pendingSkills, skillName]);
@@ -410,7 +418,9 @@ export function useChatInputMentions(options: UseChatInputMentionsOptions) {
     try {
       const result = await getPrompt(prompt, args);
       const text = flattenPromptResultToText(result);
-      if (!text) return;
+      if (!text) {
+        return;
+      }
       options.getEditor()?.chain().focus().insertContent(` ${text} `).run();
     } catch (error) {
       console.error("[ChatInputMentions] Failed to resolve prompt content:", error);
@@ -626,7 +636,9 @@ export function useChatInputMentions(options: UseChatInputMentionsOptions) {
     }
   }, [options.workspacePath]);
   useEffect(() => {
-    if (!options.sessionId) return;
+    if (!options.sessionId) {
+      return;
+    }
     void Promise.resolve().then(() => setPendingSkills([]));
   }, [options.sessionId]);
   useEffect(() => {
@@ -646,7 +658,9 @@ export function useChatInputMentions(options: UseChatInputMentionsOptions) {
     void loadPrompts();
     void loadTools();
     const handleAcpCommandsReady = (payload?: Record<string, unknown>) => {
-      if (!payload) return;
+      if (!payload) {
+        return;
+      }
       const conversationId = typeof payload.conversationId === "string" ? payload.conversationId : "";
       if (!conversationId || conversationId !== options.sessionId) {
         return;

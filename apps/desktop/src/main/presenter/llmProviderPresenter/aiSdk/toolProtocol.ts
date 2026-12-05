@@ -122,7 +122,7 @@ export function parseLegacyFunctionCalls(
 }
 
 function normalizeLegacyFunctionCallContent(content: string): string {
-  let normalized = content.replace(/<\/?function_call>/g, "").trim();
+  let normalized = content.replaceAll(/<\/?function_call>/g, "").trim();
 
   const fenced = normalized.match(/^```(?:json|JSON)?\s*([\s\S]*?)\s*```$/);
   if (fenced?.[1]) {

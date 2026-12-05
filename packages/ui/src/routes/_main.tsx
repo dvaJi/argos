@@ -1,5 +1,7 @@
-import { resolveSettingsNavigationPath, type SettingsNavigationItem } from "@argos/shared/settingsNavigation";
-import { useState, useEffect, useRef, type RefObject } from "react";
+import { resolveSettingsNavigationPath } from "@argos/shared/settingsNavigation";
+import type { SettingsNavigationItem } from "@argos/shared/settingsNavigation";
+import { useState, useEffect, useRef } from "react";
+import type { RefObject } from "react";
 import { createFileRoute, Outlet, useRouter } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { ErrorBoundary } from "../components/ErrorBoundary";
@@ -11,7 +13,8 @@ import { SelectedTextContextMenu } from "../components/message/SelectedTextConte
 import { artifactStore } from "../stores/artifact";
 import { sessionStore, fetchSessions, closeSession, startNewConversation, selectSession } from "../stores/ui/session";
 import { agentStore } from "../stores/ui/agent";
-import { draftStore, type StartDeeplinkPayload } from "../stores/ui/draft";
+import { draftStore } from "../stores/ui/draft";
+import type { StartDeeplinkPayload } from "../stores/ui/draft";
 import { goToNewThread, currentRoute, chatSessionId } from "../stores/ui/pageRouter";
 import { toast } from "../components/use-toast";
 import { SETTINGS_EVENTS } from "#/events";
@@ -38,9 +41,8 @@ import {
   clearGuidedOnboardingResumeIntent,
   GUIDED_ONBOARDING_RESUME_REQUESTED_EVENT,
   readGuidedOnboardingResumeIntent,
-  type GuidedOnboardingResumeRequestDetail,
-  type GuidedOnboardingResumeTrigger,
 } from "../lib/onboardingResume";
+import type { GuidedOnboardingResumeRequestDetail, GuidedOnboardingResumeTrigger } from "../lib/onboardingResume";
 import type { GuidedOnboardingStepId } from "@argos/shared-contracts/routes";
 import type { DatabaseRepairSuggestedPayload } from "@argos/shared/presenter";
 const DEV_WELCOME_OVERRIDE_KEY = "__argos_dev_force_welcome";
@@ -49,7 +51,9 @@ const configClient = createConfigClient();
 const onboardingClient = createOnboardingClient();
 const windowClient = createWindowClient();
 function isDevWelcomeOverrideEnabled(): boolean {
-  if (!import.meta.env.DEV) return false;
+  if (!import.meta.env.DEV) {
+    return false;
+  }
   try {
     return window.sessionStorage.getItem(DEV_WELCOME_OVERRIDE_KEY) === "1";
   } catch {
@@ -375,7 +379,7 @@ function createAppIpcRuntimeHandlers(input: {
         title: "Data reset complete",
         description: "All data has been reset. Please restart the application.",
         variant: "default",
-        duration: 15000,
+        duration: 15_000,
       });
     },
     handleSystemNotificationClick: (msg) => {
@@ -399,8 +403,12 @@ function createAppIpcRuntimeHandlers(input: {
     },
     getCurrentRouteName: () => {
       const pathname = routerInstance.state.location.pathname;
-      if (pathname === "/chat") return "chat";
-      if (pathname === "/welcome") return "welcome";
+      if (pathname === "/chat") {
+        return "chat";
+      }
+      if (pathname === "/welcome") {
+        return "welcome";
+      }
       return pathname;
     },
   };
@@ -426,7 +434,9 @@ function useEnsureStartupWelcomeState(
     }
     let cancelled = false;
     const markReady = () => {
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       startupWelcomeStateEnsured = true;
       setIsStartupRouteReady(true);
     };
@@ -559,7 +569,9 @@ function useSettingsNavigateListener(routerInstance: MainLayoutRouter) {
       },
     ) => {
       const routeName = payload?.routeName;
-      if (!routeName) return;
+      if (!routeName) {
+        return;
+      }
       const settingsPath = `/settings${resolveSettingsNavigationPath(routeName as SettingsNavigationItem["routeName"], payload?.params)}`;
       // The settings route isn't mounted yet, so it can't receive the section
       // event; it reads the pending section when it mounts.
@@ -572,7 +584,9 @@ function useSettingsNavigateListener(routerInstance: MainLayoutRouter) {
       });
     };
     const ipcRenderer = window?.electron?.ipcRenderer;
-    if (!ipcRenderer) return;
+    if (!ipcRenderer) {
+      return;
+    }
     ipcRenderer.on(SETTINGS_EVENTS.NAVIGATE, handleSettingsNavigate);
     return () => {
       ipcRenderer.removeListener?.(SETTINGS_EVENTS.NAVIGATE, handleSettingsNavigate);
@@ -608,7 +622,9 @@ function MainLayout() {
   useEnsureStartupWelcomeState(routerInstance, setIsStartupRouteReady);
   const { pendingStartDeeplink } = draftState;
   useEffect(() => {
-    if (!isStartupRouteReady) return;
+    if (!isStartupRouteReady) {
+      return;
+    }
     void activatePendingStartDeeplink(pendingStartDeeplink);
   }, [isStartupRouteReady, activatePendingStartDeeplink, pendingStartDeeplink]);
   const guidedOnboardingResumeHandlerRef = useRef(handleGuidedOnboardingResumeRequested);

@@ -60,7 +60,9 @@ export class AcpMessageFormatter {
 
   private extractSystemPrompt(messages: Array<ChatMessage>): string | null {
     const systemMessage = messages.find((message) => message.role === "system");
-    if (!systemMessage) return null;
+    if (!systemMessage) {
+      return null;
+    }
 
     const text = this.normalizeContent(systemMessage)
       .filter((item): item is Extract<NormalizedContent, { type: "text" }> => item.type === "text")
@@ -97,7 +99,9 @@ export class AcpMessageFormatter {
 
       if (type === "image_url" || type === "input_image") {
         const url = this.extractImageUrl(part);
-        if (!url) return;
+        if (!url) {
+          return;
+        }
         const image = this.parseDataUrl(url);
         if (image) {
           normalized.push({ type: "image", data: image.data, mimeType: image.mimeType, uri: url });
@@ -193,7 +197,9 @@ export class AcpMessageFormatter {
 
   private parseDataUrl(value: string): { mimeType: string; data: string } | null {
     const match = DATA_URL_PATTERN.exec(value);
-    if (!match) return null;
+    if (!match) {
+      return null;
+    }
     return {
       mimeType: match[1],
       data: match[2],

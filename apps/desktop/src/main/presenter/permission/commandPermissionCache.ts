@@ -3,7 +3,9 @@ export class CommandPermissionCache {
   private onceCache = new Map<string, Set<string>>();
 
   approve(conversationId: string, signature: string, isSession: boolean): void {
-    if (!conversationId || !signature) return;
+    if (!conversationId || !signature) {
+      return;
+    }
     const targetCache = isSession ? this.sessionCache : this.onceCache;
     const existing = targetCache.get(conversationId) ?? new Set<string>();
     existing.add(signature);
@@ -11,9 +13,13 @@ export class CommandPermissionCache {
   }
 
   isApproved(conversationId: string, signature: string): boolean {
-    if (!conversationId || !signature) return false;
+    if (!conversationId || !signature) {
+      return false;
+    }
     const sessionAllowed = this.sessionCache.get(conversationId)?.has(signature) ?? false;
-    if (sessionAllowed) return true;
+    if (sessionAllowed) {
+      return true;
+    }
 
     const onceSet = this.onceCache.get(conversationId);
     if (!onceSet?.has(signature)) {

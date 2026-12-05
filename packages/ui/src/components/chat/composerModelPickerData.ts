@@ -26,7 +26,9 @@ export type PickerFavoriteModel = {
  */
 export const filterModelGroups = (groups: Array<PickerModelGroup>, keyword: string): Array<PickerModelGroup> => {
   const kw = keyword.trim().toLowerCase();
-  if (!kw) return groups;
+  if (!kw) {
+    return groups;
+  }
   return groups.flatMap((group) => {
     const models = group.models.filter((model) =>
       `${model.name} ${model.id} ${group.providerName}`.toLowerCase().includes(kw),
@@ -54,11 +56,15 @@ export const selectFavoriteModels = (
   const resolved: Array<PickerFavoriteModel> = [];
   for (const key of favoriteKeys) {
     const separator = key.indexOf(":");
-    if (separator <= 0) continue;
+    if (separator <= 0) {
+      continue;
+    }
     const providerId = key.slice(0, separator);
     const modelId = key.slice(separator + 1);
     const model = modelsByProviderId.get(providerId)?.get(modelId);
-    if (!model) continue;
+    if (!model) {
+      continue;
+    }
     resolved.push({ providerId, id: modelId, providerName: model.providerName, name: model.name });
   }
   return resolved;
@@ -70,7 +76,9 @@ export const filterFavoriteModels = (
   keyword: string,
 ): Array<PickerFavoriteModel> => {
   const kw = keyword.trim().toLowerCase();
-  if (!kw) return favorites;
+  if (!kw) {
+    return favorites;
+  }
   return favorites.filter((favorite) =>
     `${favorite.name} ${favorite.id} ${favorite.providerName}`.toLowerCase().includes(kw),
   );

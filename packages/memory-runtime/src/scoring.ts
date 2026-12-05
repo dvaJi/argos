@@ -10,10 +10,8 @@ import {
   IMPORTANCE_FLOOR_COEF,
   MAX_RRF_K,
   MAX_TOP_K,
-  type AgentMemoryRow,
-  type FuseOptions,
-  type MemoryRecallItem,
 } from "./types";
+import type { AgentMemoryRow, FuseOptions, MemoryRecallItem } from "./types";
 
 function resolvePositiveInt(value: number | undefined, fallback: number, max: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
@@ -214,14 +212,14 @@ export function fuse(
 }
 
 export function normalizeForProvenance(content: string): string {
-  return content.trim().toLowerCase().replace(/\s+/g, " ");
+  return content.trim().toLowerCase().replaceAll(/\s+/g, " ");
 }
 
 export function stableHash(input: string): string {
-  let hash = 0x811c9dc5;
+  let hash = 0x81_1c_9d_c5;
   for (let i = 0; i < input.length; i += 1) {
     hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
+    hash = Math.imul(hash, 0x01_00_01_93);
   }
   return (hash >>> 0).toString(16);
 }

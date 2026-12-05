@@ -1,4 +1,4 @@
-import { ILifecycleManager } from "@argos/shared/presenter";
+import type { ILifecycleManager } from "@argos/shared/presenter";
 import { createLogger } from "@argos/shared/logger";
 import * as hooks from "./hooks";
 

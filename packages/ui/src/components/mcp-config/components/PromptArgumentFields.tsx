@@ -1,4 +1,5 @@
-import { type FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import { Input } from "#shadcn/components/ui/input";
 import { Label } from "#shadcn/components/ui/label";
 import { createMcpClient } from "#api/McpClient";
@@ -39,7 +40,9 @@ export const PromptArgumentFields: FC<PromptArgumentFieldProps> = ({
   useEffect(() => {
     const timers = debounceTimers.current;
     return () => {
-      for (const timer of timers.values()) clearTimeout(timer);
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
       timers.clear();
     };
   }, [debounceTimers]);
@@ -51,7 +54,9 @@ export const PromptArgumentFields: FC<PromptArgumentFieldProps> = ({
   const fetchCompletions = (argName: string, currentValue: string) => {
     const timerKey = `${promptName}:${argName}`;
     const existing = debounceTimers.current.get(timerKey);
-    if (existing) clearTimeout(existing);
+    if (existing) {
+      clearTimeout(existing);
+    }
     debounceTimers.current.set(
       timerKey,
       setTimeout(async () => {

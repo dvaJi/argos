@@ -1,4 +1,4 @@
-import { AssistantMessageBlock, Message } from "../../chat";
+import type { AssistantMessageBlock, Message } from "../../chat";
 import type { ReasoningEffort, Verbosity } from "../model-db";
 import type { SearchResult } from "../core/search";
 

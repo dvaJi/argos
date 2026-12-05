@@ -34,7 +34,9 @@ export default function StatusMetricCard({
       tabIndex={interactive ? 0 : undefined}
       onClick={handleSelect}
       onKeyDown={(e) => {
-        if (e.key === "Enter") handleSelect();
+        if (e.key === "Enter") {
+          handleSelect();
+        }
         if (e.key === " ") {
           e.preventDefault();
           handleSelect();

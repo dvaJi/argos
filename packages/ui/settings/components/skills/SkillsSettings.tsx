@@ -90,7 +90,9 @@ export default function SkillsSettings() {
       const enabled = skillSyncAvailable
         ? await configClient.getSkillDraftSuggestionsEnabled().catch(() => false)
         : false;
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       setDraftSuggestionsEnabled(enabled ?? false);
       await loadSkills();
     };
@@ -115,7 +117,9 @@ export default function SkillsSettings() {
     setDeleteDialogOpen(true);
   };
   const handleDelete = async () => {
-    if (!deletingSkill) return;
+    if (!deletingSkill) {
+      return;
+    }
     const result = await uninstallSkill(deletingSkill.name);
     if (result.success) {
       toast({
@@ -264,7 +268,9 @@ export default function SkillsSettings() {
             open={syncDialogOpen}
             onOpenChange={(open) => {
               setSyncDialogOpen(open);
-              if (!open) setImportSelection(null);
+              if (!open) {
+                setImportSelection(null);
+              }
             }}
             mode={syncMode}
             initialToolId={syncMode === "import" ? importSelection?.toolId : undefined}

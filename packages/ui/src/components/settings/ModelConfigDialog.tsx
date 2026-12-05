@@ -85,7 +85,9 @@ export default function ModelConfigDialog({
   ].some((key) => providerIdLower.includes(key));
   const showTtsSettings = config.type === ModelType.TTS;
   const loadConfig = async () => {
-    if (!providerId) return;
+    if (!providerId) {
+      return;
+    }
     setModelNameField(modelName ?? "");
     setModelIdField(modelId ?? "");
     if (isCreateMode) {
@@ -95,7 +97,9 @@ export default function ModelConfigDialog({
       samplingParamsErrorRef.current = "";
       return;
     }
-    if (!modelId) return;
+    if (!modelId) {
+      return;
+    }
     try {
       const modelConfig = await modelConfigStore.getModelConfig(modelId, providerId);
       setConfig({
@@ -116,10 +120,14 @@ export default function ModelConfigDialog({
     }
   };
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     let cancelled = false;
     (async () => {
-      if (!providerId) return;
+      if (!providerId) {
+        return;
+      }
       setModelNameField(modelName ?? "");
       setModelIdField(modelId ?? "");
       if (isCreateMode) {
@@ -129,10 +137,14 @@ export default function ModelConfigDialog({
         samplingParamsErrorRef.current = "";
         return;
       }
-      if (!modelId) return;
+      if (!modelId) {
+        return;
+      }
       try {
         const modelConfig = await modelConfigStore.getModelConfig(modelId, providerId);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setConfig({
           ...createDefaultConfig(),
           ...modelConfig,
@@ -144,7 +156,9 @@ export default function ModelConfigDialog({
         samplingParamsErrorRef.current = "";
       } catch (error) {
         console.error("Failed to load model config:", error);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setConfig(createDefaultConfig());
         setTopPDraft("");
         setSamplingParamsDraft("");
@@ -166,13 +180,17 @@ export default function ModelConfigDialog({
     if (canEditModelIdentity) {
       const trimmedName = modelNameField.trim();
       const trimmedId = modelIdField.trim();
-      if (!trimmedName) newErrors.modelName = "Model name is required";
-      if (!trimmedId) newErrors.modelId = "Model ID is required";
+      if (!trimmedName) {
+        newErrors.modelName = "Model name is required";
+      }
+      if (!trimmedId) {
+        newErrors.modelId = "Model ID is required";
+      }
     }
-    if (config.maxTokens && (config.maxTokens < 1 || config.maxTokens > 1000000)) {
+    if (config.maxTokens && (config.maxTokens < 1 || config.maxTokens > 1_000_000)) {
       newErrors.maxTokens = "Must be between 1 and 1,000,000";
     }
-    if (config.contextLength && (config.contextLength < 1 || config.contextLength > 10000000)) {
+    if (config.contextLength && (config.contextLength < 1 || config.contextLength > 10_000_000)) {
       newErrors.contextLength = "Must be between 1 and 10,000,000";
     }
     if (config.timeout && (config.timeout < MODEL_TIMEOUT_MIN_MS || config.timeout > MODEL_TIMEOUT_MAX_MS)) {
@@ -196,7 +214,9 @@ export default function ModelConfigDialog({
     return Object.keys(newErrors).length === 0;
   };
   const parseSamplingParams = (): Record<string, unknown> | undefined => {
-    if (!samplingParamsDraft.trim()) return undefined;
+    if (!samplingParamsDraft.trim()) {
+      return undefined;
+    }
     const parsed = JSON.parse(samplingParamsDraft) as unknown;
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
       throw new Error("Sampling parameters must be a JSON object");
@@ -204,7 +224,9 @@ export default function ModelConfigDialog({
     return parsed as Record<string, unknown>;
   };
   const handleSave = async () => {
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      return;
+    }
     try {
       const finalTopP = topPDraft.trim() ? Number(topPDraft) : undefined;
       const parsedSamplingParams = parseSamplingParams();
@@ -246,11 +268,18 @@ export default function ModelConfigDialog({
   };
   const clampTopPDraft = () => {
     const raw = topPDraft.trim();
-    if (!raw) return;
+    if (!raw) {
+      return;
+    }
     const num = Number(raw);
-    if (!Number.isFinite(num)) return;
-    if (num < 0.1) setTopPDraft("0.1");
-    else if (num > 1) setTopPDraft("1");
+    if (!Number.isFinite(num)) {
+      return;
+    }
+    if (num < 0.1) {
+      setTopPDraft("0.1");
+    } else if (num > 1) {
+      setTopPDraft("1");
+    }
   };
   return (
     <>
@@ -387,7 +416,7 @@ const ModelConfigCoreFields = ({
         value={config.maxTokens ?? ""}
         type="number"
         min={1}
-        max={1000000}
+        max={1_000_000}
         placeholder="Max tokens"
         className={errors.maxTokens ? "border-destructive" : ""}
         onChange={(e) =>
@@ -407,7 +436,7 @@ const ModelConfigCoreFields = ({
         value={config.contextLength ?? ""}
         type="number"
         min={1}
-        max={10000000}
+        max={10_000_000}
         placeholder="Context length"
         className={errors.contextLength ? "border-destructive" : ""}
         onChange={(e) =>

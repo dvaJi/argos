@@ -1,8 +1,8 @@
 import type { IConfigPresenter, MCPToolDefinition } from "@argos/shared/presenter";
 import type { AgentToolProgressUpdate } from "@argos/shared/types/presenters/tool.presenter";
 import { toJSONSchema, z } from "zod";
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 import { app, nativeImage } from "electron";
 import logger from "@argos/shared/logger";
 import type { ChatMessage } from "@argos/shared/types/core/chat-message";
@@ -32,8 +32,10 @@ import { createAgentToolErrorResult } from "@argos/shared/lib/agentToolResultEnv
 import { isYoBrowserUnavailableError } from "../../browser/YoBrowserErrors";
 
 // Consider moving to a shared handlers location in future refactoring
-import { CommandPermissionRequiredError, CommandPermissionService } from "../../permission/commandPermissionService";
-import { FilePermissionRequiredError, type FilePermissionLevel } from "../../permission/filePermissionService";
+import type { CommandPermissionService } from "../../permission/commandPermissionService";
+import { CommandPermissionRequiredError } from "../../permission/commandPermissionService";
+import { FilePermissionRequiredError } from "../../permission/filePermissionService";
+import type { FilePermissionLevel } from "../../permission/filePermissionService";
 
 export interface AgentToolCallResult {
   content: string;
@@ -151,14 +153,14 @@ export class AgentToolManager {
     }),
     edit: z.object({
       path: z.string(),
-      oldText: z.string().max(10000).describe("The exact text to find and replace (case-sensitive)"),
-      newText: z.string().max(10000).describe("The replacement text"),
+      oldText: z.string().max(10_000).describe("The exact text to find and replace (case-sensitive)"),
+      newText: z.string().max(10_000).describe("The replacement text"),
       replaceAll: z.boolean().default(true),
       base_directory: z.string().optional().describe("Base directory for resolving relative paths."),
     }),
     exec: z.object({
       command: z.string().min(1).describe("The shell command to execute"),
-      timeoutMs: z.number().min(100).max(600000).optional().describe("Optional timeout in milliseconds"),
+      timeoutMs: z.number().min(100).max(600_000).optional().describe("Optional timeout in milliseconds"),
       description: z
         .string()
         .min(5)
@@ -213,7 +215,7 @@ export class AgentToolManager {
       timeoutMs: z
         .number()
         .min(100)
-        .max(600000)
+        .max(600_000)
         .optional()
         .describe("Optional timeout in milliseconds for the script run"),
     }),
@@ -550,7 +552,9 @@ export class AgentToolManager {
   }
 
   private isConversationNotFoundError(error: unknown): boolean {
-    if (!(error instanceof Error)) return false;
+    if (!(error instanceof Error)) {
+      return false;
+    }
     return /Conversation\s+.+\s+not found/i.test(error.message);
   }
 
@@ -684,8 +688,12 @@ export class AgentToolManager {
   }
 
   private getRequiredFilePermission(toolName: string): FilePermissionLevel {
-    if (toolName === "exec") return "all";
-    if (toolName === "write" || toolName === "edit") return "write";
+    if (toolName === "exec") {
+      return "all";
+    }
+    if (toolName === "write" || toolName === "edit") {
+      return "write";
+    }
     return "read";
   }
 
@@ -1035,10 +1043,14 @@ export class AgentToolManager {
     const ordered: Array<string> = [];
     const seen = new Set<string>();
     const addPath = (value?: string | null) => {
-      if (!value) return;
+      if (!value) {
+        return;
+      }
       const resolved = path.resolve(value);
       const normalized = process.platform === "win32" ? resolved.toLowerCase() : resolved;
-      if (seen.has(normalized)) return;
+      if (seen.has(normalized)) {
+        return;
+      }
       seen.add(normalized);
       ordered.push(resolved);
     };
@@ -1441,16 +1453,24 @@ export class AgentToolManager {
     permissionType: "read" | "write",
     allowExternalFileAccess = false,
   ): Promise<void> {
-    if (!conversationId) return;
-    if (allowExternalFileAccess) return;
+    if (!conversationId) {
+      return;
+    }
+    if (allowExternalFileAccess) {
+      return;
+    }
 
     const targets =
       permissionType === "write" ? this.collectWriteTargets(toolName, args) : this.collectReadTargets(toolName, args);
-    if (targets.length === 0) return;
+    if (targets.length === 0) {
+      return;
+    }
 
     const denied = await this.collectDeniedFileTargets(targets, baseDirectory, fileSystemHandler);
 
-    if (denied.length === 0) return;
+    if (denied.length === 0) {
+      return;
+    }
 
     throw new FilePermissionRequiredError(`components.messageBlockPermissionRequest.description.${permissionType}`, {
       toolName,

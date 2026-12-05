@@ -453,14 +453,18 @@ export class McpConfHelper {
   }
 
   private markBuiltInServerRemoved(name: string): void {
-    if (!this.isBuiltInServer(name)) return;
+    if (!this.isBuiltInServer(name)) {
+      return;
+    }
     const removed = new Set(this.getRemovedBuiltInServers());
     removed.add(name);
     this.setRemovedBuiltInServers(Array.from(removed));
   }
 
   private unmarkBuiltInServerRemoved(name: string): void {
-    if (!this.isBuiltInServer(name)) return;
+    if (!this.isBuiltInServer(name)) {
+      return;
+    }
     const removed = this.getRemovedBuiltInServers().filter((server) => server !== name);
     this.setRemovedBuiltInServers(removed);
   }
@@ -631,7 +635,7 @@ export class McpConfHelper {
       this.mcpStore.delete("defaultServers");
     }
 
-    return Promise.resolve(updatedServers);
+    return updatedServers;
   }
 
   // Set MCP server config
@@ -701,7 +705,9 @@ export class McpConfHelper {
   // Check if cache is valid (within 24 hours)
   isNpmRegistryCacheValid(): boolean {
     const cache = this.getNpmRegistryCache();
-    if (!cache) return false;
+    if (!cache) {
+      return false;
+    }
     const now = Date.now();
     const cacheAge = now - cache.lastChecked;
     const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
@@ -898,9 +904,9 @@ export class McpConfHelper {
    */
   private generateUniqueServerName(packageName: string, existingServers: Record<string, MCPServerConfig>): string {
     // Clean up package name to create a suitable server name
-    let baseName = packageName
-      .replace(/[#/]/g, "-")
-      .replace(/[^a-zA-Z0-9-_]/g, "")
+    const baseName = packageName
+      .replaceAll(/[#/]/g, "-")
+      .replaceAll(/[^a-zA-Z0-9-_]/g, "")
       .toLowerCase();
 
     // If the base name doesn't exist, use it directly

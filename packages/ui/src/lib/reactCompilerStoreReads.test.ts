@@ -23,7 +23,9 @@ const SRC = path.resolve(__dirname, "..");
 function listSources(dir: string): Array<string> {
   return readdirSync(dir).flatMap((name) => {
     const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) return listSources(full);
+    if (statSync(full).isDirectory()) {
+      return listSources(full);
+    }
     return /\.(ts|tsx)$/.test(name) && !/\.(test|d)\.tsx?$/.test(name) ? [full] : [];
   });
 }
@@ -37,8 +39,11 @@ function sentinelBlocks(code: string): Array<string> {
     let index = match.index! + match[0].length;
     const start = index;
     while (index < code.length && depth > 0) {
-      if (code[index] === "{") depth += 1;
-      else if (code[index] === "}") depth -= 1;
+      if (code[index] === "{") {
+        depth += 1;
+      } else if (code[index] === "}") {
+        depth -= 1;
+      }
       index += 1;
     }
     blocks.push(topLevel(code.slice(start, index - 1)));
@@ -51,9 +56,15 @@ function topLevel(block: string): string {
   let depth = 0;
   let out = "";
   for (const char of block) {
-    if (char === "{") depth += 1;
-    if (depth === 0) out += char;
-    if (char === "}") depth -= 1;
+    if (char === "{") {
+      depth += 1;
+    }
+    if (depth === 0) {
+      out += char;
+    }
+    if (char === "}") {
+      depth -= 1;
+    }
   }
   return out;
 }
@@ -64,16 +75,22 @@ describe("React Compiler store reads", () => {
     const violations: Array<string> = [];
     for (const file of listSources(SRC)) {
       const source = readFileSync(file, "utf8");
-      if (!/\buse[A-Z]|<[A-Za-z]/.test(source)) continue; // no hooks or JSX: nothing to compile
+      if (!/\buse[A-Z]|<[A-Za-z]/.test(source)) {
+        continue;
+      } // no hooks or JSX: nothing to compile
       const result = await transform(file, source, {
         jsx: { runtime: "automatic" },
         reactCompiler: {},
       });
-      if (result.fatal || !result.code) continue;
+      if (result.fatal || !result.code) {
+        continue;
+      }
       for (const block of sentinelBlocks(result.code)) {
         for (const call of block.matchAll(/=\s*([A-Za-z_$][\w$]*)\(\)/g)) {
           const callee = call[1];
-          if (ALLOWED.test(callee) || /^[A-Z]/.test(callee) || callee === "Symbol") continue;
+          if (ALLOWED.test(callee) || /^[A-Z]/.test(callee) || callee === "Symbol") {
+            continue;
+          }
           violations.push(`${path.relative(SRC, file)}: ${callee}()`);
         }
       }

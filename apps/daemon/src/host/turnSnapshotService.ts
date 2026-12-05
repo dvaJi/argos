@@ -91,11 +91,15 @@ export class TurnSnapshotService {
     workspace: string | null | undefined;
     userText: string;
   }): Promise<void> {
-    if (!input.workspace || !existsSync(input.workspace)) return;
+    if (!input.workspace || !existsSync(input.workspace)) {
+      return;
+    }
     const existing = this.deps.db
       .prepare("SELECT 1 FROM argos_turn_snapshots WHERE session_id = ? AND user_message_id = ?")
       .get(input.sessionId, input.userMessageId);
-    if (existing) return;
+    if (existing) {
+      return;
+    }
     const startDir = this.snapshotDir(input.sessionId, input.userMessageId, "start");
     const result = await this.snapshot(input.workspace, startDir);
     this.deps.db
@@ -123,7 +127,9 @@ export class TurnSnapshotService {
 
   async endTurn(input: { sessionId: string; userMessageId: string }): Promise<void> {
     const row = this.getRow(input.sessionId, input.userMessageId);
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     const endDir = this.snapshotDir(input.sessionId, input.userMessageId, "end");
     const result = await this.snapshot(row.workspace, endDir);
     this.deps.db
@@ -207,7 +213,9 @@ export class TurnSnapshotService {
 
   getUndoMessages(sessionId: string, userMessageId: string): Array<unknown> | null {
     const row = this.getUndoRecord(sessionId, userMessageId);
-    if (!row) return null;
+    if (!row) {
+      return null;
+    }
     try {
       return JSON.parse(row.messages_json) as Array<unknown>;
     } catch {
@@ -229,8 +237,12 @@ export class TurnSnapshotService {
 
   async undo(sessionId: string, userMessageId?: string): Promise<UndoResult> {
     const row = userMessageId ? this.getRow(sessionId, userMessageId) : this.latest(sessionId);
-    if (!row || !row.end_manifest || !row.end_dir) throw new Error("There is no completed turn to undo.");
-    if (row.restorable !== 1) throw new Error(row.note ?? "This turn cannot be undone.");
+    if (!row || !row.end_manifest || !row.end_dir) {
+      throw new Error("There is no completed turn to undo.");
+    }
+    if (row.restorable !== 1) {
+      throw new Error(row.note ?? "This turn cannot be undone.");
+    }
     const result = await restore(row.workspace, row.start_dir, row.start_manifest, row.end_manifest);
     return {
       userMessageId: row.user_message_id,
@@ -244,8 +256,12 @@ export class TurnSnapshotService {
 
   async redo(sessionId: string, userMessageId: string): Promise<UndoResult> {
     const row = this.getRow(sessionId, userMessageId);
-    if (!row || !row.end_manifest || !row.end_dir) throw new Error("There is no turn to redo.");
-    if (row.restorable !== 1) throw new Error(row.note ?? "This turn cannot be redone.");
+    if (!row || !row.end_manifest || !row.end_dir) {
+      throw new Error("There is no turn to redo.");
+    }
+    if (row.restorable !== 1) {
+      throw new Error(row.note ?? "This turn cannot be redone.");
+    }
     const result = await restore(row.workspace, row.end_dir, row.end_manifest, row.start_manifest);
     return {
       userMessageId: row.user_message_id,
@@ -267,7 +283,9 @@ export class TurnSnapshotService {
     let totalBytes = 0;
 
     const walk = async (directory: string) => {
-      if (entries.length > MAX_FILES || totalBytes > MAX_TOTAL_BYTES) return;
+      if (entries.length > MAX_FILES || totalBytes > MAX_TOTAL_BYTES) {
+        return;
+      }
       let items;
       try {
         items = await readdir(directory, { withFileTypes: true });
@@ -275,7 +293,9 @@ export class TurnSnapshotService {
         return;
       }
       for (const item of items) {
-        if (entries.length > MAX_FILES || totalBytes > MAX_TOTAL_BYTES) return;
+        if (entries.length > MAX_FILES || totalBytes > MAX_TOTAL_BYTES) {
+          return;
+        }
         if (item.isSymbolicLink()) {
           skipped.push(path.relative(workspace, path.join(directory, item.name)));
           continue;
@@ -289,7 +309,9 @@ export class TurnSnapshotService {
           await walk(absolute);
           continue;
         }
-        if (!item.isFile()) continue;
+        if (!item.isFile()) {
+          continue;
+        }
         let info;
         try {
           info = await lstat(absolute);
@@ -378,7 +400,9 @@ async function restore(
     }
     const before = target[relative];
     const after = other[relative];
-    if (before && after && before.size === after.size && before.mtime === after.mtime) continue;
+    if (before && after && before.size === after.size && before.mtime === after.mtime) {
+      continue;
+    }
     if (!before) {
       await rm(absolute, { force: true });
       deleted.push(relative);

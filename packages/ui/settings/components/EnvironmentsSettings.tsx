@@ -32,27 +32,37 @@ export default function EnvironmentsSettings() {
     list.toSorted((left, right) => {
       const leftDefault = left.path === defaultProjectPath;
       const rightDefault = right.path === defaultProjectPath;
-      if (leftDefault !== rightDefault) return leftDefault ? -1 : 1;
+      if (leftDefault !== rightDefault) {
+        return leftDefault ? -1 : 1;
+      }
       return right.lastUsedAt - left.lastUsedAt;
     });
   useEffect(() => {
     let cancelled = false;
     (async () => {
       if (!defaultProjectPath) {
-        if (!cancelled) setSyntheticDefaultExists(true);
+        if (!cancelled) {
+          setSyntheticDefaultExists(true);
+        }
         return;
       }
       const matched = projectStore.environments.find((e) => e.path === defaultProjectPath);
       if (matched) {
-        if (!cancelled) setSyntheticDefaultExists(matched.exists);
+        if (!cancelled) {
+          setSyntheticDefaultExists(matched.exists);
+        }
         return;
       }
       try {
         const exists = await projectClient.pathExists(defaultProjectPath);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setSyntheticDefaultExists(exists);
       } catch {
-        if (!cancelled) setSyntheticDefaultExists(true);
+        if (!cancelled) {
+          setSyntheticDefaultExists(true);
+        }
       }
     })();
     return () => {
@@ -60,9 +70,13 @@ export default function EnvironmentsSettings() {
     };
   }, [defaultProjectPath, projectStore.environments]);
   const syntheticDefaultEnvironment = (() => {
-    if (!defaultProjectPath) return null;
+    if (!defaultProjectPath) {
+      return null;
+    }
     const matched = projectStore.environments.some((e) => e.path === defaultProjectPath);
-    if (matched) return null;
+    if (matched) {
+      return null;
+    }
     return {
       path: defaultProjectPath,
       name: defaultProjectPath.split(/[/\\]/).pop() ?? defaultProjectPath,
@@ -83,7 +97,9 @@ export default function EnvironmentsSettings() {
     );
   })();
   const formatDate = (timestamp: number) => {
-    if (!timestamp) return "Never";
+    if (!timestamp) {
+      return "Never";
+    }
     return DATE_TIME_FORMAT.format(new Date(timestamp));
   };
   const refreshData = async () => {
@@ -108,7 +124,9 @@ export default function EnvironmentsSettings() {
     }
   };
   const handleSetDefault = async (environment: EnvironmentListItem) => {
-    if (!environment.exists) return;
+    if (!environment.exists) {
+      return;
+    }
     await setDefaultProject(environment.path);
   };
   const handleClearDefault = async () => {
@@ -121,10 +139,14 @@ export default function EnvironmentsSettings() {
       try {
         await refreshEnvironmentData();
       } catch {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
         return;
       }
-      if (!cancelled) setIsLoading(false);
+      if (!cancelled) {
+        setIsLoading(false);
+      }
     })();
     return () => {
       cancelled = true;

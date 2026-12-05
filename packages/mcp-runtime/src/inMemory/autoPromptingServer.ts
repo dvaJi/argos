@@ -169,14 +169,14 @@ export class AutoPromptingServer {
       if (templateArgs && template.parameters) {
         for (const param of template.parameters) {
           const value = templateArgs[param.name] || "";
-          const escapedParamName = param.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const escapedParamName = param.name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
           const pattern = `{{${escapedParamName}}}`;
           if (!isSafeRegexPattern(pattern)) {
             throw new Error(
               `Template parameter name "${param.name}" creates an unsafe regex pattern. Please use a simpler parameter name.`,
             );
           }
-          filledContent = filledContent.replace(new RegExp(pattern, "g"), value);
+          filledContent = filledContent.replaceAll(new RegExp(pattern, "g"), value);
         }
       }
 

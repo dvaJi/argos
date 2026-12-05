@@ -7,8 +7,9 @@ import type {
   PermissionResolver,
   SessionNotificationHandler,
 } from "../process/acpProcessManager";
-import { methods as acpMethods, type ClientConnection } from "@agentclientprotocol/sdk/unstable";
-import { AcpSessionPersistence } from "./acpSessionPersistence";
+import { methods as acpMethods } from "@agentclientprotocol/sdk/unstable";
+import type { ClientConnection } from "@agentclientprotocol/sdk/unstable";
+import type { AcpSessionPersistence } from "./acpSessionPersistence";
 import { convertMcpConfigToAcpFormat } from "../protocol/mcpConfigConverter";
 import { filterMcpServersByTransportSupport } from "../protocol/mcpTransportFilter";
 import type * as schema from "@agentclientprotocol/sdk/unstable";
@@ -162,7 +163,9 @@ export class AcpSessionManager {
 
   async clearSession(conversationId: string): Promise<void> {
     const session = this.sessionsByConversation.get(conversationId);
-    if (!session) return;
+    if (!session) {
+      return;
+    }
 
     this.sessionsByConversation.delete(conversationId);
     this.sessionsById.delete(session.sessionId);
@@ -313,19 +316,23 @@ export class AcpSessionManager {
     persistedSession: { metadata?: Record<string, unknown> | null } | null,
   ): Array<schema.SessionConfigOption> {
     const raw = persistedSession?.metadata?.["configOptions"];
-    if (!Array.isArray(raw)) return [];
+    if (!Array.isArray(raw)) {
+      return [];
+    }
     return raw.filter(
       (entry): entry is schema.SessionConfigOption =>
         Boolean(entry) &&
         typeof entry === "object" &&
         typeof (entry as { id?: unknown }).id === "string" &&
-        typeof (entry as { currentValue?: unknown }).currentValue !== "undefined",
+        (entry as { currentValue?: unknown }).currentValue !== undefined,
     );
   }
 
   private isInvalidParamsError(error: unknown): boolean {
     const code = (error as { code?: unknown } | null)?.code;
-    if (code === -32602) return true;
+    if (code === -32_602) {
+      return true;
+    }
     const message = error instanceof Error ? error.message : String(error);
     return message.includes("-32602") || message.toLowerCase().includes("invalid params");
   }
@@ -676,7 +683,9 @@ export class AcpSessionManager {
       const converted = selections
         .map((name) => {
           const cfg = serverConfigs[name];
-          if (!cfg) return null;
+          if (!cfg) {
+            return null;
+          }
           if (cfg.type === "inmemory") {
             // Served over MCP-over-ACP when the agent supports it; dropped otherwise.
             // The env is passed as configured: in-memory servers read structured

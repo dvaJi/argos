@@ -69,8 +69,8 @@ const fetchWorkspacePatch = async (
   try {
     const diff = await workspaceClient.getGitDiff(workspacePath, filePath ?? undefined);
     setPatch(diff ? [diff.staged, diff.unstaged].filter(Boolean).join("\n\n") : "");
-  } catch (err) {
-    console.error("[DiffsPanel] diff failed", err);
+  } catch (error) {
+    console.error("[DiffsPanel] diff failed", error);
     setPatch("");
   }
   setLoadingPatch(false);
@@ -102,24 +102,34 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
   // skipped once the effect is torn down so unmounted refreshes never write state.
   const statusLiveRef = useRef(false);
   const loadStatus = async () => {
-    if (!workspacePath) return;
+    if (!workspacePath) {
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const next = await workspaceClient.getGitStatus(workspacePath);
-      if (!statusLiveRef.current) return;
+      if (!statusLiveRef.current) {
+        return;
+      }
       setState(next);
-    } catch (err) {
-      console.error("[DiffsPanel] status failed", err);
-      if (!statusLiveRef.current) return;
+    } catch (error_) {
+      console.error("[DiffsPanel] status failed", error_);
+      if (!statusLiveRef.current) {
+        return;
+      }
       setError("Failed to load git status");
     }
-    if (!statusLiveRef.current) return;
+    if (!statusLiveRef.current) {
+      return;
+    }
     setLoading(false);
   };
   useEffect(() => {
     statusLiveRef.current = true;
-    if (!workspacePath) return;
+    if (!workspacePath) {
+      return;
+    }
     // Reset the diff selection whenever the workspace changes (different
     // session/project); the stale patch is cleared via the render-phase sync below.
     resetDiffsSelection();
@@ -137,7 +147,9 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
         return;
       }
       off = workspaceClient.onInvalidated((payload) => {
-        if (payload.workspacePath !== workspacePath) return;
+        if (payload.workspacePath !== workspacePath) {
+          return;
+        }
         void loadStatus();
       });
       void loadStatus();
@@ -160,8 +172,12 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
   // Load the focused diff only once a real selection exists — never the slow
   // full-workspace patch by default (null = "All changes", an explicit user choice).
   useEffect(() => {
-    if (!selectionReady) return;
-    if (!workspacePath) return;
+    if (!selectionReady) {
+      return;
+    }
+    if (!workspacePath) {
+      return;
+    }
     void fetchWorkspacePatch(workspaceClient, workspacePath, selectedPath, setPatch, setLoadingPatch);
   }, [selectedPath, selectionReady, workspacePath]);
   const changes = state?.changes ?? [];
@@ -169,8 +185,12 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
   // Auto-select the first changed file once status loads (no prior selection),
   // so the default view is a single-file diff instead of every file at once.
   useEffect(() => {
-    if (selectionReady) return;
-    if (!state) return;
+    if (selectionReady) {
+      return;
+    }
+    if (!state) {
+      return;
+    }
     setDiffsSelection(changes[0]?.path ?? null);
   }, [state, changes, selectionReady]);
   const handleSelect = (filePath: string) => {

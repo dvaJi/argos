@@ -1,16 +1,29 @@
 import type { LLM_PROVIDER } from "@argos/shared/presenter";
 import { generateText, transcribe } from "ai";
-import { createAiSdkProviderContext, type AiSdkProviderKind } from "@argos/backend-core/provider/aiSdk";
+import { createAiSdkProviderContext } from "@argos/backend-core/provider/aiSdk";
+import type { AiSdkProviderKind } from "@argos/backend-core/provider/aiSdk";
 import type { DaemonConfigPresenter } from "./daemonConfigPresenter";
 
 function resolveProviderKind(provider: LLM_PROVIDER): AiSdkProviderKind {
   const apiType = provider.apiType || "";
-  if (apiType === "anthropic") return "anthropic";
-  if (apiType === "gemini") return "gemini";
-  if (apiType === "vertex") return "vertex";
-  if (apiType === "aws-bedrock" || apiType === "bedrock") return "aws-bedrock";
-  if (apiType === "azure") return "azure";
-  if (apiType === "openai-responses" || apiType === "openai_responses") return "openai-responses";
+  if (apiType === "anthropic") {
+    return "anthropic";
+  }
+  if (apiType === "gemini") {
+    return "gemini";
+  }
+  if (apiType === "vertex") {
+    return "vertex";
+  }
+  if (apiType === "aws-bedrock" || apiType === "bedrock") {
+    return "aws-bedrock";
+  }
+  if (apiType === "azure") {
+    return "azure";
+  }
+  if (apiType === "openai-responses" || apiType === "openai_responses") {
+    return "openai-responses";
+  }
   return "openai-compatible";
 }
 
@@ -34,7 +47,9 @@ export class LlmUtilityExecution {
     maxTokens?: number;
   }): Promise<string> {
     const provider = this.getProvider(input.providerId);
-    if (!provider) throw new Error(`Provider not found: ${input.providerId}`);
+    if (!provider) {
+      throw new Error(`Provider not found: ${input.providerId}`);
+    }
     const context = createAiSdkProviderContext({
       providerKind: resolveProviderKind(provider),
       provider,
@@ -54,8 +69,12 @@ export class LlmUtilityExecution {
 
   async testConnection(providerId: string, modelId?: string): Promise<{ isOk: boolean; errorMsg: string | null }> {
     const provider = this.getProvider(providerId);
-    if (!provider) return { isOk: false, errorMsg: `Provider not found: ${providerId}` };
-    if (!provider.apiKey) return { isOk: false, errorMsg: `No API key configured for ${providerId}` };
+    if (!provider) {
+      return { isOk: false, errorMsg: `Provider not found: ${providerId}` };
+    }
+    if (!provider.apiKey) {
+      return { isOk: false, errorMsg: `No API key configured for ${providerId}` };
+    }
     try {
       const context = createAiSdkProviderContext({
         providerKind: resolveProviderKind(provider),
@@ -92,10 +111,16 @@ export class LlmUtilityExecution {
     _filename?: string,
   ): Promise<string> {
     const provider = this.getProvider(providerId);
-    if (!provider) throw new Error(`Provider not found: ${providerId}`);
-    if (!provider.apiKey) throw new Error(`No API key configured for ${providerId}`);
-    const normalized = audioBase64.replace(/\s/g, "").trim();
-    if (!normalized) throw new Error("Audio data is required for transcription");
+    if (!provider) {
+      throw new Error(`Provider not found: ${providerId}`);
+    }
+    if (!provider.apiKey) {
+      throw new Error(`No API key configured for ${providerId}`);
+    }
+    const normalized = audioBase64.replaceAll(/\s/g, "").trim();
+    if (!normalized) {
+      throw new Error("Audio data is required for transcription");
+    }
     const context = createAiSdkProviderContext({
       providerKind: resolveProviderKind(provider),
       provider,
@@ -104,7 +129,9 @@ export class LlmUtilityExecution {
       modelId,
       proxyUrl: resolveProxyUrl(),
     });
-    if (!context.transcriptionModel) throw new Error(`Provider ${providerId} does not support audio transcription`);
+    if (!context.transcriptionModel) {
+      throw new Error(`Provider ${providerId} does not support audio transcription`);
+    }
     const result = await transcribe({ model: context.transcriptionModel, audio: Buffer.from(normalized, "base64") });
     return result.text.trim();
   }

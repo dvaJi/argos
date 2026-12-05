@@ -64,7 +64,7 @@ function bundledToolPath(tool: ToolchainName, dataDir: string): string | null {
 /** Default well-known install dirs merged with PATH dirs for system detection. */
 function systemSearchDirs(env: NodeJS.ProcessEnv): Array<string> {
   const home = env.USERPROFILE ?? env.HOME ?? "";
-  const programFiles = env.ProgramFiles ?? (process.platform === "win32" ? "C:\\Program Files" : "");
+  const programFiles = env.ProgramFiles ?? (process.platform === "win32" ? String.raw`C:\Program Files` : "");
   const localAppData = env.LOCALAPPDATA ?? "";
   const dirs: Array<string> = [];
   for (const entry of (env.PATH ?? "").split(path.delimiter)) {
@@ -120,8 +120,10 @@ function expandVersionManagerDirs(dirs: Array<string>): Array<string> {
   const expanded: Array<string> = [];
   for (const dir of dirs) {
     expanded.push(dir);
-    const normalized = dir.replace(/\\/g, "/");
-    if (!normalized.includes("/.nvm")) continue;
+    const normalized = dir.replaceAll("\\", "/");
+    if (!normalized.includes("/.nvm")) {
+      continue;
+    }
     // nvm layout: <root>/node/<version>/bin (POSIX), <root>\<version> (Windows)
     let entries: Array<string> = [];
     try {
@@ -131,7 +133,9 @@ function expandVersionManagerDirs(dirs: Array<string>): Array<string> {
     }
     for (const entry of entries) {
       const versionDir = path.join(dir, entry);
-      if (!isDirectory(versionDir)) continue;
+      if (!isDirectory(versionDir)) {
+        continue;
+      }
       expanded.push(process.platform === "win32" ? versionDir : path.join(versionDir, "bin"));
     }
   }

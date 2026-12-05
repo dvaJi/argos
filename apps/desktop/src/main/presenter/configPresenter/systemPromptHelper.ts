@@ -1,6 +1,6 @@
 import { eventBus, SendTarget } from "#/eventbus";
 import { CONFIG_EVENTS } from "#/events";
-import { SystemPrompt } from "@argos/shared/presenter";
+import type { SystemPrompt } from "@argos/shared/presenter";
 import { publishArgosEvent } from "#/routes/publishArgosEvent";
 import type { StoreLike } from "@argos/backend-core";
 

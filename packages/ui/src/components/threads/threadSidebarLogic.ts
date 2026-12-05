@@ -1,11 +1,6 @@
 import type { UISession } from "#/stores/ui/session";
-import {
-  isSnoozePending,
-  type OverrideMap,
-  type SnoozeEntry,
-  type SnoozeMap,
-  type TimestampMap,
-} from "#/stores/ui/threadSidebarState";
+import { isSnoozePending } from "#/stores/ui/threadSidebarState";
+import type { OverrideMap, SnoozeEntry, SnoozeMap, TimestampMap } from "#/stores/ui/threadSidebarState";
 
 /**
  * Pure thread-sidebar view logic, mirroring t3code's Sidebar.logic.ts /
@@ -43,7 +38,9 @@ export const LIFECYCLE_DAY_OPTIONS = [1, 3, 7, 14, 30, 90] as const;
 export function normalizeLifecycleSettings(raw: unknown): LifecycleSettings {
   const record = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const days = (key: keyof LifecycleSettings): number | null => {
-    if (!(key in record)) return DEFAULT_LIFECYCLE_SETTINGS[key];
+    if (!(key in record)) {
+      return DEFAULT_LIFECYCLE_SETTINGS[key];
+    }
     const value = record[key];
     return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
   };
@@ -76,8 +73,12 @@ export function isSidebarVisibleSession(session: Pick<UISession, "isDraft" | "se
 
 /** When a snooze ended (scheduled or early), or null while pending / absent. */
 export function snoozeWokeAt(entry: SnoozeEntry | undefined, now: number): number | null {
-  if (!entry) return null;
-  if (entry.wokeAt !== undefined) return entry.wokeAt;
+  if (!entry) {
+    return null;
+  }
+  if (entry.wokeAt !== undefined) {
+    return entry.wokeAt;
+  }
   return entry.until <= now ? entry.until : null;
 }
 
@@ -121,14 +122,26 @@ const NOT_SETTLED: SettledState = { settled: false, settledAt: 0, auto: false };
  */
 export function resolveSettled(session: LifecycleSession, ctx: LifecycleContext): SettledState {
   const override = ctx.overrideById[session.id];
-  if (override?.state === "settled") return { settled: true, settledAt: override.at || session.updatedAt, auto: false };
-  if (override?.state === "active") return NOT_SETTLED;
+  if (override?.state === "settled") {
+    return { settled: true, settledAt: override.at || session.updatedAt, auto: false };
+  }
+  if (override?.state === "active") {
+    return NOT_SETTLED;
+  }
   const after = ctx.autoSettleAfterMs === undefined ? AUTO_SETTLE_AFTER_MS : ctx.autoSettleAfterMs;
-  if (after === null) return NOT_SETTLED;
-  if (session.isPinned || session.status === "working" || session.status === "blocked") return NOT_SETTLED;
-  if (isSnoozePending(ctx.snoozeById[session.id], ctx.now)) return NOT_SETTLED;
+  if (after === null) {
+    return NOT_SETTLED;
+  }
+  if (session.isPinned || session.status === "working" || session.status === "blocked") {
+    return NOT_SETTLED;
+  }
+  if (isSnoozePending(ctx.snoozeById[session.id], ctx.now)) {
+    return NOT_SETTLED;
+  }
   const inactiveSince = Math.max(lastActivityAt(session, ctx), session.updatedAt);
-  if (ctx.now - inactiveSince <= after) return NOT_SETTLED;
+  if (ctx.now - inactiveSince <= after) {
+    return NOT_SETTLED;
+  }
   return { settled: true, settledAt: inactiveSince, auto: true };
 }
 
@@ -150,7 +163,9 @@ export function partitionThreads(sessions: ReadonlyArray<UISession>, ctx: Lifecy
   const sections: ThreadSections = { pinned: [], active: [], working: [], snoozed: [], settled: [] };
   const settledAt = new Map<string, number>();
   for (const session of sessions) {
-    if (!isSidebarVisibleSession(session)) continue;
+    if (!isSidebarVisibleSession(session)) {
+      continue;
+    }
     if (isSnoozePending(ctx.snoozeById[session.id], ctx.now)) {
       sections.snoozed.push(session);
       continue;
@@ -199,20 +214,32 @@ export function planLifecycleSweep(
   const archiveAfter = daysToMs(settings.autoArchiveDays);
   const deleteAfter = daysToMs(settings.autoDeleteDays);
   for (const session of sessions) {
-    if (!isSidebarVisibleSession(session) || session.id === activeSessionId) continue;
-    if (session.archivedAt) {
-      if (deleteAfter !== null && ctx.now - session.archivedAt > deleteAfter) plan.delete.push(session.id);
+    if (!isSidebarVisibleSession(session) || session.id === activeSessionId) {
       continue;
     }
-    if (archiveAfter === null) continue;
-    if (session.isPinned || session.status === "working" || session.status === "blocked") continue;
+    if (session.archivedAt) {
+      if (deleteAfter !== null && ctx.now - session.archivedAt > deleteAfter) {
+        plan.delete.push(session.id);
+      }
+      continue;
+    }
+    if (archiveAfter === null) {
+      continue;
+    }
+    if (session.isPinned || session.status === "working" || session.status === "blocked") {
+      continue;
+    }
     const settled = resolveSettled(session, ctx);
-    if (!settled.settled) continue;
+    if (!settled.settled) {
+      continue;
+    }
     // "Archive N days after it became settled": an auto-settled thread became
     // settled when it crossed the settle threshold, not at its last activity.
     const settleAfter = ctx.autoSettleAfterMs === undefined ? AUTO_SETTLE_AFTER_MS : ctx.autoSettleAfterMs;
     const settledSince = settled.auto ? settled.settledAt + (settleAfter ?? 0) : settled.settledAt;
-    if (ctx.now - settledSince > archiveAfter) plan.archive.push(session.id);
+    if (ctx.now - settledSince > archiveAfter) {
+      plan.archive.push(session.id);
+    }
   }
   return plan;
 }
@@ -223,7 +250,9 @@ export function visibleShelfRows(
   expanded: boolean,
   activeSessionId: string | null,
 ): Array<UISession> {
-  if (expanded) return [...rows];
+  if (expanded) {
+    return [...rows];
+  }
   return activeSessionId === null ? [] : rows.filter((session) => session.id === activeSessionId);
 }
 
@@ -239,14 +268,18 @@ export function resolveRowStatus(session: Pick<UISession, "status">, isWoke: boo
     case "working":
       return "working";
     default:
-      if (isWoke) return "woke";
+      if (isWoke) {
+        return "woke";
+      }
       return session.status === "new_results" ? "done" : "ready";
   }
 }
 
 /** t3code shouldRecedeSidebarThread: quiet rows (working, seen ready) recede. */
 export function shouldRecede(status: ThreadRowStatus, isSelected: boolean): boolean {
-  if (isSelected) return false;
+  if (isSelected) {
+    return false;
+  }
   return status === "working" || status === "ready";
 }
 
@@ -297,7 +330,9 @@ export function resolveSnoozePresets(now: Date): Array<SnoozePreset> {
     const daysAhead = setting.day === "today" ? 0 : setting.day === "tomorrow" ? 1 : (1 - now.getDay() + 7) % 7 || 7;
     // Calendar-day advance (not +24h) stays correct across DST changes.
     const wake = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead, setting.hour, 0, 0, 0);
-    if (wake.getTime() <= now.getTime()) continue;
+    if (wake.getTime() <= now.getTime()) {
+      continue;
+    }
     const label =
       daysAhead === 0
         ? setting.hour < 12
@@ -323,7 +358,9 @@ export function resolveSnoozePresets(now: Date): Array<SnoozePreset> {
     .sort((a, b) => a.until - b.until)
     .filter((preset) => {
       const minute = Math.floor(preset.until / MINUTE_MS);
-      if (seen.has(minute)) return false;
+      if (seen.has(minute)) {
+        return false;
+      }
       seen.add(minute);
       return true;
     });
@@ -332,9 +369,15 @@ export function resolveSnoozePresets(now: Date): Array<SnoozePreset> {
 /** t3code snoozeWakeLabel: ceiling minutes / hours / days. */
 export function formatWakeLabel(until: number, now: number): string {
   const remaining = until - now;
-  if (remaining <= 0) return "now";
-  if (remaining < HOUR_MS) return `${Math.max(1, Math.ceil(remaining / MINUTE_MS))}m`;
-  if (remaining < DAY_MS) return `${Math.ceil(remaining / HOUR_MS)}h`;
+  if (remaining <= 0) {
+    return "now";
+  }
+  if (remaining < HOUR_MS) {
+    return `${Math.max(1, Math.ceil(remaining / MINUTE_MS))}m`;
+  }
+  if (remaining < DAY_MS) {
+    return `${Math.ceil(remaining / HOUR_MS)}h`;
+  }
   return `${Math.ceil(remaining / DAY_MS)}d`;
 }
 
@@ -349,7 +392,9 @@ export function planNextThread(
   isParked: (id: string) => boolean,
 ): string | null {
   const index = orderedIds.indexOf(currentId);
-  if (index === -1) return null;
+  if (index === -1) {
+    return null;
+  }
   const rotated = [...orderedIds.slice(index + 1), ...orderedIds.slice(0, index)];
   return rotated.find((id) => id !== currentId && !isParked(id)) ?? null;
 }
@@ -362,7 +407,9 @@ export interface TitleSegment {
 /** Split a title into matched/unmatched segments for <mark>-style highlight. */
 export function highlightSegments(title: string, query: string): Array<TitleSegment> {
   const normalized = query.trim().toLowerCase();
-  if (!normalized) return [{ text: title, match: false }];
+  if (!normalized) {
+    return [{ text: title, match: false }];
+  }
   const segments: Array<TitleSegment> = [];
   let cursor = 0;
   const haystack = title.toLowerCase();
@@ -372,7 +419,9 @@ export function highlightSegments(title: string, query: string): Array<TitleSegm
       segments.push({ text: title.slice(cursor), match: false });
       break;
     }
-    if (index > cursor) segments.push({ text: title.slice(cursor, index), match: false });
+    if (index > cursor) {
+      segments.push({ text: title.slice(cursor, index), match: false });
+    }
     segments.push({ text: title.slice(index, index + normalized.length), match: true });
     cursor = index + normalized.length;
   }
@@ -382,29 +431,45 @@ export function highlightSegments(title: string, query: string): Array<TitleSegm
 /** Case-insensitive title filter that preserves the incoming (section) order. */
 export function filterByTitle(sessions: ReadonlyArray<UISession>, query: string): Array<UISession> {
   const normalized = query.trim().toLowerCase();
-  if (!normalized) return [...sessions];
+  if (!normalized) {
+    return [...sessions];
+  }
   return sessions.filter((session) => session.title.toLowerCase().includes(normalized));
 }
 
 export function formatAge(timestamp: number, now: number): string {
   const minutes = Math.floor(Math.max(0, now - timestamp) / MINUTE_MS);
-  if (minutes < 1) return "now";
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1) {
+    return "now";
+  }
+  if (minutes < 60) {
+    return `${minutes}m`;
+  }
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) {
+    return `${hours}h`;
+  }
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
+  if (days < 7) {
+    return `${days}d`;
+  }
   const weeks = Math.floor(days / 7);
-  if (weeks < 4) return `${weeks}w`;
+  if (weeks < 4) {
+    return `${weeks}w`;
+  }
   return `${Math.floor(days / 30)}mo`;
 }
 
 /** t3code formatWorkingDurationLabel: Xs / Xm / Xh Ym. */
 export function formatWorkingElapsed(since: number, now: number): string {
   const seconds = Math.max(0, Math.floor((now - since) / 1000));
-  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 60) {
+    return `${seconds}s`;
+  }
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) {
+    return `${minutes}m`;
+  }
   const hours = Math.floor(minutes / 60);
   return `${hours}h ${minutes % 60}m`;
 }

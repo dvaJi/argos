@@ -65,7 +65,7 @@ const CAPABILITY_LABELS: Array<{
     label: "Terminal",
   },
 ];
-const DIAGNOSTICS_TIMEOUT_MS = 20000;
+const DIAGNOSTICS_TIMEOUT_MS = 20_000;
 
 /**
  * ACP adapters that wrap an external CLI. When the CLI is missing from PATH
@@ -122,7 +122,9 @@ function extractRemoteSessions(result: AcpDebugRunResult): Array<AcpRemoteSessio
     if (Array.isArray(payload?.sessions)) {
       for (const session of payload.sessions) {
         const sessionId = typeof session.sessionId === "string" ? session.sessionId : undefined;
-        if (!sessionId) continue;
+        if (!sessionId) {
+          continue;
+        }
         sessions.push({
           sessionId,
           title: typeof session.title === "string" ? session.title : undefined,
@@ -161,11 +163,21 @@ function getConnectionState(
   diagnostics: AcpAgentDiagnostics | null,
   probeError: string | null,
 ): ConnectionState {
-  if (!canRun) return "off";
-  if (probing) return "checking";
-  if (probeError || (diagnostics?.lastError && !diagnostics.authRequired)) return "error";
-  if (diagnostics?.authRequired) return "auth";
-  if (diagnostics?.ready) return "ready";
+  if (!canRun) {
+    return "off";
+  }
+  if (probing) {
+    return "checking";
+  }
+  if (probeError || (diagnostics?.lastError && !diagnostics.authRequired)) {
+    return "error";
+  }
+  if (diagnostics?.authRequired) {
+    return "auth";
+  }
+  if (diagnostics?.ready) {
+    return "ready";
+  }
   return "unchecked";
 }
 const CONNECTION_COPY: Record<
@@ -201,14 +213,16 @@ const CONNECTION_COPY: Record<
   },
 };
 function humanizeAuthMethodId(id: string): string {
-  const words = id.trim().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
-  if (!words) return "Authentication";
+  const words = id.trim().replaceAll(/[_-]+/g, " ").replaceAll(/\s+/g, " ");
+  if (!words) {
+    return "Authentication";
+  }
   return words
-    .replace(/\b\w/g, (letter) => letter.toUpperCase())
-    .replace(/\bApi\b/g, "API")
-    .replace(/\bOauth\b/g, "OAuth")
-    .replace(/\bSso\b/g, "SSO")
-    .replace(/\bGithub\b/g, "GitHub");
+    .replaceAll(/\b\w/g, (letter) => letter.toUpperCase())
+    .replaceAll(/\bApi\b/g, "API")
+    .replaceAll(/\bOauth\b/g, "OAuth")
+    .replaceAll(/\bSso\b/g, "SSO")
+    .replaceAll(/\bGithub\b/g, "GitHub");
 }
 function getAuthMethodOptions(methods: Array<AuthMethod>): Array<{
   method: AuthMethod;
@@ -255,13 +269,21 @@ export default function AcpDiagnostics({
     const requestSeq = ++diagnosticsRequestSeqRef.current;
     try {
       const next = await providerClient.getAcpAgentDiagnostics(agentId, selectedWorkdir ?? null);
-      if (requestSeq !== diagnosticsRequestSeqRef.current) return next;
-      if (!probeLiveRef.current) return next;
+      if (requestSeq !== diagnosticsRequestSeqRef.current) {
+        return next;
+      }
+      if (!probeLiveRef.current) {
+        return next;
+      }
       setDiagnostics(next);
       return next;
     } catch {
-      if (!probeLiveRef.current) return null;
-      if (requestSeq === diagnosticsRequestSeqRef.current) setDiagnostics(null);
+      if (!probeLiveRef.current) {
+        return null;
+      }
+      if (requestSeq === diagnosticsRequestSeqRef.current) {
+        setDiagnostics(null);
+      }
       return null;
     }
   };
@@ -270,10 +292,14 @@ export default function AcpDiagnostics({
     void providerClient
       .getAcpAgentDiagnostics(agentId, workdir ?? null)
       .then((next) => {
-        if (!cancelled) setDiagnostics(next);
+        if (!cancelled) {
+          setDiagnostics(next);
+        }
       })
       .catch(() => {
-        if (!cancelled) setDiagnostics(null);
+        if (!cancelled) {
+          setDiagnostics(null);
+        }
       });
     return () => {
       cancelled = true;
@@ -310,7 +336,9 @@ export default function AcpDiagnostics({
     }
   };
   const runDiagnostics = async () => {
-    if (!canRun) return;
+    if (!canRun) {
+      return;
+    }
     setProbing(true);
     setProbeError(null);
     try {
@@ -322,7 +350,9 @@ export default function AcpDiagnostics({
         }),
         DIAGNOSTICS_TIMEOUT_MS,
       );
-      if (!probeLiveRef.current) return;
+      if (!probeLiveRef.current) {
+        return;
+      }
       if (result.status === "error") {
         setProbeError(
           getProbeErrorMessage(new Error(result.error || "The ACP agent could not be initialized"), agentId),
@@ -331,15 +361,21 @@ export default function AcpDiagnostics({
         await refreshDiagnostics();
       }
     } catch (error) {
-      if (!probeLiveRef.current) return;
+      if (!probeLiveRef.current) {
+        return;
+      }
       setProbeError(getProbeErrorMessage(error, agentId));
     }
-    if (!probeLiveRef.current) return;
+    if (!probeLiveRef.current) {
+      return;
+    }
     setProbing(false);
   };
   useEffect(() => {
     probeLiveRef.current = true;
-    if (!canRun || autoCheckRequest <= handledAutoCheckRequest.current) return;
+    if (!canRun || autoCheckRequest <= handledAutoCheckRequest.current) {
+      return;
+    }
     handledAutoCheckRequest.current = autoCheckRequest;
     onAutoCheckHandled?.(autoCheckRequest);
     void runDiagnostics();
@@ -353,7 +389,9 @@ export default function AcpDiagnostics({
   const ranMountCheckRef = useRef(false);
   useEffect(() => {
     probeLiveRef.current = true;
-    if (!canRun || ranMountCheckRef.current) return;
+    if (!canRun || ranMountCheckRef.current) {
+      return;
+    }
     ranMountCheckRef.current = true;
     void runDiagnostics();
     return () => {
@@ -701,7 +739,9 @@ const AuthMethodsSection = ({
           agentName={agentName}
           workdir={workdir}
           onOpenChange={(next) => {
-            if (!next) setTerminalAuth(null);
+            if (!next) {
+              setTerminalAuth(null);
+            }
           }}
         />
       ) : null}

@@ -1,7 +1,8 @@
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { spawn } from "node:child_process";
+import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { Readable, Writable } from "node:stream";
-import * as fs from "fs";
-import * as path from "path";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import {
   client as createAcpClientApp,
   methods as acpMethods,
@@ -24,11 +25,8 @@ import {
   mergeCommandEnvironment,
   setPathEntriesOnEnv,
 } from "@argos/backend-core/runtime/shellEnv";
-import {
-  buildCapabilitySnapshot,
-  buildClientCapabilities,
-  type AcpCapabilitySnapshot,
-} from "../protocol/acpCapabilities";
+import { buildCapabilitySnapshot, buildClientCapabilities } from "../protocol/acpCapabilities";
+import type { AcpCapabilitySnapshot } from "../protocol/acpCapabilities";
 import { AcpFsHandler } from "./acpFsHandler";
 import { AcpTerminalManager } from "./acpTerminalManager";
 import {
@@ -283,8 +281,11 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   private connectionSequence = 0;
 
   setAuthElicitationHandler(agentId: string, handler: AuthElicitationHandler | null): void {
-    if (handler) this.authElicitationHandlers.set(agentId, handler);
-    else this.authElicitationHandlers.delete(agentId);
+    if (handler) {
+      this.authElicitationHandlers.set(agentId, handler);
+    } else {
+      this.authElicitationHandlers.delete(agentId);
+    }
   }
   private permissionResolverTimeoutMs = DEFAULT_PERMISSION_RESOLVER_TIMEOUT_MS;
   private readonly ports: AcpHostPorts;
@@ -594,10 +595,14 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
 
   getProcess(agentId: string): AcpProcessHandle | null {
     const warmupHandle = Array.from(this.handles.values()).find((handle) => handle.agentId === agentId);
-    if (warmupHandle) return warmupHandle;
+    if (warmupHandle) {
+      return warmupHandle;
+    }
 
     for (const handle of this.boundHandles.values()) {
-      if (handle.agentId === agentId) return handle;
+      if (handle.agentId === agentId) {
+        return handle;
+      }
     }
 
     return null;
@@ -659,7 +664,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
 
   async release(agentId: string): Promise<void> {
     const targets = this.getHandlesByAgent(agentId);
-    if (!targets.length) return;
+    if (!targets.length) {
+      return;
+    }
 
     const releaseLock = await this.acquireAgentLock(agentId);
     try {
@@ -671,7 +678,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   }
 
   async shutdown(): Promise<void> {
-    if (this.shuttingDown) return;
+    if (this.shuttingDown) {
+      return;
+    }
     this.shuttingDown = true;
     // Kill eagerly so subprocesses don't survive app shutdown even if async cleanup is skipped
     this.forceKillAllProcesses("shutdown");
@@ -744,7 +753,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
     const releaseLock = await this.acquireAgentLock(agentId);
     try {
       const handle = this.boundHandles.get(conversationId);
-      if (!handle || handle.agentId !== agentId) return;
+      if (!handle || handle.agentId !== agentId) {
+        return;
+      }
 
       await this.disposeHandle(handle);
     } finally {
@@ -811,7 +822,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
 
     return () => {
       const existingEntry = this.sessionListeners.get(sessionId);
-      if (!existingEntry) return;
+      if (!existingEntry) {
+        return;
+      }
       existingEntry.handlers.delete(handler);
       if (existingEntry.handlers.size === 0) {
         this.sessionListeners.delete(sessionId);
@@ -1510,7 +1523,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
 
         const emitLine = (line: string, action: string) => {
           const trimmedLine = line.trim();
-          if (!trimmedLine) return;
+          if (!trimmedLine) {
+            return;
+          }
           try {
             const message = JSON.parse(trimmedLine) as JsonRpcMessageRecord;
             this.logProtocolMessage(agentId, "in", message);
@@ -1589,7 +1604,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
 
   private getProtocolRequestMap(store: Map<string, Map<JsonRpcId, string>>, agentId: string): Map<JsonRpcId, string> {
     const existing = store.get(agentId);
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
 
     const created = new Map<JsonRpcId, string>();
     store.set(agentId, created);
@@ -1680,7 +1697,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   private createClientApp(agentId?: string): ClientApp {
     const client = this.createClientProxy({ agentId, key: `${agentId ?? "agent"}#${++this.connectionSequence}` });
     const broadcastAuthStatus = (payload: unknown) => {
-      if (!agentId) return;
+      if (!agentId) {
+        return;
+      }
       this.ports.events.broadcast("acp.auth.status_update", { agentId, ...(payload as Record<string, unknown>) });
     };
     return createAcpClientApp({ name: "Argos" })
@@ -1802,11 +1821,15 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
 
   private flushBufferedSessionUpdates(sessionId: string): void {
     const entry = this.sessionListeners.get(sessionId);
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
 
     this.pruneBufferedSessionUpdates();
     const buffered = this.bufferedSessionUpdates.get(sessionId);
-    if (!buffered?.length) return;
+    if (!buffered?.length) {
+      return;
+    }
 
     this.bufferedSessionUpdates.delete(sessionId);
     this.debugLog.append(entry.agentId, {
@@ -1821,7 +1844,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   private pruneBufferedSessionUpdates(now = Date.now()): void {
     for (const [sessionId, updates] of this.bufferedSessionUpdates.entries()) {
       const fresh = updates.filter((update) => now - update.receivedAt <= SESSION_UPDATE_BUFFER_TTL_MS);
-      if (fresh.length === updates.length) continue;
+      if (fresh.length === updates.length) {
+        continue;
+      }
       const expiredCount = updates.length - fresh.length;
       const listenerEntry = this.sessionListeners.get(sessionId);
       if (listenerEntry) {
@@ -2018,7 +2043,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   }
 
   private notifyModesReady(handle: AcpProcessHandle, conversationId?: string): void {
-    if (!handle.availableModes || handle.availableModes.length === 0) return;
+    if (!handle.availableModes || handle.availableModes.length === 0) {
+      return;
+    }
 
     this.ports.events.broadcast(ACP_WORKSPACE_EVENTS.SESSION_MODES_READY, {
       conversationId: conversationId ?? handle.boundConversationId,
@@ -2129,7 +2156,9 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
   }
 
   private applyPreferredMode(handle: AcpProcessHandle, preferredModeId?: string): void {
-    if (!preferredModeId) return;
+    if (!preferredModeId) {
+      return;
+    }
     handle.currentModeId = preferredModeId;
     const modeOption = getAcpConfigOptionByCategory(handle.configState, "mode");
     if (modeOption?.type === "select") {

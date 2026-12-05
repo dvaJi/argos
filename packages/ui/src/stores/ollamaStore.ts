@@ -133,7 +133,9 @@ const pullOllamaModel = async (providerId: string, modelName: string) => {
 };
 
 const handleOllamaModelPullEvent = (data: Record<string, unknown>) => {
-  if (data?.eventId !== "pullOllamaModels") return;
+  if (data?.eventId !== "pullOllamaModels") {
+    return;
+  }
   const providerId = data.providerId as string;
   const modelName = data.modelName as string;
   const completed = data.completed as number | undefined;
@@ -158,10 +160,14 @@ const handleOllamaModelPullEvent = (data: Record<string, unknown>) => {
 const setupOllamaEventListeners = () => {
   if (!unsubscribeModelsChanged && typeof modelClient.onModelsChanged === "function") {
     unsubscribeModelsChanged = modelClient.onModelsChanged(({ providerId }) => {
-      if (!providerId) return;
+      if (!providerId) {
+        return;
+      }
 
       const provider = providerStore.state.providers.find((item) => item.id === providerId);
-      if (provider?.apiType !== "ollama") return;
+      if (provider?.apiType !== "ollama") {
+        return;
+      }
 
       void syncOllamaRuntimeModels(providerId).catch(() => {});
     });
@@ -197,7 +203,9 @@ const clearOllamaProviderData = (providerId: string) => {
       delete nextPulling[providerId];
       changed = true;
     }
-    if (!changed) return prev;
+    if (!changed) {
+      return prev;
+    }
     return {
       ...prev,
       runningModels: nextRunning,

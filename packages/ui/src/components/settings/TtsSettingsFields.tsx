@@ -2,12 +2,8 @@ import { useState } from "react";
 import { Input } from "#shadcn/components/ui/input";
 import { Label } from "#shadcn/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#shadcn/components/ui/select";
-import {
-  TTS_RESPONSE_FORMAT_VALUES,
-  normalizeTtsSettings,
-  type TtsResponseFormat,
-  type TtsSettings,
-} from "@argos/shared/ttsSettings";
+import { TTS_RESPONSE_FORMAT_VALUES, normalizeTtsSettings } from "@argos/shared/ttsSettings";
+import type { TtsResponseFormat, TtsSettings } from "@argos/shared/ttsSettings";
 const DEFAULT_SELECT_VALUE = "__default";
 interface TtsSettingsFieldsProps {
   modelValue?: TtsSettings;
@@ -57,7 +53,9 @@ export default function TtsSettingsFields({ modelValue, onValueChange }: TtsSett
       return;
     }
     const speed = Number(value);
-    if (!Number.isFinite(speed)) return;
+    if (!Number.isFinite(speed)) {
+      return;
+    }
     emitSettings({
       speed,
     });

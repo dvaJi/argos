@@ -36,13 +36,17 @@ interface ExpectedTable {
 
 function parseCreateTableColumns(sql: string): Array<ExpectedColumn> {
   const match = sql.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+|"[^"]+"|`[^`]+`)\s*\(([\s\S]*)\)/i);
-  if (!match) return [];
+  if (!match) {
+    return [];
+  }
   const body = match[2];
   const columns: Array<ExpectedColumn> = [];
   const lines = splitTopLevel(body);
   for (const line of lines) {
     const trimmed = line.trim();
-    if (!trimmed) continue;
+    if (!trimmed) {
+      continue;
+    }
     const upper = trimmed.toUpperCase();
     if (
       upper.startsWith("FOREIGN KEY") ||
@@ -54,8 +58,10 @@ function parseCreateTableColumns(sql: string): Array<ExpectedColumn> {
       continue;
     }
     const colMatch = trimmed.match(/^(\w+|"[^"]+"|`[^`]+`)\s+(.*)$/);
-    if (!colMatch) continue;
-    const colName = colMatch[1].replace(/["`]/g, "");
+    if (!colMatch) {
+      continue;
+    }
+    const colName = colMatch[1].replaceAll(/["`]/g, "");
     const rest = colMatch[2].trim();
     const typeMatch = rest.match(/^(\w+(?:\s*\([^)]*\))?)/);
     columns.push({ name: colName, type: (typeMatch ? typeMatch[1] : rest).trim().toUpperCase() });
@@ -68,8 +74,11 @@ function splitTopLevel(body: string): Array<string> {
   let depth = 0;
   let current = "";
   for (const ch of body) {
-    if (ch === "(") depth++;
-    else if (ch === ")") depth--;
+    if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      depth--;
+    }
     if (ch === "," && depth === 0) {
       parts.push(current);
       current = "";
@@ -77,7 +86,9 @@ function splitTopLevel(body: string): Array<string> {
       current += ch;
     }
   }
-  if (current.trim()) parts.push(current);
+  if (current.trim()) {
+    parts.push(current);
+  }
   return parts;
 }
 
@@ -85,9 +96,13 @@ function getExpectedTables(): Array<ExpectedTable> {
   const tables: Array<ExpectedTable> = [];
   for (const sql of CORE_TABLES) {
     const match = sql.match(/CREATE\s+(?:VIRTUAL\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+|"[^"]+"|`[^`]+`)/i);
-    if (!match) continue;
-    const name = match[1].replace(/["`]/g, "");
-    if (/CREATE\s+VIRTUAL\s+TABLE/i.test(sql)) continue;
+    if (!match) {
+      continue;
+    }
+    const name = match[1].replaceAll(/["`]/g, "");
+    if (/CREATE\s+VIRTUAL\s+TABLE/i.test(sql)) {
+      continue;
+    }
     tables.push({ name, columns: parseCreateTableColumns(sql) });
   }
   return tables;

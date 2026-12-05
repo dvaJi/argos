@@ -1,4 +1,5 @@
-import { useState, type FocusEvent } from "react";
+import { useState } from "react";
+import type { FocusEvent } from "react";
 import { Label } from "#shadcn/components/ui/label";
 import { Input } from "#shadcn/components/ui/input";
 import type { LLM_PROVIDER } from "@argos/shared/presenter";
@@ -39,7 +40,9 @@ export default function AzureProviderConfig({ provider, initialValue, onApiVersi
           handleAzureApiVersionChange(String((e.target as HTMLInputElement).value))
         }
         onKeyUp={(e) => {
-          if (e.key === "Enter") handleAzureApiVersionChange(azureApiVersion);
+          if (e.key === "Enter") {
+            handleAzureApiVersionChange(azureApiVersion);
+          }
         }}
       />
     </div>

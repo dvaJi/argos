@@ -1,4 +1,4 @@
-import path from "path";
+import path from "node:path";
 
 export interface FilePermissionRequest {
   toolName: string;
@@ -27,7 +27,9 @@ export class FilePermissionService {
   private readonly approvals = new Map<string, Map<string, FilePermissionLevel>>();
 
   approve(conversationId: string, paths: Array<string>, permissionType: FilePermissionLevel, _remember: boolean): void {
-    if (!conversationId || paths.length === 0) return;
+    if (!conversationId || paths.length === 0) {
+      return;
+    }
     const existing = this.approvals.get(conversationId) ?? new Map<string, FilePermissionLevel>();
     for (const filePath of paths) {
       const normalizedPath = this.normalizePath(filePath);
@@ -37,7 +39,9 @@ export class FilePermissionService {
   }
 
   getApprovedPaths(conversationId?: string, requiredPermission: FilePermissionLevel = "read"): Array<string> {
-    if (!conversationId) return [];
+    if (!conversationId) {
+      return [];
+    }
     return Array.from(this.approvals.get(conversationId)?.entries() ?? [])
       .filter(([, permissionType]) => this.allows(permissionType, requiredPermission))
       .map(([filePath]) => filePath);
@@ -57,7 +61,9 @@ export class FilePermissionService {
   }
 
   private mergePermission(existing: FilePermissionLevel | undefined, next: FilePermissionLevel): FilePermissionLevel {
-    if (!existing) return next;
+    if (!existing) {
+      return next;
+    }
     return this.permissionRank(next) > this.permissionRank(existing) ? next : existing;
   }
 

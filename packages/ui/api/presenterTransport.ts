@@ -1,5 +1,5 @@
 "use no memo";
-import { type IPresenter, type IRemoteControlPresenter } from "@argos/shared/presenter";
+import type { IPresenter, IRemoteControlPresenter } from "@argos/shared/presenter";
 import { getRuntimeWebContentsId } from "./runtime";
 
 type IpcRenderer = {
@@ -7,7 +7,9 @@ type IpcRenderer = {
 };
 
 function getIpcRenderer(): IpcRenderer | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    return null;
+  }
   return (window as unknown as { electron?: { ipcRenderer?: IpcRenderer } }).electron?.ipcRenderer ?? null;
 }
 

@@ -60,7 +60,9 @@ function costNumber(value: unknown): number {
  */
 function readSqliteRows(dbPath: string, sql: string): Array<Record<string, unknown>> {
   try {
-    if (!fs.existsSync(dbPath)) return [];
+    if (!fs.existsSync(dbPath)) {
+      return [];
+    }
     // Dynamic import keeps this out of the hot path and avoids a hard dep when
     // no SQLite source is present.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -91,7 +93,9 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Array
   >();
 
   const bump = (model: string, usage: Record<string, unknown>, cumulative: boolean) => {
-    if (!model) return;
+    if (!model) {
+      return;
+    }
     const bucket = usageByModel.get(model) ?? {
       input: 0,
       cachedRead: 0,
@@ -137,11 +141,15 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Array
     } catch {
       continue;
     }
-    if (!entry || typeof entry !== "object") continue;
+    if (!entry || typeof entry !== "object") {
+      continue;
+    }
 
     const tsRaw = entry["timestamp"];
-    const tsNum = typeof tsRaw === "number" ? tsRaw * 1000 : typeof tsRaw === "string" ? Date.parse(tsRaw) : NaN;
-    if (Number.isFinite(tsNum) && !firstTimestamp) firstTimestamp = tsNum;
+    const tsNum = typeof tsRaw === "number" ? tsRaw * 1000 : typeof tsRaw === "string" ? Date.parse(tsRaw) : Number.NaN;
+    if (Number.isFinite(tsNum) && !firstTimestamp) {
+      firstTimestamp = tsNum;
+    }
 
     const payload = (entry["payload"] ?? entry) as Record<string, unknown>;
     const model =
@@ -150,7 +158,9 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Array
         : typeof entry["model"] === "string"
           ? (entry["model"] as string)
           : "";
-    if (model) sessionModel = model;
+    if (model) {
+      sessionModel = model;
+    }
 
     // Model also appears in turn_context and thread_settings_applied events.
     if (!model && entry["type"] === "turn_context" && typeof payload["model"] === "string") {
@@ -158,7 +168,9 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Array
     }
     if (!model && entry["type"] === "event_msg" && payload["type"] === "thread_settings_applied") {
       const settings = (payload["thread_settings"] ?? {}) as Record<string, unknown>;
-      if (typeof settings["model"] === "string") sessionModel = settings["model"] as string;
+      if (typeof settings["model"] === "string") {
+        sessionModel = settings["model"] as string;
+      }
     }
 
     // Case 1: event_msg token_count → payload.info.total_token_usage (cumulative)
@@ -179,7 +191,9 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Array
   }
 
   for (const [model, u] of usageByModel) {
-    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) continue;
+    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) {
+      continue;
+    }
     records.push(
       buildRecord({
         sourceId,
@@ -209,7 +223,9 @@ export function parseClaudeSessionFile(filePath: string, sourceId: string): Arra
   >();
 
   const bump = (model: string, usage: Record<string, unknown>) => {
-    if (!model) return;
+    if (!model) {
+      return;
+    }
     const bucket = usageByModel.get(model) ?? {
       input: 0,
       cachedRead: 0,
@@ -234,15 +250,21 @@ export function parseClaudeSessionFile(filePath: string, sourceId: string): Arra
     } catch {
       continue;
     }
-    if (!entry || typeof entry !== "object") continue;
+    if (!entry || typeof entry !== "object") {
+      continue;
+    }
 
     const tsRaw = entry["timestamp"];
-    const tsNum = typeof tsRaw === "number" ? tsRaw : typeof tsRaw === "string" ? Date.parse(tsRaw) : NaN;
-    if (Number.isFinite(tsNum) && !firstTimestamp) firstTimestamp = tsNum;
+    const tsNum = typeof tsRaw === "number" ? tsRaw : typeof tsRaw === "string" ? Date.parse(tsRaw) : Number.NaN;
+    if (Number.isFinite(tsNum) && !firstTimestamp) {
+      firstTimestamp = tsNum;
+    }
 
     const msg = (entry["message"] ?? entry) as Record<string, unknown>;
     const model = typeof msg["model"] === "string" ? (msg["model"] as string) : "";
-    if (model) sessionModel = model;
+    if (model) {
+      sessionModel = model;
+    }
 
     const usage = msg["usage"] as Record<string, unknown> | undefined;
     if (usage && typeof usage === "object") {
@@ -251,7 +273,9 @@ export function parseClaudeSessionFile(filePath: string, sourceId: string): Arra
   }
 
   for (const [model, u] of usageByModel) {
-    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) continue;
+    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) {
+      continue;
+    }
     records.push(
       buildRecord({
         sourceId,
@@ -295,7 +319,9 @@ function parseOpencodeDb(dbPath: string, sourceId: string): Array<UsageStatRecor
         modelId = raw;
       }
     }
-    if (modelId) modelBySession.set(String(session["id"]), modelId);
+    if (modelId) {
+      modelBySession.set(String(session["id"]), modelId);
+    }
   }
 
   let firstTimestamp = 0;
@@ -317,17 +343,25 @@ function parseOpencodeDb(dbPath: string, sourceId: string): Array<UsageStatRecor
     } catch {
       continue;
     }
-    if (!parsed || typeof parsed !== "object") continue;
+    if (!parsed || typeof parsed !== "object") {
+      continue;
+    }
 
     const sessionModel = modelBySession.get(String(row["session_id"]));
-    if (sessionModel) modelId = sessionModel;
+    if (sessionModel) {
+      modelId = sessionModel;
+    }
 
     const time = (parsed["time"] ?? {}) as Record<string, unknown>;
     const created = typeof time["created"] === "number" ? (time["created"] as number) : 0;
-    if (created > 0 && !firstTimestamp) firstTimestamp = created;
+    if (created > 0 && !firstTimestamp) {
+      firstTimestamp = created;
+    }
 
     const role = parsed["role"];
-    if (role !== "assistant") continue;
+    if (role !== "assistant") {
+      continue;
+    }
 
     const tokens = (parsed["tokens"] ?? {}) as Record<string, unknown>;
     const cache = (tokens["cache"] ?? {}) as Record<string, unknown>;
@@ -345,7 +379,9 @@ function parseOpencodeDb(dbPath: string, sourceId: string): Array<UsageStatRecor
         : typeof cost === "object" && cost !== null
           ? costNumber((cost as Record<string, unknown>)["total"])
           : 0;
-    if (costValue > 0) reportedCost += costValue;
+    if (costValue > 0) {
+      reportedCost += costValue;
+    }
   }
 
   if (input + output + cachedRead + cacheWrite > 0) {
@@ -384,18 +420,26 @@ export function parseGeminiSessionFile(filePath: string, sourceId: string): Arra
     } catch {
       continue;
     }
-    if (!entry || typeof entry !== "object") continue;
+    if (!entry || typeof entry !== "object") {
+      continue;
+    }
 
     const tsRaw = entry["timestamp"];
-    const tsNum = typeof tsRaw === "number" ? tsRaw : typeof tsRaw === "string" ? Date.parse(tsRaw) : NaN;
-    if (Number.isFinite(tsNum) && !firstTimestamp) firstTimestamp = tsNum;
+    const tsNum = typeof tsRaw === "number" ? tsRaw : typeof tsRaw === "string" ? Date.parse(tsRaw) : Number.NaN;
+    if (Number.isFinite(tsNum) && !firstTimestamp) {
+      firstTimestamp = tsNum;
+    }
 
     const role = entry["role"];
-    if (role !== "assistant") continue;
+    if (role !== "assistant") {
+      continue;
+    }
 
     const model = typeof entry["model"] === "string" ? (entry["model"] as string) : "";
     const usage = (entry["usage"] ?? {}) as Record<string, unknown>;
-    if (!usage || typeof usage !== "object") continue;
+    if (!usage || typeof usage !== "object") {
+      continue;
+    }
 
     const bucket = usageByModel.get(model || "gemini") ?? {
       input: 0,
@@ -415,7 +459,9 @@ export function parseGeminiSessionFile(filePath: string, sourceId: string): Arra
   }
 
   for (const [model, u] of usageByModel) {
-    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) continue;
+    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) {
+      continue;
+    }
     records.push(
       buildRecord({
         sourceId,

@@ -2,7 +2,7 @@
  * Ensure ACP-related processes are terminated during shutdown
  */
 
-import { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
+import type { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
 import { LifecyclePhase } from "@argos/shared/lifecycle";
 import { presenter } from "#/presenter";
 

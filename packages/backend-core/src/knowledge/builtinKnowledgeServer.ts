@@ -1,6 +1,7 @@
 import zod from "zod";
 import type { BuiltinKnowledgeConfig, MCPTextContent, QueryResult } from "@argos/shared/presenter";
-import { ToolsCallParamsSchema, ToolsListParamsSchema, Server, type Transport } from "../../../mcp-runtime/src/index";
+import { ToolsCallParamsSchema, ToolsListParamsSchema, Server } from "../../../mcp-runtime/src/index";
+import type { Transport } from "../../../mcp-runtime/src/index";
 
 const BuiltinKnowledgeSearchArgsSchema = zod.object({
   query: zod.string().describe("Search query content (required)"),
@@ -59,7 +60,7 @@ export class BuiltinKnowledgeServer {
           let configIndex = 0;
           const match = name.match(/_([0-9]+)$/);
           if (match) {
-            configIndex = parseInt(match[1], 10) - 1;
+            configIndex = Number.parseInt(match[1], 10) - 1;
           }
           if (configIndex < 0 || configIndex >= enabledConfigs.length) {
             throw new Error(`Invalid knowledge base index: ${configIndex}`);

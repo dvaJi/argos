@@ -60,7 +60,9 @@ export class DaemonMemoryRuntime {
     this.configPresenter = deps.configPresenter;
 
     const vectorsDir = path.join(deps.dataDir, "memory_vectors");
-    if (!fs.existsSync(vectorsDir)) fs.mkdirSync(vectorsDir, { recursive: true });
+    if (!fs.existsSync(vectorsDir)) {
+      fs.mkdirSync(vectorsDir, { recursive: true });
+    }
 
     this.repository = this.createRepository();
     this.presenter = new MemoryPresenter({
@@ -147,8 +149,12 @@ export class DaemonMemoryRuntime {
       listByAgent(agentId: string, options?: AgentMemoryListOptions): Array<AgentMemoryRow> {
         let sql = `SELECT * FROM agent_memory WHERE agent_id = ?`;
         const params: Array<unknown> = [agentId];
-        if (!options?.includeSuperseded) sql += ` AND superseded_by IS NULL`;
-        if (!options?.includeArchived) sql += ` AND status != 'archived'`;
+        if (!options?.includeSuperseded) {
+          sql += ` AND superseded_by IS NULL`;
+        }
+        if (!options?.includeArchived) {
+          sql += ` AND status != 'archived'`;
+        }
         if (options?.kinds?.length) {
           sql += ` AND kind IN (${options.kinds.map(() => "?").join(",")})`;
           params.push(...options.kinds);
@@ -158,7 +164,9 @@ export class DaemonMemoryRuntime {
           params.push(...options.statuses);
         }
         sql += ` ORDER BY created_at DESC`;
-        if (options?.limit) sql += ` LIMIT ${options.limit}`;
+        if (options?.limit) {
+          sql += ` LIMIT ${options.limit}`;
+        }
         return db.prepare(sql).all(...params) as Array<AgentMemoryRow>;
       },
 
@@ -378,7 +386,9 @@ export class DaemonMemoryRuntime {
   ): Promise<Array<Array<number>>> {
     const provider = this.resolveProvider(providerId);
     let base = provider.baseUrl.replace(/\/+$/, "");
-    if (!base.endsWith("/v1")) base += "/v1";
+    if (!base.endsWith("/v1")) {
+      base += "/v1";
+    }
     base += "/embeddings";
 
     const response = await fetch(base, {
@@ -386,7 +396,9 @@ export class DaemonMemoryRuntime {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${provider.apiKey}` },
       body: JSON.stringify({ model: modelId, input: texts }),
     });
-    if (!response.ok) throw new Error(`Embeddings API error (${response.status})`);
+    if (!response.ok) {
+      throw new Error(`Embeddings API error (${response.status})`);
+    }
     const data = (await response.json()) as { data: Array<{ embedding: Array<number> }> };
     return data.data.map((d) => d.embedding);
   }
@@ -437,7 +449,9 @@ export class DaemonMemoryRuntime {
   private async generateText(providerId: string, modelId: string, prompt: string): Promise<string> {
     const provider = this.resolveProvider(providerId);
     let base = provider.baseUrl.replace(/\/+$/, "");
-    if (!base.endsWith("/v1")) base += "/v1";
+    if (!base.endsWith("/v1")) {
+      base += "/v1";
+    }
     base += "/chat/completions";
 
     const response = await fetch(base, {
@@ -450,7 +464,9 @@ export class DaemonMemoryRuntime {
         max_tokens: 2000,
       }),
     });
-    if (!response.ok) throw new Error(`LLM API error (${response.status})`);
+    if (!response.ok) {
+      throw new Error(`LLM API error (${response.status})`);
+    }
     const data = (await response.json()) as { choices: Array<{ message: { content: string } }> };
     return data.choices?.[0]?.message?.content ?? "";
   }
@@ -462,8 +478,12 @@ export class DaemonMemoryRuntime {
       baseUrl: string;
     }>;
     const provider = providers.find((p) => p.id === providerId);
-    if (!provider?.apiKey) throw new Error(`Provider ${providerId} not found or no API key`);
-    if (!provider.baseUrl) throw new Error(`Provider ${providerId} has no baseUrl`);
+    if (!provider?.apiKey) {
+      throw new Error(`Provider ${providerId} not found or no API key`);
+    }
+    if (!provider.baseUrl) {
+      throw new Error(`Provider ${providerId} has no baseUrl`);
+    }
     return provider;
   }
 }

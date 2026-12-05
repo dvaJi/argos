@@ -1,10 +1,5 @@
-import {
-  usageGetLimitsRoute,
-  usageGetStatsRoute,
-  type UsageLimitsOutput,
-  type UsageStatsOutput,
-  type UsageWindow,
-} from "@argos/shared-contracts/routes";
+import { usageGetLimitsRoute, usageGetStatsRoute } from "@argos/shared-contracts/routes";
+import type { UsageLimitsOutput, UsageStatsOutput, UsageWindow } from "@argos/shared-contracts/routes";
 import { getArgosBridge } from "./core";
 
 export function createUsageClient(bridge = getArgosBridge()) {

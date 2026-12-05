@@ -49,7 +49,9 @@ export default function TranslatePopup() {
   };
   const flushPendingDragPosition = () => {
     dragFrameId.current = null;
-    if (!pendingDragPosition.current) return;
+    if (!pendingDragPosition.current) {
+      return;
+    }
     const nextPosition = pendingDragPosition.current;
     pendingDragPosition.current = null;
     setPosition(nextPosition);
@@ -59,7 +61,9 @@ export default function TranslatePopup() {
       x,
       y,
     };
-    if (dragFrameId.current !== null) return;
+    if (dragFrameId.current !== null) {
+      return;
+    }
     dragFrameId.current = window.requestAnimationFrame(flushPendingDragPosition);
   };
   const stopDrag = () => {
@@ -74,7 +78,9 @@ export default function TranslatePopup() {
     }
   };
   useEffect(() => {
-    if (!isDraggingActive) return;
+    if (!isDraggingActive) {
+      return;
+    }
     const handleDrag = (event: MouseEvent) => {
       const newX = clamp(event.clientX - dragStart.current.x, dragBounds.current.minX, dragBounds.current.maxX);
       const newY = clamp(event.clientY - dragStart.current.y, dragBounds.current.minY, dragBounds.current.maxY);
@@ -95,9 +101,13 @@ export default function TranslatePopup() {
     };
   }, [isDraggingActive, scheduleDragPosition, stopDrag]);
   const startDrag = (event: React.PointerEvent) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0) {
+      return;
+    }
     const target = event.target as HTMLElement | null;
-    if (target?.closest(DRAG_EXCLUDED_SELECTOR)) return;
+    if (target?.closest(DRAG_EXCLUDED_SELECTOR)) {
+      return;
+    }
     event.preventDefault();
     const bounds = getBounds();
     dragBounds.current = bounds;
@@ -157,7 +167,9 @@ export default function TranslatePopup() {
       window.removeEventListener("context-menu-translate-text", onTranslateRequest);
     };
   }, []);
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
   return (
     <div>
       <div

@@ -1,7 +1,7 @@
 import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import { createDialogClient } from "#api/DialogClient";
-import { DialogRequest, DialogResponse } from "@argos/shared/presenter";
+import type { DialogRequest, DialogResponse } from "@argos/shared/presenter";
 
 interface DialogState {
   dialogRequest: DialogRequest | null;

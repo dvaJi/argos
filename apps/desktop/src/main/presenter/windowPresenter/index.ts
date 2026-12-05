@@ -13,8 +13,9 @@ import {
 import icon from "../../../../resources/icon.png?asset"; // App icon (macOS/Linux)
 import iconWin from "../../../../resources/icon.ico?asset"; // App icon (Windows)
 import { is } from "@electron-toolkit/utils"; // Electron utilities
-import { IConfigPresenter, IWindowPresenter } from "@argos/shared/presenter"; // Window Presenter interface
-import { resolveSettingsNavigationPath, type SettingsNavigationPayload } from "@argos/shared/settingsNavigation";
+import type { IConfigPresenter, IWindowPresenter } from "@argos/shared/presenter"; // Window Presenter interface
+import { resolveSettingsNavigationPath } from "@argos/shared/settingsNavigation";
+import type { SettingsNavigationPayload } from "@argos/shared/settingsNavigation";
 import { eventBus } from "#/eventbus"; // Event bus
 import {
   CONFIG_EVENTS,
@@ -31,10 +32,10 @@ import { presenter } from "../"; // Global presenter registry
 import { releasePresenterCallErrorStateForWebContents } from "../presenterCallErrorHandler";
 import windowStateManager from "electron-window-state"; // Window state manager
 // TrayPresenter is globally managed in main/index.ts, this Presenter is not responsible for its lifecycle
-import { TabPresenter } from "../tabPresenter"; // TabPresenter type
+import type { TabPresenter } from "../tabPresenter"; // TabPresenter type
 import { FloatingChatWindow } from "./FloatingChatWindow"; // Floating chat window
 import type { ProviderInstallPreview } from "@argos/shared/providerDeeplink";
-import { StartupWorkloadCoordinator } from "../startupWorkloadCoordinator";
+import type { StartupWorkloadCoordinator } from "../startupWorkloadCoordinator";
 import { openExternalUrl } from "#/lib/externalUrl";
 import { activateAppOnMac } from "#/lib/activateApp";
 import { createLogger } from "@argos/shared/logger";
@@ -157,9 +158,13 @@ export class WindowPresenter implements IWindowPresenter {
     // Chrome height reporting from browser windows (TabPresenter uses this for view bounds)
     ipcMain.on("browser:chrome-height", (event, payload: { height?: number } | number) => {
       const window = BrowserWindow.fromWebContents(event.sender);
-      if (!window || window.isDestroyed()) return;
+      if (!window || window.isDestroyed()) {
+        return;
+      }
       const height = typeof payload === "number" ? payload : payload?.height;
-      if (typeof height !== "number" || Number.isNaN(height)) return;
+      if (typeof height !== "number" || Number.isNaN(height)) {
+        return;
+      }
       (presenter.tabPresenter as TabPresenter).updateChromeHeight(window.id, height);
     });
 
@@ -181,8 +186,8 @@ export class WindowPresenter implements IWindowPresenter {
     eventBus.on(SHORTCUT_EVENTS.GO_SETTINGS, async () => {
       try {
         await this.navigateToSettings();
-      } catch (err) {
-        log.error("Failed to navigate to settings via eventBus:", err);
+      } catch (error) {
+        log.error("Failed to navigate to settings via eventBus:", error);
       }
     });
 
@@ -190,8 +195,8 @@ export class WindowPresenter implements IWindowPresenter {
     ipcMain.on(SHORTCUT_EVENTS.GO_SETTINGS, async () => {
       try {
         await this.navigateToSettings();
-      } catch (err) {
-        log.error("Failed to open/focus settings window via IPC:", err);
+      } catch (error) {
+        log.error("Failed to open/focus settings window via IPC:", error);
       }
     });
 
@@ -384,7 +389,7 @@ export class WindowPresenter implements IWindowPresenter {
     } else {
       log.warn(`Failed to close window ${windowId} in closeWindow, window does not exist or is destroyed.`);
     }
-    return Promise.resolve();
+    return;
   }
 
   /**
@@ -706,7 +711,7 @@ export class WindowPresenter implements IWindowPresenter {
             managedWindowState.y,
             managedWindowState.height,
           ).x;
-    let initialY =
+    const initialY =
       options?.y !== undefined
         ? options?.y
         : this.validateWindowPosition(
@@ -776,11 +781,15 @@ export class WindowPresenter implements IWindowPresenter {
       }
     };
     appWindow.on("resize", () => {
-      if (boundsFlushTimer) clearTimeout(boundsFlushTimer);
+      if (boundsFlushTimer) {
+        clearTimeout(boundsFlushTimer);
+      }
       boundsFlushTimer = setTimeout(flushWindowState, 500);
     });
     appWindow.on("move", () => {
-      if (boundsFlushTimer) clearTimeout(boundsFlushTimer);
+      if (boundsFlushTimer) {
+        clearTimeout(boundsFlushTimer);
+      }
       boundsFlushTimer = setTimeout(flushWindowState, 500);
     });
     appWindow.on("hide", flushWindowState);
@@ -1017,7 +1026,7 @@ export class WindowPresenter implements IWindowPresenter {
       return;
     }
 
-    const port = await waitForDaemonPort(30000);
+    const port = await waitForDaemonPort(30_000);
     if (getSidecarHandle() && !port) {
       log.warn("Daemon port unavailable after timeout");
     }

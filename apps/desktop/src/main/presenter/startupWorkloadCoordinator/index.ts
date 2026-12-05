@@ -1,6 +1,6 @@
 import { publishArgosEvent } from "#/routes/publishArgosEvent";
 import type { z } from "zod";
-import {
+import type {
   StartupWorkloadChangedPayloadSchema,
   StartupWorkloadPhaseSchema,
   StartupWorkloadStateSchema,

@@ -1,11 +1,7 @@
 import { eventBus, SendTarget } from "#/eventbus";
 import { ARGOS_EVENT_CHANNEL } from "@argos/shared-contracts/channels";
-import {
-  getArgosEventContract,
-  type ArgosEventEnvelope,
-  type ArgosEventName,
-  type ArgosEventPayload,
-} from "@argos/shared-contracts/events";
+import { getArgosEventContract } from "@argos/shared-contracts/events";
+import type { ArgosEventEnvelope, ArgosEventName, ArgosEventPayload } from "@argos/shared-contracts/events";
 
 export function publishArgosEvent<T extends ArgosEventName>(name: T, payload: unknown): void {
   const contract = getArgosEventContract(name);

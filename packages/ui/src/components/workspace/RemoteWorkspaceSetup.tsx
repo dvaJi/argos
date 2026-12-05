@@ -8,7 +8,8 @@ import { Input } from "#shadcn/components/ui/input";
 import { Label } from "#shadcn/components/ui/label";
 import { Separator } from "#shadcn/components/ui/separator";
 import { useToast } from "#/components/use-toast";
-import { getRemoteMachineCommands, type RemoteMachinePlatform } from "@argos/shared/remoteMachineCommands";
+import { getRemoteMachineCommands } from "@argos/shared/remoteMachineCommands";
+import type { RemoteMachinePlatform } from "@argos/shared/remoteMachineCommands";
 import type { RemotePairingProgressStage } from "@argos/shared-contracts/bridge";
 import { cn } from "#shadcn/lib/utils";
 
@@ -120,7 +121,9 @@ function recoveryForPairingError(code?: string): string | null {
 
 function deriveName(name: string, remoteUrl: string): string {
   const trimmed = name.trim();
-  if (trimmed) return trimmed;
+  if (trimmed) {
+    return trimmed;
+  }
   try {
     return new URL(remoteUrl).hostname || "Remote";
   } catch {
@@ -218,7 +221,9 @@ export function RemoteWorkspaceSetup({
   };
 
   const handleSave = async (andSwitch: boolean) => {
-    if (!pendingWorkspace) return;
+    if (!pendingWorkspace) {
+      return;
+    }
     setSaveError(null);
     setConnection({ kind: "checking", stage: "saving" });
     try {
@@ -319,7 +324,9 @@ function ViewToggle({
   onChange: (view: View) => void;
   connectionKind: ConnectionState["kind"];
 }) {
-  if (connectionKind === "checking" || connectionKind === "success") return null;
+  if (connectionKind === "checking" || connectionKind === "success") {
+    return null;
+  }
   return (
     <div
       role="tablist"

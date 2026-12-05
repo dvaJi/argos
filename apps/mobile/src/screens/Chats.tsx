@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigation } from "nitro-ui-navigation";
-import { createListDataSource, List, Text, View, useSafeAreaInsets, type ListRenderers } from "nitro-ui-renderer";
+import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import type { ListRenderers } from "nitro-ui-renderer";
 import type { ConnectionStatus } from "../lib/argos";
 import { useServer } from "../lib/server";
-import { useConversations, type Conversation } from "../lib/useConversations";
+import { useConversations } from "../lib/useConversations";
+import type { Conversation } from "../lib/useConversations";
 import { Button, Pressable } from "../ui/Pressable";
 import { colors, radius, space } from "../ui/theme";
 import type { ScreenNavigation } from "./routes";
@@ -176,18 +178,28 @@ function ChatRow({ chat, agentName, onOpen }: { chat: Conversation; agentName: s
 }
 
 function projectName(projectDir: string | null): string {
-  if (!projectDir) return "";
+  if (!projectDir) {
+    return "";
+  }
   const parts = projectDir.split(/[\\/]/).filter(Boolean);
-  return parts[parts.length - 1] ?? "";
+  return parts.at(-1) ?? "";
 }
 
 export function relativeTime(timestamp: number): string {
   const minutes = Math.round((Date.now() - timestamp) / 60_000);
-  if (minutes < 1) return "now";
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1) {
+    return "now";
+  }
+  if (minutes < 60) {
+    return `${minutes}m`;
+  }
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) {
+    return `${hours}h`;
+  }
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d`;
+  if (days < 7) {
+    return `${days}d`;
+  }
   return new Date(timestamp).toLocaleDateString();
 }

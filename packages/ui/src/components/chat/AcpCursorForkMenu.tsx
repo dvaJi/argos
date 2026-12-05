@@ -1,4 +1,5 @@
-import { type FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { createSessionClient } from "#api/SessionClient";
@@ -23,7 +24,7 @@ const describeCursor = (cursor: CursorView): string => {
     tool_call: "tool call",
     compaction: "compaction",
   };
-  const anchor = anchorLabels[cursor.anchorType] ?? cursor.anchorType.replace(/_/g, " ");
+  const anchor = anchorLabels[cursor.anchorType] ?? cursor.anchorType.replaceAll("_", " ");
   const position = cursor.position && cursor.position !== "at" ? `${cursor.position} ` : "";
   const suffix = cursor.anchorId ? ` (${cursor.anchorId.slice(0, 8)}…)` : "";
   return `Fork ${position}${anchor}${suffix}`;
@@ -42,11 +43,15 @@ const AcpCursorForkMenu: FC<{ sessionId: string; turnActive?: boolean }> = ({ se
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
-    if (turnActive) return;
+    if (turnActive) {
+      return;
+    }
     sessionClient
       .getAcpCursors(sessionId)
       .then((list) => {
-        if (mountedRef.current) setCursors(list.filter((cursor) => cursor.forkable));
+        if (mountedRef.current) {
+          setCursors(list.filter((cursor) => cursor.forkable));
+        }
       })
       .catch(() => {});
     return () => {
@@ -54,7 +59,9 @@ const AcpCursorForkMenu: FC<{ sessionId: string; turnActive?: boolean }> = ({ se
     };
   }, [sessionId, turnActive]);
 
-  if (cursors.length === 0) return null;
+  if (cursors.length === 0) {
+    return null;
+  }
 
   const onFork = async (cursorId?: string) => {
     setForking(true);

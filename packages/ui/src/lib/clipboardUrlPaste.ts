@@ -38,7 +38,7 @@ function normalizeSingleHttpUrl(value: string): string | null {
 
 function extractSingleUriListUrl(value: string) {
   const entries = value
-    .replace(/\r/g, "\n")
+    .replaceAll("\r", "\n")
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#"));

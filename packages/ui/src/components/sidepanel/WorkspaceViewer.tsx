@@ -22,9 +22,11 @@ interface WorkspaceViewerProps {
   onToggleFullscreen: () => void;
 }
 const getPathBasename = (value: string | null | undefined) => {
-  if (!value) return "";
+  if (!value) {
+    return "";
+  }
   const segments = value.split(/[\\/]+/).filter(Boolean);
-  return segments[segments.length - 1] || value;
+  return segments.at(-1) || value;
 };
 export function WorkspaceViewer({
   sessionId,
@@ -43,19 +45,29 @@ export function WorkspaceViewer({
   // view-mode updates propagate to `activeSource`/`paneKind` immediately.
   const sessionState = getSessionState(sessionId);
   const { activeSource, effectiveViewMode, paneKind, previewKind, shouldShowTabs } = useWorkspaceViewerModel({
-    artifact: artifact,
-    filePreview: filePreview,
-    sessionState: sessionState,
+    artifact,
+    filePreview,
+    sessionState,
   });
   const viewerTitle = (() => {
-    if (activeSource === "artifact") return artifact?.title || "Workspace";
-    if (activeSource === "file") return filePreview?.name || getPathBasename(sessionState.selectedFilePath);
-    if (activeSource === "git-diff") return gitDiff?.relativePath || "Git";
+    if (activeSource === "artifact") {
+      return artifact?.title || "Workspace";
+    }
+    if (activeSource === "file") {
+      return filePreview?.name || getPathBasename(sessionState.selectedFilePath);
+    }
+    if (activeSource === "git-diff") {
+      return gitDiff?.relativePath || "Git";
+    }
     return "Workspace";
   })();
   const viewerSubtitle = (() => {
-    if (activeSource === "file") return filePreview?.relativePath || sessionState.selectedFilePath || "";
-    if (activeSource === "git-diff") return "Git";
+    if (activeSource === "file") {
+      return filePreview?.relativePath || sessionState.selectedFilePath || "";
+    }
+    if (activeSource === "git-diff") {
+      return "Git";
+    }
     return "";
   })();
   const previewArtifact = activeSource === "artifact" ? artifact : null;
@@ -69,7 +81,9 @@ export function WorkspaceViewer({
         type: artifact.type,
       };
     }
-    if (activeSource !== "file" || !filePreview) return null;
+    if (activeSource !== "file" || !filePreview) {
+      return null;
+    }
     const type =
       filePreview.kind === "markdown"
         ? "text/markdown"
@@ -86,7 +100,9 @@ export function WorkspaceViewer({
     };
   })();
   const openFilePath = (() => {
-    if (activeSource !== "file") return null;
+    if (activeSource !== "file") {
+      return null;
+    }
     return filePreview?.path ?? sessionState.selectedFilePath;
   })();
   const canEdit = activeSource === "file" && filePreview?.kind === "text" && Boolean(openFilePath);
@@ -103,7 +119,9 @@ export function WorkspaceViewer({
     setEditContent("");
   }
   const enterEditMode = async () => {
-    if (!openFilePath) return;
+    if (!openFilePath) {
+      return;
+    }
     setLoadingEdit(true);
     try {
       const result = await workspaceClient.readFileText(openFilePath);
@@ -122,12 +140,16 @@ export function WorkspaceViewer({
     setEditMode(false);
   };
   const emptyMessage = (() => {
-    if (activeSource === "file" && !loadingFilePreview) return "No file selected";
+    if (activeSource === "file" && !loadingFilePreview) {
+      return "No file selected";
+    }
     return "Workspace";
   })();
   const fullscreenToggleLabel = isFullscreen ? "Restore" : "Maximize";
   const handleOpenFile = async () => {
-    if (!openFilePath) return;
+    if (!openFilePath) {
+      return;
+    }
     await workspaceClient.openFile(openFilePath);
   };
   return (

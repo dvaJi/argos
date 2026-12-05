@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { createWorkspaceClient } from "#api/WorkspaceClient";
+import type { createWorkspaceClient } from "#api/WorkspaceClient";
 import type {
   WorkspaceFileNode,
   WorkspaceFilePreview,
@@ -38,7 +38,7 @@ const normalizeWorkspaceKey = (value: string | null | undefined): string | null 
   return value
     .trim()
     .replace(/[\\/]+$/, "")
-    .replace(/\\/g, "/");
+    .replaceAll("\\", "/");
 };
 const isInvalidationKind = (value: unknown): value is WorkspaceInvalidationKind => {
   return value === "fs" || value === "git" || value === "full";

@@ -79,7 +79,9 @@ async function discardQueueInputs(sessionId: string, host: SettleSessionHost): P
   const inputs = await host.listPendingInputs(sessionId);
   const discarded: Array<string> = [];
   for (const input of inputs) {
-    if (input.mode !== "queue") continue;
+    if (input.mode !== "queue") {
+      continue;
+    }
     await host.deletePendingInput(sessionId, input.id);
     discarded.push(input.id);
   }

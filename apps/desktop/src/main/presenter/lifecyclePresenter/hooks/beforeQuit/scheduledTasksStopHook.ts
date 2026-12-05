@@ -3,7 +3,7 @@
  * Cancels all armed timers so the scheduler does not fire during shutdown.
  */
 
-import { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
+import type { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
 import { presenter } from "#/presenter";
 import { LifecyclePhase } from "@argos/shared/lifecycle";
 

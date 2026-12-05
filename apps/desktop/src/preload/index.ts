@@ -1,13 +1,10 @@
-import path from "path";
+import path from "node:path";
 import { contextBridge, webUtils, webFrame, ipcRenderer, shell } from "electron";
 import { exposeElectronAPI } from "@electron-toolkit/preload";
 import { normalizeExternalUrl } from "@argos/shared/externalUrl";
+import { classifyRemoteMachineTransportError } from "@argos/shared/remoteMachinePairing";
+import type { RemoteMachinePairingErrorCode } from "@argos/shared/remoteMachinePairing";
 import {
-  classifyRemoteMachineTransportError,
-  type RemoteMachinePairingErrorCode,
-} from "@argos/shared/remoteMachinePairing";
-import {
-  type WorkspaceEntry,
   LOCAL_WORKSPACE_ID,
   readWorkspaceConfig,
   writeWorkspaceConfig,
@@ -15,6 +12,7 @@ import {
   subscribeWorkspaceConfig,
   buildRemoteWsUrl as buildWsUrl,
 } from "@argos/shared/workspaceConfig";
+import type { WorkspaceEntry } from "@argos/shared/workspaceConfig";
 import { createBridge } from "./createBridge";
 import { HybridBridge } from "./hybridBridge";
 import { WebSocketBridge } from "@argos/client-sdk";
@@ -70,7 +68,9 @@ const api = Object.freeze({
   },
   getArch: () => process.arch,
   toRelativePath: (filePath: string, baseDir?: string) => {
-    if (!baseDir) return filePath;
+    if (!baseDir) {
+      return filePath;
+    }
 
     try {
       const relative = path.relative(baseDir, filePath);
@@ -92,7 +92,7 @@ const api = Object.freeze({
     }
 
     if (hasDoubleQuote) {
-      const escaped = filePath.replace(/"/g, '\\"');
+      const escaped = filePath.replaceAll('"', String.raw`\"`);
       return `"${escaped}"`;
     }
 
@@ -100,7 +100,7 @@ const api = Object.freeze({
       return `"${filePath}"`;
     }
 
-    return `'${filePath.replace(/'/g, `'\\''`)}'`;
+    return `'${filePath.replaceAll("'", `'\\''`)}'`;
   },
 });
 
@@ -165,7 +165,9 @@ function setWorkspaceConnection(workspaceId: string, bridge: WebSocketBridge, mo
   workspaceConnections.set(workspaceId, bridge);
   const unsubscribe = bridge.onConnectionStateChange((state) => {
     // A replaced bridge may still report while it closes; ignore it.
-    if (workspaceConnections.get(workspaceId) !== bridge) return;
+    if (workspaceConnections.get(workspaceId) !== bridge) {
+      return;
+    }
     machineConnectionStates.set(workspaceId, {
       mode,
       url: state.url ?? null,
@@ -184,7 +186,9 @@ function clearWorkspaceConnection(workspaceId: string): void {
   machineConnectionUnsubscribers.get(workspaceId)?.();
   machineConnectionUnsubscribers.delete(workspaceId);
   workspaceConnections.delete(workspaceId);
-  if (machineConnectionStates.delete(workspaceId)) emitMachineConnectionStates();
+  if (machineConnectionStates.delete(workspaceId)) {
+    emitMachineConnectionStates();
+  }
 }
 let localDaemonConnectInFlight: Promise<WebSocketBridge | null> | null = null;
 const PAIR_REMOTE_MACHINE_CHANNEL = "pair-remote-machine";
@@ -213,7 +217,9 @@ async function verifyPairedRemoteMachine(
   result: RemotePairingResult,
   onProgress?: (stage: RemotePairingProgressStage) => void,
 ): Promise<RemotePairingResult> {
-  if (!result.ok || !result.credentialRef || !result.remoteUrl) return result;
+  if (!result.ok || !result.credentialRef || !result.remoteUrl) {
+    return result;
+  }
 
   const stored = await ipcRenderer.invoke(GET_REMOTE_MACHINE_CREDENTIAL_CHANNEL, result.credentialRef);
   if (!stored?.token) {
@@ -277,7 +283,9 @@ async function verifyPairedRemoteMachine(
 }
 
 async function fetchLocalDaemonPort(): Promise<number | null> {
-  if (cachedLocalDaemonPort !== null) return cachedLocalDaemonPort;
+  if (cachedLocalDaemonPort !== null) {
+    return cachedLocalDaemonPort;
+  }
   try {
     const daemonInfo = await ipcRenderer.invoke(DAEMON_PORT_CHANNEL);
     if (daemonInfo && daemonInfo.port) {
@@ -290,7 +298,7 @@ async function fetchLocalDaemonPort(): Promise<number | null> {
   return null;
 }
 
-async function waitForLocalDaemonPort(timeoutMs = 30000, intervalMs = 250): Promise<number | null> {
+async function waitForLocalDaemonPort(timeoutMs = 30_000, intervalMs = 250): Promise<number | null> {
   const start = Date.now();
 
   while (Date.now() - start < timeoutMs) {
@@ -358,10 +366,14 @@ function connectToRemoteWorkspace(entry: WorkspaceEntry, throwOnFailure = false)
 async function connectRemoteBridge(entry: WorkspaceEntry, throwOnFailure = false): Promise<WebSocketBridge> {
   const existing = workspaceConnections.get(entry.id);
   if (existing && existing.isConnected()) {
-    if (isActiveWorkspace(entry.id)) hybridBridge.setWsBridge(existing, "remote");
+    if (isActiveWorkspace(entry.id)) {
+      hybridBridge.setWsBridge(existing, "remote");
+    }
     return existing;
   }
-  if (existing) existing.close();
+  if (existing) {
+    existing.close();
+  }
 
   const stored = entry.credentialRef
     ? await ipcRenderer.invoke(GET_REMOTE_MACHINE_CREDENTIAL_CHANNEL, entry.credentialRef)
@@ -369,7 +381,9 @@ async function connectRemoteBridge(entry: WorkspaceEntry, throwOnFailure = false
   const wsUrl = buildWsUrl(entry.remoteUrl);
   const bridge = new WebSocketBridge(wsUrl, stored?.token);
   setWorkspaceConnection(entry.id, bridge, "remote");
-  if (isActiveWorkspace(entry.id)) hybridBridge.setWsBridge(bridge, "remote");
+  if (isActiveWorkspace(entry.id)) {
+    hybridBridge.setWsBridge(bridge, "remote");
+  }
 
   try {
     await bridge.connect();
@@ -385,7 +399,9 @@ async function connectRemoteBridge(entry: WorkspaceEntry, throwOnFailure = false
       );
       writeWorkspaceConfig(config);
       notifyWorkspaceConfigChanged();
-      if (isActiveWorkspace(entry.id)) hybridBridge.setWsBridge(null, "remote");
+      if (isActiveWorkspace(entry.id)) {
+        hybridBridge.setWsBridge(null, "remote");
+      }
       throw new Error("The server identity changed. Review and pair this machine again.");
     }
     const config = readWorkspaceConfig();
@@ -407,26 +423,36 @@ async function connectRemoteBridge(entry: WorkspaceEntry, throwOnFailure = false
     console.log(`[preload] Connected to remote workspace "${entry.name}" at ${wsUrl}`);
   } catch (error) {
     console.warn(`[preload] Failed to connect to remote workspace "${entry.name}":`, error);
-    if (throwOnFailure) throw error;
+    if (throwOnFailure) {
+      throw error;
+    }
   }
 
   return bridge;
 }
 
 async function connectToLocalDaemon(): Promise<WebSocketBridge | null> {
-  if (localDaemonConnectInFlight) return localDaemonConnectInFlight;
+  if (localDaemonConnectInFlight) {
+    return localDaemonConnectInFlight;
+  }
 
   const run = (async (): Promise<WebSocketBridge | null> => {
     const existing = workspaceConnections.get(LOCAL_WORKSPACE_ID);
     if (existing && existing.isConnected()) {
-      if (isActiveWorkspace(LOCAL_WORKSPACE_ID)) hybridBridge.setWsBridge(existing, "local");
+      if (isActiveWorkspace(LOCAL_WORKSPACE_ID)) {
+        hybridBridge.setWsBridge(existing, "local");
+      }
       return existing;
     }
-    if (existing) existing.close();
+    if (existing) {
+      existing.close();
+    }
 
     const port = await waitForLocalDaemonPort();
     if (!port) {
-      if (isActiveWorkspace(LOCAL_WORKSPACE_ID)) hybridBridge.setWsBridge(null);
+      if (isActiveWorkspace(LOCAL_WORKSPACE_ID)) {
+        hybridBridge.setWsBridge(null);
+      }
       return null;
     }
 
@@ -436,7 +462,9 @@ async function connectToLocalDaemon(): Promise<WebSocketBridge | null> {
     // This attempt may have started while the local machine was active and waited
     // up to the port timeout; never replace or clear the bridge of the machine
     // the user switched to meanwhile.
-    if (isActiveWorkspace(LOCAL_WORKSPACE_ID)) hybridBridge.setWsBridge(bridge, "local");
+    if (isActiveWorkspace(LOCAL_WORKSPACE_ID)) {
+      hybridBridge.setWsBridge(bridge, "local");
+    }
 
     try {
       await bridge.connect();
@@ -477,10 +505,14 @@ async function applyActiveWorkspace(config?: {
 }): Promise<void> {
   const wc = config ?? readWorkspaceConfig();
   const active = wc.workspaces.find((w) => w.id === wc.activeWorkspaceId);
-  if (!active) return;
+  if (!active) {
+    return;
+  }
   // switchTo() both notifies (which re-enters here via the config watcher) and
   // applies directly; share the in-flight connect instead of racing two bridges.
-  if (applyInFlight && appliedWorkspaceId === active.id) return applyInFlight;
+  if (applyInFlight && appliedWorkspaceId === active.id) {
+    return applyInFlight;
+  }
   appliedWorkspaceId = active.id;
 
   const run = (async () => {
@@ -491,7 +523,9 @@ async function applyActiveWorkspace(config?: {
     }
   })();
   const tracked: Promise<void> = run.finally(() => {
-    if (applyInFlight === tracked) applyInFlight = null;
+    if (applyInFlight === tracked) {
+      applyInFlight = null;
+    }
   });
   applyInFlight = tracked;
   return tracked;
@@ -503,7 +537,9 @@ async function applyActiveWorkspace(config?: {
  */
 function watchActiveWorkspace(): void {
   subscribeWorkspaceConfig((config) => {
-    if (config.activeWorkspaceId !== appliedWorkspaceId) void applyActiveWorkspace(config);
+    if (config.activeWorkspaceId !== appliedWorkspaceId) {
+      void applyActiveWorkspace(config);
+    }
   });
 }
 
@@ -519,15 +555,21 @@ function initWorkspaceConnections(): void {
 
 function bindDaemonLifecycleEvents(): void {
   ipcRenderer.on(DAEMON_EVENTS.SIDECAR_PORT_ASSIGNED, (_event, payload) => {
-    if (!payload || typeof payload !== "object") return;
+    if (!payload || typeof payload !== "object") {
+      return;
+    }
     const maybePort = (payload as { port?: unknown }).port;
-    if (typeof maybePort !== "number" || !Number.isFinite(maybePort)) return;
+    if (typeof maybePort !== "number" || !Number.isFinite(maybePort)) {
+      return;
+    }
     updateLocalDaemonPort(maybePort);
     void applyActiveWorkspace();
   });
 
   ipcRenderer.on(DAEMON_EVENTS.SIDECAR_STATUS_CHANGED, (_event, payload) => {
-    if (!payload || typeof payload !== "object") return;
+    if (!payload || typeof payload !== "object") {
+      return;
+    }
     const maybeStatus = (payload as { status?: unknown }).status;
     if (maybeStatus === "stopped" || maybeStatus === "error" || maybeStatus === "unhealthy") {
       // Keep the installed bridge so its internal reconnect/probe loop survives;
@@ -562,14 +604,20 @@ async function invokeOnMachine(workspaceId: string, routeName: string, input: un
   let bridge = workspaceConnections.get(workspaceId) ?? null;
   if (!bridge) {
     const entry = readWorkspaceConfig().workspaces.find((workspace) => workspace.id === workspaceId);
-    if (!entry) throw new Error(`Unknown machine: ${workspaceId}`);
+    if (!entry) {
+      throw new Error(`Unknown machine: ${workspaceId}`);
+    }
     bridge =
       entry.mode === "remote" ? await connectToRemoteWorkspace(entry).catch(() => null) : await connectToLocalDaemon();
   }
   // A dropped bridge retries on a slow probe loop; try once now (e.g. right
   // after a remote daemon restarted for an update).
-  if (bridge && !bridge.isConnected()) await bridge.forceReconnect();
-  if (!bridge || !bridge.isConnected()) throw new Error("Machine is offline");
+  if (bridge && !bridge.isConnected()) {
+    await bridge.forceReconnect();
+  }
+  if (!bridge || !bridge.isConnected()) {
+    throw new Error("Machine is offline");
+  }
   return await bridge.invoke(routeName as never, input as never);
 }
 
@@ -600,7 +648,9 @@ function buildWorkspaceApi() {
     switchTo: async (workspaceId: string): Promise<void> => {
       const config = readWorkspaceConfig();
       const target = config.workspaces.find((w) => w.id === workspaceId);
-      if (!target) return;
+      if (!target) {
+        return;
+      }
 
       config.activeWorkspaceId = workspaceId;
       writeWorkspaceConfig(config);
@@ -629,7 +679,9 @@ function buildWorkspaceApi() {
         _event: Electron.IpcRendererEvent,
         payload: { requestId?: string; stage?: RemotePairingProgressStage },
       ) => {
-        if (payload?.requestId === requestId && payload.stage) onProgress?.(payload.stage);
+        if (payload?.requestId === requestId && payload.stage) {
+          onProgress?.(payload.stage);
+        }
       };
       ipcRenderer.on(PAIR_REMOTE_MACHINE_PROGRESS_CHANNEL, progressListener);
       try {
@@ -652,7 +704,9 @@ function buildWorkspaceApi() {
       workspaceId: string,
       revokeRemoteSession = false,
     ): Promise<{ localRemoved: boolean; remoteRevoked: boolean | null }> => {
-      if (workspaceId === LOCAL_WORKSPACE_ID) return { localRemoved: false, remoteRevoked: null };
+      if (workspaceId === LOCAL_WORKSPACE_ID) {
+        return { localRemoved: false, remoteRevoked: null };
+      }
       const config = readWorkspaceConfig();
       const removed = config.workspaces.find((workspace) => workspace.id === workspaceId);
       config.workspaces = config.workspaces.filter((w) => w.id !== workspaceId);
@@ -702,7 +756,9 @@ function buildWorkspaceApi() {
       const normalizedUrl = parsed.toString().replace(/\/$/, "");
       const config = readWorkspaceConfig();
       const workspace = config.workspaces.find((candidate) => candidate.id === workspaceId);
-      if (!workspace || workspace.mode !== "remote") return;
+      if (!workspace || workspace.mode !== "remote") {
+        return;
+      }
       const previousWorkspace = { ...workspace };
       disconnectRemoteWorkspace(workspaceId);
       try {

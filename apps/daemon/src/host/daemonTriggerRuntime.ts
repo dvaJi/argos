@@ -6,7 +6,8 @@ import type { IEventPublisher, ProviderExecutionPort, SessionRepository } from "
 import type { CreateSessionInput } from "@argos/shared/types/agent-interface";
 import type { TriggerRecord, TriggerTrust, TriggerType, TriggerUpsertInput } from "@argos/shared/triggers";
 import { triggersUpdatedEvent } from "@argos/shared-contracts/events/triggers.events";
-import { watch, type FSWatcher } from "chokidar";
+import { watch } from "chokidar";
+import type { FSWatcher } from "chokidar";
 
 interface TriggerRow {
   id: string;
@@ -85,13 +86,17 @@ export class DaemonTriggerRuntime {
 
   stop(): void {
     this.stopped = true;
-    for (const watcher of this.watchers.values()) void watcher.close();
+    for (const watcher of this.watchers.values()) {
+      void watcher.close();
+    }
     this.watchers.clear();
     this.clearFolderEvents();
   }
 
   private clearFolderEvents(): void {
-    for (const pending of this.pendingFolderEvents.values()) clearTimeout(pending.timer);
+    for (const pending of this.pendingFolderEvents.values()) {
+      clearTimeout(pending.timer);
+    }
     this.pendingFolderEvents.clear();
   }
 
@@ -109,7 +114,9 @@ export class DaemonTriggerRuntime {
       : undefined;
     if (input.type === "folder") {
       const folder = input.config.path?.trim();
-      if (!folder) throw new Error("A folder trigger needs a path.");
+      if (!folder) {
+        throw new Error("A folder trigger needs a path.");
+      }
       if (!existsSync(folder) || !statSync(folder).isDirectory()) {
         throw new Error(`Folder does not exist: ${folder}`);
       }
@@ -189,7 +196,9 @@ export class DaemonTriggerRuntime {
 
   toggle(id: string, enabled: boolean): TriggerRecord {
     const row = this.getRow(id);
-    if (!row) throw new Error(`Unknown trigger: ${id}`);
+    if (!row) {
+      throw new Error(`Unknown trigger: ${id}`);
+    }
     this.deps.db
       .prepare("UPDATE argos_triggers SET enabled = ?, updated_at = ? WHERE id = ?")
       .run(enabled ? 1 : 0, Date.now(), id);
@@ -221,7 +230,9 @@ export class DaemonTriggerRuntime {
   }
 
   private verifySecret(request: Request, secret: string | null): boolean {
-    if (!secret) return false;
+    if (!secret) {
+      return false;
+    }
     const header = request.headers.get("authorization") ?? "";
     const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
     const a = Buffer.from(token);
@@ -240,7 +251,9 @@ export class DaemonTriggerRuntime {
     try {
       let sessionId = row.session_id;
       if (sessionId) {
-        if (row.trust === "outside") await this.deps.sessionRepository.setRestricted?.(sessionId, true);
+        if (row.trust === "outside") {
+          await this.deps.sessionRepository.setRestricted?.(sessionId, true);
+        }
       } else {
         const input: CreateSessionInput = {
           agentId: row.agent_id,
@@ -279,7 +292,9 @@ export class DaemonTriggerRuntime {
   }
 
   private reconcileWatchers(): void {
-    if (this.stopped) return;
+    if (this.stopped) {
+      return;
+    }
     const rows = this.deps.db
       .prepare("SELECT * FROM argos_triggers WHERE type = 'folder' AND enabled = 1")
       .all() as Array<TriggerRow>;
@@ -291,16 +306,22 @@ export class DaemonTriggerRuntime {
       }
     }
     for (const row of rows) {
-      if (this.watchers.has(row.id)) continue;
+      if (this.watchers.has(row.id)) {
+        continue;
+      }
       const config = JSON.parse(row.config_json) as { path?: string; pattern?: string };
-      if (!config.path) continue;
+      if (!config.path) {
+        continue;
+      }
       const watcher = watch(config.path, {
         ignoreInitial: true,
         followSymlinks: false,
         awaitWriteFinish: { stabilityThreshold: 250, pollInterval: 100 },
       });
       watcher.on("add", (filePath) => {
-        if (config.pattern && !matchesPattern(path.basename(filePath), config.pattern)) return;
+        if (config.pattern && !matchesPattern(path.basename(filePath), config.pattern)) {
+          return;
+        }
         this.queueFolderEvent(row, filePath);
       });
       watcher.on("error", (error) => {
@@ -319,18 +340,22 @@ export class DaemonTriggerRuntime {
    * short window; every file seen in it runs together in one prompt.
    */
   private queueFolderEvent(row: TriggerRow, filePath: string): void {
-    const FOLDER_COALESCE_MS = 1_000;
+    const FOLDER_COALESCE_MS = 1000;
     const absolute = path.resolve(filePath);
     const pending = this.pendingFolderEvents.get(row.id);
     if (pending) {
-      if (!pending.files.includes(absolute)) pending.files.push(absolute);
+      if (!pending.files.includes(absolute)) {
+        pending.files.push(absolute);
+      }
       return;
     }
     const next: { files: Array<string>; timer: ReturnType<typeof setTimeout> } = {
       files: [absolute],
       timer: setTimeout(() => {
         this.pendingFolderEvents.delete(row.id);
-        if (this.stopped) return;
+        if (this.stopped) {
+          return;
+        }
         if (next.files.length === 1) {
           void this.run(row, { kind: "file", path: next.files[0], name: path.basename(next.files[0]) });
         } else {

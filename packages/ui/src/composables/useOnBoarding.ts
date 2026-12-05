@@ -22,7 +22,9 @@ export function useOnBoarding(targetEl: HTMLElement | null, options: UseOnBoardi
     height: 0,
   });
   const updateTargetBounds = (_viewportWidth?: number, _viewportHeight?: number) => {
-    if (!targetEl) return;
+    if (!targetEl) {
+      return;
+    }
     const rect = targetEl.getBoundingClientRect();
     setTargetBounds({
       x: rect.x,
@@ -40,7 +42,9 @@ export function useOnBoarding(targetEl: HTMLElement | null, options: UseOnBoardi
     return () => window.removeEventListener("resize", handleResize);
   }, []);
   useEffect(() => {
-    if (!targetEl) return;
+    if (!targetEl) {
+      return;
+    }
     // ResizeObserver fires once right after observe(), which provides the
     // initial measurement — no synchronous call needed here.
     const observer = new ResizeObserver(() => {
@@ -80,7 +84,9 @@ export function useOnBoarding(targetEl: HTMLElement | null, options: UseOnBoardi
   })();
   const cutoutPathD = (() => {
     const rect = spotlightRect;
-    if (!rect) return "";
+    if (!rect) {
+      return "";
+    }
     const r = Math.floor(Math.max(Math.min(radius, rect.width / 2, rect.height / 2), 0));
     const vx = rect.x + r;
     const vy = rect.y;
@@ -96,7 +102,9 @@ export function useOnBoarding(targetEl: HTMLElement | null, options: UseOnBoardi
   })();
   const pathD = (() => {
     const outer = `M${viewportWidth},0L0,0L0,${viewportHeight}L${viewportWidth},${viewportHeight}L${viewportWidth},0Z`;
-    if (!cutoutPathD) return outer;
+    if (!cutoutPathD) {
+      return outer;
+    }
     return `${outer} ${cutoutPathD}`;
   })();
   return {

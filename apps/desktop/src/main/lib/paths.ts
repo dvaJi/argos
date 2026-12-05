@@ -5,7 +5,9 @@ import { dirname, join, normalize } from "node:path";
 let cachedPreloadDir: string | null = null;
 
 function getPreloadDir(): string {
-  if (cachedPreloadDir !== null) return cachedPreloadDir;
+  if (cachedPreloadDir !== null) {
+    return cachedPreloadDir;
+  }
   const appPath = app.getAppPath();
   const pkgRaw = readFileSync(join(appPath, "package.json"), "utf8");
   const mainField = JSON.parse(pkgRaw).main as string;

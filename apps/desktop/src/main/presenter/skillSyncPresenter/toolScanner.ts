@@ -7,9 +7,9 @@
  * - Path security validation
  */
 
-import * as fs from "fs";
-import * as path from "path";
-import { homedir } from "os";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { homedir } from "node:os";
 import type {
   ExternalToolConfig,
   ExternalSkillInfo,
@@ -514,7 +514,7 @@ export class ToolScanner {
         return null;
       }
 
-      const content = await fs.promises.readFile(filePath, "utf-8");
+      const content = await fs.promises.readFile(filePath, "utf8");
       const stats = await fs.promises.stat(filePath);
 
       // Extract name from file/folder

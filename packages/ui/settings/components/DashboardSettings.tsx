@@ -35,20 +35,26 @@ function scheduleDashboardRefresh(deps: DashboardDeps, delayMs = 1500): void {
   clearRefreshTimer(deps);
   deps.refreshTimerRef.current = window.setTimeout(() => {
     deps.refreshTimerRef.current = null;
-    if (!deps.isDashboardMountedRef.current) return;
+    if (!deps.isDashboardMountedRef.current) {
+      return;
+    }
     void loadDashboard(deps);
   }, delayMs);
 }
 
 async function loadDashboard(deps: DashboardDeps): Promise<void> {
-  if (!deps.isDashboardMountedRef.current) return;
+  if (!deps.isDashboardMountedRef.current) {
+    return;
+  }
   let shouldFinalize = false;
   try {
     clearRefreshTimer(deps);
     deps.setIsLoading(true);
     deps.setErrorMessage("");
     const nextDashboard = await usageClient.getStats("30d");
-    if (!deps.isDashboardMountedRef.current) return;
+    if (!deps.isDashboardMountedRef.current) {
+      return;
+    }
     deps.setDashboard(nextDashboard);
     deps.onDashboardLoaded?.(nextDashboard);
 
@@ -64,7 +70,9 @@ async function loadDashboard(deps: DashboardDeps): Promise<void> {
     }
     shouldFinalize = true;
   } catch (error) {
-    if (!deps.isDashboardMountedRef.current) return;
+    if (!deps.isDashboardMountedRef.current) {
+      return;
+    }
     deps.setErrorMessage(error instanceof Error ? error.message : "Failed to load dashboard");
     scheduleDashboardRefresh(deps, 3000);
     shouldFinalize = true;

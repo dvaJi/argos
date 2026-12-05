@@ -4,7 +4,9 @@ export function filterMcpServersByTransportSupport(
   servers: Array<schema.McpServer>,
   mcpCapabilities?: schema.McpCapabilities,
 ): Array<schema.McpServer> {
-  if (!Array.isArray(servers) || servers.length === 0) return [];
+  if (!Array.isArray(servers) || servers.length === 0) {
+    return [];
+  }
 
   return servers.filter((server) => {
     if ("type" in server) {

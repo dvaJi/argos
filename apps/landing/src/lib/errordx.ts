@@ -9,7 +9,9 @@
 const dsn: string | undefined = import.meta.env.VITE_ERRORDX_DSN;
 
 export function initErrorDx() {
-  if (import.meta.env.SSR || !dsn) return;
+  if (import.meta.env.SSR || !dsn) {
+    return;
+  }
 
   void import("@sentry/browser").then(({ init }) => {
     init({

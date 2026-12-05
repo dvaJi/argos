@@ -2,8 +2,8 @@ import type { ChannelAdapterConfig, SendMessageOptions } from "../../types/chann
 import { ChannelAdapter } from "../../channelAdapter";
 import type { DiscordRuntimeStatusSnapshot, DiscordTransportTarget } from "../../types";
 import { DiscordAuthGuard } from "../../services/discordAuthGuard";
-import { RemoteBindingStore } from "../../services/remoteBindingStore";
-import { RemoteConversationRunner } from "../../services/remoteConversationRunner";
+import type { RemoteBindingStore } from "../../services/remoteBindingStore";
+import type { RemoteConversationRunner } from "../../services/remoteConversationRunner";
 import { DiscordCommandRouter } from "../../services/discordCommandRouter";
 import { DiscordClient } from "../../discord/discordClient";
 import { DiscordParser } from "../../discord/discordParser";

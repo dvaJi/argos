@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@iconify/react";
-import { useSpotlightStore, type SpotlightItem } from "#/stores/ui/spotlight";
+import { useSpotlightStore } from "#/stores/ui/spotlight";
+import type { SpotlightItem } from "#/stores/ui/spotlight";
 export default function SpotlightOverlay() {
   const spotlightStore = useSpotlightStore();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -17,19 +18,24 @@ export default function SpotlightOverlay() {
     }, 0);
   };
   const resolveItemTitle = (item: SpotlightItem): string => {
-    if (item.title) return item.title;
-    if (item.titleKey) return item.titleKey;
+    if (item.title) {
+      return item.title;
+    }
+    if (item.titleKey) {
+      return item.titleKey;
+    }
     return "";
   };
   const highlightSegments = (value: string) => {
     const query = spotlightStore.query.trim();
-    if (!query)
+    if (!query) {
       return [
         {
           text: value,
           match: false,
         },
       ];
+    }
     const lowerValue = value.toLowerCase();
     const lowerQuery = query.toLowerCase();
     const segments: Array<{
@@ -104,24 +110,36 @@ export default function SpotlightOverlay() {
   };
   const handleItemMouseEnter = (item: SpotlightItem) => {
     const currentIndex = spotlightStore.results.findIndex((r) => r.id === item.id);
-    if (currentIndex === -1 || spotlightStore.activeIndex === currentIndex) return;
+    if (currentIndex === -1 || spotlightStore.activeIndex === currentIndex) {
+      return;
+    }
     pendingMouseEnterId.current = item.id;
-    if (mouseEnterRaf.current !== 0) return;
+    if (mouseEnterRaf.current !== 0) {
+      return;
+    }
     mouseEnterRaf.current = window.requestAnimationFrame(() => {
       mouseEnterRaf.current = 0;
       const targetId = pendingMouseEnterId.current;
       pendingMouseEnterId.current = null;
-      if (targetId === null) return;
+      if (targetId === null) {
+        return;
+      }
       const foundItem = spotlightStore.results.find((r) => r.id === targetId);
-      if (!foundItem) return;
+      if (!foundItem) {
+        return;
+      }
       const targetIndex = spotlightStore.results.findIndex((r) => r.id === targetId);
-      if (targetIndex < 0 || spotlightStore.activeIndex === targetIndex) return;
+      if (targetIndex < 0 || spotlightStore.activeIndex === targetIndex) {
+        return;
+      }
       activeChangeSource.current = "mouse";
       spotlightStore.setActiveItem(targetIndex);
     });
   };
   const handleItemMouseDown = (event: React.MouseEvent, item: SpotlightItem) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0) {
+      return;
+    }
     event.preventDefault();
     pointerActivatedItemId.current = item.id;
     void spotlightStore.executeItem(item);
@@ -139,7 +157,9 @@ export default function SpotlightOverlay() {
     void spotlightStore.executeItem(item);
   };
   useEffect(() => {
-    if (!spotlightStore.open) return;
+    if (!spotlightStore.open) {
+      return;
+    }
     const focusTimer = focusInput();
     return () => {
       window.clearTimeout(focusTimer);
@@ -150,9 +170,12 @@ export default function SpotlightOverlay() {
       !spotlightStore.open ||
       spotlightStore.activeIndex < 0 ||
       spotlightStore.activeIndex >= spotlightStore.results.length
-    )
+    ) {
       return;
-    if (activeChangeSource.current === "mouse") return;
+    }
+    if (activeChangeSource.current === "mouse") {
+      return;
+    }
     const scrollTimer = setTimeout(() => {
       resultsContainerRef.current?.querySelector<HTMLElement>('[data-spotlight-active="true"]')?.scrollIntoView({
         block: "nearest",
@@ -160,13 +183,17 @@ export default function SpotlightOverlay() {
     }, 0);
     return () => clearTimeout(scrollTimer);
   }, [spotlightStore.open, spotlightStore.activeIndex, spotlightStore.results.length]);
-  if (!spotlightStore.open) return null;
+  if (!spotlightStore.open) {
+    return null;
+  }
   return createPortal(
     <div
       role="presentation"
       className="window-no-drag-region fixed inset-0 z-[90] flex items-start justify-center px-4 pt-16"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) spotlightStore.closeSpotlight();
+        if (e.target === e.currentTarget) {
+          spotlightStore.closeSpotlight();
+        }
       }}
     >
       <div className="spotlight-panel window-no-drag-region flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl backdrop-blur-[26px]">

@@ -17,15 +17,14 @@ import {
 import {
   normalizeImageGenerationOptions,
   supportsOpenAIImageGenerationSettings,
-  type ImageGenerationOptions,
 } from "@argos/shared/imageGenerationSettings";
+import type { ImageGenerationOptions } from "@argos/shared/imageGenerationSettings";
 import {
   isVideoGenerationModelConfig,
   normalizeVideoGenerationOptions,
   resolveOpenAICompatibleVideoRequestBodyShape,
-  type VideoGenerationOptions,
-  type VideoGenerationReference,
 } from "@argos/shared/videoGenerationSettings";
+import type { VideoGenerationOptions, VideoGenerationReference } from "@argos/shared/videoGenerationSettings";
 import {
   isChatAudioTtsModel,
   isGeminiGenerateContentTtsModel,
@@ -42,7 +41,8 @@ import { mapMessagesToModelMessages } from "./messageMapper";
 import { buildProviderOptions } from "./providerOptionsMapper";
 import { ProxyAgent } from "undici";
 import { proxyConfig } from "../../proxyConfig";
-import { type AiSdkProviderKind, createAiSdkProviderContext, normalizeGeminiBaseUrl } from "./providerFactory";
+import { createAiSdkProviderContext, normalizeGeminiBaseUrl } from "./providerFactory";
+import type { AiSdkProviderKind } from "./providerFactory";
 import { adaptAiSdkStream } from "./streamAdapter";
 
 type ImageGenerationProviderPayload = Record<string, JSONValue>;
@@ -84,7 +84,7 @@ type VideoGenerationTaskResponse = {
 };
 
 const DEFAULT_GEMINI_TTS_VOICE = "Kore";
-const DEFAULT_GEMINI_PCM_SAMPLE_RATE = 24000;
+const DEFAULT_GEMINI_PCM_SAMPLE_RATE = 24_000;
 const DEFAULT_GEMINI_PCM_BITS_PER_SAMPLE = 16;
 const VIDEO_GENERATION_POLL_INTERVAL_MS = 3000;
 const PROMPT_VIDEO_DURATION_EN_PATTERN = /(^|[^0-9a-z])(?<duration>\d{1,2})\s*(?:s|sec|secs|second|seconds)\b/i;
@@ -370,7 +370,9 @@ function extractTtsText(messages: Array<ChatMessage>): string {
     const msg = messages[i];
     if (msg.role === "user") {
       const text = normalizePromptValue(msg.content);
-      if (text.trim()) return text.trim();
+      if (text.trim()) {
+        return text.trim();
+      }
     }
   }
   return "";
@@ -435,7 +437,9 @@ async function executeTtsPatternA(
       body: JSON.stringify(body),
       signal: controller.signal,
     };
-    if (dispatcher) fetchInit.dispatcher = dispatcher;
+    if (dispatcher) {
+      fetchInit.dispatcher = dispatcher;
+    }
     const response = await fetch(url, fetchInit);
 
     if (!response.ok) {
@@ -447,7 +451,9 @@ async function executeTtsPatternA(
     const base64 = Buffer.from(buffer).toString("base64");
     return { base64, mimeType: ttsFormatToMimeType(format) };
   } finally {
-    if (timeoutId !== undefined) clearTimeout(timeoutId);
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
   }
 }
 
@@ -497,7 +503,9 @@ async function executeTtsPatternB(
       body: JSON.stringify(body),
       signal: controller.signal,
     };
-    if (dispatcher) fetchInit.dispatcher = dispatcher;
+    if (dispatcher) {
+      fetchInit.dispatcher = dispatcher;
+    }
     const response = await fetch(url, fetchInit);
 
     if (!response.ok) {
@@ -522,7 +530,9 @@ async function executeTtsPatternB(
 
     return { base64: audioData, mimeType: ttsFormatToMimeType(format) };
   } finally {
-    if (timeoutId !== undefined) clearTimeout(timeoutId);
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
   }
 }
 
@@ -577,7 +587,9 @@ async function executeTtsPatternC(
       body: JSON.stringify(body),
       signal: controller.signal,
     };
-    if (dispatcher) fetchInit.dispatcher = dispatcher;
+    if (dispatcher) {
+      fetchInit.dispatcher = dispatcher;
+    }
     const response = await fetch(url, fetchInit);
 
     if (!response.ok) {
@@ -607,7 +619,9 @@ async function executeTtsPatternC(
 
     return normalizeGeminiTtsResponseAudio(audioData, inlineData?.mimeType ?? legacyInlineData?.mime_type);
   } finally {
-    if (timeoutId !== undefined) clearTimeout(timeoutId);
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
   }
 }
 
@@ -990,7 +1004,9 @@ async function executeOpenAICompatibleVideoGeneration(
       },
       signal: controller.signal,
     };
-    if (dispatcher) fetchInit.dispatcher = dispatcher;
+    if (dispatcher) {
+      fetchInit.dispatcher = dispatcher;
+    }
 
     const response = await fetch(url, fetchInit);
     if (!response.ok) {
@@ -1010,7 +1026,9 @@ async function executeOpenAICompatibleVideoGeneration(
       },
       signal: controller.signal,
     };
-    if (dispatcher) fetchInit.dispatcher = dispatcher;
+    if (dispatcher) {
+      fetchInit.dispatcher = dispatcher;
+    }
 
     const response = await fetch(url, fetchInit);
     if (!response.ok) {

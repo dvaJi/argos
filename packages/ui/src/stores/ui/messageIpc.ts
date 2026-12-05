@@ -35,7 +35,9 @@ export function bindMessageStoreIpc(options: BindMessageStoreIpcOptions): () => 
   let lastStreamActivityAt = 0;
 
   const markSettled = (requestId: string | null | undefined): void => {
-    if (!requestId) return;
+    if (!requestId) {
+      return;
+    }
     if (settledRequestIds.size >= MAX_TRACKED_SETTLED_REQUEST_IDS) {
       const oldest = settledRequestIds.keys().next().value;
       if (oldest !== undefined) {
@@ -76,7 +78,9 @@ export function bindMessageStoreIpc(options: BindMessageStoreIpcOptions): () => 
         // App-lifetime singleton: evict the oldest entry so the map stays
         // bounded (docs/issues/archives/stream-diagnostics-logging).
         const oldest = streamLogState.keys().next().value;
-        if (oldest !== undefined) streamLogState.delete(oldest);
+        if (oldest !== undefined) {
+          streamLogState.delete(oldest);
+        }
       }
       const delta = prevLog
         ? `(${blockCount - prevLog.blocks >= 0 ? "+" : ""}${blockCount - prevLog.blocks} blocks, ` +

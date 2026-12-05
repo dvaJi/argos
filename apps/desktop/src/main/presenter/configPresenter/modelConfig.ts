@@ -4,7 +4,7 @@ import {
   isNewApiEndpointType,
   resolveProviderCapabilityProviderId,
 } from "@argos/shared/model";
-import { IModelConfig, ModelConfig, ModelConfigSource } from "@argos/shared/presenter";
+import type { IModelConfig, ModelConfig, ModelConfigSource } from "@argos/shared/presenter";
 import {
   DEFAULT_MODEL_TIMEOUT,
   DEFAULT_MODEL_CAPABILITY_FALLBACKS,
@@ -15,17 +15,16 @@ import {
 import { applyMoonshotKimiReasoningTemperaturePolicy } from "@argos/shared/moonshotKimiPolicy";
 import { resolveVideoGenerationCompatType } from "@argos/shared/videoGenerationSettings";
 import { providerDbLoader } from "./providerDbLoader";
+import type { ProviderModel, ReasoningPortrait } from "@argos/shared/types/model-db";
 import {
   hasAnthropicReasoningToggle,
   isImageInputSupported,
   normalizeAnthropicReasoningVisibilityValue,
   normalizeReasoningEffortValue,
   normalizeReasoningVisibilityValue,
-  ProviderModel,
-  ReasoningPortrait,
   isVerbosity,
-  type Verbosity,
 } from "@argos/shared/types/model-db";
+import type { Verbosity } from "@argos/shared/types/model-db";
 import { resolveProviderId } from "./providerId";
 import { modelCapabilities } from "./modelCapabilities";
 import type { StoreLike, StoreFactory } from "@argos/backend-core";
@@ -293,11 +292,11 @@ export class ModelConfigHelper {
     // Replace dots and other problematic characters that could interfere with electron-store's key parsing
     const sanitizeString = (str: string): string => {
       return str
-        .replace(/\./g, "_DOT_") // Replace dots with _DOT_
-        .replace(/\[/g, "_LBRACKET_") // Replace [ with _LBRACKET_
-        .replace(/\]/g, "_RBRACKET_") // Replace ] with _RBRACKET_
-        .replace(/"/g, "_QUOTE_") // Replace " with _QUOTE_
-        .replace(/'/g, "_SQUOTE_"); // Replace ' with _SQUOTE_
+        .replaceAll(".", "_DOT_") // Replace dots with _DOT_
+        .replaceAll("[", "_LBRACKET_") // Replace [ with _LBRACKET_
+        .replaceAll("]", "_RBRACKET_") // Replace ] with _RBRACKET_
+        .replaceAll('"', "_QUOTE_") // Replace " with _QUOTE_
+        .replaceAll("'", "_SQUOTE_"); // Replace ' with _SQUOTE_
     };
 
     const sanitizedProviderId = sanitizeString(providerId);
@@ -313,11 +312,11 @@ export class ModelConfigHelper {
    */
   private desanitizeString(sanitizedString: string): string {
     return sanitizedString
-      .replace(/_DOT_/g, ".")
-      .replace(/_LBRACKET_/g, "[")
-      .replace(/_RBRACKET_/g, "]")
-      .replace(/_QUOTE_/g, '"')
-      .replace(/_SQUOTE_/g, "'");
+      .replaceAll("_DOT_", ".")
+      .replaceAll("_LBRACKET_", "[")
+      .replaceAll("_RBRACKET_", "]")
+      .replaceAll("_QUOTE_", '"')
+      .replaceAll("_SQUOTE_", "'");
   }
 
   /**
@@ -338,11 +337,15 @@ export class ModelConfigHelper {
    * This is called lazily on first access
    */
   private initializeCache(): void {
-    if (this.cacheInitialized) return;
+    if (this.cacheInitialized) {
+      return;
+    }
 
     const allConfigs = this.modelConfigStore.store;
     Object.entries(allConfigs).forEach(([key, value]) => {
-      if (this.isMetaKey(key) || !value) return;
+      if (this.isMetaKey(key) || !value) {
+        return;
+      }
       this.memoryCache.set(key, value as IModelConfig);
     });
     this.cacheInitialized = true;
@@ -417,7 +420,9 @@ export class ModelConfigHelper {
 
     if (!finalConfig && normProviderId && !providerFound && providers && normModelId) {
       for (const key in providers) {
-        if (!Object.prototype.hasOwnProperty.call(providers, key)) continue;
+        if (!Object.prototype.hasOwnProperty.call(providers, key)) {
+          continue;
+        }
         const candidateProvider = providers[key];
         if (!candidateProvider || !Array.isArray(candidateProvider.models)) {
           continue;
@@ -527,7 +532,7 @@ export class ModelConfigHelper {
     });
     const configData: IModelConfig = {
       id: modelId,
-      providerId: providerId,
+      providerId,
       config: storedConfig,
       source,
     };
@@ -565,7 +570,9 @@ export class ModelConfigHelper {
     // Return data from cache for better performance
     const result: Record<string, IModelConfig> = {};
     this.memoryCache.forEach((value, key) => {
-      if (this.isMetaKey(key)) return;
+      if (this.isMetaKey(key)) {
+        return;
+      }
       result[key] = value;
     });
     return result;
@@ -642,7 +649,9 @@ export class ModelConfigHelper {
     const userKeySet = overwrite ? new Set<string>() : new Set<string>(meta.userConfigKeys || []);
 
     Object.entries(configs).forEach(([key, value]) => {
-      if (this.isMetaKey(key) || !value) return;
+      if (this.isMetaKey(key) || !value) {
+        return;
+      }
 
       if (!overwrite && this.hasStoreEntry(key)) {
         return;

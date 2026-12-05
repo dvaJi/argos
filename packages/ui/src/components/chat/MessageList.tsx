@@ -1,7 +1,8 @@
-import { type FC, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { FC } from "react";
 import { MessageBlockAction } from "#/components/message/MessageBlockAction";
 import { useMessageCapture } from "#/composables/message/useMessageCapture";
-import { type DisplayAssistantMessageBlock, type DisplayMessage, type MessageListItem } from "./messageListItems";
+import type { DisplayAssistantMessageBlock, DisplayMessage, MessageListItem } from "./messageListItems";
 import MessageListRow from "./MessageListRow";
 import LoadingState from "../primitives/LoadingState";
 import Presence from "../primitives/Presence";
@@ -59,13 +60,19 @@ const MessageList: FC<MessageListProps> = ({
     const messageItems = displayMessagesRef.current;
     if (parentId) {
       const parentMessage = messageItems.find((msg) => msg.id === parentId);
-      if (parentMessage?.role === "user") return parentId;
+      if (parentMessage?.role === "user") {
+        return parentId;
+      }
     }
     const messageIndex = messageItems.findIndex((msg) => msg.id === messageId);
-    if (messageIndex <= 0) return undefined;
+    if (messageIndex <= 0) {
+      return undefined;
+    }
     for (let index = messageIndex - 1; index >= 0; index -= 1) {
       const candidate = messageItems[index] as DisplayMessage;
-      if (candidate.role === "user") return candidate.id;
+      if (candidate.role === "user") {
+        return candidate.id;
+      }
     }
     return undefined;
   };

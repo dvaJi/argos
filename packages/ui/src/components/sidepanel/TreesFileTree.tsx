@@ -70,7 +70,7 @@ const toAbsolutePath = (workspacePath: string, relativePath: string): string =>
   `${trimTrailingSep(workspacePath)}${"/"}${relativePath.replace(/[\\/]+$/, "")}`;
 const getBasename = (relativePath: string) => {
   const segments = relativePath.split("/").filter(Boolean);
-  return segments[segments.length - 1] ?? relativePath;
+  return segments.at(-1) ?? relativePath;
 };
 const getParentRelative = (relativePath: string): string => {
   const segments = relativePath.split("/").filter(Boolean);
@@ -103,7 +103,9 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
   const [error, setError] = useState<string | null>(null);
   const reloadTokenRef = useRef(0);
   const collectPaths = async function collectPaths(dirPath: string, depth: number, acc: Array<string>): Promise<void> {
-    if (depth > MAX_TREE_DEPTH || acc.length > MAX_TREE_NODES) return;
+    if (depth > MAX_TREE_DEPTH || acc.length > MAX_TREE_NODES) {
+      return;
+    }
     let nodes: Array<WorkspaceFileNode>;
     try {
       nodes = (await workspaceClient.expandDirectory(dirPath)) as Array<WorkspaceFileNode>;
@@ -111,7 +113,9 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
       return;
     }
     for (const node of nodes) {
-      if (acc.length > MAX_TREE_NODES) break;
+      if (acc.length > MAX_TREE_NODES) {
+        break;
+      }
       const relativePath = toRelativePath(workspacePath, node.path);
       // Trees infers "directory" from a trailing slash (canonical dir path), so
       // mark dirs explicitly — otherwise empty folders render as files.
@@ -123,7 +127,9 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
   };
   const loadGitStatus = async (): Promise<Array<TreesGitStatusEntry>> => {
     const state = await workspaceClient.getGitStatus(workspacePath);
-    if (!state) return [];
+    if (!state) {
+      return [];
+    }
     return state.changes.map((change) => ({
       path: change.relativePath,
       status: mapGitStatus(change.type),
@@ -137,21 +143,31 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
       const collected: Array<string> = [];
       await collectPaths(workspacePath, 0, collected);
       const status = await loadGitStatus();
-      if (token !== reloadTokenRef.current) return;
+      if (token !== reloadTokenRef.current) {
+        return;
+      }
       setPaths(collected);
       setGitStatus(status);
-    } catch (err) {
-      console.error("[TreesFileTree] reload failed", err);
-      if (token === reloadTokenRef.current) setError("Failed to load workspace");
+    } catch (error_) {
+      console.error("[TreesFileTree] reload failed", error_);
+      if (token === reloadTokenRef.current) {
+        setError("Failed to load workspace");
+      }
     }
-    if (token === reloadTokenRef.current) setLoading(false);
+    if (token === reloadTokenRef.current) {
+      setLoading(false);
+    }
   };
   const handleSelectionChange = (selected: ReadonlyArray<string>) => {
     const first = selected[0];
-    if (!first) return;
+    if (!first) {
+      return;
+    }
     // Trees marks directories with a trailing slash; opening a directory in the
     // file viewer would only fail (no file preview), so ignore dir selections.
-    if (first.endsWith("/")) return;
+    if (first.endsWith("/")) {
+      return;
+    }
     sidepanelStore.selectFile(sessionId, toAbsolutePath(workspacePath, first), {
       open: false,
     });
@@ -162,8 +178,8 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
         toAbsolutePath(workspacePath, sourcePath),
         toAbsolutePath(workspacePath, destinationPath),
       );
-    } catch (err) {
-      console.error("[TreesFileTree] move/rename failed", err);
+    } catch (error_) {
+      console.error("[TreesFileTree] move/rename failed", error_);
     }
   };
   const handleRename = (event: { sourcePath: string; destinationPath: string }) => {
@@ -181,7 +197,9 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
     for (const dragged of event.draggedPaths) {
       const fromAbs = toAbsolutePath(workspacePath, dragged);
       const toAbs = `${trimTrailingSep(targetDir)}/${getBasename(dragged)}`;
-      if (fromAbs === toAbs) continue;
+      if (fromAbs === toAbs) {
+        continue;
+      }
       void persistMove(dragged, toRelativePath(workspacePath, toAbs));
     }
   };
@@ -189,15 +207,15 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
     const parentAbs = parentRelative ? toAbsolutePath(workspacePath, parentRelative) : workspacePath;
     try {
       await workspaceClient.createEntry(parentAbs, name, isDirectory);
-    } catch (err) {
-      console.error("[TreesFileTree] create failed", err);
+    } catch (error_) {
+      console.error("[TreesFileTree] create failed", error_);
     }
   };
   const handleDelete = async (relativePath: string) => {
     try {
       await workspaceClient.deletePath(toAbsolutePath(workspacePath, relativePath));
-    } catch (err) {
-      console.error("[TreesFileTree] delete failed", err);
+    } catch (error_) {
+      console.error("[TreesFileTree] delete failed", error_);
     }
   };
   const { model } = useFileTree({
@@ -254,7 +272,9 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
         return;
       }
       off = workspaceClient.onInvalidated((payload) => {
-        if (payload.workspacePath !== workspacePath) return;
+        if (payload.workspacePath !== workspacePath) {
+          return;
+        }
         void reload();
       });
       void reload();
@@ -285,7 +305,9 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
               icon="lucide:file-plus"
               onClick={() => {
                 const name = window.prompt("New file name");
-                if (name) void handleCreate(item.path, name, false);
+                if (name) {
+                  void handleCreate(item.path, name, false);
+                }
                 close();
               }}
             />
@@ -294,7 +316,9 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
               icon="lucide:folder-plus"
               onClick={() => {
                 const name = window.prompt("New folder name");
-                if (name) void handleCreate(item.path, name, true);
+                if (name) {
+                  void handleCreate(item.path, name, true);
+                }
                 close();
               }}
             />
@@ -325,7 +349,9 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
           icon="lucide:trash-2"
           destructive
           onClick={() => {
-            if (window.confirm(`Delete ${item.name}?`)) void handleDelete(item.path);
+            if (window.confirm(`Delete ${item.name}?`)) {
+              void handleDelete(item.path);
+            }
             close();
           }}
         />
@@ -335,7 +361,9 @@ export function TreesFileTree({ workspacePath, sessionId, onInsertFileReference 
             icon="lucide:file-plus"
             onClick={() => {
               const name = window.prompt("New file name");
-              if (name) void handleCreate(parentRelative, name, false);
+              if (name) {
+                void handleCreate(parentRelative, name, false);
+              }
               close();
             }}
           />

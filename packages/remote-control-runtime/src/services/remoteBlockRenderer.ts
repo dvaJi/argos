@@ -3,8 +3,8 @@ import type { SearchResult } from "@argos/shared/types/core/search";
 import { summarizeToolCallPreview } from "@argos/shared/lib/toolCallSummary";
 import type { RemoteDeliverySegment, RemoteGeneratedImageAsset, RemoteRenderableBlock } from "../types";
 
-const TOOL_ARGS_PREVIEW_LIMIT = 1_200;
-const TOOL_RESULT_PREVIEW_LIMIT = 1_600;
+const TOOL_ARGS_PREVIEW_LIMIT = 1200;
+const TOOL_RESULT_PREVIEW_LIMIT = 1600;
 const SEARCH_RESULT_LIMIT = 5;
 const SEARCH_SNIPPET_LIMIT = 220;
 const TRACE_PREVIEW_LIMIT = 160;
@@ -13,7 +13,7 @@ export const REMOTE_WAITING_STATUS_TEXT = "Waiting for your response...";
 const DEFAULT_REMOTE_ERROR_TEXT = "The conversation ended with an error.";
 export const REMOTE_NO_RESPONSE_TEXT = "No assistant response was produced.";
 
-const normalizeText = (value: string | undefined | null): string => (value ?? "").replace(/\r\n/g, "\n").trim();
+const normalizeText = (value: string | undefined | null): string => (value ?? "").replaceAll("\r\n", "\n").trim();
 
 const summarizeText = (
   value: string | undefined | null,
@@ -62,8 +62,7 @@ const formatToolCallBlock = (
   if (serverName) {
     lines.push(`Server: ${serverName}`);
   }
-  lines.push("Arguments:");
-  lines.push(argsSummary.preview || "(none)");
+  lines.push("Arguments:", argsSummary.preview || "(none)");
 
   return {
     text: lines.join("\n"),
@@ -86,10 +85,12 @@ const formatToolResultBlock = (
   if (serverName) {
     lines.push(`Server: ${serverName}`);
   }
-  lines.push(`Characters: ${outputSummary.charCount}`);
-  lines.push(`Lines: ${outputSummary.lineCount}`);
-  lines.push("Preview:");
-  lines.push(outputSummary.preview || "(no output)");
+  lines.push(
+    `Characters: ${outputSummary.charCount}`,
+    `Lines: ${outputSummary.lineCount}`,
+    "Preview:",
+    outputSummary.preview || "(no output)",
+  );
 
   return {
     text: lines.join("\n"),
@@ -149,8 +150,7 @@ const formatSearchBlock = (
 
   for (const [index, result] of limited.entries()) {
     const title = normalizeText(result.title) || `Result ${index + 1}`;
-    lines.push(`${index + 1}. ${title}`);
-    lines.push(result.url);
+    lines.push(`${index + 1}. ${title}`, result.url);
     const snippet = formatSearchSnippet(result);
     if (snippet) {
       lines.push(snippet);
@@ -209,7 +209,8 @@ const truncateSingleLine = (value: string, limit: number): string => {
   return `${normalized.slice(0, Math.max(0, limit - 3)).trimEnd()}...`;
 };
 
-const escapeTracePreview = (value: string): string => value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+const escapeTracePreview = (value: string): string =>
+  value.replaceAll("\\", String.raw`\\`).replaceAll('"', String.raw`\"`);
 
 const getTracePreview = (
   value: string | undefined | null,

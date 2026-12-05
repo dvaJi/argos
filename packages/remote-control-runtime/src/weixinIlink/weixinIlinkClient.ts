@@ -435,7 +435,7 @@ export class WeixinIlinkClient {
           break;
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
     }
 
     activeLogins.delete(input.sessionKey);

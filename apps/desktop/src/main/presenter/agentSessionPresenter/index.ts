@@ -266,12 +266,12 @@ export class AgentSessionPresenter {
             source: "send",
             projectDir,
           })
-          .catch((err) => {
-            console.error("[AgentSessionPresenter] queuePendingInput failed:", err);
+          .catch((error) => {
+            console.error("[AgentSessionPresenter] queuePendingInput failed:", error);
           });
       } else {
-        agent.processMessage(sessionId, normalizedInput, { projectDir }).catch((err) => {
-          console.error("[AgentSessionPresenter] processMessage failed:", err);
+        agent.processMessage(sessionId, normalizedInput, { projectDir }).catch((error) => {
+          console.error("[AgentSessionPresenter] processMessage failed:", error);
         });
       }
     }
@@ -534,7 +534,9 @@ export class AgentSessionPresenter {
 
   async sendMessage(sessionId: string, content: string | SendMessageInput): Promise<MessageStartResult> {
     let session = this.sessionManager.get(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
     const wasDraft = session.isDraft;
     const normalizedInput = this.normalizeSendMessageInput(content);
 
@@ -546,7 +548,9 @@ export class AgentSessionPresenter {
         reason: "updated",
       });
       session = this.sessionManager.get(sessionId);
-      if (!session) throw new Error(`Session not found: ${sessionId}`);
+      if (!session) {
+        throw new Error(`Session not found: ${sessionId}`);
+      }
     }
 
     const agent = await this.resolveAgentImplementation(session.agentId);
@@ -585,7 +589,9 @@ export class AgentSessionPresenter {
 
   async steerActiveTurn(sessionId: string, content: string | SendMessageInput): Promise<void> {
     let session = this.sessionManager.get(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
     const normalizedInput = this.normalizeSendMessageInput(content);
 
     if (session.isDraft) {
@@ -596,7 +602,9 @@ export class AgentSessionPresenter {
         reason: "updated",
       });
       session = this.sessionManager.get(sessionId);
-      if (!session) throw new Error(`Session not found: ${sessionId}`);
+      if (!session) {
+        throw new Error(`Session not found: ${sessionId}`);
+      }
     }
 
     const agent = await this.resolveAgentImplementation(session.agentId);
@@ -882,13 +890,17 @@ export class AgentSessionPresenter {
 
   async getSession(sessionId: string): Promise<SessionWithState | null> {
     const record = this.sessionManager.get(sessionId);
-    if (!record) return null;
+    if (!record) {
+      return null;
+    }
     return await this.tryBuildSessionWithState(record);
   }
 
   async getMessages(sessionId: string): Promise<Array<ChatMessageRecord>> {
     const session = this.sessionManager.get(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
     const agent = await this.resolveAgentImplementation(session.agentId);
     return agent.getMessages(sessionId);
   }
@@ -1139,13 +1151,17 @@ export class AgentSessionPresenter {
 
   async getMessageTraceCount(messageId: string): Promise<number> {
     const normalizedMessageId = messageId?.trim();
-    if (!normalizedMessageId) return 0;
+    if (!normalizedMessageId) {
+      return 0;
+    }
     return 0;
   }
 
   async getMessageIds(sessionId: string): Promise<Array<string>> {
     const session = this.sessionManager.get(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
     const agent = await this.resolveAgentImplementation(session.agentId);
     return agent.getMessageIds(sessionId);
   }
@@ -1221,7 +1237,9 @@ export class AgentSessionPresenter {
 
   async getActiveSession(webContentsId: number): Promise<SessionWithState | null> {
     const sessionId = this.sessionManager.getActiveSessionId(webContentsId);
-    if (!sessionId) return null;
+    if (!sessionId) {
+      return null;
+    }
     const session = await this.getSession(sessionId);
     if (!session) {
       this.sessionManager.unbindWindow(webContentsId);
@@ -1530,7 +1548,9 @@ export class AgentSessionPresenter {
 
   async cancelGeneration(sessionId: string): Promise<void> {
     const session = this.sessionManager.get(sessionId);
-    if (!session) return;
+    if (!session) {
+      return;
+    }
     const agent = await this.resolveAgentImplementation(session.agentId);
     await agent.cancelGeneration(sessionId);
   }
@@ -1564,7 +1584,9 @@ export class AgentSessionPresenter {
     }>
   > {
     const session = this.sessionManager.get(sessionId);
-    if (!session) return [];
+    if (!session) {
+      return [];
+    }
     if (!(await this.isAcpBackedSession(sessionId, session.agentId))) {
       return [];
     }
@@ -1808,16 +1830,24 @@ export class AgentSessionPresenter {
   ): Promise<void> {
     try {
       const settled = await this.waitForSessionIdle(sessionId);
-      if (!settled) return;
+      if (!settled) {
+        return;
+      }
 
       const currentSession = this.sessionManager.get(sessionId);
-      if (!currentSession) return;
-      if (currentSession.title !== initialTitle) return;
+      if (!currentSession) {
+        return;
+      }
+      if (currentSession.title !== initialTitle) {
+        return;
+      }
 
       const agent = await this.resolveAgentImplementation(currentSession.agentId);
       const records = await agent.getMessages(sessionId);
       const titleMessages = this.buildTitleMessages(records);
-      if (titleMessages.length === 0) return;
+      if (titleMessages.length === 0) {
+        return;
+      }
 
       const assistantSelection = await this.resolveAssistantModelSelection(
         currentSession.agentId,
@@ -1832,16 +1862,24 @@ export class AgentSessionPresenter {
         generatedTitle = await this.generateTitleWithProvider(titleMessages, preferredProviderId, preferredModelId);
       } catch (error) {
         const shouldFallback = preferredProviderId !== fallbackProviderId || preferredModelId !== fallbackModelId;
-        if (!shouldFallback) throw error;
+        if (!shouldFallback) {
+          throw error;
+        }
         generatedTitle = await this.generateTitleWithProvider(titleMessages, fallbackProviderId, fallbackModelId);
       }
 
       const normalized = this.normalizeGeneratedTitle(generatedTitle);
-      if (!normalized || normalized === initialTitle) return;
+      if (!normalized || normalized === initialTitle) {
+        return;
+      }
 
       const latest = this.sessionManager.get(sessionId);
-      if (!latest) return;
-      if (latest.title !== initialTitle) return;
+      if (!latest) {
+        return;
+      }
+      if (latest.title !== initialTitle) {
+        return;
+      }
 
       this.sessionManager.update(sessionId, { title: normalized });
       this.emitSessionListUpdated({
@@ -1877,20 +1915,28 @@ export class AgentSessionPresenter {
   }
 
   private async waitForSessionIdle(sessionId: string): Promise<boolean> {
-    const MAX_WAIT_MS = 30000;
+    const MAX_WAIT_MS = 30_000;
     const POLL_MS = 250;
     const startedAt = Date.now();
     const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
     while (Date.now() - startedAt < MAX_WAIT_MS) {
       const session = this.sessionManager.get(sessionId);
-      if (!session) return false;
+      if (!session) {
+        return false;
+      }
 
       const agent = await this.resolveAgentImplementation(session.agentId);
       const state = await agent.getSessionState(sessionId);
-      if (!state) return false;
-      if (state.status === "idle" || state.status === "done" || state.status === "blocked") return true;
-      if (state.status === "error") return false;
+      if (!state) {
+        return false;
+      }
+      if (state.status === "idle" || state.status === "done" || state.status === "blocked") {
+        return true;
+      }
+      if (state.status === "error") {
+        return false;
+      }
 
       await sleep(POLL_MS);
     }
@@ -2294,7 +2340,9 @@ export class AgentSessionPresenter {
 
   private async deleteSessionInternal(sessionId: string): Promise<Array<string>> {
     const session = this.sessionManager.get(sessionId);
-    if (!session) return [];
+    if (!session) {
+      return [];
+    }
 
     const deletedSessionIds: Array<string> = [];
 
@@ -2347,7 +2395,9 @@ export class AgentSessionPresenter {
   ): Promise<SessionRecord | null> {
     const candidates = this.sessionManager.list({ agentId, projectDir });
     for (const session of candidates) {
-      if (!session.isDraft) continue;
+      if (!session.isDraft) {
+        continue;
+      }
       const hasMessages = await this.hasSessionMessages(agent, session.id);
       if (!hasMessages) {
         return session;
@@ -2496,7 +2546,9 @@ export class AgentSessionPresenter {
   private extractUserText(content: string): string {
     try {
       const parsed = JSON.parse(content) as UserMessageContent | string;
-      if (typeof parsed === "string") return parsed.trim();
+      if (typeof parsed === "string") {
+        return parsed.trim();
+      }
       return typeof parsed.text === "string" ? parsed.text.trim() : "";
     } catch {
       return content.trim();
@@ -2506,8 +2558,12 @@ export class AgentSessionPresenter {
   private extractAssistantText(content: string): string {
     try {
       const parsed = JSON.parse(content) as Array<AssistantMessageBlock> | string;
-      if (typeof parsed === "string") return parsed.trim();
-      if (!Array.isArray(parsed)) return "";
+      if (typeof parsed === "string") {
+        return parsed.trim();
+      }
+      if (!Array.isArray(parsed)) {
+        return "";
+      }
       return parsed
         .filter((block) => block.type === "content")
         .map((block) => block.content)
@@ -2519,10 +2575,12 @@ export class AgentSessionPresenter {
   }
 
   private normalizeGeneratedTitle(rawTitle: string): string {
-    if (!rawTitle) return "";
-    let cleaned = rawTitle.replace(/<think>.*?<\/think>/gs, "").trim();
+    if (!rawTitle) {
+      return "";
+    }
+    let cleaned = rawTitle.replaceAll(/<think>.*?<\/think>/gs, "").trim();
     cleaned = cleaned.replace(/^<think>/, "").trim();
-    cleaned = cleaned.replace(/^["'`]+|["'`]+$/g, "").trim();
+    cleaned = cleaned.replaceAll(/^["'`]+|["'`]+$/g, "").trim();
     if (cleaned.length > 80) {
       cleaned = cleaned.slice(0, 80).trim();
     }

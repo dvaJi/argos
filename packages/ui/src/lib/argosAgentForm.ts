@@ -145,7 +145,9 @@ const selectionToFormFields = (selection?: { providerId?: string | null; modelId
 });
 
 const normalizeOptionalStringList = (values?: Array<string> | null): Array<string> | undefined => {
-  if (values === undefined || values === null) return undefined;
+  if (values === undefined || values === null) {
+    return undefined;
+  }
   return Array.from(
     new Set(
       values.flatMap((value) => {
@@ -173,7 +175,9 @@ export const buildAvatarFromForm = (form: AgentConfigForm): AgentAvatarValue => 
 };
 
 export const buildFormFromAgent = (agent: Agent | null): AgentConfigForm => {
-  if (!agent) return { ...EMPTY_FORM };
+  if (!agent) {
+    return { ...EMPTY_FORM };
+  }
   const config = agent.config ?? {};
   const defaultModel = selectionToFormFields(config.defaultModelPreset);
   const assistantModel = selectionToFormFields(config.assistantModel);

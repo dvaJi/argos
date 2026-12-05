@@ -203,17 +203,27 @@ const buildDisplayLocalModels = (
     }
   }
   return models.sort((a: any, b: any) => {
-    if (a.pulling && !b.pulling) return -1;
-    if (!a.pulling && b.pulling) return 1;
+    if (a.pulling && !b.pulling) {
+      return -1;
+    }
+    if (!a.pulling && b.pulling) {
+      return 1;
+    }
     return a.name.localeCompare(b.name);
   });
 };
 const formatModelSize = (sizeInBytes: number): string => {
-  if (!sizeInBytes) return "";
+  if (!sizeInBytes) {
+    return "";
+  }
   const GB = 1024 * 1024 * 1024;
-  if (sizeInBytes >= GB) return `${(sizeInBytes / GB).toFixed(2)} GB`;
+  if (sizeInBytes >= GB) {
+    return `${(sizeInBytes / GB).toFixed(2)} GB`;
+  }
   const MB = 1024 * 1024;
-  if (sizeInBytes >= MB) return `${(sizeInBytes / MB).toFixed(2)} MB`;
+  if (sizeInBytes >= MB) {
+    return `${(sizeInBytes / MB).toFixed(2)} MB`;
+  }
   const KB = 1024;
   return `${(sizeInBytes / KB).toFixed(2)} KB`;
 };
@@ -255,7 +265,9 @@ function OllamaApiUrlSection({
         onChange={(e) => onApiHostInputChange(e.target.value)}
         onBlur={(e) => onApiHostCommit(String((e.target as HTMLInputElement).value))}
         onKeyUp={(e) => {
-          if (e.key === "Enter") onApiHostCommit(apiHost);
+          if (e.key === "Enter") {
+            onApiHostCommit(apiHost);
+          }
         }}
         placeholder="Enter API URL"
       />
@@ -316,7 +328,9 @@ function OllamaApiKeySection({
           onChange={(e) => onApiKeyInputChange(e.target.value)}
           onBlur={(e) => onApiKeyCommit(String((e.target as HTMLInputElement).value))}
           onKeyUp={(e) => {
-            if (e.key === "Enter") onApiKeyEnter(apiKey);
+            if (e.key === "Enter") {
+              onApiKeyEnter(apiKey);
+            }
           }}
           type={showApiKey ? "text" : "password"}
           placeholder="Enter API Key"
@@ -591,9 +605,15 @@ export default function OllamaProviderSettingsDetail({
   const isPullModelCatalogLoadingRef = useRef(false);
   const defaultBaseUrl = DEFAULT_BASE_URL;
   const isProviderReadyForOnboarding = (p: Pick<LLM_PROVIDER, "apiKey" | "baseUrl" | "custom" | "enable">) => {
-    if (!p.enable) return false;
-    if (!(p.apiKey?.trim().length > 0)) return false;
-    if (p.custom) return Boolean(p.baseUrl?.trim());
+    if (!p.enable) {
+      return false;
+    }
+    if (!(p.apiKey?.trim().length > 0)) {
+      return false;
+    }
+    if (p.custom) {
+      return Boolean(p.baseUrl?.trim());
+    }
     return true;
   };
   const maybeEmitProviderConfigured = (p: LLM_PROVIDER) => {
@@ -625,8 +645,12 @@ export default function OllamaProviderSettingsDetail({
     return pullModelCatalog
       .map((model) => model.id || model.name)
       .filter((modelName): modelName is string => {
-        if (!modelName) return false;
-        if (seenModelNames.has(modelName)) return false;
+        if (!modelName) {
+          return false;
+        }
+        if (seenModelNames.has(modelName)) {
+          return false;
+        }
         seenModelNames.add(modelName);
         return !localModelNames.has(modelName) && !pullingModelNames.has(modelName);
       })
@@ -647,7 +671,9 @@ export default function OllamaProviderSettingsDetail({
     setApiKey(provider.apiKey || "");
   }
   const loadPullModelCatalog = async () => {
-    if (isPullModelCatalogLoadingRef.current) return;
+    if (isPullModelCatalogLoadingRef.current) {
+      return;
+    }
     isPullModelCatalogLoadingRef.current = true;
     try {
       const models = await modelClient.getDbProviderModels(provider.id);
@@ -715,7 +741,9 @@ export default function OllamaProviderSettingsDetail({
     await validateApiKey();
   };
   const validateApiKey = async () => {
-    if (!provider.enable) return;
+    if (!provider.enable) {
+      return;
+    }
     try {
       const resp = await providerStore.checkProvider(provider.id);
       if (resp.isOk) {
@@ -733,7 +761,9 @@ export default function OllamaProviderSettingsDetail({
     }
   };
   const openModelCheckDialog = () => {
-    if (!provider.enable) return;
+    if (!provider.enable) {
+      return;
+    }
     modelCheckStore.openDialog(provider.id);
   };
   const confirmDeleteProvider = async () => {

@@ -1,13 +1,14 @@
 import type { ArgosBridge } from "@argos/shared-contracts/bridge";
 import type { ArgosEventName, ArgosEventPayload } from "@argos/shared-contracts/events";
 import type { ArgosRouteInput, ArgosRouteName, ArgosRouteOutput } from "@argos/shared-contracts/routes";
-import { CONNECTION_STATE_DEFAULT, type ConnectionState } from "@argos/shared-contracts/connection";
+import { CONNECTION_STATE_DEFAULT } from "@argos/shared-contracts/connection";
+import type { ConnectionState } from "@argos/shared-contracts/connection";
 import {
   isDesktopOnlyRoute as isDesktopOnlyRouteShared,
   isDesktopOnlyEvent as isDesktopOnlyEventShared,
   isClientLocalRoute,
 } from "@argos/shared-contracts/desktop-only";
-import { WebSocketBridge } from "@argos/client-sdk";
+import type { WebSocketBridge } from "@argos/client-sdk";
 
 function isDesktopOnlyRoute(route: string): boolean {
   return isDesktopOnlyRouteShared(route);
@@ -41,7 +42,9 @@ export class HybridBridge implements ArgosBridge {
 
   setWsBridge(wsBridge: WebSocketBridge | null, mode: ConnectionState["mode"] = "local"): void {
     // Re-installing the active bridge must not close it.
-    if (wsBridge && wsBridge === this.wsBridge) return;
+    if (wsBridge && wsBridge === this.wsBridge) {
+      return;
+    }
     if (this.wsBridgeStateUnsubscribe) {
       this.wsBridgeStateUnsubscribe();
       this.wsBridgeStateUnsubscribe = null;

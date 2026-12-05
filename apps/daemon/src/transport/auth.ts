@@ -9,13 +9,17 @@ const SESSION_COOKIE_NAME = "argos_session";
 
 function getClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
+  if (forwarded) {
+    return forwarded.split(",")[0].trim();
+  }
   return "unknown";
 }
 
 function isRateLimited(ip: string): boolean {
   const record = failedAttempts.get(ip);
-  if (!record) return false;
+  if (!record) {
+    return false;
+  }
 
   if (Date.now() - record.lastAttempt > LOCKOUT_MS) {
     failedAttempts.delete(ip);
@@ -61,7 +65,9 @@ function isLoopbackPeerAddress(address: string): boolean {
  */
 function isLocalRequest(request: Request, peerAddress?: string | null): boolean {
   const url = new URL(request.url);
-  if (!LOOPBACK_URL_HOSTS.has(url.hostname)) return false;
+  if (!LOOPBACK_URL_HOSTS.has(url.hostname)) {
+    return false;
+  }
   return peerAddress == null || isLoopbackPeerAddress(peerAddress);
 }
 
@@ -76,7 +82,9 @@ function unauthorized(ip: string, message: string): AuthResult {
 
 function getCookie(request: Request, name: string): string | null {
   const cookieHeader = request.headers.get("cookie");
-  if (!cookieHeader) return null;
+  if (!cookieHeader) {
+    return null;
+  }
   const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
   return match ? match[1] : null;
 }
@@ -84,7 +92,9 @@ function getCookie(request: Request, name: string): string | null {
 function getBearerToken(request: Request): string | null {
   const authHeader = request.headers.get("authorization");
   const match = authHeader?.match(/^Bearer\s+(.+)$/i);
-  if (match) return match[1];
+  if (match) {
+    return match[1];
+  }
 
   // Browser WebSocket clients cannot set Authorization headers. The SDK uses
   // a dedicated negotiated subprotocol for bearer-session authentication.

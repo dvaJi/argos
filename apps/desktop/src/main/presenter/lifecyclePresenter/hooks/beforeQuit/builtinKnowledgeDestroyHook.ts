@@ -6,7 +6,7 @@
  * to confirm when files are still being processed.
  */
 
-import { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
+import type { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
 import { presenter } from "#/presenter";
 import { LifecyclePhase } from "@argos/shared/lifecycle";
 import { knowledgeGetTaskQueueStatusRoute } from "@argos/shared-contracts/routes";
@@ -49,7 +49,7 @@ export const builtinKnowledgeDestroyHook: LifecycleHook = {
         { key: "cancel", label: "settings.knowledgeBase.dialog.beforequit.cancel" },
         { key: "confirm", label: "settings.knowledgeBase.dialog.beforequit.confirm", default: true },
       ],
-      timeout: 10000,
+      timeout: 10_000,
     });
     if (choice === "confirm") {
       console.log("builtinKnowledgeDestroyHook: user confirmed quit with running tasks");

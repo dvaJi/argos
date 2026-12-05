@@ -1,4 +1,5 @@
-import { ServerManager, ToolManager, formatToolCallContent, type McpHostPorts } from "@argos/mcp-runtime";
+import { ServerManager, ToolManager, formatToolCallContent } from "@argos/mcp-runtime";
+import type { McpHostPorts } from "@argos/mcp-runtime";
 import type { MCPServerConfig, MCPToolDefinition, McpClient } from "@argos/shared/presenter";
 import type { DaemonConfigPresenter } from "./daemonConfigPresenter";
 
@@ -44,7 +45,9 @@ export class DaemonMcpRuntime {
     started: Array<string>;
     failed: Array<{ serverName: string; error: string }>;
   }> {
-    if (!(await this.configPresenter.getMcpEnabled())) return { started: [], failed: [] };
+    if (!(await this.configPresenter.getMcpEnabled())) {
+      return { started: [], failed: [] };
+    }
 
     const servers = (await this.configPresenter.getMcpServers()) as Record<string, MCPServerConfig>;
     const candidates = Object.entries(servers).filter(
@@ -212,7 +215,9 @@ export class DaemonMcpRuntime {
 
     const prompts: Array<Record<string, unknown> & { client: { name: string; icon: string } }> = [];
     for (const client of clients) {
-      if (typeof client.listPrompts !== "function") continue;
+      if (typeof client.listPrompts !== "function") {
+        continue;
+      }
       const clientPrompts = await client.listPrompts().catch(() => []);
       for (const prompt of clientPrompts ?? []) {
         prompts.push({
@@ -241,7 +246,9 @@ export class DaemonMcpRuntime {
     if (typedPrompt.client.name === "argos/custom-prompts-server") {
       const customPrompts = await this.configPresenter.getCustomPrompts();
       const foundPrompt = customPrompts?.find((entry: any) => entry.name === typedPrompt.name);
-      if (!foundPrompt) throw new Error(`Custom prompt "${typedPrompt.name}" not found`);
+      if (!foundPrompt) {
+        throw new Error(`Custom prompt "${typedPrompt.name}" not found`);
+      }
       return {
         name: foundPrompt.name,
         description: foundPrompt.description,
@@ -262,7 +269,9 @@ export class DaemonMcpRuntime {
 
     const resources: Array<Record<string, unknown> & { client: { name: string; icon: string } }> = [];
     for (const client of clients) {
-      if (typeof client.listResources !== "function") continue;
+      if (typeof client.listResources !== "function") {
+        continue;
+      }
       const clientResources = await client.listResources().catch(() => []);
       for (const resource of clientResources ?? []) {
         resources.push({
@@ -287,7 +296,9 @@ export class DaemonMcpRuntime {
     // Query servers concurrently: one slow server must not serialize the rest.
     const perClient = await Promise.all(
       clients.map(async (client) => {
-        if (typeof client.listResourceTemplates !== "function") return [];
+        if (typeof client.listResourceTemplates !== "function") {
+          return [];
+        }
         const clientTemplates = await client.listResourceTemplates().catch(() => []);
         return (clientTemplates ?? []).map((template) => ({
           ...template,

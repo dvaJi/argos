@@ -44,7 +44,7 @@ export abstract class TextSplitter extends BaseDocumentTransformer implements Te
     let splits;
     if (separator) {
       if (this.keepSeparator) {
-        const regexEscapedSeparator = separator.replace(/[/\-\\^$*+?.()|[\]{}]/g, "\\$&");
+        const regexEscapedSeparator = separator.replaceAll(/[/\-\\^$*+?.()|[\]{}]/g, String.raw`\$&`);
         splits = text.split(new RegExp(`(?=${regexEscapedSeparator})`));
       } else {
         splits = text.split(separator);
@@ -243,7 +243,7 @@ export class RecursiveCharacterTextSplitter extends TextSplitter implements Recu
     const finalChunks: Array<string> = [];
 
     // Get appropriate separator to use
-    let separator: string = separators[separators.length - 1];
+    let separator: string = separators.at(-1) ?? "";
     let newSeparators;
     for (let i = 0; i < separators.length; i += 1) {
       const s = separators[i];

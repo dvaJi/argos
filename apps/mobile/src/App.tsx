@@ -3,7 +3,8 @@ import { createStackNavigator, NavigationContainer } from "nitro-ui-navigation";
 import { Appearance, View } from "nitro-ui-renderer";
 import { ArgosClient } from "./lib/argos";
 import { ServerProvider } from "./lib/server";
-import { clearConnection, loadConnection, loadToken, type StoredConnection } from "./lib/storage";
+import { clearConnection, loadConnection, loadToken } from "./lib/storage";
+import type { StoredConnection } from "./lib/storage";
 import { ChatScreen } from "./screens/Chat";
 import { ChatsScreen } from "./screens/Chats";
 import { Onboarding } from "./screens/Onboarding";
@@ -23,7 +24,9 @@ export function App() {
   const [session, setSession] = useState<Session | null | undefined>(storedConnection ? undefined : null);
 
   useEffect(() => {
-    if (!storedConnection) return;
+    if (!storedConnection) {
+      return;
+    }
     loadToken()
       .then((token) => setSession(token ? { connection: storedConnection, token } : null))
       .catch(() => setSession(null));
@@ -46,8 +49,12 @@ export function App() {
     [session],
   );
 
-  if (session === undefined) return <View layout={{ flex: 1 }} style={{ background: colors.background }} />;
-  if (!session || !client) return <Onboarding onPaired={(connection, token) => setSession({ connection, token })} />;
+  if (session === undefined) {
+    return <View layout={{ flex: 1 }} style={{ background: colors.background }} />;
+  }
+  if (!session || !client) {
+    return <Onboarding onPaired={(connection, token) => setSession({ connection, token })} />;
+  }
   return (
     <ServerProvider client={client} connection={session.connection} onDisconnect={() => void signOut(true)}>
       <RevocationWatcher client={client} onRevoked={() => void signOut(false)} />
@@ -65,7 +72,9 @@ export function App() {
 function RevocationWatcher({ client, onRevoked }: { client: ArgosClient; onRevoked: () => void }) {
   const status = useSyncExternalStore(client.subscribeStatus, client.getStatus);
   useEffect(() => {
-    if (status === "revoked") onRevoked();
+    if (status === "revoked") {
+      onRevoked();
+    }
   }, [status, onRevoked]);
   return null;
 }

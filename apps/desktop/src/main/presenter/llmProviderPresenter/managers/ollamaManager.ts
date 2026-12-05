@@ -1,10 +1,10 @@
 import { eventBus, SendTarget } from "#/eventbus";
 import { OLLAMA_EVENTS } from "#/events";
 import { publishArgosEvent } from "#/routes/publishArgosEvent";
-import { OllamaModel } from "@argos/shared/presenter";
-import { ShowResponse } from "ollama";
-import { OllamaProvider } from "../providers/ollamaProvider";
-import { BaseLLMProvider } from "../baseProvider";
+import type { OllamaModel } from "@argos/shared/presenter";
+import type { ShowResponse } from "ollama";
+import type { OllamaProvider } from "../providers/ollamaProvider";
+import type { BaseLLMProvider } from "../baseProvider";
 
 interface OllamaManagerOptions {
   getProviderInstance: (providerId: string) => BaseLLMProvider;

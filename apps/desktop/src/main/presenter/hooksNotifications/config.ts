@@ -1,13 +1,8 @@
 import { randomUUID } from "node:crypto";
 import log from "electron-log";
 import { z } from "zod";
-import {
-  DEFAULT_IMPORTANT_HOOK_EVENTS,
-  HOOK_EVENT_NAMES,
-  HookCommandItem,
-  HookEventName,
-  HooksNotificationsSettings,
-} from "@argos/shared/hooksNotifications";
+import type { HookCommandItem, HookEventName, HooksNotificationsSettings } from "@argos/shared/hooksNotifications";
+import { DEFAULT_IMPORTANT_HOOK_EVENTS, HOOK_EVENT_NAMES } from "@argos/shared/hooksNotifications";
 
 const HookCommandItemSchema = z.object({
   id: z.unknown().optional(),

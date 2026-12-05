@@ -1,4 +1,4 @@
-import { EventEmitter } from "node:events";
+import type { EventEmitter } from "node:events";
 import { z } from "zod";
 import type { RemoteRuntimeState } from "@argos/shared/presenter";
 

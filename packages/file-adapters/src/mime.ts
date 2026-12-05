@@ -1,6 +1,6 @@
 import { CsvFileAdapter } from "./CsvFileAdapter";
 import { ExcelFileAdapter } from "./ExcelFileAdapter";
-import { FileAdapterConstructor } from "./FileAdapterConstructor";
+import type { FileAdapterConstructor } from "./FileAdapterConstructor";
 import { ImageFileAdapter } from "./ImageFileAdapter";
 import { PdfFileAdapter } from "./PdfFileAdapter";
 import { TextFileAdapter } from "./TextFileAdapter";

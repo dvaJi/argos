@@ -1,4 +1,5 @@
-import { session as electronSession, type DownloadItem, type Session, type WebContents } from "electron";
+import { session as electronSession } from "electron";
+import type { DownloadItem, Session, WebContents } from "electron";
 import { nanoid } from "nanoid";
 import type { DownloadInfo } from "@argos/shared/types/browser";
 
@@ -105,7 +106,9 @@ export class DownloadManager {
 
   private removePendingRequest(session: Session, pendingRequest: PendingDownloadRequest): void {
     const queue = this.pendingRequests.get(session);
-    if (!queue) return;
+    if (!queue) {
+      return;
+    }
 
     const index = queue.indexOf(pendingRequest);
     if (index !== -1) {
@@ -187,7 +190,9 @@ export class DownloadManager {
 
     item.on("updated", (_updateEvent, state) => {
       const existing = this.downloads.get(id);
-      if (!existing) return;
+      if (!existing) {
+        return;
+      }
       existing.receivedBytes = item.getReceivedBytes();
       existing.totalBytes = item.getTotalBytes();
       existing.status = state === "interrupted" ? "failed" : "in-progress";

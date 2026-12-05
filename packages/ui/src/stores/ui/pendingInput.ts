@@ -40,13 +40,17 @@ export async function loadPendingInputs(sessionId: string): Promise<void> {
   }));
   try {
     const loadedItems = await sessionClient.listPendingInputs(requestedId);
-    if (requestedId !== pendingInputStore.state.currentSessionId) return;
+    if (requestedId !== pendingInputStore.state.currentSessionId) {
+      return;
+    }
     pendingInputStore.setState((prev) => ({ ...prev, items: loadedItems }));
-  } catch (e) {
-    if (requestedId !== pendingInputStore.state.currentSessionId) return;
+  } catch (error) {
+    if (requestedId !== pendingInputStore.state.currentSessionId) {
+      return;
+    }
     pendingInputStore.setState((prev) => ({
       ...prev,
-      error: `Failed to load pending inputs: ${e}`,
+      error: `Failed to load pending inputs: ${error}`,
     }));
   } finally {
     if (requestedId === pendingInputStore.state.currentSessionId) {
@@ -62,12 +66,12 @@ export async function queueInput(sessionId: string, input: string | SendMessageI
     if (pendingInputStore.state.currentSessionId === sessionId) {
       await loadPendingInputs(sessionId);
     }
-  } catch (e) {
+  } catch (error) {
     pendingInputStore.setState((prev) => ({
       ...prev,
-      error: `Failed to queue message: ${e}`,
+      error: `Failed to queue message: ${error}`,
     }));
-    throw e;
+    throw error;
   }
 }
 
@@ -86,12 +90,12 @@ export async function updateQueueInput(
     if (pendingInputStore.state.currentSessionId === sessionId) {
       await loadPendingInputs(sessionId);
     }
-  } catch (e) {
+  } catch (error) {
     pendingInputStore.setState((prev) => ({
       ...prev,
-      error: `Failed to update queued message: ${e}`,
+      error: `Failed to update queued message: ${error}`,
     }));
-    throw e;
+    throw error;
   }
 }
 
@@ -100,12 +104,12 @@ export async function moveQueueInput(sessionId: string, itemId: string, toIndex:
   try {
     const updatedItems = await sessionClient.moveQueuedInput(sessionId, itemId, toIndex);
     pendingInputStore.setState((prev) => ({ ...prev, items: updatedItems }));
-  } catch (e) {
+  } catch (error) {
     pendingInputStore.setState((prev) => ({
       ...prev,
-      error: `Failed to reorder queued message: ${e}`,
+      error: `Failed to reorder queued message: ${error}`,
     }));
-    throw e;
+    throw error;
   }
 }
 
@@ -117,12 +121,12 @@ export async function deleteInput(sessionId: string, itemId: string): Promise<vo
       ...prev,
       items: prev.items.filter((item) => item.id !== itemId),
     }));
-  } catch (e) {
+  } catch (error) {
     pendingInputStore.setState((prev) => ({
       ...prev,
-      error: `Failed to delete pending input: ${e}`,
+      error: `Failed to delete pending input: ${error}`,
     }));
-    throw e;
+    throw error;
   }
 }
 
@@ -133,12 +137,12 @@ export async function steerPendingInput(sessionId: string, itemId: string): Prom
     if (pendingInputStore.state.currentSessionId === sessionId) {
       await loadPendingInputs(sessionId);
     }
-  } catch (e) {
+  } catch (error) {
     pendingInputStore.setState((prev) => ({
       ...prev,
-      error: `Failed to steer pending input: ${e}`,
+      error: `Failed to steer pending input: ${error}`,
     }));
-    throw e;
+    throw error;
   }
 }
 
@@ -156,6 +160,8 @@ export function clear(): void {
 // the lanes reflect what is still pending. Module scope on purpose: the listener
 // lives as long as the renderer, so the unsubscribe function is not kept.
 void sessionClient.onPendingInputsChanged((payload) => {
-  if (!payload.sessionId || payload.sessionId !== pendingInputStore.state.currentSessionId) return;
+  if (!payload.sessionId || payload.sessionId !== pendingInputStore.state.currentSessionId) {
+    return;
+  }
   void loadPendingInputs(payload.sessionId);
 });

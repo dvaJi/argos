@@ -34,7 +34,9 @@ describe("AgentMcpSelector", () => {
     document.body.appendChild(container);
     const root = createRoot(container);
     await act(async () => root.render(<Parent />));
-    for (let i = 0; i < 10; i++) await act(async () => await Promise.resolve());
+    for (let i = 0; i < 10; i++) {
+      await act(async () => await Promise.resolve());
+    }
 
     expect(getMcpServers).toHaveBeenCalledTimes(1);
     expect(container.querySelector("[data-count]")?.getAttribute("data-count")).toBe("1");
@@ -51,7 +53,9 @@ describe("AgentMcpSelector", () => {
     document.body.appendChild(container);
     const root = createRoot(container);
     await act(async () => root.render(<AgentMcpSelector />));
-    for (let i = 0; i < 10; i++) await act(async () => await Promise.resolve());
+    for (let i = 0; i < 10; i++) {
+      await act(async () => await Promise.resolve());
+    }
 
     expect(container.textContent).toContain("Artifacts");
     expect(container.textContent).toContain("MCP over ACP agents only");

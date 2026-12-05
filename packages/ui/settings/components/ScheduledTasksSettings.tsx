@@ -127,7 +127,7 @@ function TaskTriggerSection({
                 case "once":
                   trigger = {
                     kind: "once",
-                    firesAt: Date.now() + 3600000,
+                    firesAt: Date.now() + 3_600_000,
                   };
                   break;
                 case "daily":
@@ -301,7 +301,7 @@ function TaskTriggerSection({
                   const minute = Number(m);
                   if (Number.isFinite(hour) && Number.isFinite(minute)) {
                     const next = updateTaskField(settings, index, (t) => {
-                      if (t.trigger.kind === "daily")
+                      if (t.trigger.kind === "daily") {
                         return {
                           ...t,
                           trigger: {
@@ -310,7 +310,8 @@ function TaskTriggerSection({
                             minute,
                           },
                         };
-                      if (t.trigger.kind === "weekly")
+                      }
+                      if (t.trigger.kind === "weekly") {
                         return {
                           ...t,
                           trigger: {
@@ -319,6 +320,7 @@ function TaskTriggerSection({
                             minute,
                           },
                         };
+                      }
                       return t;
                     });
                     setSettings(next);
@@ -881,7 +883,9 @@ export default function ScheduledTasksSettings() {
   }, [settings]);
   const enabledAgents = agents.filter((a) => a.enabled);
   const getModelLabel = (action: PromptAction): string => {
-    if (!action.modelId) return "Select model";
+    if (!action.modelId) {
+      return "Select model";
+    }
     const provider = modelStore.enabledModels.find((e) => e.providerId === action.providerId);
     const model = provider?.models.find((e) => e.id === action.modelId);
     return model?.name ?? action.modelId;
@@ -895,8 +899,9 @@ export default function ScheduledTasksSettings() {
     setOnceInputValues(tasks.map((t) => (t.trigger.kind === "once" ? formatDateTimeLocal(t.trigger.firesAt) : "")));
     setRecurringTimeValues(
       tasks.map((t) => {
-        if (t.trigger.kind === "daily" || t.trigger.kind === "weekly")
+        if (t.trigger.kind === "daily" || t.trigger.kind === "weekly") {
           return `${padTwo(t.trigger.hour)}:${padTwo(t.trigger.minute)}`;
+        }
         return "09:00";
       }),
     );
@@ -945,7 +950,9 @@ export default function ScheduledTasksSettings() {
     });
   const commitTask = (index: number, override?: ScheduledTask) => {
     const task = override ?? settingsRef.current?.tasks[index];
-    if (!task) return Promise.resolve();
+    if (!task) {
+      return Promise.resolve();
+    }
     return persistTask(task);
   };
   useEffect(() => {
@@ -953,7 +960,9 @@ export default function ScheduledTasksSettings() {
     (async () => {
       try {
         const [nextSettings, nextAgents] = await Promise.all([client.list(), configClient.listAgents()]);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setSettings(nextSettings);
         setAgents(nextAgents);
       } catch (error: unknown) {
@@ -964,7 +973,9 @@ export default function ScheduledTasksSettings() {
           variant: "destructive",
         });
       }
-      if (!cancelled) setIsLoading(false);
+      if (!cancelled) {
+        setIsLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -990,7 +1001,9 @@ export default function ScheduledTasksSettings() {
                 void runMutation("create task", async () => {
                   const response = await client.upsert(newTaskPayload());
                   setSettings(response.settings);
-                  if (response.task) setOpenTaskIds((prev) => [...prev, response.task!.id]);
+                  if (response.task) {
+                    setOpenTaskIds((prev) => [...prev, response.task!.id]);
+                  }
                 });
               }}
             >

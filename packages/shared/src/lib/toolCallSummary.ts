@@ -1,4 +1,4 @@
-const normalizeInlineText = (value: string): string => value.replace(/\s+/g, " ").trim();
+const normalizeInlineText = (value: string): string => value.replaceAll(/\s+/g, " ").trim();
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);

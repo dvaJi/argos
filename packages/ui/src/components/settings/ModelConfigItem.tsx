@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Switch } from "#shadcn/components/ui/switch";
-import { hasNativeToolCapability, ModelType, type NewApiEndpointType } from "@argos/shared/model";
+import { hasNativeToolCapability, ModelType } from "@argos/shared/model";
+import type { NewApiEndpointType } from "@argos/shared/model";
 import { DEFAULT_MODEL_CONTEXT_LENGTH } from "@argos/shared/modelConfigDefaults";
 import ModelConfigDialog from "./ModelConfigDialog";
 const MODEL_TYPE_PILL_LABELS: Record<ModelType, string> = {
@@ -17,8 +18,12 @@ const MODEL_TYPE_PILL_LABELS: Record<ModelType, string> = {
 const releaseDateFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 const priceFormatter = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const formatContextLength = (tokens: number): string => {
-  if (tokens >= 1_000_000) return `${Number((tokens / 1_000_000).toFixed(2))}M`;
-  if (tokens >= 1_000) return `${Math.round(tokens / 1_000)}K`;
+  if (tokens >= 1_000_000) {
+    return `${Number((tokens / 1_000_000).toFixed(2))}M`;
+  }
+  if (tokens >= 1000) {
+    return `${Math.round(tokens / 1000)}K`;
+  }
   return String(tokens);
 };
 const formatPrice = (usdPerMillion: number): string => `$${priceFormatter.format(usdPerMillion)}/M`;

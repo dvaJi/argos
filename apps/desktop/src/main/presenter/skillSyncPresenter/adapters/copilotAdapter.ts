@@ -205,7 +205,7 @@ export class CopilotAdapter implements IFormatAdapter {
    */
   private processFileReferences(content: string): string {
     // Match #file:'...' patterns
-    return content.replace(/#file:'([^']+)'/g, (_, path) => {
+    return content.replaceAll(/#file:'([^']+)'/g, (_, path) => {
       return `\${SKILL_ROOT}/references/${path}`;
     });
   }
@@ -215,7 +215,7 @@ export class CopilotAdapter implements IFormatAdapter {
    */
   private processSkillRootReferences(content: string): string {
     // Match ${SKILL_ROOT}/references/... patterns
-    return content.replace(/\$\{SKILL_ROOT\}\/references\/([^\s]+)/g, (_, path) => {
+    return content.replaceAll(/\$\{SKILL_ROOT\}\/references\/([^\s]+)/g, (_, path) => {
       return `#file:'${path}'`;
     });
   }
@@ -269,6 +269,9 @@ export class CopilotAdapter implements IFormatAdapter {
    * Escape special characters in YAML string
    */
   private escapeYamlString(value: string): string {
-    return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+    return value
+      .replaceAll("\\", String.raw`\\`)
+      .replaceAll('"', String.raw`\"`)
+      .replaceAll("\n", String.raw`\n`);
   }
 }

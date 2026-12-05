@@ -3,24 +3,28 @@ import {
   REMOTE_CONVERSATION_POLL_TIMEOUT_MS,
   TELEGRAM_STREAM_POLL_INTERVAL_MS,
   buildDiscordEndpointKey,
-  type DiscordInboundMessage,
-  type DiscordRuntimeStatusSnapshot,
-  type DiscordTransportTarget,
-  type RemoteDeliverySegment,
 } from "../types";
-import { RemoteBindingStore } from "../services/remoteBindingStore";
+import type {
+  DiscordInboundMessage,
+  DiscordRuntimeStatusSnapshot,
+  DiscordTransportTarget,
+  RemoteDeliverySegment,
+} from "../types";
+import type { RemoteBindingStore } from "../services/remoteBindingStore";
 import type { DiscordCommandRouteResult } from "../services/discordCommandRouter";
-import { DiscordCommandRouter } from "../services/discordCommandRouter";
+import type { DiscordCommandRouter } from "../services/discordCommandRouter";
 import type { RemoteConversationExecution } from "../services/remoteConversationRunner";
 import { REMOTE_NO_RESPONSE_TEXT } from "../services/remoteBlockRenderer";
 import { buildPendingInteractionText } from "../services/pendingInteractionPrompt";
-import { DiscordClient, type DiscordBotIdentity, type DiscordSlashCommandDefinition } from "./discordClient";
-import { DiscordGatewaySession, type DiscordGatewayBotUser } from "./discordGatewaySession";
-import { DiscordParser } from "./discordParser";
+import type { DiscordClient } from "./discordClient";
+import type { DiscordBotIdentity, DiscordSlashCommandDefinition } from "./discordClient";
+import { DiscordGatewaySession } from "./discordGatewaySession";
+import type { DiscordGatewayBotUser } from "./discordGatewaySession";
+import type { DiscordParser } from "./discordParser";
 
 const DISCORD_INBOUND_DEDUP_LIMIT = 500;
 const DISCORD_INBOUND_DEDUP_TTL_MS = 10 * 60 * 1000;
-const DISCORD_OUTBOUND_TEXT_LIMIT = 1_900;
+const DISCORD_OUTBOUND_TEXT_LIMIT = 1900;
 const DISCORD_STREAM_EDIT_INTERVAL_MS = 700;
 const DISCORD_INTERNAL_ERROR_REPLY = "An internal error occurred while processing your request.";
 

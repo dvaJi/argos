@@ -19,12 +19,20 @@ const KIND_ICONS: Record<AcpOptionKind, string> = {
 };
 
 export const getAcpOptionKind = (option: Pick<AcpConfigOption, "id" | "label" | "category">): AcpOptionKind => {
-  const text = `${option.category ?? ""} ${option.id} ${option.label}`.toLowerCase().replace(/[_-]+/g, " ");
-  if (option.category === "model" || /\bmodels?\b/.test(text)) return "model";
-  if (option.category === "thought_level" || /reason|effort|thought|thinking/.test(text)) return "reasoning";
+  const text = `${option.category ?? ""} ${option.id} ${option.label}`.toLowerCase().replaceAll(/[_-]+/g, " ");
+  if (option.category === "model" || /\bmodels?\b/.test(text)) {
+    return "model";
+  }
+  if (option.category === "thought_level" || /reason|effort|thought|thinking/.test(text)) {
+    return "reasoning";
+  }
   // Before "mode": "collaboration mode" also contains "mode".
-  if (/collab/.test(text)) return "collaboration";
-  if (option.category === "mode" || /permission|approval|access|sandbox|\bmode\b/.test(text)) return "mode";
+  if (/collab/.test(text)) {
+    return "collaboration";
+  }
+  if (option.category === "mode" || /permission|approval|access|sandbox|\bmode\b/.test(text)) {
+    return "mode";
+  }
   return "other";
 };
 

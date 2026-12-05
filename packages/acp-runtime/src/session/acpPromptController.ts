@@ -63,7 +63,9 @@ export class AcpPromptController {
     stopReason: string,
   ): AcpPromptTurn | null {
     const turn = this.activeTurns.get(sessionId);
-    if (!turn) return null;
+    if (!turn) {
+      return null;
+    }
 
     this.activeTurns.delete(sessionId);
     const completed: AcpPromptTurn = {

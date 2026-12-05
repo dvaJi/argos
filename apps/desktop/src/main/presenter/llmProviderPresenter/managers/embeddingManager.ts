@@ -1,5 +1,5 @@
-import { LLM_EMBEDDING_ATTRS } from "@argos/shared/presenter";
-import { BaseLLMProvider } from "../baseProvider";
+import type { LLM_EMBEDDING_ATTRS } from "@argos/shared/presenter";
+import type { BaseLLMProvider } from "../baseProvider";
 
 interface EmbeddingManagerOptions {
   getProviderInstance: (providerId: string) => BaseLLMProvider;

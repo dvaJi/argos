@@ -1,4 +1,5 @@
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import {
   Dialog,
   DialogContent,
@@ -55,7 +56,9 @@ const CommandInputDialog: FC<CommandInputDialogProps> = ({
   const validate = () => {
     const newErrors: Record<string, string> = {};
     for (const field of fields) {
-      if (!field.required) continue;
+      if (!field.required) {
+        continue;
+      }
       if (!values[field.name]?.trim()) {
         newErrors[field.name] = "This field is required.";
       }
@@ -64,7 +67,9 @@ const CommandInputDialog: FC<CommandInputDialogProps> = ({
     return Object.keys(newErrors).length === 0;
   };
   const submit = () => {
-    if (!validate()) return;
+    if (!validate()) {
+      return;
+    }
     onSubmit({
       ...values,
     });
@@ -103,7 +108,9 @@ const CommandInputDialog: FC<CommandInputDialogProps> = ({
                     }))
                   }
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") onEnter(field.name);
+                    if (e.key === "Enter") {
+                      onEnter(field.name);
+                    }
                   }}
                 />
                 {field.description && <p className="text-xs text-muted-foreground">{field.description}</p>}

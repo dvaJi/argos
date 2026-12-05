@@ -3,8 +3,10 @@ import { Icon } from "@iconify/react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { Button } from "#shadcn/components/ui/button";
-import { createTerminalClient, type TerminalClient } from "#api/TerminalClient";
-import { terminalStore, useTerminalStore, type TerminalTab } from "#/stores/ui/terminalStore";
+import { createTerminalClient } from "#api/TerminalClient";
+import type { TerminalClient } from "#api/TerminalClient";
+import { terminalStore, useTerminalStore } from "#/stores/ui/terminalStore";
+import type { TerminalTab } from "#/stores/ui/terminalStore";
 import "@xterm/xterm/css/xterm.css";
 
 const TERMINAL_FONT_FAMILY = 'ui-monospace, "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace';
@@ -18,7 +20,9 @@ function getTerminalClient(): TerminalClient {
 }
 
 function cssVar(name: string, fallback: string): string {
-  if (typeof window === "undefined") return fallback;
+  if (typeof window === "undefined") {
+    return fallback;
+  }
   const value = getComputedStyle(document.body).getPropertyValue(name).trim();
   return value || fallback;
 }
@@ -57,7 +61,9 @@ function TerminalView({ tab, active, client, registerSink, onRestart }: Terminal
   // Create the xterm instance once per terminal session.
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container) {
+      return;
+    }
 
     const term = new Terminal({
       fontFamily: TERMINAL_FONT_FAMILY,
@@ -103,21 +109,29 @@ function TerminalView({ tab, active, client, registerSink, onRestart }: Terminal
         pendingRef.current.push([data, seq]);
         return;
       }
-      if (seq <= attachedSeqRef.current) return; // Already replayed via attach buffer.
+      if (seq <= attachedSeqRef.current) {
+        return;
+      } // Already replayed via attach buffer.
       termRef.current?.write(data);
     });
 
     void client
       .attach(tab.terminalId)
       .then((result) => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         attachedSeqRef.current = result.seq;
         const buffer = decodeBase64(result.buffer);
-        if (buffer.length > 0) termRef.current?.write(buffer);
+        if (buffer.length > 0) {
+          termRef.current?.write(buffer);
+        }
         const pending = pendingRef.current;
         pendingRef.current = [];
         for (const [data, seq] of pending) {
-          if (seq > result.seq) termRef.current?.write(data);
+          if (seq > result.seq) {
+            termRef.current?.write(data);
+          }
         }
         attachedRef.current = true;
       })
@@ -126,7 +140,9 @@ function TerminalView({ tab, active, client, registerSink, onRestart }: Terminal
         attachedRef.current = true;
         const pending = pendingRef.current;
         pendingRef.current = [];
-        for (const [data] of pending) termRef.current?.write(data);
+        for (const [data] of pending) {
+          termRef.current?.write(data);
+        }
       });
 
     return () => {
@@ -138,18 +154,24 @@ function TerminalView({ tab, active, client, registerSink, onRestart }: Terminal
   // Forward container resizes to the PTY (debounced via rAF).
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container) {
+      return;
+    }
     let frame: number | null = null;
     let lastCols = 0;
     let lastRows = 0;
 
     const observer = new ResizeObserver(() => {
-      if (frame !== null) return;
+      if (frame !== null) {
+        return;
+      }
       frame = window.requestAnimationFrame(() => {
         frame = null;
         const fit = fitRef.current;
         const term = termRef.current;
-        if (!fit || !term || container.clientWidth === 0 || container.clientHeight === 0) return;
+        if (!fit || !term || container.clientWidth === 0 || container.clientHeight === 0) {
+          return;
+        }
         try {
           fit.fit();
         } catch {
@@ -167,14 +189,18 @@ function TerminalView({ tab, active, client, registerSink, onRestart }: Terminal
 
     observer.observe(container);
     return () => {
-      if (frame !== null) window.cancelAnimationFrame(frame);
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame);
+      }
       observer.disconnect();
     };
   }, [client, tab.terminalId]);
 
   // Focus the terminal when its tab becomes active.
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     // Defer so the container is visible (display:none breaks focus).
     const id = window.setTimeout(() => termRef.current?.focus(), 30);
     return () => window.clearTimeout(id);
@@ -233,12 +259,18 @@ export function TerminalPanel({ workspacePath }: TerminalPanelProps) {
 
   // Create the first terminal at the project root once the panel is used.
   useEffect(() => {
-    if (!workspacePath || creating || tabs.length > 0 || error) return;
+    if (!workspacePath || creating || tabs.length > 0 || error) {
+      return;
+    }
     let cancelled = false;
     void (async () => {
       await ensureLoaded();
-      if (cancelled) return;
-      if (terminalStore.state.tabs.length === 0) void createTerminal(workspacePath);
+      if (cancelled) {
+        return;
+      }
+      if (terminalStore.state.tabs.length === 0) {
+        void createTerminal(workspacePath);
+      }
     })();
     return () => {
       cancelled = true;

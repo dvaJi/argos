@@ -1,6 +1,6 @@
 import { app } from "electron";
-import * as fs from "fs";
-import * as path from "path";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
 /**
  * RuntimeHelper - Utility class for managing runtime paths and environment variables
@@ -141,7 +141,9 @@ export class RuntimeHelper {
     for (const dir of candidates) {
       const full = path.join(dir, command);
       try {
-        if (fs.existsSync(full)) return full;
+        if (fs.existsSync(full)) {
+          return full;
+        }
       } catch {
         // ignore
       }
@@ -388,12 +390,12 @@ export class RuntimeHelper {
     }
 
     // Handle environment variable expansion
-    expandedPath = expandedPath.replace(/\$\{([^}]+)\}/g, (match, varName) => {
+    expandedPath = expandedPath.replaceAll(/\$\{([^}]+)\}/g, (match, varName) => {
       return process.env[varName] || match;
     });
 
     // Handle simple $VAR format (without braces)
-    expandedPath = expandedPath.replace(/\$([A-Z_][A-Z0-9_]*)/g, (match, varName) => {
+    expandedPath = expandedPath.replaceAll(/\$([A-Z_][A-Z0-9_]*)/g, (match, varName) => {
       return process.env[varName] || match;
     });
 

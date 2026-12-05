@@ -77,14 +77,18 @@ export default function AcpAgentIcon({
   const shouldRenderImage = Boolean(trimmedIcon) && !shouldRenderInlineSvg && !isThemeableRegistryIcon;
   useEffect(() => {
     const seq = ++requestSeq.current;
-    if (!trimmedIcon || !trimmedAgentId || !isThemeableRegistryIcon) return;
+    if (!trimmedIcon || !trimmedAgentId || !isThemeableRegistryIcon) {
+      return;
+    }
     let cancelled = false;
     const load = async () => {
       try {
         const cacheKey = `${trimmedAgentId}:${trimmedIcon}`;
         const cached = iconMarkupCache.get(cacheKey);
         if (typeof cached === "string") {
-          if (!cancelled) setSvgMarkup(cached);
+          if (!cancelled) {
+            setSvgMarkup(cached);
+          }
           return;
         }
         let pending = cached;

@@ -39,10 +39,16 @@ export const labelForEffort = (effort?: ReasoningEffort | null): string =>
   effort ? (EFFORT_LABELS[effort] ?? effort) : EFFORT_LABELS[DEFAULT_EFFORT];
 
 const getEffortOptions = (portrait: ReasoningPortrait | null | undefined): Array<ReasoningEffort> => {
-  if (!portrait || portrait.mode === "budget" || portrait.mode === "level" || portrait.mode === "fixed") return [];
+  if (!portrait || portrait.mode === "budget" || portrait.mode === "level" || portrait.mode === "fixed") {
+    return [];
+  }
   const opts = portrait.effortOptions?.filter(isReasoningEffort);
-  if (opts && opts.length > 0) return opts;
-  if (portrait.mode === "mixed" || !isReasoningEffort(portrait.effort)) return [];
+  if (opts && opts.length > 0) {
+    return opts;
+  }
+  if (portrait.mode === "mixed" || !isReasoningEffort(portrait.effort)) {
+    return [];
+  }
   return PORTRAIT_FALLBACK_EFFORTS.includes(portrait.effort) ? [...PORTRAIT_FALLBACK_EFFORTS] : [portrait.effort];
 };
 
@@ -60,7 +66,9 @@ const portraitCache = new Map<string, Promise<PortraitInfo>>();
 const loadPortraitInfo = (providerId: string, modelId: string): Promise<PortraitInfo> => {
   const key = `${providerId}:${modelId}`;
   const cached = portraitCache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   const pending = modelClient.getReasoningPortrait(providerId, modelId).then((portrait) => {
     const options = getEffortOptions(portrait);
     return {
@@ -89,9 +97,15 @@ export type ComposerAgentMode = "plan" | "manual" | "auto" | "bypass";
 
 /** Plan > Bypass > Manual > Auto, from the stored session flags (after Pine). */
 function toAgentMode(state: { planMode?: boolean; manualApproval?: boolean; permissionMode?: PermissionMode }) {
-  if (state.planMode) return "plan" as const;
-  if (state.permissionMode === "full_access") return "bypass" as const;
-  if (state.manualApproval) return "manual" as const;
+  if (state.planMode) {
+    return "plan" as const;
+  }
+  if (state.permissionMode === "full_access") {
+    return "bypass" as const;
+  }
+  if (state.manualApproval) {
+    return "manual" as const;
+  }
   return "auto" as const;
 }
 
@@ -151,8 +165,12 @@ const patchSessionControls = (sessionId: string, patch: SessionControls) =>
  * clamps to the portrait's options and falls back to the portrait's effort.
  */
 const resolveDefaultEffort = (efforts: Array<ReasoningEffort>, portraitEffort?: ReasoningEffort): ReasoningEffort => {
-  if (portraitEffort && (efforts.length === 0 || efforts.includes(portraitEffort))) return portraitEffort;
-  if (efforts.length === 0 || efforts.includes(DEFAULT_EFFORT)) return DEFAULT_EFFORT;
+  if (portraitEffort && (efforts.length === 0 || efforts.includes(portraitEffort))) {
+    return portraitEffort;
+  }
+  if (efforts.length === 0 || efforts.includes(DEFAULT_EFFORT)) {
+    return DEFAULT_EFFORT;
+  }
   return efforts[0];
 };
 
@@ -172,15 +190,21 @@ export function useComposerReasoning() {
   const [portrait, setPortrait] = useState<{ key: string; info: PortraitInfo | null } | null>(null);
   const portraitKey = unavailable ? null : `${providerId}:${modelId}`;
   useEffect(() => {
-    if (unavailable || !providerId || !modelId) return;
+    if (unavailable || !providerId || !modelId) {
+      return;
+    }
     let cancelled = false;
     const key = `${providerId}:${modelId}`;
     loadPortraitInfo(providerId, modelId)
       .then((info) => {
-        if (!cancelled) setPortrait({ key, info });
+        if (!cancelled) {
+          setPortrait({ key, info });
+        }
       })
       .catch(() => {
-        if (!cancelled) setPortrait({ key, info: null });
+        if (!cancelled) {
+          setPortrait({ key, info: null });
+        }
       });
     return () => {
       cancelled = true;
@@ -188,12 +212,16 @@ export function useComposerReasoning() {
   }, [unavailable, providerId, modelId]);
 
   useEffect(() => {
-    if (!sessionId) return;
+    if (!sessionId) {
+      return;
+    }
     let cancelled = false;
     void sessionClient
       .getSessionGenerationSettings(sessionId)
       .then((s) => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         patchSessionControls(sessionId, {
           reasoningEffort: isReasoningEffort(s?.reasoningEffort) ? s.reasoningEffort : undefined,
           serviceTier: (s?.serviceTier as ServiceTier) ?? "standard",
@@ -319,13 +347,17 @@ export function useComposerAgentMode() {
   const sessionId = hasActiveSession ? activeSession?.id : undefined;
 
   useEffect(() => {
-    if (!sessionId) return;
+    if (!sessionId) {
+      return;
+    }
     let cancelled = false;
     const load = () => {
       void sessionClient
         .getAgentMode(sessionId)
         .then((state) => {
-          if (cancelled) return;
+          if (cancelled) {
+            return;
+          }
           patchSessionControls(sessionId, {
             planMode: state.planMode,
             manualApproval: state.manualApproval,
@@ -337,7 +369,9 @@ export function useComposerAgentMode() {
     };
     load();
     const off = sessionClient.onUpdated((payload) => {
-      if (payload.sessionIds.includes(sessionId)) load();
+      if (payload.sessionIds.includes(sessionId)) {
+        load();
+      }
     });
     return () => {
       cancelled = true;
@@ -383,7 +417,9 @@ export function useSessionAgentMode(sessionId: string) {
       void sessionClient
         .getAgentMode(sessionId)
         .then((state) => {
-          if (cancelled) return;
+          if (cancelled) {
+            return;
+          }
           patchSessionControls(sessionId, {
             planMode: state.planMode,
             manualApproval: state.manualApproval,
@@ -395,7 +431,9 @@ export function useSessionAgentMode(sessionId: string) {
     };
     load();
     const off = sessionClient.onUpdated((payload) => {
-      if (payload.sessionIds.includes(sessionId)) load();
+      if (payload.sessionIds.includes(sessionId)) {
+        load();
+      }
     });
     return () => {
       cancelled = true;
@@ -418,12 +456,16 @@ export function useComposerPermissionMode() {
   const sessionId = hasActiveSession ? activeSession?.id : undefined;
 
   useEffect(() => {
-    if (!sessionId) return;
+    if (!sessionId) {
+      return;
+    }
     let cancelled = false;
     void sessionClient
       .getPermissionMode(sessionId)
       .then((mode) => {
-        if (!cancelled && mode) patchSessionControls(sessionId, { permissionMode: mode as PermissionMode });
+        if (!cancelled && mode) {
+          patchSessionControls(sessionId, { permissionMode: mode as PermissionMode });
+        }
       })
       .catch(() => {});
     return () => {

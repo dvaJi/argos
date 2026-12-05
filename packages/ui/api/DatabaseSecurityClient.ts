@@ -1,10 +1,6 @@
 import type { ArgosBridge } from "@argos/shared-contracts/bridge";
-import {
-  databaseSecurityDiagnoseSchemaRoute,
-  databaseSecurityRepairSchemaRoute,
-  type DatabaseRepairReport,
-  type DatabaseSchemaDiagnosis,
-} from "@argos/shared-contracts/routes";
+import { databaseSecurityDiagnoseSchemaRoute, databaseSecurityRepairSchemaRoute } from "@argos/shared-contracts/routes";
+import type { DatabaseRepairReport, DatabaseSchemaDiagnosis } from "@argos/shared-contracts/routes";
 import { getArgosBridge } from "./core";
 
 export function createDatabaseSecurityClient(bridge: ArgosBridge = getArgosBridge()) {

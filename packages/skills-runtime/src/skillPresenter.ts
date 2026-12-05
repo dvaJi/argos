@@ -1,11 +1,12 @@
-import path from "path";
-import fs from "fs";
+import path from "node:path";
+import fs from "node:fs";
 import { randomUUID } from "node:crypto";
-import { FSWatcher, watch } from "chokidar";
+import type { FSWatcher } from "chokidar";
+import { watch } from "chokidar";
 import matter from "gray-matter";
 import { unzipSync } from "fflate";
 import type { IConfigPresenter } from "@argos/shared/presenter";
-import {
+import type {
   ISkillPresenter,
   SkillMetadata,
   SkillContent,
@@ -74,7 +75,7 @@ export const SKILL_CONFIG = {
 
   /** Draft skill configuration */
   DRAFT_ROOT_DIR: "argos-skill-drafts",
-  DRAFT_MAX_CONTENT_CHARS: 100000,
+  DRAFT_MAX_CONTENT_CHARS: 100_000,
   DRAFT_RETENTION_MS: 7 * 24 * 60 * 60 * 1000,
   MAX_LINKED_FILE_SIZE: 1024 * 1024,
 } as const;
@@ -267,7 +268,7 @@ export class SkillPresenter implements ISkillPresenter {
   }
 
   private repairPortableDefaultSkillsPath(configuredPath: string, homeDir: string): string | null {
-    const slashPath = configuredPath.replace(/\\/g, "/");
+    const slashPath = configuredPath.replaceAll("\\", "/");
     const match =
       slashPath.match(/^\/Users\/[^/]+\/\.argos\/skills(?:\/(.*))?$/i) ??
       slashPath.match(/^[A-Za-z]:\/Users\/[^/]+\/\.argos\/skills(?:\/(.*))?$/i);
@@ -303,7 +304,9 @@ export class SkillPresenter implements ISkillPresenter {
    * Initialize the skill system - discover skills and start watching
    */
   async initialize(): Promise<void> {
-    if (this.initialized) return;
+    if (this.initialized) {
+      return;
+    }
 
     await this.installBuiltinSkills();
     this.cleanupExpiredDrafts();
@@ -429,7 +432,9 @@ export class SkillPresenter implements ISkillPresenter {
 
     for (const source of EXTERNAL_SKILL_SOURCES) {
       const expandedDir = source.dir.replace("~", homeDir);
-      if (!fs.existsSync(expandedDir)) continue;
+      if (!fs.existsSync(expandedDir)) {
+        continue;
+      }
 
       try {
         const workerResult = await this.ports.services!.discoverMetadata!({
@@ -463,7 +468,7 @@ export class SkillPresenter implements ISkillPresenter {
     ownerPluginId?: string,
   ): Promise<SkillMetadata | null> {
     try {
-      const content = fs.readFileSync(skillPath, "utf-8");
+      const content = fs.readFileSync(skillPath, "utf8");
       const { data } = matter(content);
 
       // Validate required fields
@@ -516,13 +521,7 @@ export class SkillPresenter implements ISkillPresenter {
   }
 
   private getVisibleMetadataFromCache(): Array<SkillMetadata> {
-    return this.sortSkillMetadata(
-      Array.from(this.metadataCache.values()).filter((skill) => this.isSkillVisible(skill)),
-    );
-  }
-
-  private isSkillVisible(metadata: SkillMetadata): boolean {
-    return Boolean(metadata);
+    return this.sortSkillMetadata(Array.from(this.metadataCache.values()).filter(Boolean));
   }
 
   private sortSkillMetadata(skills: Array<SkillMetadata>): Array<SkillMetadata> {
@@ -567,7 +566,7 @@ export class SkillPresenter implements ISkillPresenter {
 
     // Get metadata to find the path
     const metadata = this.metadataCache.get(name);
-    if (!metadata || !this.isSkillVisible(metadata)) {
+    if (!metadata) {
       console.warn(`[SkillPresenter] Skill not found: ${name}`);
       return null;
     }
@@ -587,7 +586,7 @@ export class SkillPresenter implements ISkillPresenter {
         return null;
       }
 
-      const rawContent = fs.readFileSync(metadata.path, "utf-8");
+      const rawContent = fs.readFileSync(metadata.path, "utf8");
       const { content } = matter(rawContent);
       const renderedContent = this.replacePathVariables(content, metadata);
       const runtimeInstructions = await this.buildRuntimeInstructions(metadata);
@@ -617,7 +616,7 @@ export class SkillPresenter implements ISkillPresenter {
     }
 
     const metadata = this.metadataCache.get(name);
-    if (!metadata || !this.isSkillVisible(metadata)) {
+    if (!metadata) {
       return {
         success: false,
         error: `Skill "${name}" not found`,
@@ -671,7 +670,7 @@ export class SkillPresenter implements ISkillPresenter {
           category: metadata.category ?? null,
           skillRoot: metadata.skillRoot,
           filePath: path.relative(metadata.skillRoot, resolvedPath),
-          content: fs.readFileSync(resolvedPath, "utf-8"),
+          content: fs.readFileSync(resolvedPath, "utf8"),
           platforms: metadata.platforms,
           metadata: metadata.metadata,
           isPinned,
@@ -701,7 +700,7 @@ export class SkillPresenter implements ISkillPresenter {
         };
       }
 
-      const rawContent = fs.readFileSync(metadata.path, "utf-8");
+      const rawContent = fs.readFileSync(metadata.path, "utf8");
       const { content } = matter(rawContent);
       let nextIsPinned = isPinned;
 
@@ -950,7 +949,7 @@ export class SkillPresenter implements ISkillPresenter {
           error: `Draft skill file too large: ${stats.size} bytes`,
         };
       }
-      const content = fs.readFileSync(skillMdPath, "utf-8");
+      const content = fs.readFileSync(skillMdPath, "utf8");
       this.touchDraftActivity(draftPath);
       const parsed = this.validateDraftSkillDocument(content);
       return {
@@ -1036,11 +1035,11 @@ export class SkillPresenter implements ISkillPresenter {
   private replacePathVariables(content: string, metadata: SkillMetadata): string {
     const pluginContribution = this.getPluginContributionForSkillRoot(metadata.skillRoot);
     return content
-      .replace(/\$\{SKILL_ROOT\}/g, metadata.skillRoot)
-      .replace(/\$\{SKILLS_DIR\}/g, this.skillsDir)
-      .replace(/\$\{PLUGIN_ROOT\}/g, pluginContribution?.pluginRoot ?? "")
-      .replace(/\$\{PROCESS_ARCH\}/g, process.arch)
-      .replace(/\$\{OWNER_PLUGIN_ID\}/g, metadata.ownerPluginId ?? pluginContribution?.ownerPluginId ?? "");
+      .replaceAll("${SKILL_ROOT}", metadata.skillRoot)
+      .replaceAll("${SKILLS_DIR}", this.skillsDir)
+      .replaceAll("${PLUGIN_ROOT}", pluginContribution?.pluginRoot ?? "")
+      .replaceAll("${PROCESS_ARCH}", process.arch)
+      .replaceAll("${OWNER_PLUGIN_ID}", metadata.ownerPluginId ?? pluginContribution?.ownerPluginId ?? "");
   }
 
   private async buildRuntimeInstructions(metadata: SkillMetadata): Promise<string> {
@@ -1053,8 +1052,8 @@ export class SkillPresenter implements ISkillPresenter {
     ];
 
     if (scripts.length > 0) {
-      lines.push("- Bundled runnable scripts:");
       lines.push(
+        "- Bundled runnable scripts:",
         ...scripts.map((script) => {
           const suffix = script.description ? ` - ${script.description}` : "";
           return `  - ${script.relativePath} (${script.runtime})${suffix}`;
@@ -1080,10 +1079,14 @@ export class SkillPresenter implements ISkillPresenter {
 
     const entries = fs.readdirSync(builtinDir, { withFileTypes: true });
     for (const entry of entries) {
-      if (!entry.isDirectory()) continue;
+      if (!entry.isDirectory()) {
+        continue;
+      }
       const skillDir = path.join(builtinDir, entry.name);
       const skillMdPath = path.join(skillDir, "SKILL.md");
-      if (!fs.existsSync(skillMdPath)) continue;
+      if (!fs.existsSync(skillMdPath)) {
+        continue;
+      }
 
       const metadata = await this.parseSkillMetadata(skillMdPath, entry.name);
       if (!metadata || !this.supportsCurrentPlatform(metadata.platforms)) {
@@ -1246,7 +1249,7 @@ export class SkillPresenter implements ISkillPresenter {
         };
       }
 
-      const content = fs.readFileSync(skillMdPath, "utf-8");
+      const content = fs.readFileSync(skillMdPath, "utf8");
       const { data } = matter(content);
       const skillName = typeof data.name === "string" ? data.name.trim() : "";
       const skillDescription = typeof data.description === "string" ? data.description.trim() : "";
@@ -1333,7 +1336,7 @@ export class SkillPresenter implements ISkillPresenter {
 
   private backupExistingSkill(skillName: string): string {
     const sourceDir = path.join(this.skillsDir, skillName);
-    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const timestamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
     let backupDir = path.join(this.skillsDir, `${skillName}.backup-${timestamp}`);
     let counter = 0;
     while (fs.existsSync(backupDir)) {
@@ -1361,7 +1364,7 @@ export class SkillPresenter implements ISkillPresenter {
         continue;
       }
 
-      const normalizedEntry = entryName.replace(/\\/g, "/");
+      const normalizedEntry = entryName.replaceAll("\\", "/");
       if (!normalizedEntry) {
         continue;
       }
@@ -1411,7 +1414,9 @@ export class SkillPresenter implements ISkillPresenter {
 
     const entries = fs.readdirSync(extractDir, { withFileTypes: true });
     const candidates = entries.filter((entry) => {
-      if (!entry.isDirectory()) return false;
+      if (!entry.isDirectory()) {
+        return false;
+      }
       const skillPath = path.join(extractDir, entry.name, "SKILL.md");
       return fs.existsSync(skillPath);
     });
@@ -1435,7 +1440,7 @@ export class SkillPresenter implements ISkillPresenter {
 
       // Check Content-Length to prevent memory exhaustion
       const contentLength = response.headers.get("content-length");
-      if (contentLength && parseInt(contentLength) > SKILL_CONFIG.ZIP_MAX_SIZE) {
+      if (contentLength && Number.parseInt(contentLength) > SKILL_CONFIG.ZIP_MAX_SIZE) {
         throw new Error(`File too large: ${contentLength} bytes (max: ${SKILL_CONFIG.ZIP_MAX_SIZE})`);
       }
 
@@ -1506,7 +1511,7 @@ export class SkillPresenter implements ISkillPresenter {
         return { success: false, error: `Skill "${name}" not found` };
       }
 
-      fs.writeFileSync(metadata.path, content, "utf-8");
+      fs.writeFileSync(metadata.path, content, "utf8");
 
       // Invalidate caches
       this.contentCache.delete(name);
@@ -1538,14 +1543,14 @@ export class SkillPresenter implements ISkillPresenter {
     }
 
     const sidecarPath = this.getSidecarPath(name);
-    const previousSkillContent = fs.readFileSync(metadata.path, "utf-8");
+    const previousSkillContent = fs.readFileSync(metadata.path, "utf8");
     const hadSidecar = fs.existsSync(sidecarPath);
-    const previousSidecarContent = hadSidecar ? fs.readFileSync(sidecarPath, "utf-8") : null;
+    const previousSidecarContent = hadSidecar ? fs.readFileSync(sidecarPath, "utf8") : null;
     const sanitized = sanitizeSkillExtensionConfig(config);
 
     try {
-      fs.writeFileSync(metadata.path, content, "utf-8");
-      fs.writeFileSync(sidecarPath, JSON.stringify(sanitized, null, 2), "utf-8");
+      fs.writeFileSync(metadata.path, content, "utf8");
+      fs.writeFileSync(sidecarPath, JSON.stringify(sanitized, null, 2), "utf8");
 
       this.contentCache.delete(name);
       const newMetadata = await this.parseSkillMetadata(metadata.path, name);
@@ -1558,9 +1563,9 @@ export class SkillPresenter implements ISkillPresenter {
       const errorMsg = error instanceof Error ? error.message : String(error);
 
       try {
-        fs.writeFileSync(metadata.path, previousSkillContent, "utf-8");
+        fs.writeFileSync(metadata.path, previousSkillContent, "utf8");
         if (hadSidecar && previousSidecarContent !== null) {
-          fs.writeFileSync(sidecarPath, previousSidecarContent, "utf-8");
+          fs.writeFileSync(sidecarPath, previousSidecarContent, "utf8");
         } else if (fs.existsSync(sidecarPath)) {
           fs.rmSync(sidecarPath, { force: true });
         }
@@ -1599,7 +1604,7 @@ export class SkillPresenter implements ISkillPresenter {
       throw new Error(errorMessage);
     }
 
-    return await fs.promises.readFile(metadata.path, "utf-8");
+    return await fs.promises.readFile(metadata.path, "utf8");
   }
 
   /**
@@ -1676,7 +1681,7 @@ export class SkillPresenter implements ISkillPresenter {
     }
 
     try {
-      const content = fs.readFileSync(sidecarPath, "utf-8");
+      const content = fs.readFileSync(sidecarPath, "utf8");
       return sanitizeSkillExtensionConfig(JSON.parse(content));
     } catch (error) {
       logger.warn("Failed to read skill sidecar, using defaults", {
@@ -1698,7 +1703,7 @@ export class SkillPresenter implements ISkillPresenter {
     }
 
     const sanitized = sanitizeSkillExtensionConfig(config);
-    fs.writeFileSync(this.getSidecarPath(name), JSON.stringify(sanitized, null, 2), "utf-8");
+    fs.writeFileSync(this.getSidecarPath(name), JSON.stringify(sanitized, null, 2), "utf8");
     this.contentCache.delete(name);
   }
 
@@ -1865,7 +1870,7 @@ export class SkillPresenter implements ISkillPresenter {
 
     for (const skillName of activeSkills) {
       const metadata = this.metadataCache.get(skillName);
-      if (metadata?.allowedTools && this.isSkillVisible(metadata)) {
+      if (metadata?.allowedTools) {
         metadata.allowedTools.forEach((tool) => allowedTools.add(tool));
       }
     }
@@ -2349,7 +2354,7 @@ export class SkillPresenter implements ISkillPresenter {
   }
 
   private resolveDraftFilePath(draftPath: string, relativeFilePath: string): string | null {
-    const normalizedFilePath = relativeFilePath.trim().replace(/\\/g, "/").replace(/^\/+/, "");
+    const normalizedFilePath = relativeFilePath.trim().replaceAll("\\", "/").replace(/^\/+/, "");
     const [topLevelDir] = normalizedFilePath.split("/");
     if (!topLevelDir || !DRAFT_ALLOWED_TOP_LEVEL_DIRS.has(topLevelDir)) {
       return null;
@@ -2368,7 +2373,7 @@ export class SkillPresenter implements ISkillPresenter {
   }
 
   private touchDraftActivity(draftPath: string): void {
-    fs.writeFileSync(this.getDraftActivityMarkerPath(draftPath), `${Date.now()}`, "utf-8");
+    fs.writeFileSync(this.getDraftActivityMarkerPath(draftPath), `${Date.now()}`, "utf8");
   }
 
   private getDraftLastActivityMs(draftPath: string): number {
@@ -2384,7 +2389,7 @@ export class SkillPresenter implements ISkillPresenter {
       path.dirname(targetPath),
       `.${path.basename(targetPath)}.${process.pid}.${Date.now()}.tmp`,
     );
-    fs.writeFileSync(tempPath, content, "utf-8");
+    fs.writeFileSync(tempPath, content, "utf8");
     fs.renameSync(tempPath, targetPath);
   }
 

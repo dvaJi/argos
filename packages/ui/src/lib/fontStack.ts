@@ -6,7 +6,9 @@ export const DEFAULT_CODE_FONT_STACK =
 
 export const buildFontStack = (custom: string, fallback: string) => {
   const normalized = (custom || "").trim();
-  if (!normalized) return fallback;
+  if (!normalized) {
+    return fallback;
+  }
   const wrapped = /\s/.test(normalized) && !normalized.includes(",") ? `"${normalized}"` : normalized;
   return `${wrapped}, ${fallback}`;
 };

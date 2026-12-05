@@ -103,7 +103,9 @@ function estimateRowCost(row: UsageStatRecord, estimateCost: UsageCostEstimator)
   // The context size that drives long-context tiered pricing is the prompt
   // size (inputTokens includes cached + cache-write portions; output excluded).
   const rate = estimateCost(row.providerId, row.modelId, row.inputTokens);
-  if (!rate) return row;
+  if (!rate) {
+    return row;
+  }
   const uncachedInput = Math.max(row.inputTokens - row.cachedInputTokens - row.cacheWriteInputTokens, 0);
   const costUsd =
     (uncachedInput * rate.input +
@@ -116,8 +118,12 @@ function estimateRowCost(row: UsageStatRecord, estimateCost: UsageCostEstimator)
 
 function costSourceFor(rows: Array<UsageStatRecord>): UsageSummary["costSource"] {
   const sources = new Set(rows.map((row) => row.costSource));
-  if (sources.size === 0) return "none";
-  if (sources.size === 1) return sources.has("reported") ? "reported" : sources.has("estimated") ? "estimated" : "none";
+  if (sources.size === 0) {
+    return "none";
+  }
+  if (sources.size === 1) {
+    return sources.has("reported") ? "reported" : sources.has("estimated") ? "estimated" : "none";
+  }
   return "mixed";
 }
 
@@ -139,9 +145,13 @@ function buildSummary(rows: Array<UsageStatRecord>, estimateCost?: UsageCostEsti
     let savings = 0;
     let anyPriced = false;
     for (const row of rows) {
-      if (row.cachedInputTokens <= 0) continue;
+      if (row.cachedInputTokens <= 0) {
+        continue;
+      }
       const rate = estimateCost(row.providerId, row.modelId, row.inputTokens);
-      if (!rate) continue;
+      if (!rate) {
+        continue;
+      }
       savings += (row.cachedInputTokens * rate.input) / 1_000_000;
       anyPriced = true;
     }
@@ -158,9 +168,13 @@ function buildSummary(rows: Array<UsageStatRecord>, estimateCost?: UsageCostEsti
   let estimatedCostUsd = 0;
   let unpricedTurns = 0;
   for (const row of rows) {
-    if (row.costSource === "reported" && row.costUsd !== null) reportedCostUsd += row.costUsd;
-    else if (row.costSource === "estimated" && row.costUsd !== null) estimatedCostUsd += row.costUsd;
-    else unpricedTurns += 1;
+    if (row.costSource === "reported" && row.costUsd !== null) {
+      reportedCostUsd += row.costUsd;
+    } else if (row.costSource === "estimated" && row.costUsd !== null) {
+      estimatedCostUsd += row.costUsd;
+    } else {
+      unpricedTurns += 1;
+    }
   }
   const qualityTotal = reportedCostUsd + estimatedCostUsd;
   const costQuality: UsageSummary["costQuality"] = {

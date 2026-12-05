@@ -205,10 +205,18 @@ function buildEditedUserContent(rawContent: string, text: string): string {
     }
 
     const next: Record<string, unknown> = { ...parsed, text };
-    if (!Array.isArray(next.files)) next.files = [];
-    if (!Array.isArray(next.links)) next.links = [];
-    if (typeof next.search !== "boolean") next.search = false;
-    if (typeof next.think !== "boolean") next.think = false;
+    if (!Array.isArray(next.files)) {
+      next.files = [];
+    }
+    if (!Array.isArray(next.links)) {
+      next.links = [];
+    }
+    if (typeof next.search !== "boolean") {
+      next.search = false;
+    }
+    if (typeof next.think !== "boolean") {
+      next.think = false;
+    }
 
     if (Array.isArray(next.content)) {
       let replaced = false;
@@ -532,7 +540,9 @@ export class BunSessionRepository implements SessionRepository {
     `);
     const migrationId = "pi-runtime-hard-cutover-v1";
     const applied = this.db.prepare("SELECT 1 FROM daemon_runtime_migrations WHERE id = ?").get(migrationId);
-    if (applied) return;
+    if (applied) {
+      return;
+    }
 
     this.db.exec("BEGIN IMMEDIATE");
     try {
@@ -573,9 +583,15 @@ export class BunSessionRepository implements SessionRepository {
       generationSettings: input.generationSettings ?? null,
       disabledAgentTools: input.disabledAgentTools ?? [],
     });
-    if (input.planMode) await this.setPlanMode(session.id, true);
-    if (input.manualApproval) await this.setManualApproval(session.id, true);
-    if (input.restricted) await this.setRestricted(session.id, true);
+    if (input.planMode) {
+      await this.setPlanMode(session.id, true);
+    }
+    if (input.manualApproval) {
+      await this.setManualApproval(session.id, true);
+    }
+    if (input.restricted) {
+      await this.setRestricted(session.id, true);
+    }
     return session;
   }
 
@@ -774,18 +790,26 @@ export class BunSessionRepository implements SessionRepository {
    */
   async resumePendingQueue(sessionId: string): Promise<void> {
     this.ensureSessionExists(sessionId);
-    if (!this.pendingQueueSender) return;
-    if (this.drainingSessions.has(sessionId)) return;
+    if (!this.pendingQueueSender) {
+      return;
+    }
+    if (this.drainingSessions.has(sessionId)) {
+      return;
+    }
 
     // `status` doubles as the active-selection marker; generation state lives
     // in `generation_status` (see toSessionWithState).
     const session = this.db.prepare("SELECT generation_status FROM daemon_sessions WHERE id = ?").get(sessionId) as
       | { generation_status?: string }
       | undefined;
-    if (session?.generation_status === "generating") return;
+    if (session?.generation_status === "generating") {
+      return;
+    }
 
     const candidates = this.listPendingRows(sessionId).filter((row) => row.state !== "claimed");
-    if (candidates.length === 0) return;
+    if (candidates.length === 0) {
+      return;
+    }
 
     const next = candidates[0];
     this.drainingSessions.add(sessionId);
@@ -1097,8 +1121,12 @@ export class BunSessionRepository implements SessionRepository {
       conditions.push("parent_session_id IS NULL");
     }
     const archived = filters?.archived ?? "include";
-    if (archived === "exclude") conditions.push("archived_at IS NULL");
-    if (archived === "only") conditions.push("archived_at IS NOT NULL");
+    if (archived === "exclude") {
+      conditions.push("archived_at IS NULL");
+    }
+    if (archived === "only") {
+      conditions.push("archived_at IS NOT NULL");
+    }
 
     if (conditions.length > 0) {
       sql += " WHERE " + conditions.join(" AND ");
@@ -1200,7 +1228,9 @@ export class BunSessionRepository implements SessionRepository {
     const rows = this.db
       .prepare("SELECT id FROM daemon_sessions WHERE generation_status = 'generating'")
       .all() as Array<{ id: string }>;
-    if (rows.length === 0) return [];
+    if (rows.length === 0) {
+      return [];
+    }
 
     const recovered: Array<string> = [];
     for (const row of rows) {
@@ -1217,7 +1247,9 @@ export class BunSessionRepository implements SessionRepository {
           let blocks: Array<Record<string, unknown>> = [];
           try {
             const parsed = JSON.parse(lastAssistant.content);
-            if (Array.isArray(parsed)) blocks = parsed;
+            if (Array.isArray(parsed)) {
+              blocks = parsed;
+            }
           } catch {
             blocks = [];
           }
@@ -1277,7 +1309,9 @@ export class BunSessionRepository implements SessionRepository {
     const row = this.db.prepare("SELECT generation_status FROM daemon_sessions WHERE id = ?").get(sessionId) as
       | { generation_status?: string }
       | undefined;
-    if (row?.generation_status !== "done") return false;
+    if (row?.generation_status !== "done") {
+      return false;
+    }
     this.db
       .prepare("UPDATE daemon_sessions SET generation_status = 'idle', updated_at = ? WHERE id = ?")
       .run(Date.now(), sessionId);
@@ -1390,18 +1424,26 @@ export class BunSessionRepository implements SessionRepository {
       default_workspace: null,
     };
     const next = { ...current };
-    if (patch.name !== undefined) next.name = patch.name?.trim() ? patch.name.trim() : null;
+    if (patch.name !== undefined) {
+      next.name = patch.name?.trim() ? patch.name.trim() : null;
+    }
     if (patch.icon !== undefined) {
       next.icon_kind = patch.icon?.kind ?? null;
       next.icon_value = patch.icon?.value ?? null;
     }
-    if (patch.pinned !== undefined) next.pinned_at = patch.pinned ? (current.pinned_at ?? now) : null;
-    if (patch.archived !== undefined) next.archived_at = patch.archived ? (current.archived_at ?? now) : null;
+    if (patch.pinned !== undefined) {
+      next.pinned_at = patch.pinned ? (current.pinned_at ?? now) : null;
+    }
+    if (patch.archived !== undefined) {
+      next.archived_at = patch.archived ? (current.archived_at ?? now) : null;
+    }
     if (patch.defaultModel !== undefined) {
       next.default_provider_id = patch.defaultModel?.providerId ?? null;
       next.default_model_id = patch.defaultModel?.modelId ?? null;
     }
-    if (patch.defaultWorkspace !== undefined) next.default_workspace = patch.defaultWorkspace;
+    if (patch.defaultWorkspace !== undefined) {
+      next.default_workspace = patch.defaultWorkspace;
+    }
     this.db
       .prepare(
         `INSERT INTO daemon_project_settings
@@ -1659,7 +1701,9 @@ export class BunSessionRepository implements SessionRepository {
   async truncateMessagesFrom(sessionId: string, messageId: string): Promise<Array<ChatMessageRecord>> {
     const messages = await this.listMessages(sessionId);
     const target = messages.find((message) => message.id === messageId);
-    if (!target) throw new Error(`Message not found: ${messageId}`);
+    if (!target) {
+      throw new Error(`Message not found: ${messageId}`);
+    }
     const removed = messages.filter((message) => message.orderSeq >= target.orderSeq);
     for (const message of removed) {
       this.db.prepare("DELETE FROM daemon_messages WHERE id = ?").run(message.id);
@@ -2237,9 +2281,9 @@ export class BunSessionRepository implements SessionRepository {
     return {
       systemPrompt: "",
       temperature: 0.7,
-      contextLength: 32000,
+      contextLength: 32_000,
       maxTokens: 8000,
-      timeout: 300000,
+      timeout: 300_000,
     };
   }
 

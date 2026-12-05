@@ -1,4 +1,5 @@
-import { BrowserWindow, type Rectangle } from "electron";
+import { BrowserWindow } from "electron";
+import type { Rectangle } from "electron";
 import { is } from "@electron-toolkit/utils";
 import { browserActivityChangedEvent } from "@argos/shared-contracts/events";
 import type { YoBrowserActivityPayload } from "@argos/shared/types/browser";

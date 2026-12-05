@@ -14,8 +14,8 @@ import {
   LEGACY_GUIDED_ONBOARDING_STEP_IDS,
   isLegacyGuidedOnboardingStepId,
   isGuidedOnboardingRequiredStepId,
-  type LegacyGuidedOnboardingStepId,
 } from "@argos/shared/guidedOnboarding";
+import type { LegacyGuidedOnboardingStepId } from "@argos/shared/guidedOnboarding";
 
 export const GUIDED_ONBOARDING_STATE_KEY = "guidedOnboardingState";
 

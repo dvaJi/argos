@@ -47,14 +47,24 @@ export default function ModelChooser({
     const allowedTypes = type && type.length > 0 ? type : [ModelType.Chat];
     return sortedProviders
       .map((provider) => {
-        if (!provider.enable) return null;
-        if (currentMode === "acp agent" && provider.id !== "acp") return null;
-        if (currentMode !== "acp agent" && provider.id === "acp") return null;
+        if (!provider.enable) {
+          return null;
+        }
+        if (currentMode === "acp agent" && provider.id !== "acp") {
+          return null;
+        }
+        if (currentMode !== "acp agent" && provider.id === "acp") {
+          return null;
+        }
         const enabledProvider = enabledModels.find((entry) => entry.providerId === provider.id);
-        if (!enabledProvider || enabledProvider.models.length === 0) return null;
+        if (!enabledProvider || enabledProvider.models.length === 0) {
+          return null;
+        }
         const models = enabledProvider.models.filter((model) => matchesModelTypes(model.type, allowedTypes));
         const eligibleModels = requiresVision ? models.filter((model) => model.vision) : models;
-        if (!eligibleModels || eligibleModels.length === 0) return null;
+        if (!eligibleModels || eligibleModels.length === 0) {
+          return null;
+        }
         return {
           id: provider.id,
           name: provider.name,
@@ -72,7 +82,9 @@ export default function ModelChooser({
       );
   })();
   const filteredProviders = (() => {
-    if (!keyword) return providers;
+    if (!keyword) {
+      return providers;
+    }
     return providers.flatMap((provider) => {
       const models = provider.models.filter((model) => model.name.toLowerCase().includes(keyword.toLowerCase()));
       return models.length > 0

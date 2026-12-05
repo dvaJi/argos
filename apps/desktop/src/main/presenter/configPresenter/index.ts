@@ -1,5 +1,5 @@
 import { eventBus, SendTarget } from "#/eventbus";
-import {
+import type {
   IConfigPresenter,
   LLM_PROVIDER,
   MODEL_META,
@@ -19,14 +19,10 @@ import {
   ProviderDbRefreshResult,
 } from "@argos/shared/presenter";
 import type { CloudSyncConfigView, CloudSyncConfigInput, ResolvedCloudSyncConfig } from "@argos/shared/presenter";
-import { ProviderBatchUpdate } from "@argos/shared/provider-operations";
-import { SearchEngineTemplate } from "@argos/shared/chat";
-import {
-  ModelType,
-  isNewApiEndpointType,
-  resolveProviderCapabilityProviderId,
-  type NewApiEndpointType,
-} from "@argos/shared/model";
+import type { ProviderBatchUpdate } from "@argos/shared/provider-operations";
+import type { SearchEngineTemplate } from "@argos/shared/chat";
+import { ModelType, isNewApiEndpointType, resolveProviderCapabilityProviderId } from "@argos/shared/model";
+import type { NewApiEndpointType } from "@argos/shared/model";
 import { resolveVideoGenerationCompatType } from "@argos/shared/videoGenerationSettings";
 import {
   DEFAULT_MODEL_CAPABILITY_FALLBACKS,
@@ -36,24 +32,20 @@ import {
   resolveModelVision,
 } from "@argos/shared/modelConfigDefaults";
 import ElectronStore from "electron-store";
-import path from "path";
+import path from "node:path";
 import { app, nativeTheme, shell, safeStorage } from "electron";
-import fs from "fs";
+import fs from "node:fs";
 import { CONFIG_EVENTS, SYSTEM_EVENTS, FLOATING_BUTTON_EVENTS, SESSION_EVENTS, MCP_EVENTS } from "#/events";
 import { McpConfHelper } from "@argos/mcp-runtime";
 import { presenter } from "#/presenter";
 import { compare } from "compare-versions";
-import { defaultShortcutKey, ShortcutKeySetting } from "./shortcutKeySettings";
+import type { ShortcutKeySetting } from "./shortcutKeySettings";
+import { defaultShortcutKey } from "./shortcutKeySettings";
 import { ModelConfigHelper } from "./modelConfig";
 import { KnowledgeConfHelper } from "./knowledgeConfHelper";
 import { providerDbLoader } from "./providerDbLoader";
-import {
-  ProviderAggregate,
-  ReasoningPortrait,
-  type ProviderModel,
-  type ReasoningEffort,
-  type Verbosity,
-} from "@argos/shared/types/model-db";
+import type { ProviderAggregate, ReasoningPortrait } from "@argos/shared/types/model-db";
+import type { ProviderModel, ReasoningEffort, Verbosity } from "@argos/shared/types/model-db";
 import { modelCapabilities } from "./modelCapabilities";
 import { ProviderHelper } from "./providerHelper";
 import { ModelStatusHelper } from "./modelStatusHelper";
@@ -119,7 +111,8 @@ import type {
 import type { FloatingButtonBounds } from "@argos/shared/types/floating-widget";
 import { createDefaultHooksNotificationsConfig, normalizeHooksNotificationsConfig } from "../hooksNotifications/config";
 import { normalizeScheduledTasksConfig } from "../scheduledTasks/normalize";
-import { createDefaultScheduledTasksSettings, type ScheduledTasksSettings } from "@argos/shared/scheduledTasks";
+import { createDefaultScheduledTasksSettings } from "@argos/shared/scheduledTasks";
+import type { ScheduledTasksSettings } from "@argos/shared/scheduledTasks";
 import type { StoreLike, StoreFactory } from "@argos/backend-core";
 import { createLogger } from "@argos/shared/logger";
 
@@ -1080,8 +1073,8 @@ export class ConfigPresenter implements IConfigPresenter {
           }
           this.systemPromptsStore.set("prompts", prompts);
         }
-      } catch (e) {
-        log.warn("Failed to migrate legacy default_system_prompt:", e);
+      } catch (error) {
+        log.warn("Failed to migrate legacy default_system_prompt:", error);
       }
     }
 
@@ -1422,7 +1415,9 @@ export class ConfigPresenter implements IConfigPresenter {
     const db = providerDbLoader.getDb();
     const resolvedId = modelCapabilities.resolveProviderId(providerId.toLowerCase()) || providerId.toLowerCase();
     const provider = db?.providers?.[resolvedId];
-    if (!provider || !Array.isArray(provider.models)) return [];
+    if (!provider || !Array.isArray(provider.models)) {
+      return [];
+    }
     return provider.models.map((m) => ({
       id: m.id,
       name: m.display_name || m.name || m.id,
@@ -2425,7 +2420,9 @@ export class ConfigPresenter implements IConfigPresenter {
       } catch (error) {
         log.warn("Failed to mirror builtin agent update to daemon:", error);
       }
-      if (updated) this.notifyAcpAgentsChanged();
+      if (updated) {
+        this.notifyAcpAgentsChanged();
+      }
       return updated;
     }
 
@@ -2433,7 +2430,9 @@ export class ConfigPresenter implements IConfigPresenter {
       agentId,
       updates: updates as never,
     });
-    if (result.agent) this.notifyAcpAgentsChanged();
+    if (result.agent) {
+      this.notifyAcpAgentsChanged();
+    }
     return result.agent;
   }
 
@@ -2441,7 +2440,9 @@ export class ConfigPresenter implements IConfigPresenter {
     // The builtin agent is protected and cannot be deleted; custom agents are
     // owned by the daemon.
     const result = await invokeDaemonRoute<{ removed: boolean }>(configDeleteArgosAgentRoute.name, { agentId });
-    if (result.removed) this.notifyAcpAgentsChanged();
+    if (result.removed) {
+      this.notifyAcpAgentsChanged();
+    }
     return result.removed;
   }
 

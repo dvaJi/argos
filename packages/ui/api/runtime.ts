@@ -56,7 +56,9 @@ export async function openRuntimeExternal(url: string): Promise<void> {
  * platform access behind the sanctioned runtime wrapper.
  */
 export function getRuntimePlatform(): string | undefined {
-  if (typeof window === "undefined") return undefined;
+  if (typeof window === "undefined") {
+    return undefined;
+  }
   return (window as unknown as { electron?: { process?: { platform?: string } } }).electron?.process?.platform;
 }
 
@@ -96,7 +98,9 @@ export async function retryRuntimeConnection(): Promise<void> {
     connection?: { retryConnection?: () => Promise<void> | void };
   };
   const retry = surface?.connection?.retryConnection;
-  if (typeof retry !== "function") return;
+  if (typeof retry !== "function") {
+    return;
+  }
   try {
     await retry();
   } catch (error) {
@@ -113,13 +117,17 @@ type IpcRendererLike = {
 };
 
 function getIpcRenderer(): IpcRendererLike | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    return null;
+  }
   return (window as unknown as { electron?: { ipcRenderer?: IpcRendererLike } }).electron?.ipcRenderer ?? null;
 }
 
 export function onIpcChannel(channel: string, listener: IpcListener): () => void {
   const ipcRenderer = getIpcRenderer();
-  if (!ipcRenderer) return () => {};
+  if (!ipcRenderer) {
+    return () => {};
+  }
   const cleanup: unknown = ipcRenderer.on(channel, listener);
   return typeof cleanup === "function" ? (cleanup as () => void) : () => {};
 }

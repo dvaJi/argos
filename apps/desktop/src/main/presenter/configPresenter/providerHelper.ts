@@ -1,7 +1,8 @@
 import { eventBus, SendTarget } from "#/eventbus";
 import { CONFIG_EVENTS } from "#/events";
-import { checkRequiresRebuild, ProviderBatchUpdate, ProviderChange } from "@argos/shared/provider-operations";
-import { LLM_PROVIDER } from "@argos/shared/presenter";
+import type { ProviderBatchUpdate, ProviderChange } from "@argos/shared/provider-operations";
+import { checkRequiresRebuild } from "@argos/shared/provider-operations";
+import type { LLM_PROVIDER } from "@argos/shared/presenter";
 import type { StoreLike } from "@argos/backend-core";
 
 type SetSetting = <T>(key: string, value: T) => void;
@@ -50,7 +51,9 @@ export class ProviderHelper {
       let hasValidProvider = false;
 
       for (const item of providers) {
-        if (!item || typeof item.id !== "string") continue;
+        if (!item || typeof item.id !== "string") {
+          continue;
+        }
 
         // Check if this is a valid provider entry (must have apiType)
         if ((item as any).apiType) {

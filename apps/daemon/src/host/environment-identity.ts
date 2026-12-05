@@ -24,7 +24,9 @@ export function loadOrCreateEnvironmentId(dataDir: string): string {
   try {
     if (existsSync(path)) {
       const value = readFileSync(path, "utf8").trim();
-      if (value) return value;
+      if (value) {
+        return value;
+      }
     }
     const id = randomUUID();
     if (existsSync(path)) {
@@ -37,7 +39,9 @@ export function loadOrCreateEnvironmentId(dataDir: string): string {
     // A concurrent daemon may have created the file between the checks.
     try {
       const value = readFileSync(path, "utf8").trim();
-      if (value) return value;
+      if (value) {
+        return value;
+      }
     } catch {
       // Fall through to an ephemeral identity; startup must remain available.
     }

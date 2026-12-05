@@ -26,7 +26,9 @@ export interface LocalApi {
 
 /** Reads the preload-exposed local API surface without hard global references. */
 function getPreloadLocalApi(): LocalApi | undefined {
-  if (typeof window === "undefined") return undefined;
+  if (typeof window === "undefined") {
+    return undefined;
+  }
   return (window as unknown as { api?: LocalApi }).api;
 }
 
@@ -58,7 +60,9 @@ export const browserLocalApi: LocalApi = {
  * not loaded.
  */
 export function getLocalApi(): LocalApi {
-  if (isBrowserMode()) return browserLocalApi;
+  if (isBrowserMode()) {
+    return browserLocalApi;
+  }
   const preloadApi = getPreloadLocalApi();
   if (!preloadApi) {
     throw new Error("preload local API is not available");

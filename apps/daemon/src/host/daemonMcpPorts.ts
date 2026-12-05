@@ -12,8 +12,8 @@ import {
   DifyKnowledgeServer,
   FastGptKnowledgeServer,
   RagflowKnowledgeServer,
-  type McpHostPorts,
 } from "@argos/mcp-runtime";
+import type { McpHostPorts } from "@argos/mcp-runtime";
 import { BuiltinKnowledgeServer } from "@argos/backend-core";
 import type { IEventPublisher } from "@argos/backend-core";
 import type { McpElicitationDecision, McpElicitationRequestPayload } from "@argos/shared/presenter";
@@ -42,7 +42,9 @@ type SamplingProvider = {
 export function pickSamplingModelId(provider: SamplingProvider): string | null {
   const disabled = new Set(provider.disabledModels ?? []);
   const explicit = (provider.enabledModels ?? []).find((id) => typeof id === "string" && id && !disabled.has(id));
-  if (explicit) return explicit;
+  if (explicit) {
+    return explicit;
+  }
   const model = [...(provider.models ?? []), ...(provider.customModels ?? [])].find(
     (entry) => typeof entry?.id === "string" && entry.id && !disabled.has(entry.id) && entry.enabled !== false,
   );
@@ -117,7 +119,9 @@ export function createDaemonMcpPorts(deps: {
   const elicitationBridge: DaemonElicitationBridge = {
     resolveDecision(decision: McpElicitationDecision): boolean {
       const pending = pendingElicitations.get(decision.requestId);
-      if (!pending) return false;
+      if (!pending) {
+        return false;
+      }
       pendingElicitations.delete(decision.requestId);
       pending.resolve(decision);
       // Every window received the request; let the others dismiss their dialog.
@@ -126,7 +130,9 @@ export function createDaemonMcpPorts(deps: {
     },
     cancelRequest(requestId: string, reason?: string): boolean {
       const pending = pendingElicitations.get(requestId);
-      if (!pending) return false;
+      if (!pending) {
+        return false;
+      }
       pendingElicitations.delete(requestId);
       pending.reject(new Error(reason || "Elicitation cancelled"));
       deps.eventPublisher.publish("mcp.elicitation.cancelled", { requestId });
@@ -556,8 +562,12 @@ export function createDaemonMcpPorts(deps: {
           }
         ).getProviders();
         const provider = providers.find((p) => p.id === providerId);
-        if (!provider?.apiKey) throw new Error(`Provider ${providerId} not found or no API key`);
-        if (!provider.baseUrl) throw new Error(`Provider ${providerId} has no baseUrl configured`);
+        if (!provider?.apiKey) {
+          throw new Error(`Provider ${providerId} not found or no API key`);
+        }
+        if (!provider.baseUrl) {
+          throw new Error(`Provider ${providerId} has no baseUrl configured`);
+        }
         if (provider.apiType === "anthropic") {
           throw new Error(
             "Anthropic native API is not OpenAI-compatible. Configure an OpenAI-compatible proxy baseUrl for MCP sampling.",
@@ -566,7 +576,9 @@ export function createDaemonMcpPorts(deps: {
 
         let base = provider.baseUrl.replace(/\/+$/, "");
         if (!base.includes("/chat/completions")) {
-          if (!base.endsWith("/v1")) base += "/v1";
+          if (!base.endsWith("/v1")) {
+            base += "/v1";
+          }
           base += "/chat/completions";
         }
 

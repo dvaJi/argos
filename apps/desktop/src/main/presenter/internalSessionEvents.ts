@@ -1,4 +1,4 @@
-import { EventEmitter } from "events";
+import { EventEmitter } from "node:events";
 import type { AssistantMessageBlock } from "@argos/shared/types/agent-interface";
 
 type ArgosInternalSessionRuntimeStatus = "idle" | "generating" | "blocked" | "done" | "error";

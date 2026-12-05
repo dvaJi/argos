@@ -1,4 +1,5 @@
-import { defineTool, type InlineExtension } from "@earendil-works/pi-coding-agent";
+import { defineTool } from "@earendil-works/pi-coding-agent";
+import type { InlineExtension } from "@earendil-works/pi-coding-agent";
 import { unsafe } from "@earendil-works/pi-schema";
 import type { MCPToolDefinition, MCPToolResponse } from "@argos/shared/types/core/mcp";
 

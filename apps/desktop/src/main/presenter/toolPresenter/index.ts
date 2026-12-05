@@ -9,15 +9,17 @@ import type { AgentToolAccessContext, AgentToolProgressUpdate } from "@argos/sha
 import type { PermissionMode } from "@argos/shared/types/agent-interface";
 import { resolveToolOffloadTemplatePath } from "#/lib/agentRuntime/sessionPaths";
 import { QUESTION_TOOL_NAME } from "#/lib/agentRuntime/questionTool";
-import { ToolMapper, type ToolSource } from "./toolMapper";
-import { AgentToolManager, type AgentToolCallResult } from "./agentTools/agentToolManager";
+import { ToolMapper } from "./toolMapper";
+import type { ToolSource } from "./toolMapper";
+import { AgentToolManager } from "./agentTools/agentToolManager";
+import type { AgentToolCallResult } from "./agentTools/agentToolManager";
 import { IMAGE_GENERATE_TOOL_NAME } from "./agentTools/agentImageGenerationTool";
 import { UPDATE_PLAN_TOOL_NAME } from "./agentTools/agentPlanTool";
 import { AGENT_TAPE_TOOL_SERVER_NAME, TAPE_TOOL_NAMES } from "./agentTools/agentTapeTools";
 import type { AgentToolRuntimePort } from "./runtimePorts";
 import { createAgentToolErrorResult, createAgentToolSuccessResult } from "@argos/shared/lib/agentToolResultEnvelope";
 import { jsonrepair } from "jsonrepair";
-import { CommandPermissionService } from "../permission";
+import type { CommandPermissionService } from "../permission";
 import { YO_BROWSER_TOOL_NAMES } from "../browser/YoBrowserToolDefinitions";
 
 interface PreCheckedPermissionResult {
@@ -210,7 +212,9 @@ export class ToolPresenter implements IToolPresenter {
       );
       const disabledAgentToolSet = new Set(normalizeToolNames(context.disabledAgentTools));
       const dedupedAgentDefs = agentDefs.filter((tool) => {
-        if (!mapper.hasTool(tool.function.name)) return true;
+        if (!mapper.hasTool(tool.function.name)) {
+          return true;
+        }
         console.warn(`[ToolPresenter] Tool name conflict for '${tool.function.name}', preferring MCP tool.`);
         return false;
       });
@@ -528,14 +532,8 @@ export class ToolPresenter implements IToolPresenter {
     if (toolNames.has("exec")) {
       lines.push(
         "Use `exec` for file discovery, content search, git, build, test, lint, package manager, and other CLI workflows.",
-      );
-      lines.push(
         "`exec.cwd` may target paths outside the workspace in Full Access mode; default mode asks before using external paths.",
-      );
-      lines.push(
         "Prefer shell-native discovery and search inside `exec`, such as `rg -n`, `rg --files`, `git status`, and project verification commands.",
-      );
-      lines.push(
         "Use `background: true` when you know a command should detach immediately; otherwise a foreground `exec` may yield a running `sessionId` after `yieldMs`.",
       );
     }
@@ -555,8 +553,10 @@ export class ToolPresenter implements IToolPresenter {
 
     const hasOffloadTools = Array.from(toolNames).some((name) => OFFLOAD_TOOL_NAMES.has(name));
     if (hasOffloadTools) {
-      lines.push("Tool outputs may be offloaded when large.");
-      lines.push(`When you see an offload stub, the full output is stored at: ${offloadPath}`);
+      lines.push(
+        "Tool outputs may be offloaded when large.",
+        `When you see an offload stub, the full output is stored at: ${offloadPath}`,
+      );
       if (toolNames.has("read")) {
         lines.push("Use `read` to inspect that path when you need the full output.");
       }
@@ -696,9 +696,9 @@ export class ToolPresenter implements IToolPresenter {
       lines.push("- Prefer `load_url` to create the session browser and handle navigation.");
     }
     if (toolNames.has("cdp_send")) {
-      lines.push("- Use `cdp_send` for DOM inspection, scripted interaction, screenshots, and low-level CDP commands.");
-      lines.push("- Avoid using `cdp_send` `Page.navigate` for normal navigation unless needed.");
       lines.push(
+        "- Use `cdp_send` for DOM inspection, scripted interaction, screenshots, and low-level CDP commands.",
+        "- Avoid using `cdp_send` `Page.navigate` for normal navigation unless needed.",
         "- If `cdp_send` reports `yobrowser_unavailable`, call `get_browser_status`, then use `load_url` with the target URL when available.",
       );
     }

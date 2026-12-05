@@ -5,7 +5,7 @@
 
 import { app } from "electron";
 import { optimizer } from "@electron-toolkit/utils";
-import { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
+import type { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
 import { eventBus } from "#/eventbus";
 import { WINDOW_EVENTS, TRAY_EVENTS, FLOATING_BUTTON_EVENTS, SETTINGS_EVENTS } from "#/events";
 import { handleShowHiddenWindow } from "#/utils";

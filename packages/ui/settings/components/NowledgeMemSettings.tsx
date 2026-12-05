@@ -19,7 +19,7 @@ export default function NowledgeMemSettings() {
   const [config, setConfig] = useState({
     baseUrl: "http://127.0.0.1:14242",
     apiKey: "",
-    timeout: 30000,
+    timeout: 30_000,
   });
 
   const isEditingTimeoutRef = useRef(false);
@@ -31,8 +31,10 @@ export default function NowledgeMemSettings() {
   const timeoutSeconds = Math.round(config.timeout / 1000);
 
   const handleTimeoutChange = (value: string | number) => {
-    const numericValue = typeof value === "string" ? parseInt(value, 10) : value;
-    if (isNaN(numericValue)) return;
+    const numericValue = typeof value === "string" ? Number.parseInt(value, 10) : value;
+    if (Number.isNaN(numericValue)) {
+      return;
+    }
     const clampedValue = Math.min(Math.max(numericValue, minTimeoutSeconds), maxTimeoutSeconds);
     setConfig((prev) => ({ ...prev, timeout: clampedValue * 1000 }));
   };
@@ -42,12 +44,14 @@ export default function NowledgeMemSettings() {
     (async () => {
       try {
         const savedConfig = await nowledgeMemClient.getConfig();
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         if (savedConfig) {
           setConfig((prev) => ({
             ...prev,
             ...savedConfig,
-            timeout: savedConfig.timeout && !isNaN(savedConfig.timeout) ? savedConfig.timeout : prev.timeout,
+            timeout: savedConfig.timeout && !Number.isNaN(savedConfig.timeout) ? savedConfig.timeout : prev.timeout,
           }));
         }
       } catch (error) {
@@ -97,7 +101,7 @@ export default function NowledgeMemSettings() {
       const defaultConfig = {
         baseUrl: "http://127.0.0.1:14242",
         apiKey: "",
-        timeout: 30000,
+        timeout: 30_000,
       };
       await nowledgeMemClient.updateConfig(defaultConfig);
       setConfig(defaultConfig);

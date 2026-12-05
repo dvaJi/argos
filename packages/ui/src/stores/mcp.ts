@@ -67,11 +67,15 @@ export const mcpStore = new Store<McpState>({
 });
 
 const normalizeEnabledToolNames = (value: unknown): Array<string> => {
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value)) {
+    return [];
+  }
   return Array.from(
     new Set(
       value.flatMap((item) => {
-        if (typeof item !== "string") return [];
+        if (typeof item !== "string") {
+          return [];
+        }
         const trimmed = item.trim();
         return trimmed ? [trimmed] : [];
       }),
@@ -80,7 +84,9 @@ const normalizeEnabledToolNames = (value: unknown): Array<string> => {
 };
 
 const hasSameToolList = (left: Array<string>, right: Array<string>): boolean => {
-  if (left.length !== right.length) return false;
+  if (left.length !== right.length) {
+    return false;
+  }
   return left.every((item, index) => item === right[index]);
 };
 
@@ -94,9 +100,13 @@ const persistEnabledToolNames = async (names: Array<string>) => {
 
 const setEnabledToolNames = async (names: Array<string>, persist = true): Promise<void> => {
   const normalized = normalizeEnabledToolNames(names);
-  if (hasSameToolList(mcpStore.state.enabledToolNames, normalized)) return;
+  if (hasSameToolList(mcpStore.state.enabledToolNames, normalized)) {
+    return;
+  }
   mcpStore.setState((s) => ({ ...s, enabledToolNames: normalized }));
-  if (persist) await persistEnabledToolNames(normalized);
+  if (persist) {
+    await persistEnabledToolNames(normalized);
+  }
 };
 
 const loadEnabledToolNames = async () => {
@@ -113,7 +123,9 @@ const isPluginOwnedServerConfig = (serverConfig?: Partial<MCPServerConfig> | nul
   Boolean(serverConfig?.ownerPluginId || serverConfig?.source === "plugin");
 
 export const isPluginOwnedServerName = (serverName?: string | null): boolean => {
-  if (!serverName) return false;
+  if (!serverName) {
+    return false;
+  }
   return isPluginOwnedServerConfig(mcpStore.state.config.mcpServers?.[serverName]);
 };
 
@@ -177,7 +189,9 @@ const syncEnabledToolsWithDefinitions = async (toolDefs: Array<MCPToolDefinition
 };
 
 const syncConfigFromQuery = (data?: { mcpServers: Record<string, MCPServerConfig>; mcpEnabled: boolean } | null) => {
-  if (!data) return;
+  if (!data) {
+    return;
+  }
 
   const previousMcpEnabled = mcpStore.state.config.mcpEnabled;
   const previousReady = mcpStore.state.config.ready;
@@ -237,10 +251,14 @@ export const loadConfig = async () => {
 
 const startEnabledServers = async () => {
   for (const [serverName, serverConfig] of Object.entries(mcpStore.state.config.mcpServers)) {
-    if (!serverConfig.enabled || isPluginOwnedServerConfig(serverConfig)) continue;
+    if (!serverConfig.enabled || isPluginOwnedServerConfig(serverConfig)) {
+      continue;
+    }
     try {
       const running = await mcpClient.isServerRunning(serverName);
-      if (!running) await mcpClient.startServer(serverName);
+      if (!running) {
+        await mcpClient.startServer(serverName);
+      }
     } catch (error) {
       console.error("Failed to auto-start MCP server", serverName, error);
     }
@@ -278,7 +296,9 @@ const updateServerStatus = async (serverName: string, noRefresh = false) => {
       await Promise.all([loadTools(), loadClients()]);
     }
 
-    if (!mcpStore.state.config.mcpEnabled) return;
+    if (!mcpStore.state.config.mcpEnabled) {
+      return;
+    }
 
     if (isRunning) {
       const serverTools = mcpStore.state.tools.flatMap((tool) =>
@@ -303,7 +323,9 @@ const updateServerStatus = async (serverName: string, noRefresh = false) => {
 };
 
 export const loadTools = async () => {
-  if (!mcpStore.state.config.ready) return;
+  if (!mcpStore.state.config.ready) {
+    return;
+  }
   try {
     const toolDefs = (await mcpClient.getAllToolDefinitions()) ?? [];
     if (mcpStore.state.config.mcpEnabled) {
@@ -329,7 +351,9 @@ export const loadTools = async () => {
 };
 
 const loadClients = async () => {
-  if (!mcpStore.state.config.ready) return;
+  if (!mcpStore.state.config.ready) {
+    return;
+  }
   try {
     const clients = (await mcpClient.getMcpClients()) ?? [];
     mcpStore.setState((s) => ({ ...s, clients }));
@@ -351,7 +375,9 @@ export const loadPrompts = async () => {
 };
 
 const loadResources = async () => {
-  if (!mcpStore.state.config.ready) return;
+  if (!mcpStore.state.config.ready) {
+    return;
+  }
   try {
     const resources = (await mcpClient.getAllResources()) ?? [];
     mcpStore.setState((s) => ({ ...s, resources }));
@@ -452,10 +478,14 @@ const removeServer = async (serverName: string) => {
 };
 
 const toggleServer = async (serverName: string) => {
-  if (mcpStore.state.serverLoadingStates[serverName]) return false;
+  if (mcpStore.state.serverLoadingStates[serverName]) {
+    return false;
+  }
 
   const serverConfig = mcpStore.state.config.mcpServers[serverName];
-  if (!serverConfig) return false;
+  if (!serverConfig) {
+    return false;
+  }
 
   const nextEnabled = !serverConfig.enabled;
   const previousConfig = { ...serverConfig };
@@ -479,8 +509,11 @@ const toggleServer = async (serverName: string) => {
     persisted = true;
 
     if (mcpStore.state.config.mcpEnabled) {
-      if (nextEnabled) await mcpClient.startServer(serverName);
-      else await mcpClient.stopServer(serverName);
+      if (nextEnabled) {
+        await mcpClient.startServer(serverName);
+      } else {
+        await mcpClient.stopServer(serverName);
+      }
     }
 
     await updateServerStatus(serverName);
@@ -519,8 +552,12 @@ const setServerRunning = async (
   }
 
   const serverConfig = mcpStore.state.config.mcpServers[serverName];
-  if (!serverConfig) return { success: false, error: `MCP server ${serverName} was not found` };
-  if (!mcpStore.state.config.mcpEnabled) return { success: false, error: "MCP is disabled" };
+  if (!serverConfig) {
+    return { success: false, error: `MCP server ${serverName} was not found` };
+  }
+  if (!mcpStore.state.config.mcpEnabled) {
+    return { success: false, error: "MCP is disabled" };
+  }
 
   mcpStore.setState((s) => ({
     ...s,
@@ -543,8 +580,11 @@ const setServerRunning = async (
       }));
     }
 
-    if (shouldRun) await mcpClient.startServer(serverName);
-    else await mcpClient.stopServer(serverName);
+    if (shouldRun) {
+      await mcpClient.startServer(serverName);
+    } else {
+      await mcpClient.stopServer(serverName);
+    }
     await updateServerStatus(serverName);
     mcpStore.setState((s) => ({
       ...s,
@@ -586,22 +626,34 @@ const callTool = async (toolName: string): Promise<CallToolResult> => {
 
     if (toolName === "glob_search") {
       const pattern = typeof params.pattern === "string" ? params.pattern.trim() : "";
-      if (!pattern) params.pattern = "**/*.md";
-      if (typeof params.root === "string" && params.root.trim() === "") delete params.root;
+      if (!pattern) {
+        params.pattern = "**/*.md";
+      }
+      if (typeof params.root === "string" && params.root.trim() === "") {
+        delete params.root;
+      }
       if (typeof params.excludePatterns === "string") {
         const parsed = params.excludePatterns
           .split(",")
           .map((item) => item.trim())
           .filter(Boolean);
-        if (parsed.length > 0) params.excludePatterns = parsed;
-        else delete params.excludePatterns;
+        if (parsed.length > 0) {
+          params.excludePatterns = parsed;
+        } else {
+          delete params.excludePatterns;
+        }
       }
       if (typeof params.maxResults === "string") {
         const parsed = Number(params.maxResults);
-        if (!Number.isNaN(parsed)) params.maxResults = parsed;
-        else delete params.maxResults;
+        if (!Number.isNaN(parsed)) {
+          params.maxResults = parsed;
+        } else {
+          delete params.maxResults;
+        }
       }
-      if (typeof params.sortBy === "string" && params.sortBy.trim() === "") delete params.sortBy;
+      if (typeof params.sortBy === "string" && params.sortBy.trim() === "") {
+        delete params.sortBy;
+      }
     }
 
     const request: CallToolRequest = {
@@ -645,20 +697,27 @@ export const getPrompt = async (prompt: PromptListEntry, args?: Record<string, u
       const customPrompts: Array<Prompt> = await configClient.getCustomPrompts();
       const matchedPrompt = customPrompts.find((p) => p.name === prompt.name);
 
-      if (!matchedPrompt) throw new Error(`Prompt not found: ${prompt.name}`);
-      if (!matchedPrompt.content || matchedPrompt.content.trim() === "")
+      if (!matchedPrompt) {
+        throw new Error(`Prompt not found: ${prompt.name}`);
+      }
+      if (!matchedPrompt.content || matchedPrompt.content.trim() === "") {
         throw new Error(`Prompt content is empty: ${prompt.name}`);
+      }
 
       let content = matchedPrompt.content;
 
       if (args && matchedPrompt.parameters) {
         const requiredParams = matchedPrompt.parameters.flatMap((param) => (param.required ? [param.name] : []));
         const missingParams = requiredParams.filter((paramName) => !(paramName in args));
-        if (missingParams.length > 0) throw new Error(`Missing required parameters: ${missingParams.join(", ")}`);
+        if (missingParams.length > 0) {
+          throw new Error(`Missing required parameters: ${missingParams.join(", ")}`);
+        }
 
         const validParamNames = new Set(matchedPrompt.parameters.map((param) => param.name));
         const invalidParams = Object.keys(args).filter((key) => !validParamNames.has(key));
-        if (invalidParams.length > 0) throw new Error(`Invalid parameters: ${invalidParams.join(", ")}`);
+        if (invalidParams.length > 0) {
+          throw new Error(`Invalid parameters: ${invalidParams.join(", ")}`);
+        }
 
         for (const [key, value] of Object.entries(args)) {
           if (value !== null && value !== undefined) {
@@ -666,7 +725,7 @@ export const getPrompt = async (prompt: PromptListEntry, args?: Record<string, u
             let startPos = 0;
             let pos;
             while ((pos = content.indexOf(placeholder, startPos)) !== -1) {
-              content = content.substring(0, pos) + String(value) + content.substring(pos + placeholder.length);
+              content = content.slice(0, pos) + String(value) + content.slice(pos + placeholder.length);
               startPos = pos + String(value).length;
             }
           }
@@ -676,8 +735,9 @@ export const getPrompt = async (prompt: PromptListEntry, args?: Record<string, u
       return { messages: [{ role: "user", content: { type: "text", text: content } }] };
     }
 
-    if (!mcpStore.state.config.mcpEnabled && !isPluginOwnedServerName(prompt.client?.name))
+    if (!mcpStore.state.config.mcpEnabled && !isPluginOwnedServerName(prompt.client?.name)) {
       throw new Error("MCP is disabled");
+    }
 
     return await mcpClient.getPrompt(prompt, args);
   } catch (error) {
@@ -687,8 +747,9 @@ export const getPrompt = async (prompt: PromptListEntry, args?: Record<string, u
 };
 
 const readResource = async (resource: ResourceListEntry): Promise<Resource> => {
-  if (!mcpStore.state.config.mcpEnabled && !isPluginOwnedServerName(resource.client?.name))
+  if (!mcpStore.state.config.mcpEnabled && !isPluginOwnedServerName(resource.client?.name)) {
     throw new Error("MCP is disabled");
+  }
   try {
     return await mcpClient.readResource(resource);
   } catch (error) {
@@ -703,7 +764,9 @@ let eventSubscriberCount = 0;
 let eventCleanups: Array<() => void> = [];
 
 const initEvents = () => {
-  if (eventCleanups.length > 0) return;
+  if (eventCleanups.length > 0) {
+    return;
+  }
   eventCleanups.push(
     mcpClient.onServerStarted(({ serverName }) => {
       console.log(`MCP server started: ${serverName}`);
@@ -715,9 +778,6 @@ const initEvents = () => {
         }
       });
     }),
-  );
-
-  eventCleanups.push(
     mcpClient.onServerStopped(({ serverName }) => {
       console.log(`MCP server stopped: ${serverName}`);
       updateServerStatus(serverName).then(() => {
@@ -728,9 +788,6 @@ const initEvents = () => {
         }
       });
     }),
-  );
-
-  eventCleanups.push(
     mcpClient.onConfigChanged((payload) => {
       console.log("MCP config changed", payload);
       syncConfigFromQuery(payload);
@@ -738,9 +795,6 @@ const initEvents = () => {
         console.error("Failed to update server statuses after config change:", error);
       });
     }),
-  );
-
-  eventCleanups.push(
     mcpClient.onServerStatusChanged(({ serverName, isRunning }) => {
       console.log(`MCP server ${serverName} status changed: ${isRunning}`);
       mcpStore.setState((s) => ({
@@ -748,9 +802,6 @@ const initEvents = () => {
         serverStatuses: { ...s.serverStatuses, [serverName]: isRunning },
       }));
     }),
-  );
-
-  eventCleanups.push(
     mcpClient.onToolCallResult((result) => {
       console.log(`MCP tool call result:`, result.functionName);
       if (result && result.functionName) {
@@ -760,9 +811,6 @@ const initEvents = () => {
         }));
       }
     }),
-  );
-
-  eventCleanups.push(
     configClient.onCustomPromptsChanged(() => {
       console.log("Custom prompts changed, reloading prompts list");
       void loadPrompts();
@@ -773,7 +821,9 @@ const initEvents = () => {
 const cleanupEvents = () => {
   const cleanups = eventCleanups;
   eventCleanups = [];
-  for (const cleanup of cleanups) cleanup();
+  for (const cleanup of cleanups) {
+    cleanup();
+  }
 };
 
 const initMcp = async () => {
@@ -863,8 +913,12 @@ const getAllServerList = (state: McpState = mcpStore.state) => {
   return servers.sort((a, b) => {
     const aIsInmemory = a.type === "inmemory" || a.source === "argos";
     const bIsInmemory = b.type === "inmemory" || b.source === "argos";
-    if (aIsInmemory && !bIsInmemory) return -1;
-    if (!aIsInmemory && bIsInmemory) return 1;
+    if (aIsInmemory && !bIsInmemory) {
+      return -1;
+    }
+    if (!aIsInmemory && bIsInmemory) {
+      return 1;
+    }
     return 0;
   });
 };
@@ -897,7 +951,9 @@ export function useInitMcp() {
     void initMcp().catch((error) => console.error("Failed to initialize MCP store:", error));
     return () => {
       eventSubscriberCount = Math.max(0, eventSubscriberCount - 1);
-      if (eventSubscriberCount === 0) cleanupEvents();
+      if (eventSubscriberCount === 0) {
+        cleanupEvents();
+      }
     };
   }, []);
 }

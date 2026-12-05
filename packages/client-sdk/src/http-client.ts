@@ -1,10 +1,5 @@
-import {
-  getArgosRouteContract,
-  type ArgosRouteName,
-  type ArgosRouteInput,
-  type ArgosRouteOutput,
-  hasArgosRouteContract,
-} from "@argos/shared-contracts/routes";
+import { getArgosRouteContract, hasArgosRouteContract } from "@argos/shared-contracts/routes";
+import type { ArgosRouteName, ArgosRouteInput, ArgosRouteOutput } from "@argos/shared-contracts/routes";
 
 export type HttpClientOptions = {
   baseUrl: string;
@@ -20,7 +15,7 @@ export class HttpClient {
   constructor(options: HttpClientOptions) {
     this.baseUrl = options.baseUrl.replace(/\/$/, "");
     this.token = options.token ?? "";
-    this.timeoutMs = options.timeoutMs ?? 30000;
+    this.timeoutMs = options.timeoutMs ?? 30_000;
   }
 
   async invoke<T extends ArgosRouteName>(routeName: T, input: ArgosRouteInput<T>): Promise<ArgosRouteOutput<T>> {

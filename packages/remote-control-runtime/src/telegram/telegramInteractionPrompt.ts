@@ -41,12 +41,10 @@ const formatPermissionBody = (interaction: RemotePendingInteraction): string => 
   }
 
   if (permission?.description?.trim()) {
-    lines.push("");
-    lines.push(permission.description.trim());
+    lines.push("", permission.description.trim());
   }
 
-  lines.push("");
-  lines.push("Tap a button or reply with ALLOW / DENY.");
+  lines.push("", "Tap a button or reply with ALLOW / DENY.");
   return lines.join("\n");
 };
 
@@ -61,8 +59,8 @@ const formatQuestionBody = (interaction: RemotePendingInteraction): string => {
   lines.push(question?.question?.trim() || interaction.toolName || "Answer required");
 
   if (question?.options?.length) {
-    lines.push("");
     lines.push(
+      "",
       ...question.options.map((option, index) =>
         option.description?.trim()
           ? `${index + 1}. ${option.label} - ${option.description.trim()}`

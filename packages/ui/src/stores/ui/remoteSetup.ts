@@ -69,7 +69,9 @@ async function closeRemoteDialog(): Promise<void> {
 async function saveWorkspace(workspace: WorkspaceDraft): Promise<void> {
   const { handlers, pendingCredentialRef } = remoteSetupStore.state;
   if (!handlers) {
-    if (pendingCredentialRef) await closeRemoteDialog();
+    if (pendingCredentialRef) {
+      await closeRemoteDialog();
+    }
     return;
   }
   await handlers.onSave(workspace);
@@ -80,7 +82,9 @@ async function saveWorkspace(workspace: WorkspaceDraft): Promise<void> {
 async function saveWorkspaceAndSwitch(workspace: WorkspaceDraft): Promise<void> {
   const { handlers, pendingCredentialRef } = remoteSetupStore.state;
   if (!handlers?.onSaveAndSwitch) {
-    if (pendingCredentialRef) await closeRemoteDialog();
+    if (pendingCredentialRef) {
+      await closeRemoteDialog();
+    }
     return;
   }
   await handlers.onSaveAndSwitch(workspace);

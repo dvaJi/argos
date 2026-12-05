@@ -1,4 +1,4 @@
-import {
+import type {
   ILlmProviderPresenter,
   LLM_PROVIDER,
   LLMResponse,
@@ -16,14 +16,17 @@ import {
   RateLimitQueueSnapshot,
 } from "@argos/shared/presenter";
 import { ApiEndpointType, ModelType } from "@argos/shared/model";
-import { normalizeImageGenerationOptions, type ImageGenerationOptions } from "@argos/shared/imageGenerationSettings";
-import { normalizeVideoGenerationOptions, type VideoGenerationOptions } from "@argos/shared/videoGenerationSettings";
-import { ProviderChange, ProviderBatchUpdate } from "@argos/shared/provider-operations";
+import { normalizeImageGenerationOptions } from "@argos/shared/imageGenerationSettings";
+import type { ImageGenerationOptions } from "@argos/shared/imageGenerationSettings";
+import { normalizeVideoGenerationOptions } from "@argos/shared/videoGenerationSettings";
+import type { VideoGenerationOptions } from "@argos/shared/videoGenerationSettings";
+import type { ProviderChange, ProviderBatchUpdate } from "@argos/shared/provider-operations";
 import { isProviderDbBackedProvider } from "@argos/shared/providerDeeplink";
 import { eventBus } from "#/eventbus";
 import { CONFIG_EVENTS, PROVIDER_DB_EVENTS } from "#/events";
-import { BaseLLMProvider, isAudioTranscriptionNotSupportedError } from "./baseProvider";
-import { ProviderConfig, StreamState } from "./types";
+import type { BaseLLMProvider } from "./baseProvider";
+import { isAudioTranscriptionNotSupportedError } from "./baseProvider";
+import type { ProviderConfig, StreamState } from "./types";
 import { RateLimitManager } from "./managers/rateLimitManager";
 import { ProviderInstanceManager } from "./managers/providerInstanceManager";
 import { ModelManager } from "./managers/modelManager";
@@ -31,7 +34,7 @@ import { OllamaManager } from "./managers/ollamaManager";
 import { EmbeddingManager } from "./managers/embeddingManager";
 import { ModelScopeSyncManager } from "./managers/modelScopeSyncManager";
 import type { OllamaProvider } from "./providers/ollamaProvider";
-import { ShowResponse } from "ollama";
+import type { ShowResponse } from "ollama";
 import type { ProviderMcpRuntimePort } from "./runtimePorts";
 
 const createAbortError = (): Error => {
@@ -607,7 +610,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
           const testMessage = [{ role: "user" as const, content: "hi" }];
           const response: LLMResponse | null = await Promise.race([
             provider.completions(testMessage, modelId, 0.1, 10),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 60000)),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 60_000)),
           ]);
           // Check whether the response is valid
           if (response && (response.content || response.content === "" || response.reasoning_content)) {

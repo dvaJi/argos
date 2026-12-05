@@ -1,4 +1,4 @@
-import path from "path";
+import path from "node:path";
 import { detectMimeType, isLikelyTextFile } from "@argos/file-adapters/mime";
 
 const TEXT_LIKE_MIMES = new Set([

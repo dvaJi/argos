@@ -1,5 +1,6 @@
 import type { MCPToolDefinition } from "@argos/shared/presenter";
-import { jsonSchema, tool, type ToolSet } from "ai";
+import { jsonSchema, tool } from "ai";
+import type { ToolSet } from "ai";
 
 type JsonSchema = Record<string, unknown>;
 const UNSAFE_TOOL_NAMES = new Set(["__proto__", "constructor", "prototype"]);

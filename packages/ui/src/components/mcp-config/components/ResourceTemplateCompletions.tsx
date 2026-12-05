@@ -1,4 +1,5 @@
-import { type FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import { Input } from "#shadcn/components/ui/input";
 import { Label } from "#shadcn/components/ui/label";
 import { createMcpClient } from "#api/McpClient";
@@ -31,12 +32,16 @@ export const ResourceTemplateCompletions: FC<ResourceTemplateCompletionsProps> =
   useEffect(() => {
     const timers = debounceTimers.current;
     return () => {
-      for (const timer of timers.values()) clearTimeout(timer);
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
       timers.clear();
     };
   }, [debounceTimers]);
 
-  if (placeholders.length === 0) return null;
+  if (placeholders.length === 0) {
+    return null;
+  }
 
   const setValue = (key: string, value: string) => {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -45,7 +50,9 @@ export const ResourceTemplateCompletions: FC<ResourceTemplateCompletionsProps> =
   const fetchCompletions = (argName: string, currentValue: string) => {
     const timerKey = `${uriTemplate}:${argName}`;
     const existing = debounceTimers.current.get(timerKey);
-    if (existing) clearTimeout(existing);
+    if (existing) {
+      clearTimeout(existing);
+    }
     debounceTimers.current.set(
       timerKey,
       setTimeout(async () => {
@@ -145,7 +152,9 @@ function parsePlaceholders(uriTemplate: string): Array<string> {
   const names: Array<string> = [];
   for (const match of uriTemplate.matchAll(EXPRESSION)) {
     for (const name of expressionVariables(match[2])) {
-      if (!names.includes(name)) names.push(name);
+      if (!names.includes(name)) {
+        names.push(name);
+      }
     }
   }
   return names;
@@ -156,11 +165,13 @@ function parsePlaceholders(uriTemplate: string): Array<string> {
  * Expressions without any filled value are left as-is.
  */
 function expandTemplate(uriTemplate: string, values: Record<string, string>): string {
-  return uriTemplate.replace(EXPRESSION, (expression, operator: string, body: string) => {
+  return uriTemplate.replaceAll(EXPRESSION, (expression, operator: string, body: string) => {
     const filled = expressionVariables(body)
       .map((name) => [name, values[name]?.trim() ?? ""] as const)
       .filter(([, value]) => value.length > 0);
-    if (filled.length === 0) return expression;
+    if (filled.length === 0) {
+      return expression;
+    }
     const reserved = operator === "+" || operator === "#";
     const encode = (value: string) => (reserved ? encodeURI(value) : encodeURIComponent(value));
     switch (operator) {

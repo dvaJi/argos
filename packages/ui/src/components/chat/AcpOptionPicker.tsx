@@ -24,7 +24,9 @@ type EntryGroup = { key: string; label: string; labId: string | null };
 
 const labGroup = (rawLab: string): EntryGroup => {
   const canonical = canonicalLab(rawLab);
-  if (canonical) return { key: `__lab__${canonical}`, label: LABS[canonical]!.name, labId: canonical };
+  if (canonical) {
+    return { key: `__lab__${canonical}`, label: LABS[canonical]!.name, labId: canonical };
+  }
   return { key: `__lab__${rawLab.trim().toLowerCase()}`, label: rawLab.trim(), labId: null };
 };
 
@@ -38,7 +40,9 @@ const resolveGroup = (entry: AcpOptionEntry): EntryGroup => {
   const groupId = entry.groupId?.trim();
   if (groupId) {
     const lab = canonicalLab(groupId) ?? (entry.groupLabel ? canonicalLab(entry.groupLabel) : null);
-    if (lab) return labGroup(lab);
+    if (lab) {
+      return labGroup(lab);
+    }
     return { key: groupId, label: entry.groupLabel?.trim() || groupId, labId: null };
   }
   // A `x/y` prefix is only an org when it names a known lab — Codex-style
@@ -46,11 +50,17 @@ const resolveGroup = (entry: AcpOptionEntry): EntryGroup => {
   // must group by the model family, not one group per model.
   const prefix = slashPrefix(entry.value) ?? slashPrefix(entry.label);
   const prefixLab = prefix ? canonicalLab(prefix) : null;
-  if (prefixLab) return labGroup(prefixLab);
+  if (prefixLab) {
+    return labGroup(prefixLab);
+  }
   const inferred = inferLabFromModel(entry.value, entry.label);
-  if (inferred) return labGroup(inferred);
+  if (inferred) {
+    return labGroup(inferred);
+  }
   // Unknown org-looking prefix (`nousresearch/hermes-4`): keep it as its own group.
-  if (prefix && !/\d/.test(prefix)) return labGroup(prefix);
+  if (prefix && !/\d/.test(prefix)) {
+    return labGroup(prefix);
+  }
   return { key: "__default__", label: "", labId: null };
 };
 
@@ -66,7 +76,9 @@ const slashPrefix = (text: string): string | null => {
  */
 const displayLabel = (entry: { label: string }): string => {
   const prefix = slashPrefix(entry.label);
-  if (!prefix || !(canonicalLab(prefix) || !/\d/.test(prefix))) return entry.label;
+  if (!prefix || !(canonicalLab(prefix) || !/\d/.test(prefix))) {
+    return entry.label;
+  }
   return entry.label.slice(entry.label.indexOf("/") + 1);
 };
 
@@ -124,7 +136,9 @@ const Pill = ({
  */
 const LabIcon = ({ labId, className }: { labId: string | null; className: string }) => {
   const lab = labId ? LABS[labId] : undefined;
-  if (!lab) return <Icon icon="lucide:box" className={`${className} shrink-0 text-muted-foreground`} />;
+  if (!lab) {
+    return <Icon icon="lucide:box" className={`${className} shrink-0 text-muted-foreground`} />;
+  }
   if (lab.mono) {
     const mask = `url("${lab.icon}") center / contain no-repeat`;
     return (
@@ -241,7 +255,9 @@ const AcpOptionPicker = ({
     Map<string, { label: string; labId: string | null; entries: Array<AcpOptionEntry> }>
   >((acc, entry) => {
     const g = resolveGroup(entry);
-    if (!acc.has(g.key)) acc.set(g.key, { label: g.label, labId: g.labId, entries: [] });
+    if (!acc.has(g.key)) {
+      acc.set(g.key, { label: g.label, labId: g.labId, entries: [] });
+    }
     acc.get(g.key)!.entries.push(entry);
     return acc;
   }, new Map());
@@ -260,14 +276,18 @@ const AcpOptionPicker = ({
 
   // Searching always spans everything; otherwise the rail scopes the list.
   const visibleGroups = (() => {
-    if (!isSearching && activeRail === "favorites") return [];
+    if (!isSearching && activeRail === "favorites") {
+      return [];
+    }
     const scoped =
       !isSearching && activeRail !== "all" ? filtered.filter((e) => resolveGroup(e).key === activeRail) : filtered;
     return [
       ...scoped
         .reduce<Map<string, { label: string; labId: string | null; entries: Array<AcpOptionEntry> }>>((acc, entry) => {
           const g = resolveGroup(entry);
-          if (!acc.has(g.key)) acc.set(g.key, { label: g.label, labId: g.labId, entries: [] });
+          if (!acc.has(g.key)) {
+            acc.set(g.key, { label: g.label, labId: g.labId, entries: [] });
+          }
           acc.get(g.key)!.entries.push(entry);
           return acc;
         }, new Map())
@@ -278,11 +298,15 @@ const AcpOptionPicker = ({
   const groupLimit = withFavorites && !isSearching && activeRail === "all" ? GROUP_LIMIT : Number.POSITIVE_INFINITY;
 
   const handleOpenChange = (next: boolean) => {
-    if (!next) setKeyword("");
+    if (!next) {
+      setKeyword("");
+    }
     onOpenChange(next);
   };
   const handleSelect = (entry: AcpOptionEntry) => {
-    if (entry.value !== currentValue) onSelect(option.id, entry.value);
+    if (entry.value !== currentValue) {
+      onSelect(option.id, entry.value);
+    }
     handleOpenChange(false);
   };
   const renderRow = (entry: AcpOptionEntry, keyPrefix = "") => (

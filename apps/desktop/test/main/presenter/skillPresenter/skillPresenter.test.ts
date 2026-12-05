@@ -903,7 +903,7 @@ describe("SkillPresenter", () => {
         success: false,
         error: "[SkillPresenter] Skill file too large: 6291456 bytes (max: 5242880)",
       });
-      expect(fs.readFileSync).not.toHaveBeenCalledWith(expect.stringContaining("/test-skill/SKILL.md"), "utf-8");
+      expect(fs.readFileSync).not.toHaveBeenCalledWith(expect.stringContaining("/test-skill/SKILL.md"), "utf8");
     });
 
     it("rejects file paths outside the skill root", async () => {
@@ -981,7 +981,7 @@ describe("SkillPresenter", () => {
       expect(fs.writeFileSync).toHaveBeenCalledWith(
         expect.stringContaining("/.lastActivity"),
         expect.any(String),
-        "utf-8",
+        "utf8",
       );
       expect(fs.writeFileSync).toHaveBeenCalled();
       expect(fs.renameSync).toHaveBeenCalled();
@@ -1058,7 +1058,7 @@ describe("SkillPresenter", () => {
       expect(fs.writeFileSync).toHaveBeenCalledWith(
         expect.stringContaining("/.lastActivity"),
         expect.any(String),
-        "utf-8",
+        "utf8",
       );
     });
 
@@ -1120,7 +1120,7 @@ describe("SkillPresenter", () => {
         content: "---\nname: draft-skill\ndescription: Draft\n---\n\n# Draft body",
       });
       expect(result).not.toHaveProperty("draftPath");
-      expect(fs.writeFileSync).toHaveBeenCalledWith(`${draftPath}/.lastActivity`, expect.any(String), "utf-8");
+      expect(fs.writeFileSync).toHaveBeenCalledWith(`${draftPath}/.lastActivity`, expect.any(String), "utf8");
     });
 
     it("installs draft content and removes the temp draft", async () => {
@@ -1519,12 +1519,12 @@ describe("SkillPresenter", () => {
       expect(fs.writeFileSync).toHaveBeenCalledWith(
         expect.stringContaining("/test-skill/SKILL.md"),
         "new content",
-        "utf-8",
+        "utf8",
       );
       expect(fs.writeFileSync).toHaveBeenCalledWith(
         expect.stringContaining("/.argos-meta/test-skill.json"),
         JSON.stringify(extension, null, 2),
-        "utf-8",
+        "utf8",
       );
     });
 
@@ -1548,7 +1548,7 @@ describe("SkillPresenter", () => {
       expect(fs.writeFileSync).toHaveBeenCalledWith(
         expect.stringContaining("/test-skill/SKILL.md"),
         "old skill content",
-        "utf-8",
+        "utf8",
       );
       expect(fs.writeFileSync).toHaveBeenCalledWith(
         expect.stringContaining("/.argos-meta/test-skill.json"),
@@ -1558,7 +1558,7 @@ describe("SkillPresenter", () => {
           runtimePolicy: { python: "auto", node: "auto" },
           scriptOverrides: {},
         }),
-        "utf-8",
+        "utf8",
       );
     });
   });
@@ -1659,7 +1659,7 @@ describe("SkillPresenter", () => {
       expect(fs.writeFileSync).toHaveBeenCalledWith(
         expect.stringContaining("/.argos-meta/test-skill.json"),
         JSON.stringify(extension, null, 2),
-        "utf-8",
+        "utf8",
       );
       expect(loaded).toEqual(extension);
     });
@@ -1676,7 +1676,7 @@ describe("SkillPresenter", () => {
 
       expect(content).toContain("Body");
       expect(fs.promises.stat).toHaveBeenCalledWith(expect.stringContaining("/test-skill/SKILL.md"));
-      expect(fs.promises.readFile).toHaveBeenCalledWith(expect.stringContaining("/test-skill/SKILL.md"), "utf-8");
+      expect(fs.promises.readFile).toHaveBeenCalledWith(expect.stringContaining("/test-skill/SKILL.md"), "utf8");
     });
 
     it("rejects oversized raw skill file reads", async () => {

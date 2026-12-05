@@ -2,7 +2,8 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import matter from "gray-matter";
-import { SkillPresenter, type SkillHostPorts } from "@argos/skills-runtime";
+import { SkillPresenter } from "@argos/skills-runtime";
+import type { SkillHostPorts } from "@argos/skills-runtime";
 import type { SkillMetadata } from "@argos/shared/types/skill";
 import type { IEventPublisher } from "@argos/backend-core";
 
@@ -42,7 +43,7 @@ class DaemonSkillSessionStateStore {
 
     try {
       // bun-file-io-exception: sync StoreLike-style port consumed synchronously by SkillPresenter.
-      const parsed = JSON.parse(fs.readFileSync(this.filePath, "utf-8")) as Record<
+      const parsed = JSON.parse(fs.readFileSync(this.filePath, "utf8")) as Record<
         string,
         StoredSkillSessionState | Array<string>
       >;
@@ -89,10 +90,14 @@ async function discoverSkillsInline(input: {
 }): Promise<{ skills: Array<SkillMetadata>; warnings: Array<unknown> }> {
   const skills: Array<SkillMetadata> = [];
   const warnings: Array<unknown> = [];
-  if (!fs.existsSync(input.skillsDir)) return { skills, warnings };
+  if (!fs.existsSync(input.skillsDir)) {
+    return { skills, warnings };
+  }
 
   const walk = async (dir: string, depth: number) => {
-    if (depth > input.maxDepth) return;
+    if (depth > input.maxDepth) {
+      return;
+    }
     let entries: Array<string>;
     try {
       entries = fs.readdirSync(dir);

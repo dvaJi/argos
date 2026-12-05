@@ -133,7 +133,9 @@ export class DaemonAcpAuthRuntime {
         processManager.setAuthElicitationHandler(agentId, null);
       });
       for (const [requestId, pending] of this.pendingAuthElicitations) {
-        if (pending.agentId !== agentId) continue;
+        if (pending.agentId !== agentId) {
+          continue;
+        }
         this.pendingAuthElicitations.delete(requestId);
         pending.resolve({ action: "cancel" });
       }
@@ -147,7 +149,9 @@ export class DaemonAcpAuthRuntime {
     content?: Record<string, string | number | boolean | Array<string>>,
   ): boolean {
     const pending = this.pendingAuthElicitations.get(requestId);
-    if (!pending) return false;
+    if (!pending) {
+      return false;
+    }
     this.pendingAuthElicitations.delete(requestId);
     if (action === "accept") {
       pending.resolve({ action: "accept", content: content ?? null });
@@ -301,7 +305,9 @@ export class DaemonAcpAuthRuntime {
         // can show them in the method-select state. Must not block the
         // authenticate call.
         void this.fetchAuthStatus(handle).then((status) => {
-          if (status) this.publish({ run, state: "running", authStatus: status });
+          if (status) {
+            this.publish({ run, state: "running", authStatus: status });
+          }
         });
         const authenticate = handle.connection.agent.request(acpMethods.agent.authenticate, {
           methodId: method.id,
@@ -363,7 +369,9 @@ export class DaemonAcpAuthRuntime {
                 name?: unknown;
                 email?: unknown;
               };
-              if (typeof view.label !== "string" || !view.label.trim()) return null;
+              if (typeof view.label !== "string" || !view.label.trim()) {
+                return null;
+              }
               return {
                 label: view.label.trim(),
                 description: typeof view.description === "string" && view.description.trim() ? view.description : null,
@@ -452,7 +460,9 @@ export class DaemonAcpAuthRuntime {
   }
 
   private handleOutput(run: ActiveRun, data: Uint8Array): void {
-    if (run.state !== "running") return;
+    if (run.state !== "running") {
+      return;
+    }
     run.totalBytes += data.byteLength;
     // Chunk the full buffer so no output is silently dropped; enforce the
     // total cap by force-killing a runaway process.

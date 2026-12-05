@@ -57,24 +57,50 @@ export function toGenerationSettings(): Partial<SessionGenerationSettings> | und
   const s = draftStore.state;
   const settings: Partial<SessionGenerationSettings> = {};
 
-  if (s.systemPrompt !== undefined) settings.systemPrompt = s.systemPrompt;
-  if (s.temperature !== undefined) settings.temperature = s.temperature;
-  if (s.topP !== undefined) settings.topP = s.topP;
-  if (s.contextLength !== undefined) settings.contextLength = s.contextLength;
-  if (s.maxTokens !== undefined) settings.maxTokens = s.maxTokens;
-  if (s.timeout !== undefined) settings.timeout = s.timeout;
-  if (s.thinkingBudget !== undefined) settings.thinkingBudget = s.thinkingBudget;
-  if (s.reasoningEffort !== undefined) settings.reasoningEffort = s.reasoningEffort;
-  if (s.reasoningVisibility !== undefined) settings.reasoningVisibility = s.reasoningVisibility;
-  if (s.verbosity !== undefined) settings.verbosity = s.verbosity;
-  if (s.serviceTier !== undefined) settings.serviceTier = s.serviceTier;
+  if (s.systemPrompt !== undefined) {
+    settings.systemPrompt = s.systemPrompt;
+  }
+  if (s.temperature !== undefined) {
+    settings.temperature = s.temperature;
+  }
+  if (s.topP !== undefined) {
+    settings.topP = s.topP;
+  }
+  if (s.contextLength !== undefined) {
+    settings.contextLength = s.contextLength;
+  }
+  if (s.maxTokens !== undefined) {
+    settings.maxTokens = s.maxTokens;
+  }
+  if (s.timeout !== undefined) {
+    settings.timeout = s.timeout;
+  }
+  if (s.thinkingBudget !== undefined) {
+    settings.thinkingBudget = s.thinkingBudget;
+  }
+  if (s.reasoningEffort !== undefined) {
+    settings.reasoningEffort = s.reasoningEffort;
+  }
+  if (s.reasoningVisibility !== undefined) {
+    settings.reasoningVisibility = s.reasoningVisibility;
+  }
+  if (s.verbosity !== undefined) {
+    settings.verbosity = s.verbosity;
+  }
+  if (s.serviceTier !== undefined) {
+    settings.serviceTier = s.serviceTier;
+  }
   if (s.forceInterleavedThinkingCompat !== undefined) {
     settings.forceInterleavedThinkingCompat = s.forceInterleavedThinkingCompat;
   }
   const normalizedImageGeneration = normalizeDraftImageGeneration(s.imageGeneration);
-  if (normalizedImageGeneration !== undefined) settings.imageGeneration = normalizedImageGeneration;
+  if (normalizedImageGeneration !== undefined) {
+    settings.imageGeneration = normalizedImageGeneration;
+  }
   const normalizedVideoGeneration = normalizeDraftVideoGeneration(s.videoGeneration);
-  if (normalizedVideoGeneration !== undefined) settings.videoGeneration = normalizedVideoGeneration;
+  if (normalizedVideoGeneration !== undefined) {
+    settings.videoGeneration = normalizedVideoGeneration;
+  }
 
   return Object.keys(settings).length > 0 ? settings : undefined;
 }

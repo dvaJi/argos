@@ -1,20 +1,21 @@
 import { FloatingButtonWindow } from "./FloatingButtonWindow";
-import { FloatingButtonConfig, FloatingButtonState, DEFAULT_FLOATING_BUTTON_CONFIG } from "./types";
+import type { FloatingButtonConfig, FloatingButtonState } from "./types";
+import { DEFAULT_FLOATING_BUTTON_CONFIG } from "./types";
 import {
   buildFloatingWidgetSnapshot,
   getPeekedCollapsedBounds,
   getWidgetSizeForSnapshot,
   repositionWidgetForResize,
   snapWidgetBoundsToEdge,
-  type FloatingWidgetDockSide,
-  type WidgetRect,
 } from "./layout";
+import type { FloatingWidgetDockSide, WidgetRect } from "./layout";
 import type { FloatingWidgetSnapshot } from "@argos/shared/types/floating-widget";
 import type { Agent, SessionWithState } from "@argos/shared/types/agent-interface";
-import { BrowserWindow, ipcMain, Menu, app, screen } from "electron";
+import type { BrowserWindow } from "electron";
+import { ipcMain, Menu, app, screen } from "electron";
 import { FLOATING_BUTTON_EVENTS } from "#/events";
 import { presenter } from "../index";
-import { IConfigPresenter } from "@argos/shared/presenter";
+import type { IConfigPresenter } from "@argos/shared/presenter";
 import { FLOATING_BUTTON_AVAILABLE } from "@argos/shared/featureFlags";
 
 const EMPTY_SNAPSHOT: FloatingWidgetSnapshot = {

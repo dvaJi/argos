@@ -1,5 +1,5 @@
 import { BrowserWindow, shell } from "electron";
-import { exec } from "child_process";
+import { exec } from "node:child_process";
 
 const GITHUB_DEVICE_URL = "https://github.com/login/device";
 
@@ -429,7 +429,7 @@ export class GitHubCopilotDeviceFlow {
           instructionWindow.close();
         }
         resolve();
-      }, 30000); // Auto close after 30 seconds
+      }, 30_000); // Auto close after 30 seconds
 
       // Handle window close
       instructionWindow.on("closed", () => {

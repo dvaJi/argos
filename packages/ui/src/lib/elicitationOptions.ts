@@ -19,7 +19,9 @@ type EnumShape = {
 export type ElicitationChoiceProperty = EnumShape & { items?: EnumShape };
 
 function optionsFrom(shape: EnumShape | undefined): Array<ElicitationOption> | null {
-  if (!shape) return null;
+  if (!shape) {
+    return null;
+  }
   if (Array.isArray(shape.enum)) {
     const names = Array.isArray(shape.enumNames) ? shape.enumNames : [];
     return shape.enum.map((value, index) => ({
@@ -30,7 +32,9 @@ function optionsFrom(shape: EnumShape | undefined): Array<ElicitationOption> | n
   const entries = (
     Array.isArray(shape.oneOf) ? shape.oneOf : Array.isArray(shape.anyOf) ? shape.anyOf : null
   ) as Array<ConstEntry> | null;
-  if (!entries) return null;
+  if (!entries) {
+    return null;
+  }
   const options = entries
     .filter((entry) => entry && entry.const !== undefined)
     .map((entry) => ({

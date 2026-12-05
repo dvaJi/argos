@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AWS_BEDROCK_PROVIDER, RENDERER_MODEL_META } from "@argos/shared/presenter";
+import type { AWS_BEDROCK_PROVIDER, RENDERER_MODEL_META } from "@argos/shared/presenter";
 import { useProviderStore } from "#/stores/providerStore";
 import { useModelStore } from "#/stores/modelStore";
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";
@@ -9,7 +9,8 @@ import { Button } from "#shadcn/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
 import { Icon } from "@iconify/react";
 import ProviderModelManager from "./ProviderModelManager";
-import ProviderDialogContainer, { type ProviderDialogKind } from "./ProviderDialogContainer";
+import ProviderDialogContainer from "./ProviderDialogContainer";
+import type { ProviderDialogKind } from "./ProviderDialogContainer";
 interface BedrockProviderSettingsDetailProps {
   provider: AWS_BEDROCK_PROVIDER;
   onProviderConfigured?: () => void;
@@ -53,7 +54,9 @@ export default function BedrockProviderSettingsDetail({
     setRegion(provider.credential?.region || "");
   }
   const isProviderReadyForOnboarding = (p: Pick<AWS_BEDROCK_PROVIDER, "credential" | "enable">) => {
-    if (!p.enable) return false;
+    if (!p.enable) {
+      return false;
+    }
     const credential = p.credential;
     return Boolean(
       credential?.accessKeyId?.trim() && credential?.secretAccessKey?.trim() && credential?.region?.trim(),
@@ -80,8 +83,8 @@ export default function BedrockProviderSettingsDetail({
     const result = await providerStore.updateAwsBedrockProviderConfig(provider.id, {
       credential: {
         accessKeyId: value,
-        secretAccessKey: secretAccessKey,
-        region: region,
+        secretAccessKey,
+        region,
       },
     });
     maybeEmitProviderConfigured(result.updated as AWS_BEDROCK_PROVIDER);
@@ -89,9 +92,9 @@ export default function BedrockProviderSettingsDetail({
   const handleSecretAccessKeyChange = async (value: string) => {
     const result = await providerStore.updateAwsBedrockProviderConfig(provider.id, {
       credential: {
-        accessKeyId: accessKeyId,
+        accessKeyId,
         secretAccessKey: value,
-        region: region,
+        region,
       },
     });
     maybeEmitProviderConfigured(result.updated as AWS_BEDROCK_PROVIDER);
@@ -99,15 +102,17 @@ export default function BedrockProviderSettingsDetail({
   const handleRegionChange = async (value: string) => {
     const result = await providerStore.updateAwsBedrockProviderConfig(provider.id, {
       credential: {
-        accessKeyId: accessKeyId,
-        secretAccessKey: secretAccessKey,
+        accessKeyId,
+        secretAccessKey,
         region: value || undefined,
       },
     });
     maybeEmitProviderConfigured(result.updated as AWS_BEDROCK_PROVIDER);
   };
   const validateCredential = async () => {
-    if (!provider.enable) return;
+    if (!provider.enable) {
+      return;
+    }
     try {
       const resp = await providerStore.checkProvider(provider.id);
       if (resp.isOk) {
@@ -181,7 +186,9 @@ export default function BedrockProviderSettingsDetail({
                 onChange={(e) => setAccessKeyId(String(e.target.value))}
                 onBlur={(ev) => void handleAccessKeyIdChange(String((ev.target as HTMLInputElement).value))}
                 onKeyUp={(e) => {
-                  if (e.key === "Enter") void handleAccessKeyIdChange(accessKeyId);
+                  if (e.key === "Enter") {
+                    void handleAccessKeyIdChange(accessKeyId);
+                  }
                 }}
                 type={showAccessKeyId ? "text" : "password"}
                 placeholder="Enter Access Key ID"
@@ -213,7 +220,9 @@ export default function BedrockProviderSettingsDetail({
                 onChange={(e) => setSecretAccessKey(String(e.target.value))}
                 onBlur={(ev) => void handleSecretAccessKeyChange(String((ev.target as HTMLInputElement).value))}
                 onKeyUp={(e) => {
-                  if (e.key === "Enter") void handleSecretAccessKeyChange(secretAccessKey);
+                  if (e.key === "Enter") {
+                    void handleSecretAccessKeyChange(secretAccessKey);
+                  }
                 }}
                 type={showSecretAccessKey ? "text" : "password"}
                 placeholder="Enter Secret Access Key"
@@ -244,7 +253,9 @@ export default function BedrockProviderSettingsDetail({
               onChange={(e) => setRegion(String(e.target.value))}
               onBlur={(ev) => void handleRegionChange(String((ev.target as HTMLInputElement).value))}
               onKeyUp={(e) => {
-                if (e.key === "Enter") void handleRegionChange(region);
+                if (e.key === "Enter") {
+                  void handleRegionChange(region);
+                }
               }}
               placeholder="e.g., us-east-1"
             />

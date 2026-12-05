@@ -84,10 +84,14 @@ export default function TraceDialog({ messageId, sessionId, onClose }: TraceDial
   const { loading, error, traces: traceList, selectedTraceId, manifests } = loadState;
   const [selectedManifestId, setSelectedManifestId] = useState<string | null>(null);
   const selectedTrace = (() => {
-    if (!traceList.length) return null;
+    if (!traceList.length) {
+      return null;
+    }
     if (selectedTraceId) {
       const matched = traceList.find((item) => item.id === selectedTraceId);
-      if (matched) return matched;
+      if (matched) {
+        return matched;
+      }
     }
     return traceList[0] ?? null;
   })();
@@ -95,16 +99,24 @@ export default function TraceDialog({ messageId, sessionId, onClose }: TraceDial
     .slice()
     .sort((a, b) => (a.manifest.assembledAt ?? a.createdAt) - (b.manifest.assembledAt ?? b.createdAt));
   const selectedManifest = (() => {
-    if (!manifests.length) return null;
+    if (!manifests.length) {
+      return null;
+    }
     if (selectedManifestId) {
       const matched = manifests.find((m) => m.manifest.viewId === selectedManifestId);
-      if (matched) return matched;
+      if (matched) {
+        return matched;
+      }
     }
-    if (!selectedTrace) return null;
+    if (!selectedTrace) {
+      return null;
+    }
     return manifests.find((m) => m.messageId === selectedTrace.messageId) ?? null;
   })();
   const parsedHeaders = (() => {
-    if (!selectedTrace) return {};
+    if (!selectedTrace) {
+      return {};
+    }
     try {
       return JSON.parse(selectedTrace.headersJson);
     } catch {
@@ -112,7 +124,9 @@ export default function TraceDialog({ messageId, sessionId, onClose }: TraceDial
     }
   })();
   const parsedBody = (() => {
-    if (!selectedTrace) return {};
+    if (!selectedTrace) {
+      return {};
+    }
     try {
       return JSON.parse(selectedTrace.bodyJson);
     } catch {
@@ -120,7 +134,9 @@ export default function TraceDialog({ messageId, sessionId, onClose }: TraceDial
     }
   })();
   const formattedJson = (() => {
-    if (!selectedTrace) return "";
+    if (!selectedTrace) {
+      return "";
+    }
     const fullData = {
       endpoint: selectedTrace.endpoint,
       headers: parsedHeaders,
@@ -154,7 +170,9 @@ export default function TraceDialog({ messageId, sessionId, onClose }: TraceDial
   }
   const isOpen = messageId != null && !userClosed;
   useEffect(() => {
-    if (!messageId) return;
+    if (!messageId) {
+      return;
+    }
     let cancelled = false;
     requestIdRef.current += 1;
     const currentRequestId = requestIdRef.current;
@@ -171,7 +189,9 @@ export default function TraceDialog({ messageId, sessionId, onClose }: TraceDial
         return Promise.all([tracePromise, manifestPromise]);
       })
       .then(([result, manifestResult]) => {
-        if (cancelled || currentRequestId !== requestIdRef.current) return;
+        if (cancelled || currentRequestId !== requestIdRef.current) {
+          return;
+        }
         if (!Array.isArray(result) || result.length === 0) {
           dispatch({
             type: "error",
@@ -196,18 +216,22 @@ export default function TraceDialog({ messageId, sessionId, onClose }: TraceDial
     };
   }, [messageId, sessionId]);
   useEffect(() => {
-    if (isOpen) return;
+    if (isOpen) {
+      return;
+    }
     resetStateRef.current();
     onCloseRef.current();
   }, [isOpen]);
   const copyJson = async () => {
-    if (!formattedJson) return;
+    if (!formattedJson) {
+      return;
+    }
     try {
       deviceClient.copyText(formattedJson);
       setCopySuccess(true);
       setTimeout(() => setCopySuccess(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy JSON:", err);
+    } catch (error_) {
+      console.error("Failed to copy JSON:", error_);
     }
   };
   const close = () => {

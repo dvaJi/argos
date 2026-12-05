@@ -134,7 +134,7 @@ export class ClaudeCodeAdapter implements IFormatAdapter {
     // Fallback: extract from folder path
     if (context.folderPath) {
       const parts = context.folderPath.split("/");
-      return parts[parts.length - 1] || "unnamed-skill";
+      return parts.at(-1) || "unnamed-skill";
     }
 
     return "unnamed-skill";
@@ -232,7 +232,10 @@ export class ClaudeCodeAdapter implements IFormatAdapter {
    * Escape special characters in YAML string
    */
   private escapeYamlString(value: string): string {
-    return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+    return value
+      .replaceAll("\\", String.raw`\\`)
+      .replaceAll('"', String.raw`\"`)
+      .replaceAll("\n", String.raw`\n`);
   }
 
   /**

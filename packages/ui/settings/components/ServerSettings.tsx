@@ -21,8 +21,8 @@ import {
   generateWorkspaceId,
   LOCAL_WORKSPACE_ID,
   subscribeWorkspaceConfig,
-  type WorkspaceEntry,
 } from "@argos/shared/workspaceConfig";
+import type { WorkspaceEntry } from "@argos/shared/workspaceConfig";
 
 type PairingResult = { pairingUrl: string; expiresAt: number } | null;
 
@@ -233,7 +233,9 @@ function RenameMachineDialog({
           onChange={(event) => onRenameValueChange(event.target.value)}
           autoFocus
           onKeyDown={(event) => {
-            if (event.key === "Enter") onSubmit();
+            if (event.key === "Enter") {
+              onSubmit();
+            }
           }}
         />
         <DialogFooter>
@@ -329,7 +331,9 @@ export default function ServerSettings() {
   };
 
   const handleRemove = async (workspace: WorkspaceEntry) => {
-    if (workspace.id === LOCAL_WORKSPACE_ID) return;
+    if (workspace.id === LOCAL_WORKSPACE_ID) {
+      return;
+    }
     if (
       !window.confirm(`Forget ${workspace.name} from this computer? This does not delete data on the remote machine.`)
     ) {
@@ -348,10 +352,14 @@ export default function ServerSettings() {
   };
 
   const handleRename = () => {
-    if (!renameWorkspace) return;
+    if (!renameWorkspace) {
+      return;
+    }
     const name = renameValue.trim();
     const workspace = renameWorkspace;
-    if (!name || name === workspace.name) return;
+    if (!name || name === workspace.name) {
+      return;
+    }
     window.argos?.workspace?.rename(workspace.id, name);
     const config = readWorkspaceConfig();
     config.workspaces = config.workspaces.map((entry) => (entry.id === workspace.id ? { ...entry, name } : entry));
@@ -391,7 +399,7 @@ export default function ServerSettings() {
     };
     try {
       const parsed = new URL(workspace.remoteUrl);
-      const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+      const hostname = parsed.hostname.toLowerCase().replaceAll(/^\[|\]$/g, "");
       const loopback =
         hostname === "localhost" ||
         hostname === "::1" ||

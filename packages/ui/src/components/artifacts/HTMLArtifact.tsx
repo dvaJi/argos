@@ -46,13 +46,17 @@ export function HTMLArtifact({ block, isPreview, viewportSize = "desktop", class
       const iframe = iframeRef.current;
       iframe.onload = () => {
         const doc = iframe.contentDocument;
-        if (!doc) return;
+        if (!doc) {
+          return;
+        }
         let viewportContent = "width=device-width, initial-scale=1.0";
         if (resolvedViewportSize === "mobile" || resolvedViewportSize === "tablet") {
           viewportContent = `width=${VIEWPORT_SIZES[resolvedViewportSize].width}, initial-scale=1.0`;
         }
         const existingViewport = doc.querySelector('meta[name="viewport"]');
-        if (existingViewport) existingViewport.remove();
+        if (existingViewport) {
+          existingViewport.remove();
+        }
         const viewportMeta = doc.createElement("meta");
         viewportMeta.name = "viewport";
         viewportMeta.content = viewportContent;

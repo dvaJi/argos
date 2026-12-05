@@ -28,7 +28,7 @@ const subagentOrchestratorSchema = z
     tasks: z.array(subagentOrchestratorTaskSchema).min(1).max(5).optional(),
     background: z.boolean().default(false).optional(),
     runId: z.string().trim().min(1).optional(),
-    timeoutMs: z.number().int().min(0).max(300000).optional(),
+    timeoutMs: z.number().int().min(0).max(300_000).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.operation === "run") {
@@ -158,9 +158,7 @@ const renderProgressMarkdown = (
   const lines: Array<string> = [`${mode} · ${tasks.length} subagents`, ""];
 
   for (const task of tasks) {
-    lines.push(`### ${task.index + 1}. ${task.title}`);
-    lines.push(`- Agent: ${task.targetAgentName}`);
-    lines.push(`- Status: ${task.status}`);
+    lines.push(`### ${task.index + 1}. ${task.title}`, `- Agent: ${task.targetAgentName}`, `- Status: ${task.status}`);
     if (task.sessionId) {
       lines.push(`- Session: \`${task.sessionId}\``);
     }
@@ -193,16 +191,16 @@ const renderFinalMarkdown = (
   const lines: Array<string> = [`${mode} · ${tasks.length} subagents`, ""];
 
   for (const task of tasks) {
-    lines.push(`## ${task.index + 1}. ${task.title}`);
-    lines.push(`Subagent: ${task.targetAgentName}`);
-    lines.push(`Child Session: \`${task.sessionId ?? "unknown"}\``);
-    lines.push(`Status: ${task.status}`);
+    lines.push(
+      `## ${task.index + 1}. ${task.title}`,
+      `Subagent: ${task.targetAgentName}`,
+      `Child Session: \`${task.sessionId ?? "unknown"}\``,
+      `Status: ${task.status}`,
+    );
     if (task.tapeFinalizeError?.trim()) {
       lines.push(`Tape Finalization: failed: ${task.tapeFinalizeError}`);
     }
-    lines.push("");
-    lines.push(task.resultSummary?.trim() || "_No result produced._");
-    lines.push("");
+    lines.push("", task.resultSummary?.trim() || "_No result produced._", "");
   }
 
   return lines.join("\n").trim();
@@ -498,7 +496,7 @@ export class SubagentOrchestratorTool {
     }
 
     if (args.operation === "wait") {
-      const timeoutMs = args.timeoutMs ?? 60000;
+      const timeoutMs = args.timeoutMs ?? 60_000;
       if (!isTerminalStatus(run.status)) {
         await this.waitForRunCompletion(run, timeoutMs, options?.signal);
       }
@@ -860,7 +858,7 @@ export class SubagentOrchestratorTool {
 
       if (update.kind === "blocks") {
         task.previewMarkdown = truncate(update.previewMarkdown?.trim() || "", 600);
-        task.responseMarkdown = truncate(update.responseMarkdown?.trim() || "", 12000);
+        task.responseMarkdown = truncate(update.responseMarkdown?.trim() || "", 12_000);
         task.waitingInteraction = update.waitingInteraction ?? null;
       } else if (update.kind === "status" && update.status) {
         task.runtimeStatus = update.status;

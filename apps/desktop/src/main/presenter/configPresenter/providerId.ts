@@ -13,6 +13,8 @@ const PROVIDER_ID_ALIASES: Record<string, string> = {
 };
 
 export const resolveProviderId = (providerId: string | undefined): string | undefined => {
-  if (!providerId) return undefined;
+  if (!providerId) {
+    return undefined;
+  }
   return PROVIDER_ID_ALIASES[providerId] ?? providerId;
 };

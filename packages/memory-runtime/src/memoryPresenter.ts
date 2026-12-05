@@ -1,31 +1,29 @@
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
 import { nanoid } from "nanoid";
-import {
-  isSafeAgentId,
-  type AgentMemoryRow,
-  type MemoryCandidate,
-  type MemoryPresenterDeps,
-  type MemoryRecallItem,
-  type MemoryStatus,
-  type MemoryUpdateReason,
-  type MemoryVectorRecord,
-  type WriteMemoriesOptions,
-  type IMemoryVectorStore,
-  type NormalizedMemoryCandidate,
-  type MemoryConflictPair,
-  type MemoryWriteOutcome,
-  type MemoryExtractionInput,
-  type MemoryExtractionResult,
-  type MemoryPersonaDraftResult,
-  type MemoryReflectionResult,
-  type MemoryDecisionsResult,
+import { isSafeAgentId } from "./types";
+import type {
+  AgentMemoryRow,
+  MemoryCandidate,
+  MemoryPresenterDeps,
+  MemoryRecallItem,
+  MemoryStatus,
+  MemoryUpdateReason,
+  MemoryVectorRecord,
+  WriteMemoriesOptions,
+  IMemoryVectorStore,
+  NormalizedMemoryCandidate,
+  MemoryConflictPair,
+  MemoryWriteOutcome,
+  MemoryExtractionInput,
+  MemoryExtractionResult,
+  MemoryPersonaDraftResult,
+  MemoryReflectionResult,
+  MemoryDecisionsResult,
 } from "./types";
-import {
-  CATEGORY_IMPORTANCE_FLOOR,
-  isAgentMemoryCategory,
-  type AgentMemoryCategory,
-} from "@argos/shared/types/agent-memory";
-import { ADD_DECISION, buildDecisionPrompt, parseDecision, type MemoryDecision } from "./decision";
+import { CATEGORY_IMPORTANCE_FLOOR, isAgentMemoryCategory } from "@argos/shared/types/agent-memory";
+import type { AgentMemoryCategory } from "@argos/shared/types/agent-memory";
+import { ADD_DECISION, buildDecisionPrompt, parseDecision } from "./decision";
+import type { MemoryDecision } from "./decision";
 import {
   buildConflictDecisionsRequest,
   buildTriageDecisionsRequest,
@@ -40,10 +38,12 @@ import {
   buildMemorySection,
   estimateTokens,
   resolveInjectionTokenBudget,
-  type MemoryInjectionPayload,
-  type MemoryInjectionPort,
-  type MemoryInjectionResult,
-  type MemoryRuntimePort,
+} from "./injectionPort";
+import type {
+  MemoryInjectionPayload,
+  MemoryInjectionPort,
+  MemoryInjectionResult,
+  MemoryRuntimePort,
 } from "./injectionPort";
 import {
   buildExtractionPrompt,
@@ -72,7 +72,7 @@ const DECISION_NEIGHBOR_TOP_S = 10;
 const CONSOLIDATION_IDLE_MS = 5 * 60 * 1000;
 const CONSOLIDATION_COOLDOWN_MS = 6 * 60 * 60 * 1000;
 const CONSOLIDATION_MAX_LLM_CALLS = 8;
-const CONSOLIDATION_MAX_INPUT_TOKENS = 24000;
+const CONSOLIDATION_MAX_INPUT_TOKENS = 24_000;
 const MAINTENANCE_START_DELAY_MS = 60 * 1000;
 const MAINTENANCE_INTERVAL_MS = 30 * 60 * 1000;
 
@@ -108,13 +108,17 @@ function outcomeTouched(outcome: MemoryWriteOutcome): boolean {
 
 function clampImportance(value: unknown): number {
   const num = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(num)) return 0.5;
+  if (!Number.isFinite(num)) {
+    return 0.5;
+  }
   return Math.min(1, Math.max(0, num));
 }
 
 function normalizeMemoryCandidate(candidate: MemoryCandidate): NormalizedMemoryCandidate | null {
   const content = candidate.content.trim();
-  if (!content) return null;
+  if (!content) {
+    return null;
+  }
   const rawCategory = typeof candidate.category === "string" ? candidate.category.trim() : "";
   const category = isAgentMemoryCategory(rawCategory) ? rawCategory : null;
   const categoryWasProvided = rawCategory.length > 0;
@@ -615,7 +619,7 @@ export class MemoryPresenter {
       return { action: "noop", reason: "insert-failed" };
     }
 
-    let decision: MemoryDecision = await this.resolveWriteDecision(agentId, normalized, neighbors, model);
+    const decision: MemoryDecision = await this.resolveWriteDecision(agentId, normalized, neighbors, model);
 
     switch (decision.decision) {
       case "ADD": {
@@ -779,7 +783,9 @@ export class MemoryPresenter {
 
   private bumpConfidence(id: string): void {
     const row = this.deps.repository.getById(id);
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     const newConfidence = Math.min(1, (row.confidence ?? 0.7) + 0.1);
     this.deps.repository.insert({
       id: row.id,
@@ -963,15 +969,23 @@ export class MemoryPresenter {
         for (let j = i + 1; j < memories.length && pairs.length < CONSOLIDATION_MAX_LLM_CALLS; j++) {
           const a = memories[i];
           const b = memories[j];
-          if (a.kind === "persona" || b.kind === "persona") continue;
-          if (a.superseded_by || b.superseded_by) continue;
+          if (a.kind === "persona" || b.kind === "persona") {
+            continue;
+          }
+          if (a.superseded_by || b.superseded_by) {
+            continue;
+          }
           pairs.push({ a, b });
         }
       }
 
       for (const pair of pairs) {
-        if (llmCalls >= CONSOLIDATION_MAX_LLM_CALLS) break;
-        if (inputTokens >= CONSOLIDATION_MAX_INPUT_TOKENS) break;
+        if (llmCalls >= CONSOLIDATION_MAX_LLM_CALLS) {
+          break;
+        }
+        if (inputTokens >= CONSOLIDATION_MAX_INPUT_TOKENS) {
+          break;
+        }
 
         // The pair snapshot is stale once an earlier iteration supersedes a
         // row: skip pairs whose A or B is no longer active.
@@ -1009,7 +1023,9 @@ export class MemoryPresenter {
 
         // An unresolved decisions call already spent a turn of the budget;
         // honor the cap before spending another on the chat fallback.
-        if (llmCalls >= CONSOLIDATION_MAX_LLM_CALLS) break;
+        if (llmCalls >= CONSOLIDATION_MAX_LLM_CALLS) {
+          break;
+        }
 
         const prompt = buildDecisionPrompt(
           {
@@ -1343,7 +1359,9 @@ export class MemoryPresenter {
   private runBackgroundMaintenanceSweep(): void {
     for (const agentId of this.maintenanceAgents) {
       void this.canContinueAgentMemoryTask(agentId).then((ok) => {
-        if (ok) void this.runConsolidationPass(agentId).catch(() => undefined);
+        if (ok) {
+          void this.runConsolidationPass(agentId).catch(() => undefined);
+        }
       });
     }
   }

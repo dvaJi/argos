@@ -143,7 +143,9 @@ export function useChatInputFiles(
     }
   };
   const handlePaste = async (e: ClipboardEvent, fromCapture = false) => {
-    if (!fromCapture && (e as any)?._argosHandled) return;
+    if (!fromCapture && (e as any)?._argosHandled) {
+      return;
+    }
     (e as any)._argosHandled = true;
     const files = e.clipboardData?.files;
     if (files && files.length > 0) {
@@ -170,7 +172,9 @@ export function useChatInputFiles(
     }
   };
   const handlePromptFiles = async (files: Array<PromptFileItem>) => {
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0) {
+      return;
+    }
     let addedCount = 0;
     let errorCount = 0;
     for (const fileItem of files) {

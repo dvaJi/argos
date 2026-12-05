@@ -32,7 +32,9 @@ export class EventTicketStore {
   /** Returns the ticket's auth context once; a second use, or an expired ticket, returns null. */
   consume(ticket: string): AuthContext | null {
     const entry = this.tickets.get(ticket);
-    if (!entry) return null;
+    if (!entry) {
+      return null;
+    }
     this.tickets.delete(ticket);
     return entry.expiresAt >= Date.now() ? entry.context : null;
   }
@@ -40,7 +42,9 @@ export class EventTicketStore {
   private prune(): void {
     const now = Date.now();
     for (const [ticket, entry] of this.tickets) {
-      if (entry.expiresAt < now) this.tickets.delete(ticket);
+      if (entry.expiresAt < now) {
+        this.tickets.delete(ticket);
+      }
     }
   }
 }

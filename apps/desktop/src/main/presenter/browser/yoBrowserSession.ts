@@ -1,4 +1,5 @@
-import { session, type Session } from "electron";
+import { session } from "electron";
+import type { Session } from "electron";
 
 const YO_BROWSER_PARTITION = "persist:yo-browser";
 
@@ -35,7 +36,9 @@ function configureYoBrowserSession(target: Session): void {
 }
 
 export function getYoBrowserSession(): Session {
-  if (cachedSession) return cachedSession;
+  if (cachedSession) {
+    return cachedSession;
+  }
 
   cachedSession = session.fromPartition(YO_BROWSER_PARTITION);
   configureYoBrowserSession(cachedSession);

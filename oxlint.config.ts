@@ -51,36 +51,19 @@ export default defineConfig({
     // Sweep 2026-12-04 (Phase 0 adoption commit): 46 preset rules report ~6.1k
     // findings on existing code. Each gets its own enable+fix or stay-off
     // commit per the Cloudflare migration workflow.
-    // Phase 1 (mechanical autofix commits):
-    "@typescript-eslint/consistent-type-imports": "off",
-    curly: "off",
-    "import/consistent-type-specifier-style": "off",
-    "object-shorthand": "off",
-    "prefer-const": "off",
-    "unicorn/catch-error-name": "off",
-    "unicorn/no-typeof-undefined": "off",
-    "unicorn/no-useless-promise-resolve-reject": "off",
-    "unicorn/numeric-separators-style": "off",
-    "unicorn/prefer-array-flat-map": "off",
-    "unicorn/prefer-array-index-of": "off",
-    "unicorn/prefer-array-some": "off",
-    "unicorn/prefer-at": "off",
-    "unicorn/prefer-import-meta-properties": "off",
-    "unicorn/prefer-native-coercion-functions": "off",
-    "unicorn/prefer-node-protocol": "off",
-    "unicorn/prefer-number-properties": "off",
-    "unicorn/prefer-set-has": "off",
-    "unicorn/prefer-single-call": "off",
-    "unicorn/prefer-string-raw": "off",
-    "unicorn/prefer-string-replace-all": "off",
-    "unicorn/prefer-string-slice": "off",
-    "unicorn/text-encoding-identifier-case": "off",
+    // Phase 1 (mechanical autofix commits): completed in commit series —
+    // array-type (51952d62), no-unused-vars (18a057a1), style autofixes (next).
     // Phase 1/2 (small manual fixes):
     "@nkzw/require-use-effect-arguments": "off",
     "@typescript-eslint/ban-ts-comment": "off",
     "@typescript-eslint/no-empty-object-type": "off",
     "@typescript-eslint/no-import-type-side-effects": "off",
     "@typescript-eslint/no-require-imports": "off",
+    // Phase 2 debt (40 findings, not autofixable): `import("m").Type`
+    // annotations, largely in ambient `*.d.ts` presenters where top-level
+    // imports would change declaration semantics. Revisit as its own
+    // decision before enabling.
+    "typescript/consistent-type-imports": "off",
     "array-callback-return": "off",
     eqeqeq: "off",
     "import/export": "off",

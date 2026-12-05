@@ -59,8 +59,11 @@ export default function SyncPromptDialog({ onImport, onClose }: SyncPromptDialog
   const toggleTool = (toolId: string) => {
     setSelectedTools((prev) => {
       const next = new Set(prev);
-      if (next.has(toolId)) next.delete(toolId);
-      else next.add(toolId);
+      if (next.has(toolId)) {
+        next.delete(toolId);
+      } else {
+        next.add(toolId);
+      }
       return next;
     });
   };

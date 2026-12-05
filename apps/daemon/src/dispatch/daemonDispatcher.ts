@@ -9,7 +9,7 @@ import { modelsChangedEvent, sessionsStatusChangedEvent } from "@argos/shared-co
 import type { ProviderAggregate } from "@argos/shared/types/model-db";
 import { dispatchConfigRoute } from "@argos/backend-core/dispatch/config/configRouteHandler";
 import { processImageOperations } from "./imageProcess";
-import { ProviderImportService } from "@argos/backend-core";
+import type { ProviderImportService } from "@argos/backend-core";
 import { SettingsRouteHandler } from "@argos/backend-core/dispatch/settings/settingsHandler";
 import { createSettingsRouteAdapter } from "@argos/backend-core/dispatch/settings/settingsAdapter";
 import {
@@ -28,7 +28,8 @@ import type { IConfigPresenter } from "@argos/shared/presenter";
 import { resolveDaemonVersion } from "../version";
 import type { DaemonTerminalRuntime } from "../terminal/daemonTerminalRuntime";
 import { diagnoseDaemonSchema, repairDaemonSchema } from "../host/daemonSchemaDiagnostics";
-import { settleSessionForOwnershipChange, type SettleSessionHost } from "../host/sessionSettlement";
+import { settleSessionForOwnershipChange } from "../host/sessionSettlement";
+import type { SettleSessionHost } from "../host/sessionSettlement";
 import type { ToolchainService } from "../host/toolchains/service";
 import { getPiToolDefinitions } from "../host/piToolCatalog";
 import { formatPlanForPrompt, planInputSchema } from "../host/planTool";
@@ -780,7 +781,7 @@ function inferMimeType(filePath: string): string {
 }
 
 function buildSearchSnippet(content: string, query: string): string {
-  const normalizedContent = content.replace(/\s+/g, " ").trim();
+  const normalizedContent = content.replaceAll(/\s+/g, " ").trim();
   if (!normalizedContent) {
     return "";
   }
@@ -801,8 +802,8 @@ function buildExportFilename(title: string, format: "markdown" | "html" | "txt" 
   const safeTitle = title
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "")
     .slice(0, 60);
   const extension = format === "markdown" ? "md" : format === "nowledge-mem" ? "txt" : format;
   return `${safeTitle || "session"}.${extension}`;
@@ -823,9 +824,13 @@ function buildExportContent(
   });
   const plainText = [`# ${title}`, "", ...lines].join("\n");
   if (format === "html") {
-    return `<html><body><pre>${plainText.replace(/[&<>]/g, (char) => {
-      if (char === "&") return "&amp;";
-      if (char === "<") return "&lt;";
+    return `<html><body><pre>${plainText.replaceAll(/[&<>]/g, (char) => {
+      if (char === "&") {
+        return "&amp;";
+      }
+      if (char === "<") {
+        return "&lt;";
+      }
       return "&gt;";
     })}</pre></body></html>`;
   }
@@ -1537,38 +1542,50 @@ export function createDaemonDispatcher(
     // === Pi package/profile routes ===
     const piProfiles = skillRuntime?.piProfiles;
     if (route === piPackagesListRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesListRoute.input.parse(rawInput);
       return piPackagesListRoute.output.parse({ packages: piProfiles.listPackages(input.agentId) });
     }
     if (route === piPackagesSearchRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesSearchRoute.input.parse(rawInput);
       return piPackagesSearchRoute.output.parse({ packages: await piProfiles.searchPackages(input.query) });
     }
     if (route === piPackagesInstallRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesInstallRoute.input.parse(rawInput);
       return piPackagesInstallRoute.output.parse({
         packages: piProfiles.installPackage(input.agentId, input.package),
       });
     }
     if (route === piPackagesRemoveRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesRemoveRoute.input.parse(rawInput);
       return piPackagesRemoveRoute.output.parse({
         packages: piProfiles.removePackage(input.agentId, input.source),
       });
     }
     if (route === piPackagesGetProjectTrustRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesGetProjectTrustRoute.input.parse(rawInput);
       return piPackagesGetProjectTrustRoute.output.parse({
         trusted: piProfiles.isProjectTrusted(input.agentId, input.projectDir),
       });
     }
     if (route === piPackagesSetProjectTrustRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesSetProjectTrustRoute.input.parse(rawInput);
       return piPackagesSetProjectTrustRoute.output.parse({
         trusted: piProfiles.setProjectTrusted(input.agentId, input.projectDir, input.trusted),
@@ -1628,7 +1645,9 @@ export function createDaemonDispatcher(
       route === triggersRemoveRoute.name ||
       route === triggersToggleRoute.name
     ) {
-      if (!triggerRuntime) throw new Error("Triggers are not available in this runtime.");
+      if (!triggerRuntime) {
+        throw new Error("Triggers are not available in this runtime.");
+      }
     }
     if (route === triggersListRoute.name) {
       triggersListRoute.input.parse(rawInput);
@@ -1750,7 +1769,9 @@ export function createDaemonDispatcher(
       }
       const settings = readScheduledTasks();
       const task = settings.tasks.find((t) => t.id === input.id);
-      if (task) task.enabled = input.enabled;
+      if (task) {
+        task.enabled = input.enabled;
+      }
       writeScheduledTasks(settings);
       return scheduledTasksToggleRoute.output.parse({ task: task as never, settings });
     }
@@ -1761,7 +1782,9 @@ export function createDaemonDispatcher(
       }
       const settings = readScheduledTasks();
       const task = settings.tasks.find((t) => t.id === input.id);
-      if (task) task.lastFiredAt = Date.now();
+      if (task) {
+        task.lastFiredAt = Date.now();
+      }
       writeScheduledTasks(settings);
       return scheduledTasksFireNowRoute.output.parse({ task: task as never, settings });
     }
@@ -1835,39 +1858,51 @@ export function createDaemonDispatcher(
     }
     if (route === knowledgeAddFileRoute.name) {
       const input = knowledgeAddFileRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       return knowledgeAddFileRoute.output.parse({
         result: await knowledgeRuntime.addFile(input.id, input.filePath),
       });
     }
     if (route === knowledgeDeleteFileRoute.name) {
       const input = knowledgeDeleteFileRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       await knowledgeRuntime.deleteFile(input.id, input.fileId);
       return knowledgeDeleteFileRoute.output.parse({ deleted: true });
     }
     if (route === knowledgeReAddFileRoute.name) {
       const input = knowledgeReAddFileRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       return knowledgeReAddFileRoute.output.parse({
         result: await knowledgeRuntime.reAddFile(input.id, input.fileId),
       });
     }
     if (route === knowledgeListFilesRoute.name) {
       const input = knowledgeListFilesRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       return knowledgeListFilesRoute.output.parse({ files: await knowledgeRuntime.listFiles(input.id) });
     }
     if (route === knowledgeSimilarityQueryRoute.name) {
       const input = knowledgeSimilarityQueryRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       return knowledgeSimilarityQueryRoute.output.parse({
         results: await knowledgeRuntime.similarityQuery(input.id, input.query),
       });
     }
     if (route === knowledgeValidateFileRoute.name) {
       const input = knowledgeValidateFileRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       return knowledgeValidateFileRoute.output.parse({ result: await knowledgeRuntime.validateFile(input.filePath) });
     }
     if (route === knowledgeGetSupportedFileExtensionsRoute.name) {
@@ -1881,13 +1916,17 @@ export function createDaemonDispatcher(
     }
     if (route === knowledgePauseAllRunningTasksRoute.name) {
       const input = knowledgePauseAllRunningTasksRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       await knowledgeRuntime.pauseAllRunningTasks(input.id);
       return knowledgePauseAllRunningTasksRoute.output.parse({ paused: true });
     }
     if (route === knowledgeResumeAllPausedTasksRoute.name) {
       const input = knowledgeResumeAllPausedTasksRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       await knowledgeRuntime.resumeAllPausedTasks(input.id);
       return knowledgeResumeAllPausedTasksRoute.output.parse({ resumed: true });
     }
@@ -1902,7 +1941,9 @@ export function createDaemonDispatcher(
     }
     if (route === knowledgeResetRoute.name) {
       knowledgeResetRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       // Closes DuckDB stores first so their files can be removed safely.
       await knowledgeRuntime.resetAll();
       return knowledgeResetRoute.output.parse({ reset: true });
@@ -1961,12 +2002,17 @@ export function createDaemonDispatcher(
       // `~` expanded. Anything that doesn't resolve to a real directory falls back
       // to home so the picker never dead-ends on an unreadable path.
       let target = (input.path ?? "").trim();
-      if (!target || target === "~") target = home;
-      else if (target.startsWith("~/")) target = join(home, target.slice(2));
+      if (!target || target === "~") {
+        target = home;
+      } else if (target.startsWith("~/")) {
+        target = join(home, target.slice(2));
+      }
       try {
         target = isAbsolute(target) ? resolve(target) : resolve(home, target);
         const stat = statSync(target);
-        if (!stat.isDirectory()) target = home;
+        if (!stat.isDirectory()) {
+          target = home;
+        }
       } catch {
         target = home;
       }
@@ -1980,7 +2026,9 @@ export function createDaemonDispatcher(
       }
       for (const name of children) {
         // Skip hidden entries for a cleaner navigation surface.
-        if (name.startsWith(".")) continue;
+        if (name.startsWith(".")) {
+          continue;
+        }
         const childPath = join(target, name);
         try {
           if (statSync(childPath).isDirectory()) {
@@ -2005,15 +2053,21 @@ export function createDaemonDispatcher(
 
     if (workspacePresenter && route === workspaceRegisterRoute.name) {
       const input = workspaceRegisterRoute.input.parse(rawInput);
-      if (input.mode === "workdir") await workspacePresenter.registerWorkdir(input.workspacePath);
-      else await workspacePresenter.registerWorkspace(input.workspacePath);
+      if (input.mode === "workdir") {
+        await workspacePresenter.registerWorkdir(input.workspacePath);
+      } else {
+        await workspacePresenter.registerWorkspace(input.workspacePath);
+      }
       return workspaceRegisterRoute.output.parse({ registered: true });
     }
 
     if (workspacePresenter && route === workspaceUnregisterRoute.name) {
       const input = workspaceUnregisterRoute.input.parse(rawInput);
-      if (input.mode === "workdir") await workspacePresenter.unregisterWorkdir(input.workspacePath);
-      else await workspacePresenter.unregisterWorkspace(input.workspacePath);
+      if (input.mode === "workdir") {
+        await workspacePresenter.unregisterWorkdir(input.workspacePath);
+      } else {
+        await workspacePresenter.unregisterWorkspace(input.workspacePath);
+      }
       return workspaceUnregisterRoute.output.parse({ unregistered: true });
     }
 
@@ -2189,7 +2243,9 @@ export function createDaemonDispatcher(
       const unique = Array.from(new Set(input.paths));
       const checkouts = await mapWithConcurrency(unique, 4, async (checkoutPath) => {
         const none = { path: checkoutPath, repoRoot: null, isLinkedWorktree: false, branch: null };
-        if (!known.has(normalizeProjectKey(checkoutPath)) || !workspacePresenter?.describeCheckout) return none;
+        if (!known.has(normalizeProjectKey(checkoutPath)) || !workspacePresenter?.describeCheckout) {
+          return none;
+        }
         return { path: checkoutPath, ...(await workspacePresenter.describeCheckout(checkoutPath)) };
       });
       return projectDescribeCheckoutsRoute.output.parse({ checkouts });
@@ -2305,13 +2361,17 @@ export function createDaemonDispatcher(
     }
 
     if (route === toolchainsListRoute.name) {
-      if (!toolchains) throw new Error("Toolchain service is not available in this runtime.");
+      if (!toolchains) {
+        throw new Error("Toolchain service is not available in this runtime.");
+      }
       toolchainsListRoute.input.parse(rawInput);
       return toolchainsListRoute.output.parse({ tools: await toolchains.list() });
     }
 
     if (route === toolchainsSetSourceRoute.name) {
-      if (!toolchains) throw new Error("Toolchain service is not available in this runtime.");
+      if (!toolchains) {
+        throw new Error("Toolchain service is not available in this runtime.");
+      }
       const input = toolchainsSetSourceRoute.input.parse(rawInput);
       return toolchainsSetSourceRoute.output.parse({
         status: await toolchains.setSource(input.tool, input.source, input.path),
@@ -2319,13 +2379,17 @@ export function createDaemonDispatcher(
     }
 
     if (route === toolchainsRemoveSourceRoute.name) {
-      if (!toolchains) throw new Error("Toolchain service is not available in this runtime.");
+      if (!toolchains) {
+        throw new Error("Toolchain service is not available in this runtime.");
+      }
       const input = toolchainsRemoveSourceRoute.input.parse(rawInput);
       return toolchainsRemoveSourceRoute.output.parse({ status: await toolchains.removeSource(input.tool) });
     }
 
     if (route === toolchainsInstallRoute.name) {
-      if (!toolchains) throw new Error("Toolchain service is not available in this runtime.");
+      if (!toolchains) {
+        throw new Error("Toolchain service is not available in this runtime.");
+      }
       const input = toolchainsInstallRoute.input.parse(rawInput);
       const started = toolchains.install(input.tool);
       return toolchainsInstallRoute.output.parse({
@@ -2335,7 +2399,9 @@ export function createDaemonDispatcher(
     }
 
     if (route === toolchainsCancelInstallRoute.name) {
-      if (!toolchains) throw new Error("Toolchain service is not available in this runtime.");
+      if (!toolchains) {
+        throw new Error("Toolchain service is not available in this runtime.");
+      }
       const input = toolchainsCancelInstallRoute.input.parse(rawInput);
       toolchains.cancelInstall(input.tool);
       return toolchainsCancelInstallRoute.output.parse({
@@ -3610,20 +3676,30 @@ export function createDaemonDispatcher(
         throw new Error("Stop the current turn before changing mode. The running turn keeps its original tools.");
       }
       const repo = (runtime as any).sessionRepository;
-      if (input.planMode !== undefined) await repo.setPlanMode(input.sessionId, input.planMode);
-      if (input.manualApproval !== undefined) await repo.setManualApproval(input.sessionId, input.manualApproval);
-      if (input.permissionMode !== undefined) await repo.setPermissionMode(input.sessionId, input.permissionMode);
+      if (input.planMode !== undefined) {
+        await repo.setPlanMode(input.sessionId, input.planMode);
+      }
+      if (input.manualApproval !== undefined) {
+        await repo.setManualApproval(input.sessionId, input.manualApproval);
+      }
+      if (input.permissionMode !== undefined) {
+        await repo.setPermissionMode(input.sessionId, input.permissionMode);
+      }
       return sessionsSetAgentModeRoute.output.parse({ updated: true });
     }
 
     if (route === sessionsUndoStateRoute.name) {
-      if (!turnSnapshots) throw new Error("Undo is not available in this runtime.");
+      if (!turnSnapshots) {
+        throw new Error("Undo is not available in this runtime.");
+      }
       const input = sessionsUndoStateRoute.input.parse(rawInput);
       return sessionsUndoStateRoute.output.parse(turnSnapshots.state(input.sessionId));
     }
 
     if (route === sessionsUndoRoute.name) {
-      if (!turnSnapshots) throw new Error("Undo is not available in this runtime.");
+      if (!turnSnapshots) {
+        throw new Error("Undo is not available in this runtime.");
+      }
       const input = sessionsUndoRoute.input.parse(rawInput);
       const repo = (runtime as any).sessionRepository;
       try {
@@ -3638,11 +3714,15 @@ export function createDaemonDispatcher(
     }
 
     if (route === sessionsRedoRoute.name) {
-      if (!turnSnapshots) throw new Error("Redo is not available in this runtime.");
+      if (!turnSnapshots) {
+        throw new Error("Redo is not available in this runtime.");
+      }
       const input = sessionsRedoRoute.input.parse(rawInput);
       const repo = (runtime as any).sessionRepository;
       const messages = turnSnapshots.getUndoMessages(input.sessionId, input.userMessageId);
-      if (!messages) throw new Error("There is nothing to redo for this message.");
+      if (!messages) {
+        throw new Error("There is nothing to redo for this message.");
+      }
       const result = await turnSnapshots.redo(input.sessionId, input.userMessageId);
       await repo.restoreMessages(input.sessionId, messages);
       turnSnapshots.clearUndo(input.sessionId, input.userMessageId);
@@ -3667,7 +3747,9 @@ export function createDaemonDispatcher(
       const input = sessionsApprovePlanRoute.input.parse(rawInput);
       const repo = (runtime as any).sessionRepository;
       const raw = await repo.getPlanJson(input.sessionId);
-      if (!raw) throw new Error("There is no plan to approve for this session.");
+      if (!raw) {
+        throw new Error("There is no plan to approve for this session.");
+      }
       const stored = JSON.parse(raw) as Record<string, unknown>;
       const plan = planInputSchema.parse(stored);
       // Keep the plan visible after approval (the UI shows it as "Approved").
@@ -3675,7 +3757,9 @@ export function createDaemonDispatcher(
       await repo.setPlanMode(input.sessionId, false);
       await repo.setPermissionMode(input.sessionId, input.mode === "bypass" ? "full_access" : "default");
       await repo.setManualApproval(input.sessionId, input.mode === "manual");
-      if (!runtime.providerExecutionPort) throw new Error("Chat runtime is not available.");
+      if (!runtime.providerExecutionPort) {
+        throw new Error("Chat runtime is not available.");
+      }
       await runtime.providerExecutionPort.sendMessage(input.sessionId, {
         text: `Execute the approved plan. Ask before deviating. Make file changes with the edit and write tools.\n\n${formatPlanForPrompt(plan)}`,
         provenance: { trust: "owner", runKind: "user" },
@@ -3834,9 +3918,9 @@ export function createDaemonDispatcher(
           requestId: result.requestId ?? null,
           messageId: result.messageId ?? null,
         });
-      } catch (e) {
-        console.error(`[chat] sendMessage ✗`, e);
-        throw e;
+      } catch (error) {
+        console.error(`[chat] sendMessage ✗`, error);
+        throw error;
       }
     }
 
@@ -3901,40 +3985,52 @@ export function createDaemonDispatcher(
     }
 
     if (route === terminalCreateRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       const input = terminalCreateRoute.input.parse(rawInput);
       return terminalCreateRoute.output.parse(await terminalRuntime.create(input));
     }
 
     if (route === terminalInputRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       const input = terminalInputRoute.input.parse(rawInput);
       terminalRuntime.sendInput(input.terminalId, input.data);
       return terminalInputRoute.output.parse({});
     }
 
     if (route === terminalResizeRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       const input = terminalResizeRoute.input.parse(rawInput);
       terminalRuntime.resize(input.terminalId, input.cols, input.rows);
       return terminalResizeRoute.output.parse({});
     }
 
     if (route === terminalKillRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       const input = terminalKillRoute.input.parse(rawInput);
       terminalRuntime.kill(input.terminalId);
       return terminalKillRoute.output.parse({});
     }
 
     if (route === terminalListRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       terminalListRoute.input.parse(rawInput);
       return terminalListRoute.output.parse({ terminals: terminalRuntime.list() });
     }
 
     if (route === terminalAttachRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       const input = terminalAttachRoute.input.parse(rawInput);
       return terminalAttachRoute.output.parse(terminalRuntime.attach(input.terminalId));
     }

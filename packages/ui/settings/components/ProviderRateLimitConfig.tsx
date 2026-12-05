@@ -91,7 +91,9 @@ export default function ProviderRateLimitConfig({ provider, onConfigChanged }: P
     (async () => {
       try {
         const rateLimitStatus = await providerClient.getProviderRateLimitStatus(provider.id);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setStatus({
           currentQps: rateLimitStatus.currentQps,
           queueLength: rateLimitStatus.queueLength,
@@ -160,9 +162,13 @@ export default function ProviderRateLimitConfig({ provider, onConfigChanged }: P
       return "Never";
     }
     const diff = nowMs - status.lastRequestTime;
-    if (diff < 1000) return "Just now";
-    if (diff < 60000) return `${Math.floor(diff / 1000)} seconds ago`;
-    return `${Math.floor(diff / 60000)} minutes ago`;
+    if (diff < 1000) {
+      return "Just now";
+    }
+    if (diff < 60_000) {
+      return `${Math.floor(diff / 1000)} seconds ago`;
+    }
+    return `${Math.floor(diff / 60_000)} minutes ago`;
   };
   const formatNextAllowedTime = () => {
     if (!rateLimitEnabled || !status?.lastRequestTime || status.lastRequestTime === 0) {
@@ -201,11 +207,15 @@ export default function ProviderRateLimitConfig({ provider, onConfigChanged }: P
                 onChange={(e) => {
                   const val = Number(e.target.value);
                   setIntervalValue(val);
-                  if (val > 0) setPreviousValidValue(val);
+                  if (val > 0) {
+                    setPreviousValidValue(val);
+                  }
                 }}
                 onBlur={() => void handleIntervalChange()}
                 onKeyUp={(e) => {
-                  if (e.key === "Enter") void handleIntervalChange();
+                  if (e.key === "Enter") {
+                    void handleIntervalChange();
+                  }
                 }}
               />
               <span className="text-xs text-muted-foreground">seconds between requests</span>

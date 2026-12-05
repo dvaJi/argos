@@ -1,12 +1,5 @@
-import {
-  ArrowsLeftRight,
-  ChatCenteredDots,
-  Desktop,
-  LinkSimple,
-  Pulse,
-  StopCircle,
-  type Icon,
-} from "@phosphor-icons/react";
+import { ArrowsLeftRight, ChatCenteredDots, Desktop, LinkSimple, Pulse, StopCircle } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { Reveal } from "~/components/Reveal";
 
 const CHANNELS = ["Telegram", "Discord", "Feishu / Lark", "QQBot", "WeChat iLink"];

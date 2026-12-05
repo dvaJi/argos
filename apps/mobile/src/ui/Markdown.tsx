@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { Linking, Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";
 import { RichTextView } from "app-richtext";
-import { parseMarkdown, spansToText, type Block, type Span, type TableAlign } from "../lib/markdown";
+import { parseMarkdown, spansToText } from "../lib/markdown";
+import type { Block, Span, TableAlign } from "../lib/markdown";
 import { colors, radius, space } from "./theme";
 
 // Inline styling needs the app's native RichText view, which exists on Android only.

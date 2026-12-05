@@ -101,7 +101,9 @@ function runTaskInBackground(taskId: string, seconds: number, label: string) {
       await taskStore.updateTaskStatus(taskId, "working", `${label}: step ${elapsed}/${seconds}`);
     }
     const current = await taskStore.getTask(taskId);
-    if (current?.status === "cancelled") return;
+    if (current?.status === "cancelled") {
+      return;
+    }
     await taskStore.storeTaskResult(taskId, "completed", text(`${label} finished after ${seconds}s`));
     log(`task ${taskId} (${label}) completed`);
   })().catch((error) => log(`task ${taskId} crashed:`, error));
@@ -221,8 +223,11 @@ function createServer(): McpServer {
             } as never);
             let result: any;
             for await (const message of stream as AsyncIterable<any>) {
-              if (message.type === "result") result = message.result;
-              else if (message.type === "error") throw message.error;
+              if (message.type === "result") {
+                result = message.result;
+              } else if (message.type === "error") {
+                throw message.error;
+              }
             }
             log(`task ${task.taskId} got user input:`, JSON.stringify(result));
             await taskStore.storeTaskResult(
@@ -452,7 +457,9 @@ async function startHttp() {
           });
           // Unlike the SDK demo, answer 401 (not 500) for bad tokens so the
           // client re-runs the OAuth flow, as a real server would.
-          if (!response.ok) throw new InvalidTokenError("Invalid or expired token");
+          if (!response.ok) {
+            throw new InvalidTokenError("Invalid or expired token");
+          }
           const data = await response.json();
           return {
             token,
@@ -482,7 +489,7 @@ async function startHttp() {
           if (sessionId || !isInitializeRequest(req.body)) {
             res.status(sessionId ? 404 : 400).json({
               jsonrpc: "2.0",
-              error: { code: -32001, message: sessionId ? "Session not found" : "No session" },
+              error: { code: -32_001, message: sessionId ? "Session not found" : "No session" },
               id: null,
             });
             return;
@@ -495,7 +502,9 @@ async function startHttp() {
             },
           });
           created.onclose = () => {
-            if (created.sessionId) sessions.delete(created.sessionId);
+            if (created.sessionId) {
+              sessions.delete(created.sessionId);
+            }
           };
           await createServer().connect(created);
           tapInbound(created as never);
@@ -504,8 +513,9 @@ async function startHttp() {
         await transport.handleRequest(req, res, req.body);
       } catch (error) {
         log("request failed:", error);
-        if (!res.headersSent)
-          res.status(500).json({ jsonrpc: "2.0", error: { code: -32603, message: "Internal" }, id: null });
+        if (!res.headersSent) {
+          res.status(500).json({ jsonrpc: "2.0", error: { code: -32_603, message: "Internal" }, id: null });
+        }
       }
     }),
   );
@@ -524,5 +534,8 @@ async function startHttp() {
   log(`Argos config: type "http", baseUrl "${mcpUrl.href}"${OAUTH ? ", OAuth toggle ON" : ""}`);
 }
 
-if (STDIO) await startStdio();
-else await startHttp();
+if (STDIO) {
+  await startStdio();
+} else {
+  await startHttp();
+}

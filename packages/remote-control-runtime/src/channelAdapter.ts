@@ -1,16 +1,16 @@
 import path from "node:path";
 import { EventEmitter } from "node:events";
 import logger from "./logger";
-import {
-  CHANNEL_MAX_FILE_SIZE_BYTES,
-  type ChannelAdapterConfig,
-  type ChannelLogEntry,
-  type ChannelLogLevel,
-  type ChannelStatusSnapshot,
-  type FileAttachment,
-  type IChannelAdapter,
-  type ImageAttachment,
-  type SendMessageOptions,
+import { CHANNEL_MAX_FILE_SIZE_BYTES } from "./types/channel";
+import type {
+  ChannelAdapterConfig,
+  ChannelLogEntry,
+  ChannelLogLevel,
+  ChannelStatusSnapshot,
+  FileAttachment,
+  IChannelAdapter,
+  ImageAttachment,
+  SendMessageOptions,
 } from "./types/channel";
 
 type ChannelAdapterLogger = {

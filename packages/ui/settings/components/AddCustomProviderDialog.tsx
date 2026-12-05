@@ -39,8 +39,12 @@ export default function AddCustomProviderDialog({ open, onOpenChange, onProvider
   const [formData, setFormData] = useState<LLM_PROVIDER>({ ...DEFAULT_FORM });
 
   const apiEndpointSuffix = (() => {
-    if (formData.apiType === "openai") return "/responses";
-    if (formData.apiType === "openai-completions") return "/chat/completions";
+    if (formData.apiType === "openai") {
+      return "/responses";
+    }
+    if (formData.apiType === "openai-completions") {
+      return "/chat/completions";
+    }
     return "";
   })();
 
@@ -97,7 +101,9 @@ export default function AddCustomProviderDialog({ open, onOpenChange, onProvider
       open={isOpen}
       onOpenChange={(val) => {
         setIsOpen(val);
-        if (!val) resetForm();
+        if (!val) {
+          resetForm();
+        }
       }}
     >
       <DialogContent className="sm:max-w-[500px]">

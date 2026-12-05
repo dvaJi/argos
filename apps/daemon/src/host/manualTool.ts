@@ -78,14 +78,18 @@ export function tokenize(value: string): Array<string> {
 
 export function rankSections(sections: Array<ManualSection>, query: string, limit: number): Array<ManualSection> {
   const terms = tokenize(query);
-  if (terms.length === 0) return [];
+  if (terms.length === 0) {
+    return [];
+  }
   return sections
     .map((section) => {
       const heading = section.heading.toLowerCase();
       const body = section.body.toLowerCase();
       let score = 0;
       for (const term of terms) {
-        if (heading.includes(term)) score += 8;
+        if (heading.includes(term)) {
+          score += 8;
+        }
         const occurrences = body.split(term).length - 1;
         score += Math.min(occurrences, 12) * 2;
       }

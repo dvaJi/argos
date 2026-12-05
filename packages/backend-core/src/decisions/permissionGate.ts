@@ -50,9 +50,15 @@ export function buildPermissionGateRequest(call: PermissionGateToolCall): Omit<D
     tool_name: call.toolName,
     tool_input: call.input ?? {},
   };
-  if (call.permissionMode) state.permission_mode = call.permissionMode;
-  if (call.workspace) state.workspace = call.workspace;
-  if (call.task) state.task = call.task;
+  if (call.permissionMode) {
+    state.permission_mode = call.permissionMode;
+  }
+  if (call.workspace) {
+    state.workspace = call.workspace;
+  }
+  if (call.task) {
+    state.task = call.task;
+  }
   return { state, questions };
 }
 

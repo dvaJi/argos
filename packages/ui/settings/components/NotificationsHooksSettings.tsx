@@ -86,7 +86,9 @@ const fieldDescriptions: Record<string, string> = {
 const eventLabels: Record<string, string> = Object.fromEntries(HOOK_EVENT_NAMES.map((name) => [name, name]));
 
 const formatPreview = (value?: string) => {
-  if (!value) return "";
+  if (!value) {
+    return "";
+  }
   return value.length <= PREVIEW_LIMIT ? value : `${value.slice(0, PREVIEW_LIMIT)}…`;
 };
 
@@ -306,7 +308,9 @@ export default function NotificationsHooksSettings() {
 
   const persistConfig = async (nextConfig?: HooksNotificationsSettings) => {
     const configToSave = nextConfig ?? config;
-    if (!configToSave) return;
+    if (!configToSave) {
+      return;
+    }
     if (saveInFlightRef.current) {
       pendingSaveRef.current = configToSave;
       return;
@@ -319,7 +323,9 @@ export default function NotificationsHooksSettings() {
         const updated = await configClient.setHooksNotificationsConfig(currentConfig);
         currentConfig = pendingSaveRef.current;
         pendingSaveRef.current = null;
-        if (!currentConfig && updated) setConfig(updated);
+        if (!currentConfig && updated) {
+          setConfig(updated);
+        }
       }
     } catch (error) {
       pendingSaveRef.current = null;
@@ -334,7 +340,9 @@ export default function NotificationsHooksSettings() {
   };
 
   const addHook = () => {
-    if (!config) return;
+    if (!config) {
+      return;
+    }
     const draft: HookCommandItem = {
       id: crypto.randomUUID(),
       name: `Hook ${config.hooks.length + 1}`,
@@ -348,7 +356,9 @@ export default function NotificationsHooksSettings() {
   };
 
   const removeHook = (hookId: string) => {
-    if (!config) return;
+    if (!config) {
+      return;
+    }
     const nextConfig = { ...config, hooks: config.hooks.filter((h) => h.id !== hookId) };
     setConfig(nextConfig);
     setTesting((prev) => {
@@ -365,7 +375,9 @@ export default function NotificationsHooksSettings() {
   };
 
   const updateHookEnabled = (hookId: string, enabled: boolean) => {
-    if (!config) return;
+    if (!config) {
+      return;
+    }
     const nextConfig = {
       ...config,
       hooks: config.hooks.map((h) => (h.id === hookId ? { ...h, enabled } : h)),
@@ -375,14 +387,21 @@ export default function NotificationsHooksSettings() {
   };
 
   const updateHookEvent = (hookId: string, eventName: HookEventName, checked: boolean) => {
-    if (!config) return;
+    if (!config) {
+      return;
+    }
     const nextConfig = {
       ...config,
       hooks: config.hooks.map((h) => {
-        if (h.id !== hookId) return h;
+        if (h.id !== hookId) {
+          return h;
+        }
         const events = new Set(h.events);
-        if (checked) events.add(eventName);
-        else events.delete(eventName);
+        if (checked) {
+          events.add(eventName);
+        } else {
+          events.delete(eventName);
+        }
         return { ...h, events: Array.from(events) };
       }),
     };
@@ -391,7 +410,9 @@ export default function NotificationsHooksSettings() {
   };
 
   const updateHookField = (hookId: string, field: "name" | "command", value: string) => {
-    if (!config) return;
+    if (!config) {
+      return;
+    }
     setConfig({
       ...config,
       hooks: config.hooks.map((h) => (h.id === hookId ? { ...h, [field]: value } : h)),
@@ -399,7 +420,9 @@ export default function NotificationsHooksSettings() {
   };
 
   const runHookTest = async (hookId: string) => {
-    if (testing[hookId]) return;
+    if (testing[hookId]) {
+      return;
+    }
     setTesting((prev) => ({ ...prev, [hookId]: true }));
     setTestResults((prev) => ({ ...prev, [hookId]: null }));
     try {
@@ -427,7 +450,9 @@ export default function NotificationsHooksSettings() {
       setIsLoading(true);
       try {
         const result = await configClient.getHooksNotificationsConfig();
-        if (active) setConfig(result);
+        if (active) {
+          setConfig(result);
+        }
       } catch (error) {
         if (active) {
           toast({
@@ -437,7 +462,9 @@ export default function NotificationsHooksSettings() {
           });
         }
       }
-      if (active) setIsLoading(false);
+      if (active) {
+        setIsLoading(false);
+      }
     };
 
     void loadConfig();

@@ -2,15 +2,15 @@ import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import { useEffect, useState } from "react";
 import { createConfigClient } from "../../../api/ConfigClient";
-import { onSessionUnarchived, sessionStore, type UISession } from "./session";
+import { onSessionUnarchived, sessionStore } from "./session";
+import type { UISession } from "./session";
 import {
   DEFAULT_LIFECYCLE_SETTINGS,
   daysToMs,
   normalizeLifecycleSettings,
   resolveSettled,
-  type LifecycleContext,
-  type LifecycleSettings,
 } from "#/components/threads/threadSidebarLogic";
+import type { LifecycleContext, LifecycleSettings } from "#/components/threads/threadSidebarLogic";
 import {
   diffSessionTransitions,
   omitKey,
@@ -18,10 +18,8 @@ import {
   parseSnoozeRecord,
   parseTimestampRecord,
   pruneLifecycleEntries,
-  type OverrideMap,
-  type SnoozeMap,
-  type TimestampMap,
 } from "./threadSidebarState";
+import type { OverrideMap, SnoozeMap, TimestampMap } from "./threadSidebarState";
 
 /**
  * Thread sidebar experiment state (v3, t3code inbox model —
@@ -67,7 +65,9 @@ const SYNCED_STORAGE_KEYS = new Set<string>([
 ]);
 
 function readJson(key: string): unknown {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    return null;
+  }
   try {
     const raw = window.localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as unknown) : null;
@@ -77,7 +77,9 @@ function readJson(key: string): unknown {
 }
 
 function writeJson(key: string, value: unknown): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
@@ -172,8 +174,11 @@ async function setThreadSidebarEnabled(enabled: boolean): Promise<void> {
 if (typeof window !== "undefined") {
   // Live-sync the experiment flag across windows (settings → main window).
   configClient.onEntriesChanged((payload) => {
-    if (payload.changedKeys.includes(THREAD_SIDEBAR_ENABLED_KEY)) void loadThreadSidebarEnabled();
-    else if (payload.changedKeys.includes(THREAD_SIDEBAR_LIFECYCLE_KEY)) void loadThreadSidebarLifecycle();
+    if (payload.changedKeys.includes(THREAD_SIDEBAR_ENABLED_KEY)) {
+      void loadThreadSidebarEnabled();
+    } else if (payload.changedKeys.includes(THREAD_SIDEBAR_LIFECYCLE_KEY)) {
+      void loadThreadSidebarLifecycle();
+    }
   });
 
   // A thread restored from the archive returns to Active (and is exempt from
@@ -205,15 +210,23 @@ if (typeof window !== "undefined") {
       if (transition.next.workingSinceById !== current.workingSinceById) {
         persistWorkingSince(transition.next.workingSinceById);
       }
-      if (transition.next.returnedAtById !== current.returnedAtById) persistReturnedAt(transition.next.returnedAtById);
-      if (transition.next.snoozeById !== current.snoozeById) persistSnoozes(transition.next.snoozeById);
-      if (transition.next.overrideById !== current.overrideById) persistOverrides(transition.next.overrideById);
+      if (transition.next.returnedAtById !== current.returnedAtById) {
+        persistReturnedAt(transition.next.returnedAtById);
+      }
+      if (transition.next.snoozeById !== current.snoozeById) {
+        persistSnoozes(transition.next.snoozeById);
+      }
+      if (transition.next.overrideById !== current.overrideById) {
+        persistOverrides(transition.next.overrideById);
+      }
     }
     // Opening a thread by any path (list click, Alt/⌘+N, original sidebar,
     // route restore) acknowledges its "Woke" notice.
     if (state.activeSessionId !== previousActiveSessionId) {
       previousActiveSessionId = state.activeSessionId;
-      if (state.activeSessionId) markThreadOpened(state.activeSessionId);
+      if (state.activeSessionId) {
+        markThreadOpened(state.activeSessionId);
+      }
     }
     // One-time prune once the whole history is loaded; with paging, an absent
     // id is not proof of deletion until !hasMore.
@@ -239,7 +252,9 @@ if (typeof window !== "undefined") {
   // Cross-window sync: `storage` fires only in *other* windows, so no loops.
   // workingSinceById is per-window observation and is not synced.
   window.addEventListener("storage", (event) => {
-    if (event.key !== null && !SYNCED_STORAGE_KEYS.has(event.key)) return;
+    if (event.key !== null && !SYNCED_STORAGE_KEYS.has(event.key)) {
+      return;
+    }
     threadSidebarStore.setState((prev) => ({
       ...prev,
       overrideById: loadOverrides(),
@@ -288,7 +303,9 @@ export function unsettleSession(id: string): void {
  */
 export function resumeThreadOnSend(id: string): void {
   const next = omitKey(threadSidebarStore.state.overrideById, id);
-  if (next !== threadSidebarStore.state.overrideById) setOverrides(next);
+  if (next !== threadSidebarStore.state.overrideById) {
+    setOverrides(next);
+  }
   unsnoozeSession(id);
 }
 
@@ -300,7 +317,9 @@ export function snoozeSession(id: string, until: number): void {
 
 export function unsnoozeSession(id: string): void {
   const next = omitKey(threadSidebarStore.state.snoozeById, id);
-  if (next !== threadSidebarStore.state.snoozeById) setSnoozes(next);
+  if (next !== threadSidebarStore.state.snoozeById) {
+    setSnoozes(next);
+  }
 }
 
 /**
@@ -312,7 +331,9 @@ export function unsnoozeSession(id: string): void {
  */
 export function markThreadOpened(id: string): void {
   const entry = threadSidebarStore.state.snoozeById[id];
-  if (!entry || (entry.wokeAt === undefined && entry.until > Date.now())) return;
+  if (!entry || (entry.wokeAt === undefined && entry.until > Date.now())) {
+    return;
+  }
   const wokeAt = entry.wokeAt ?? Date.now();
   const returnedAtById = threadSidebarStore.state.returnedAtById;
   if ((returnedAtById[id] ?? 0) < wokeAt) {
@@ -383,8 +404,12 @@ export function useIsSessionSettled(id: string | null | undefined): boolean {
   const session = useSelector(sessionStore, (s) =>
     id ? s.sessions.find((candidate) => candidate.id === id) : undefined,
   );
-  if (!id) return false;
-  if (!session) return state.overrideById[id]?.state === "settled";
+  if (!id) {
+    return false;
+  }
+  if (!session) {
+    return state.overrideById[id]?.state === "settled";
+  }
   return resolveSettled(session, lifecycleContext(state, now)).settled;
 }
 

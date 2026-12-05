@@ -24,7 +24,9 @@ export default function DeleteConversationDialog({ open, onCancel, onConfirm }: 
     <Dialog
       open={open}
       onOpenChange={(value) => {
-        if (!value) onCancel();
+        if (!value) {
+          onCancel();
+        }
       }}
     >
       <DialogContent>

@@ -37,7 +37,9 @@ const ensureOrderIncludesProviders = (order: Array<string>, list: Array<LLM_PROV
   const seen = new Set<string>();
   const cleanedOrder: Array<string> = [];
   order.forEach((id) => {
-    if (!id || seen.has(id)) return;
+    if (!id || seen.has(id)) {
+      return;
+    }
     seen.add(id);
     cleanedOrder.push(id);
   });
@@ -179,7 +181,9 @@ const ensureDefaultProvidersReady = async () => {
 };
 
 const setupProviderListeners = () => {
-  if (providerStore.state.listenersRegistered) return;
+  if (providerStore.state.listenersRegistered) {
+    return;
+  }
   providerStore.setState((prev) => ({ ...prev, listenersRegistered: true }));
 
   providerClient.onProvidersChanged(async () => {
@@ -210,8 +214,12 @@ const updateProviderConfig = async (providerId: string, updates: Partial<LLM_PRO
 
 export const updateProviderApi = async (providerId: string, apiKey?: string, baseUrl?: string) => {
   const updates: Partial<LLM_PROVIDER> = {};
-  if (apiKey !== undefined) updates.apiKey = apiKey;
-  if (baseUrl !== undefined) updates.baseUrl = baseUrl;
+  if (apiKey !== undefined) {
+    updates.apiKey = apiKey;
+  }
+  if (baseUrl !== undefined) {
+    updates.baseUrl = baseUrl;
+  }
   return updateProviderConfig(providerId, updates);
 };
 
@@ -248,7 +256,9 @@ const optimizeProviderOrder = async (providerId: string, enable: boolean) => {
     const disabledOrder: Array<string> = [];
     currentOrder.forEach((id) => {
       const provider = availableProviders.find((item) => item.id === id);
-      if (!provider || provider.id === providerId) return;
+      if (!provider || provider.id === providerId) {
+        return;
+      }
       if (provider.enable) {
         enabledOrder.push(id);
       } else {
@@ -421,7 +431,9 @@ let providerOrderSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
 function scheduleProviderOrderSync(): void {
   const list = providerStore.state.providers;
-  if (!list || list.length === 0) return;
+  if (!list || list.length === 0) {
+    return;
+  }
   if (providerStore.state.providerOrder.length === 0) {
     void loadProviderOrder();
     return;

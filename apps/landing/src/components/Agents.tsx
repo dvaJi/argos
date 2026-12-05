@@ -1,4 +1,5 @@
-import { PlugsConnected, Robot, Sparkle, type Icon } from "@phosphor-icons/react";
+import { PlugsConnected, Robot, Sparkle } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Reveal } from "~/components/Reveal";
 

@@ -13,8 +13,8 @@ import {
   isValidProjectFolderName,
   parseRepositoryInput,
   projectFolderNameFromTitle,
-  type ParsedRepositoryInput,
 } from "@argos/shared/repositoryInput";
+import type { ParsedRepositoryInput } from "@argos/shared/repositoryInput";
 import FolderPicker, { FolderPickerBody } from "#/components/FolderPicker";
 
 /**
@@ -94,7 +94,9 @@ function AddProjectBody({ onOpenChange, onAdded, initialTab = "clone", initialFo
     projectClient
       .sourceControlStatus()
       .then((next) => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setStatus(next);
         setParentDir((current) => current || next.projectsRoot);
       })
@@ -193,7 +195,9 @@ function LocationFields(props: {
 }
 
 function ErrorLine({ error }: { error: string | null }) {
-  if (!error) return null;
+  if (!error) {
+    return null;
+  }
   return (
     <div className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
       {error}
@@ -231,7 +235,9 @@ function CloneTab(props: {
   };
 
   const clone = async () => {
-    if (!selection) return;
+    if (!selection) {
+      return;
+    }
     setCloning(true);
     setError(null);
     try {
@@ -240,9 +246,13 @@ function CloneTab(props: {
         parentDir: props.parentDir,
         folderName: folderName.trim(),
       });
-      if (mounted.current) props.onDone(result.path);
+      if (mounted.current) {
+        props.onDone(result.path);
+      }
     } catch (cloneError) {
-      if (!mounted.current) return;
+      if (!mounted.current) {
+        return;
+      }
       setError(errorMessage(cloneError));
       setCloning(false);
     }
@@ -255,7 +265,9 @@ function CloneTab(props: {
         className="flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (canClone) void clone();
+          if (canClone) {
+            void clone();
+          }
         }}
       >
         <RepositoryRow
@@ -321,7 +333,9 @@ function useGithubRepositories(ghReady: boolean, query: string, parsed: ParsedRe
   const [listError, setListError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!ghReady) return;
+    if (!ghReady) {
+      return;
+    }
     let cancelled = false;
     loadOwnRepositories()
       .then((repositories) => !cancelled && setOwnRepositories(repositories))
@@ -334,7 +348,9 @@ function useGithubRepositories(ghReady: boolean, query: string, parsed: ParsedRe
   const searchQuery = ghReady && query.length >= 2 && !parsed && !query.includes("://") ? query : "";
 
   useEffect(() => {
-    if (!searchQuery) return;
+    if (!searchQuery) {
+      return;
+    }
     let cancelled = false;
     const timer = setTimeout(() => {
       projectClient
@@ -389,8 +405,11 @@ function RepositorySearch(props: {
   const pick = (repository: GithubRepository) => props.onSelect(selectionFromRepository(repository));
   const firstMatch = repositories.ownMatches[0] ?? repositories.otherMatches[0];
   const submit = () => {
-    if (parsed) props.onSelect(selectionFromParsed(parsed));
-    else if (firstMatch) pick(firstMatch);
+    if (parsed) {
+      props.onSelect(selectionFromParsed(parsed));
+    } else if (firstMatch) {
+      pick(firstMatch);
+    }
   };
 
   return (
@@ -490,11 +509,13 @@ function RepositoryResults(props: {
   onPick: (repository: GithubRepository) => void;
 }) {
   let body: React.ReactNode;
-  if (props.loading) body = <LoadingRow label={props.loadingLabel} />;
-  else if (props.error) body = <div className="px-3 py-1.5 text-xs text-destructive">{props.error}</div>;
-  else if (props.repositories.length === 0)
+  if (props.loading) {
+    body = <LoadingRow label={props.loadingLabel} />;
+  } else if (props.error) {
+    body = <div className="px-3 py-1.5 text-xs text-destructive">{props.error}</div>;
+  } else if (props.repositories.length === 0) {
     body = <div className="px-3 py-1.5 text-xs text-muted-foreground">{props.emptyLabel}</div>;
-  else
+  } else {
     body = props.repositories.map((repository) => (
       <RepositoryButton
         key={repository.nameWithOwner}
@@ -506,6 +527,7 @@ function RepositoryResults(props: {
         onClick={() => props.onPick(repository)}
       />
     ));
+  }
   return <ResultGroup label={props.label}>{body}</ResultGroup>;
 }
 
@@ -586,14 +608,18 @@ function ExistingFolderTab(props: { initialPath?: string; onCancel: () => void; 
         autoFocus
         onCancel={props.onCancel}
         onConfirm={(path) => {
-          if (!path || adding) return;
+          if (!path || adding) {
+            return;
+          }
           setAdding(true);
           setError(null);
           projectClient
             .addExisting(path)
             .then((added) => mounted.current && props.onDone(added))
             .catch((addError) => {
-              if (!mounted.current) return;
+              if (!mounted.current) {
+                return;
+              }
               setError(errorMessage(addError));
               setAdding(false);
             });
@@ -638,9 +664,13 @@ function NewProjectTab(props: {
         folderName: effectiveFolderName.trim(),
         initGit: initGit && (props.status?.git ?? true),
       });
-      if (mounted.current) props.onDone(path);
+      if (mounted.current) {
+        props.onDone(path);
+      }
     } catch (createError) {
-      if (!mounted.current) return;
+      if (!mounted.current) {
+        return;
+      }
       setError(errorMessage(createError));
       setCreating(false);
     }
@@ -651,7 +681,9 @@ function NewProjectTab(props: {
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        if (canCreate) void create();
+        if (canCreate) {
+          void create();
+        }
       }}
     >
       <div className="flex flex-col gap-1.5">

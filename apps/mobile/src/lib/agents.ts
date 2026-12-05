@@ -1,4 +1,5 @@
-import { ArgosError, type ArgosClient } from "./argos";
+import { ArgosError } from "./argos";
+import type { ArgosClient } from "./argos";
 
 export type AgentSummary = {
   id: string;
@@ -47,15 +48,21 @@ export async function listAgents(client: ArgosClient): Promise<Array<AgentSummar
  * their preset, then the server's preferred/default model, then the first enabled chat model.
  */
 export async function resolveModel(client: ArgosClient, agent: AgentSummary | null): Promise<ModelRef> {
-  if (agent?.type === "acp") return { providerId: "acp", modelId: agent.id };
-  if (agent?.defaultModel) return agent.defaultModel;
+  if (agent?.type === "acp") {
+    return { providerId: "acp", modelId: agent.id };
+  }
+  if (agent?.defaultModel) {
+    return agent.defaultModel;
+  }
 
   const config = await client.route<{ values: { preferredModel?: ModelRef; defaultModel?: ModelRef } }>(
     "config.getEntries",
     { keys: ["preferredModel", "defaultModel"] },
   );
   const configured = config.values.preferredModel ?? config.values.defaultModel;
-  if (configured?.providerId && configured.modelId) return configured;
+  if (configured?.providerId && configured.modelId) {
+    return configured;
+  }
 
   const { providers } = await client.route<{ providers: Array<{ id: string; enable?: boolean }> }>(
     "providers.listSummaries",
@@ -69,7 +76,9 @@ export async function resolveModel(client: ArgosClient, agent: AgentSummary | nu
     const model = models.find(
       (candidate) => candidate.enabled !== false && (!candidate.type || candidate.type === "chat"),
     );
-    if (model) return { providerId: provider.id, modelId: model.id };
+    if (model) {
+      return { providerId: provider.id, modelId: model.id };
+    }
   }
   throw new ArgosError("no_model", "Your Argos server has no model set up yet. Add a provider in Argos settings.");
 }

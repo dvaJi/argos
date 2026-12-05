@@ -139,9 +139,13 @@ const SETTINGS_ROUTE_NAMES: Record<OpenChatSettingsSection, string> = {
 };
 
 const normalizeSection = (section?: string): OpenChatSettingsSection | undefined => {
-  if (!section) return undefined;
+  if (!section) {
+    return undefined;
+  }
   const normalized = section.trim().toLowerCase();
-  if (!normalized) return undefined;
+  if (!normalized) {
+    return undefined;
+  }
   if (OPEN_SECTIONS.includes(normalized as OpenChatSettingsSection)) {
     return normalized as OpenChatSettingsSection;
   }

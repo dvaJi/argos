@@ -9,9 +9,9 @@ import type {
 import { DISCORD_REMOTE_COMMANDS, buildDiscordBindingMeta, buildDiscordEndpointKey } from "../types";
 import type { RemoteConversationExecution } from "./remoteConversationRunner";
 import { buildPendingInteractionText } from "./pendingInteractionPrompt";
-import { DiscordAuthGuard } from "./discordAuthGuard";
-import { RemoteBindingStore } from "./remoteBindingStore";
-import { RemoteConversationRunner } from "./remoteConversationRunner";
+import type { DiscordAuthGuard } from "./discordAuthGuard";
+import type { RemoteBindingStore } from "./remoteBindingStore";
+import type { RemoteConversationRunner } from "./remoteConversationRunner";
 
 export interface DiscordCommandRouteResult {
   replies: Array<string>;

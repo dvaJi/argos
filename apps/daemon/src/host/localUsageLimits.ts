@@ -30,17 +30,27 @@ const PLAN_LABELS: Record<string, string> = {
 };
 
 function windowLabel(minutes: number | null, fallback: string): string {
-  if (minutes === SESSION_MINUTES) return "Session";
-  if (minutes === WEEK_MINUTES) return "Weekly";
-  if (minutes === null) return fallback;
+  if (minutes === SESSION_MINUTES) {
+    return "Session";
+  }
+  if (minutes === WEEK_MINUTES) {
+    return "Weekly";
+  }
+  if (minutes === null) {
+    return fallback;
+  }
   return minutes % 1440 === 0 ? `${minutes / 1440}d window` : `${Math.round(minutes / 60)}h window`;
 }
 
 function toWindow(id: string, fallbackLabel: string, raw: unknown, now: number): UsageLimitWindow | null {
-  if (!raw || typeof raw !== "object") return null;
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
   const value = raw as Record<string, unknown>;
   const used = Number(value["used_percent"]);
-  if (!Number.isFinite(used)) return null;
+  if (!Number.isFinite(used)) {
+    return null;
+  }
   const minutes = Number(value["window_minutes"]);
   const windowMinutes = Number.isFinite(minutes) && minutes > 0 ? minutes : null;
   const resetsSeconds = Number(value["resets_at"]);
@@ -66,12 +76,16 @@ const LIMITS_CACHE_TTL_MS = 10_000;
 let limitsCache: { key: string; expiresAt: number; providers: Array<UsageLimitProvider> } | null = null;
 
 function parseRateLimitsLine(line: string): CodexSnapshot | null {
-  if (!line.includes('"rate_limits"')) return null;
+  if (!line.includes('"rate_limits"')) {
+    return null;
+  }
   try {
     const entry = JSON.parse(line) as Record<string, unknown>;
     const payload = entry["payload"] as Record<string, unknown> | undefined;
     const rateLimits = payload?.["rate_limits"];
-    if (!rateLimits || typeof rateLimits !== "object") return null;
+    if (!rateLimits || typeof rateLimits !== "object") {
+      return null;
+    }
     const timestamp = Date.parse(String(entry["timestamp"] ?? ""));
     return {
       observedAt: Number.isFinite(timestamp) ? timestamp : 0,
@@ -100,7 +114,9 @@ export async function readCodexRateLimits(filePath: string): Promise<CodexSnapsh
       carry = start > 0 ? (lines.shift() ?? "") : "";
       for (let index = lines.length - 1; index >= 0; index -= 1) {
         const snapshot = parseRateLimitsLine(lines[index]!);
-        if (snapshot) return snapshot;
+        if (snapshot) {
+          return snapshot;
+        }
       }
       end = start;
     }
@@ -119,15 +135,21 @@ async function scanCodexLimits(home: string, now: number): Promise<UsageLimitPro
   let latest: CodexSnapshot | null = null;
   for (const { filePath } of files) {
     const snapshot = await readCodexRateLimits(filePath);
-    if (snapshot && (latest === null || snapshot.observedAt > latest.observedAt)) latest = snapshot;
+    if (snapshot && (latest === null || snapshot.observedAt > latest.observedAt)) {
+      latest = snapshot;
+    }
   }
-  if (!latest) return null;
+  if (!latest) {
+    return null;
+  }
 
   const windows = [
     toWindow("primary", "Primary", latest.rateLimits["primary"], now),
     toWindow("secondary", "Secondary", latest.rateLimits["secondary"], now),
   ].filter((window): window is UsageLimitWindow => window !== null);
-  if (windows.length === 0) return null;
+  if (windows.length === 0) {
+    return null;
+  }
 
   const planType = typeof latest.rateLimits["plan_type"] === "string" ? latest.rateLimits["plan_type"] : null;
   return {

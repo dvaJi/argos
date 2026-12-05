@@ -1,4 +1,5 @@
-import { type FC, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Checkbox } from "#shadcn/components/ui/checkbox";
@@ -11,7 +12,8 @@ import { useToast } from "#/components/use-toast";
 import { useSkillsStore, loadSkills } from "#/stores/skillsStore";
 import type { ExternalToolConfig, ExportPreview, KiroInclusionMode } from "@argos/shared/types/skillSync";
 import { ConflictStrategy } from "@argos/shared/types/skillSync";
-import ConflictResolver, { type ConflictItem } from "./ConflictResolver";
+import ConflictResolver from "./ConflictResolver";
+import type { ConflictItem } from "./ConflictResolver";
 const skillSyncClient = createSkillSyncClient();
 interface ExportWizardProps {
   currentStep: number;
@@ -89,8 +91,12 @@ const ExportWizard: FC<ExportWizardProps> = ({ currentStep, onStepChange, onComp
     return warnings;
   })();
   const canProceed = (() => {
-    if (currentStep === 1) return selectedSkills.length > 0;
-    if (currentStep === 2) return selectedToolId !== null;
+    if (currentStep === 1) {
+      return selectedSkills.length > 0;
+    }
+    if (currentStep === 2) {
+      return selectedToolId !== null;
+    }
     return true;
   })();
   const nextButtonText = currentStep === 3 ? "Export" : "Next";
@@ -126,18 +132,25 @@ const ExportWizard: FC<ExportWizardProps> = ({ currentStep, onStepChange, onComp
     if (allSkillsSelected) {
       setSelectedSkills([]);
       const newState: Record<string, boolean> = {};
-      for (const skill of localSkills) newState[skill.name] = false;
+      for (const skill of localSkills) {
+        newState[skill.name] = false;
+      }
       setSkillCheckedState(newState);
     } else {
       setSelectedSkills(localSkills.map((s) => s.name));
       const newState: Record<string, boolean> = {};
-      for (const skill of localSkills) newState[skill.name] = true;
+      for (const skill of localSkills) {
+        newState[skill.name] = true;
+      }
       setSkillCheckedState(newState);
     }
   };
   const handleBack = () => {
-    if (currentStep === 1) onCancel();
-    else onStepChange(currentStep - 1);
+    if (currentStep === 1) {
+      onCancel();
+    } else {
+      onStepChange(currentStep - 1);
+    }
   };
   const loadTools = async () => {
     setScanningTools(true);
@@ -154,14 +167,18 @@ const ExportWizard: FC<ExportWizardProps> = ({ currentStep, onStepChange, onComp
     setScanningTools(false);
   };
   const previewExport = async () => {
-    if (!selectedToolId) return;
+    if (!selectedToolId) {
+      return;
+    }
     setLoading(true);
     try {
       const previews = await skillSyncClient.previewExport(selectedSkills, selectedToolId, exportOptions);
       setExportPreviews(previews);
       const strategies: Record<string, ConflictStrategy> = {};
       for (const preview of previews) {
-        if (preview.conflict) strategies[preview.skillName] = ConflictStrategy.SKIP;
+        if (preview.conflict) {
+          strategies[preview.skillName] = ConflictStrategy.SKIP;
+        }
       }
       setConflictStrategies(strategies);
     } catch (error) {
@@ -196,7 +213,7 @@ const ExportWizard: FC<ExportWizardProps> = ({ currentStep, onStepChange, onComp
           title: "Export Partial",
           description: `Exported ${result.exported}, failed ${result.failed.length}\n\n${failureDetails}`,
           variant: "destructive",
-          duration: 10000,
+          duration: 10_000,
         });
         onComplete();
       }
@@ -280,8 +297,12 @@ const ExportWizard: FC<ExportWizardProps> = ({ currentStep, onStepChange, onComp
   );
 };
 const getStepClass = (step: number, currentStep: number) => {
-  if (currentStep > step) return "bg-primary text-primary-foreground";
-  if (currentStep === step) return "bg-primary text-primary-foreground";
+  if (currentStep > step) {
+    return "bg-primary text-primary-foreground";
+  }
+  if (currentStep === step) {
+    return "bg-primary text-primary-foreground";
+  }
   return "bg-muted text-muted-foreground";
 };
 const getToolIcon = (toolId: string): string => {

@@ -300,15 +300,15 @@ async function loadUsage(window: UsageWindow): Promise<LoadResult> {
       // Limits fail independently; a failure must not hide cost/token data.
       usageClient.getLimits().then(
         (result) => ({ providers: result.providers, error: null }),
-        (err: unknown) => ({
+        (error: unknown) => ({
           providers: null,
-          error: err instanceof Error ? err.message : "Failed to load limits",
+          error: error instanceof Error ? error.message : "Failed to load limits",
         }),
       ),
     ]);
     return { stats, limits: limitResult.providers, limitsError: limitResult.error };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to load usage" };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Failed to load usage" };
   }
 }
 
@@ -346,7 +346,9 @@ export default function UsageView() {
     let cancelled = false;
     void (async () => {
       const result = await loadUsage(window);
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       if ("error" in result) {
         setError(result.error);
       } else {

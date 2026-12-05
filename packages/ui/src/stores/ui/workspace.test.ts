@@ -19,7 +19,9 @@ function addRemoteMachine(active: boolean): void {
     createdAt: 1,
     trustState: "paired",
   });
-  if (active) config.activeWorkspaceId = "ws-mini";
+  if (active) {
+    config.activeWorkspaceId = "ws-mini";
+  }
   writeWorkspaceConfig(config);
   notifyWorkspaceConfigChanged();
 }

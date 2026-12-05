@@ -1,10 +1,11 @@
-import {
+import type {
   IConfigPresenter,
   MCPServerConfig,
   ModelScopeMcpSyncOptions,
   ModelScopeMcpSyncResult,
 } from "@argos/shared/presenter";
-import { convertModelScopeMcpServerToConfig, fetchModelScopeMcpServers, ModelScopeMcpServer } from "../modelScopeMcp";
+import type { ModelScopeMcpServer } from "../modelScopeMcp";
+import { convertModelScopeMcpServerToConfig, fetchModelScopeMcpServers } from "../modelScopeMcp";
 
 interface ModelScopeSyncManagerOptions {
   configPresenter: IConfigPresenter;

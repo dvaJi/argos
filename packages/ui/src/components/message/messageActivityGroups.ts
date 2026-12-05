@@ -88,7 +88,9 @@ const isInvisibleInHistory = (block: DisplayAssistantMessageBlock, messageUpdate
 
 const buildBlockKey = (block: DisplayAssistantMessageBlock, messageId: string, index: number): string => {
   const stableId = block.id ?? block.tool_call?.id;
-  if (!stableId) return `${messageId}:${index}`;
+  if (!stableId) {
+    return `${messageId}:${index}`;
+  }
   // A tool_call and its permission/question action can share the same toolCallId.
   // They are distinct siblings, so the key must include the block kind (and the
   // action subtype) or React sees duplicate keys.
@@ -159,7 +161,7 @@ const compactRenderItems = (items: Array<AssistantRenderItem>): Array<AssistantR
   const merged: Array<AssistantRenderItem> = [];
 
   for (const item of items) {
-    const prev = merged[merged.length - 1];
+    const prev = merged.at(-1);
     if (item.kind === "turn-fold" && prev?.kind === "turn-fold") {
       prev.blocks.push(...item.blocks);
       prev.startedAt = Math.min(prev.startedAt, item.startedAt);
@@ -180,7 +182,7 @@ const compactRenderItems = (items: Array<AssistantRenderItem>): Array<AssistantR
 
 const buildFoldKey = (messageId: string, buffer: Array<BufferedFoldBlock>): string => {
   const first = buffer[0]?.index ?? 0;
-  const last = buffer[buffer.length - 1]?.index ?? first;
+  const last = buffer.at(-1)?.index ?? first;
   return `turnfold:${messageId}:${first}:${last}`;
 };
 
@@ -204,8 +206,12 @@ const buildTurnFoldItem = (
   let startedAt = messageUpdatedAt;
   let endedAt = messageUpdatedAt;
   for (const timestamp of finiteTimestamps) {
-    if (timestamp < startedAt) startedAt = timestamp;
-    if (timestamp > endedAt) endedAt = timestamp;
+    if (timestamp < startedAt) {
+      startedAt = timestamp;
+    }
+    if (timestamp > endedAt) {
+      endedAt = timestamp;
+    }
   }
 
   return {
@@ -313,8 +319,8 @@ export const formatActivityDuration = (durationMs: number, labels: ActivityDurat
   let remainingSeconds = Math.floor(safeDurationMs / 1000);
   const days = Math.floor(remainingSeconds / 86_400);
   remainingSeconds %= 86_400;
-  const hours = Math.floor(remainingSeconds / 3_600);
-  remainingSeconds %= 3_600;
+  const hours = Math.floor(remainingSeconds / 3600);
+  remainingSeconds %= 3600;
   const minutes = Math.floor(remainingSeconds / 60);
   const seconds = remainingSeconds % 60;
 

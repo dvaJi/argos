@@ -89,9 +89,8 @@ import {
   configUpdateSyncSettingsRoute,
   configUpdateSystemPromptRoute,
   configUpdateVoiceAiConfigRoute,
-  type ConfigEntryKey,
-  type ConfigEntryValues,
 } from "@argos/shared-contracts/routes";
+import type { ConfigEntryKey, ConfigEntryValues } from "@argos/shared-contracts/routes";
 import type {
   AcpAgentInstallState,
   AcpManualAgent,

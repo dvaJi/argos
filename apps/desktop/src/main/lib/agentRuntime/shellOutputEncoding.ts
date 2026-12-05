@@ -1,5 +1,5 @@
-import path from "path";
-import { StringDecoder } from "string_decoder";
+import path from "node:path";
+import { StringDecoder } from "node:string_decoder";
 
 const POWERSHELL_UTF8_PREAMBLE =
   "[Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false); " +
@@ -15,7 +15,7 @@ export function prepareProcessEnvForUtf8Output(env: Record<string, string>): Rec
 
   return {
     ...env,
-    PYTHONIOENCODING: "utf-8",
+    PYTHONIOENCODING: "utf8",
     PYTHONUTF8: "1",
   };
 }

@@ -1,8 +1,5 @@
-import {
-  BackgroundExecSessionManager,
-  type BackgroundExecRpcRequest,
-  type BackgroundExecRpcResponse,
-} from "./backgroundExecSessionManager";
+import { BackgroundExecSessionManager } from "./backgroundExecSessionManager";
+import type { BackgroundExecRpcRequest, BackgroundExecRpcResponse } from "./backgroundExecSessionManager";
 
 const EXEC_UTILITY_HOST_ARG = "--argos-exec-utility-host";
 

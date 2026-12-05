@@ -99,7 +99,7 @@ class ContactsUtils {
 
       const script = `
         tell application "Contacts"
-          set matchingContacts to (every person whose name contains "${name.replace(/"/g, '\\"')}")
+          set matchingContacts to (every person whose name contains "${name.replaceAll('"', String.raw`\"`)}")
           set phoneNumbers to {}
           repeat with p in matchingContacts
             try
@@ -137,10 +137,10 @@ class ContactsUtils {
       const allContacts = await this.getAllNumbers();
 
       // Normalize phone numbers for comparison
-      const searchNumber = phoneNumber.replace(/[^0-9+]/g, "");
+      const searchNumber = phoneNumber.replaceAll(/[^0-9+]/g, "");
 
       for (const [name, numbers] of Object.entries(allContacts)) {
-        const normalizedNumbers = numbers.map((num) => num.replace(/[^0-9+]/g, ""));
+        const normalizedNumbers = numbers.map((num) => num.replaceAll(/[^0-9+]/g, ""));
         if (
           normalizedNumbers.some(
             (num) =>
@@ -221,7 +221,7 @@ class NotesUtils {
             try
               set noteName to name of note
               set noteContent to plaintext of note
-              if (noteName contains "${searchText.replace(/"/g, '\\"')}") or (noteContent contains "${searchText.replace(/"/g, '\\"')}") then
+              if (noteName contains "${searchText.replaceAll('"', String.raw`\"`)}") or (noteContent contains "${searchText.replaceAll('"', String.raw`\"`)}") then
                 set end of matchingNotes to {noteName, noteContent}
               end if
             end try
@@ -255,14 +255,14 @@ class NotesUtils {
         tell application "Notes"
           try
             -- Try to find the specified folder
-            set targetFolder to folder "${folderName.replace(/"/g, '\\"')}"
+            set targetFolder to folder "${folderName.replaceAll('"', String.raw`\"`)}"
           on error
             -- If the folder does not exist, create it
-            set targetFolder to make new folder with properties {name:"${folderName.replace(/"/g, '\\"')}"}
+            set targetFolder to make new folder with properties {name:"${folderName.replaceAll('"', String.raw`\"`)}"}
           end try
 
           -- Create a note in the specified folder
-          set newNote to make new note at targetFolder with properties {name:"${title.replace(/"/g, '\\"')}", body:"${body.replace(/"/g, '\\"')}"}
+          set newNote to make new note at targetFolder with properties {name:"${title.replaceAll('"', String.raw`\"`)}", body:"${body.replaceAll('"', String.raw`\"`)}"}
           return "success"
         end tell
       `;
@@ -276,7 +276,7 @@ class NotesUtils {
             name: title,
             content: body,
           },
-          folderName: folderName,
+          folderName,
           usedDefaultFolder: folderName === "Claude",
         };
       } else {
@@ -352,7 +352,7 @@ class RemindersUtils {
       const script = listName
         ? `
           tell application "Reminders"
-            set targetList to first list whose name is "${listName.replace(/"/g, '\\"')}"
+            set targetList to first list whose name is "${listName.replaceAll('"', String.raw`\"`)}"
             set allReminders to {}
             repeat with r in reminders of targetList
               try
@@ -428,7 +428,7 @@ class RemindersUtils {
               try
                 set reminderName to name of r
                 set reminderBody to body of r
-                if (reminderName contains "${searchText.replace(/"/g, '\\"')}") or (reminderBody contains "${searchText.replace(/"/g, '\\"')}") then
+                if (reminderName contains "${searchText.replaceAll('"', String.raw`\"`)}") or (reminderBody contains "${searchText.replaceAll('"', String.raw`\"`)}") then
                   set reminderCompleted to completed of r
                   set reminderDueDate to due date of r
                   set listName to name of l
@@ -474,13 +474,13 @@ class RemindersUtils {
       const script = `
         tell application "Reminders"
           try
-            set targetList to first list whose name is "${listName.replace(/"/g, '\\"')}"
+            set targetList to first list whose name is "${listName.replaceAll('"', String.raw`\"`)}"
           on error
-            set targetList to make new list with properties {name:"${listName.replace(/"/g, '\\"')}"}
+            set targetList to make new list with properties {name:"${listName.replaceAll('"', String.raw`\"`)}"}
           end try
 
-          set reminderProps to {name:"${name.replace(/"/g, '\\"')}"}
-          ${notes ? `set reminderProps to reminderProps & {body:"${notes.replace(/"/g, '\\"')}"}` : ""}
+          set reminderProps to {name:"${name.replaceAll('"', String.raw`\"`)}"}
+          ${notes ? `set reminderProps to reminderProps & {body:"${notes.replaceAll('"', String.raw`\"`)}"}` : ""}
           ${dueDate ? `set reminderProps to reminderProps & {due date:date "${dueDate}"}` : ""}
 
           set newReminder to make new reminder at targetList with properties reminderProps
@@ -492,12 +492,12 @@ class RemindersUtils {
 
       if (result === "success") {
         return {
-          name: name,
+          name,
           id: `reminder-${Date.now()}`,
           body: notes || "",
           completed: false,
           dueDate: dueDate || null,
-          listName: listName,
+          listName,
         };
       } else {
         throw new Error("Failed to create reminder");
@@ -664,12 +664,12 @@ class CalendarUtils {
                       // Create event object
                       const eventData: CalendarEvent = {
                         id: "",
-                        title: title,
-                        location: location,
-                        notes: notes,
+                        title,
+                        location,
+                        notes,
                         startDate: null,
                         endDate: null,
-                        calendarName: calendarName,
+                        calendarName,
                         isAllDay: false,
                         url: null,
                       };
@@ -776,7 +776,9 @@ class CalendarUtils {
 
             // Get events from each calendar
             for (const calendar of calendars) {
-              if (events.length >= args.limit) break;
+              if (events.length >= args.limit) {
+                break;
+              }
 
               try {
                 // Get all events from this calendar
@@ -1697,7 +1699,7 @@ export class AppleServer {
                 text: `Found ${allNotes.length} notes:\n\n${allNotes
                   .map(
                     (note) =>
-                      `• ${note.name}\n  ${note.content.substring(0, 100)}${note.content.length > 100 ? "..." : ""}`,
+                      `• ${note.name}\n  ${note.content.slice(0, 100)}${note.content.length > 100 ? "..." : ""}`,
                   )
                   .join("\n\n")}`,
               },
@@ -1716,7 +1718,7 @@ export class AppleServer {
                 text: `Found ${searchResults.length} notes matching "${parsedArgs.searchText}":\n\n${searchResults
                   .map(
                     (note) =>
-                      `• ${note.name}\n  ${note.content.substring(0, 200)}${note.content.length > 200 ? "..." : ""}`,
+                      `• ${note.name}\n  ${note.content.slice(0, 200)}${note.content.length > 200 ? "..." : ""}`,
                   )
                   .join("\n\n")}`,
               },

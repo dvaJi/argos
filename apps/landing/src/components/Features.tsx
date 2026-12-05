@@ -1,4 +1,5 @@
-import { Broadcast, ChatCircleDots, Cpu, Globe, type Icon, Layout, TextT } from "@phosphor-icons/react";
+import { Broadcast, ChatCircleDots, Cpu, Globe, Layout, TextT } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Reveal } from "~/components/Reveal";
 

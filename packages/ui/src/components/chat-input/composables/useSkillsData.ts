@@ -41,14 +41,20 @@ export function useSkillsData(conversationId: string | null) {
     setLoading(true);
     try {
       const result = await skillClient.getActiveSkills(id);
-      if (!loadLiveRef.current) return;
+      if (!loadLiveRef.current) {
+        return;
+      }
       setActiveSkills(result);
     } catch (error) {
       console.error("[useSkillsData] Failed to load active skills:", error);
-      if (!loadLiveRef.current) return;
+      if (!loadLiveRef.current) {
+        return;
+      }
       setActiveSkills([]);
     }
-    if (!loadLiveRef.current) return;
+    if (!loadLiveRef.current) {
+      return;
+    }
     setLoading(false);
   };
   const toggleSkill = async (skillName: string) => {
@@ -74,7 +80,9 @@ export function useSkillsData(conversationId: string | null) {
       return;
     }
     const current = activeSkillsRef.current;
-    if (current.includes(skillName)) return;
+    if (current.includes(skillName)) {
+      return;
+    }
     const updatedSkills = [...current, skillName];
     try {
       await skillClient.setActiveSkills(conversationIdRef.current, updatedSkills);
@@ -89,7 +97,9 @@ export function useSkillsData(conversationId: string | null) {
       return;
     }
     const current = activeSkillsRef.current;
-    if (!current.includes(skillName)) return;
+    if (!current.includes(skillName)) {
+      return;
+    }
     const updatedSkills = current.filter((s) => s !== skillName);
     try {
       await skillClient.setActiveSkills(conversationIdRef.current, updatedSkills);

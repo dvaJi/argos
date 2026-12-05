@@ -118,7 +118,9 @@ export function useChatMode() {
   };
   useEffect(() => {
     const ensureLoaded = () => {
-      if (hasLoaded) return;
+      if (hasLoaded) {
+        return;
+      }
       if (!loadPromise) {
         loadPromise = loadMode().finally(() => {
           loadPromise = null;

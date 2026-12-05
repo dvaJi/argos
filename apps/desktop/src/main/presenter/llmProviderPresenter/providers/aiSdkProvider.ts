@@ -8,8 +8,8 @@ import {
   isNewApiEndpointType,
   resolveNewApiEndpointTypeFromRoute,
   resolveProviderCapabilityProviderId,
-  type NewApiEndpointType,
 } from "@argos/shared/model";
+import type { NewApiEndpointType } from "@argos/shared/model";
 import { isTtsModelConfig, isTtsModelId } from "@argos/shared/ttsSettings";
 import { isVideoGenerationModelConfig } from "@argos/shared/videoGenerationSettings";
 import {
@@ -19,7 +19,7 @@ import {
   resolveModelContextLength,
   resolveModelFunctionCall,
 } from "@argos/shared/modelConfigDefaults";
-import {
+import type {
   AWS_BEDROCK_PROVIDER,
   ChatMessage,
   IConfigPresenter,
@@ -36,32 +36,28 @@ import {
 import { BedrockClient, ListFoundationModelsCommand } from "@aws-sdk/client-bedrock";
 import { ProxyAgent } from "undici";
 import { BaseLLMProvider, SUMMARY_TITLES_PROMPT } from "../baseProvider";
-import {
-  runAiSdkCoreStream,
-  runAiSdkDimensions,
-  runAiSdkEmbeddings,
-  runAiSdkGenerateText,
-  type AiSdkRuntimeContext,
-} from "../aiSdk";
+import { runAiSdkCoreStream, runAiSdkDimensions, runAiSdkEmbeddings, runAiSdkGenerateText } from "../aiSdk";
+import type { AiSdkRuntimeContext } from "../aiSdk";
 import type { AiSdkProviderKind } from "../aiSdk/providerFactory";
 import { normalizeAzureBaseUrl, normalizeGeminiBaseUrl } from "../aiSdk/providerFactory";
 import { proxyConfig } from "../../proxyConfig";
 import type { ProviderMcpRuntimePort } from "../runtimePorts";
-import {
-  type AiSdkBehaviorPreset,
-  type AiSdkCredentialStrategy,
-  type AiSdkEmbeddingStrategy,
-  type AiSdkKeyStatusStrategy,
-  type AiSdkModelSourceStrategy,
-  type AiSdkProviderDefinition,
-  type AiSdkRouteStrategy,
-  resolveAiSdkProviderDefinition,
+import { resolveAiSdkProviderDefinition } from "@argos/backend-core/provider/registry";
+import type {
+  AiSdkBehaviorPreset,
+  AiSdkCredentialStrategy,
+  AiSdkEmbeddingStrategy,
+  AiSdkKeyStatusStrategy,
+  AiSdkModelSourceStrategy,
+  AiSdkProviderDefinition,
+  AiSdkRouteStrategy,
 } from "@argos/backend-core/provider/registry";
 import { providerDbLoader } from "../../configPresenter/providerDbLoader";
-import { modelCapabilities, type CapabilityModelMatch } from "../../configPresenter/modelCapabilities";
+import { modelCapabilities } from "../../configPresenter/modelCapabilities";
+import type { CapabilityModelMatch } from "../../configPresenter/modelCapabilities";
 import { isImageInputSupported } from "@argos/shared/types/model-db";
 
-const OPENAI_IMAGE_GENERATION_MODELS = ["gpt-4o-all", "gpt-4o-image"];
+const OPENAI_IMAGE_GENERATION_MODELS = new Set(["gpt-4o-all", "gpt-4o-image"]);
 const OPENAI_IMAGE_GENERATION_MODEL_PREFIXES = ["dall-e-", "gpt-image-"];
 const DEFAULT_NEW_API_BASE_URL = "https://www.newapi.ai";
 
@@ -93,7 +89,7 @@ class ProviderHttpError extends Error {
 }
 
 const isOpenAIImageGenerationModel = (modelId: string): boolean =>
-  OPENAI_IMAGE_GENERATION_MODELS.includes(modelId) ||
+  OPENAI_IMAGE_GENERATION_MODELS.has(modelId) ||
   OPENAI_IMAGE_GENERATION_MODEL_PREFIXES.some((prefix) => modelId.startsWith(prefix));
 
 const shouldUseOpenAIImageGenerationRoute = (modelId: string, modelConfig: ModelConfig): boolean =>
@@ -111,7 +107,7 @@ const normalizeNewApiHintValue = (value: string | undefined): string =>
   value
     ?.trim()
     .toLowerCase()
-    .replace(/[./_-]+/g, " ") ?? "";
+    .replaceAll(/[./_-]+/g, " ") ?? "";
 
 const addUniqueProviderId = (providerIds: Array<string>, providerId: string): void => {
   if (!providerIds.includes(providerId)) {
@@ -209,14 +205,14 @@ const getNewApiPreferredCapabilityProviderIds = (
 
 export function normalizeExtractedImageText(content: string): string {
   const normalized = content
-    .replace(/\r\n/g, "\n")
-    .replace(/\n\s*\n/g, "\n")
+    .replaceAll("\r\n", "\n")
+    .replaceAll(/\n\s*\n/g, "\n")
     .trim();
   if (!normalized) {
     return "";
   }
 
-  const semanticText = normalized.replace(/[`*_~!()[\]]/g, "").trim();
+  const semanticText = normalized.replaceAll(/[`*_~!()[\]]/g, "").trim();
   return semanticText.length > 0 ? normalized : "";
 }
 
@@ -575,7 +571,7 @@ export class AiSdkProvider extends BaseLLMProvider {
   public buildFallbackSummaryTitle(messages: Array<ChatMessage>): string {
     const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
     const textContent = this.stringifyMessageContent(latestUserMessage?.content ?? "");
-    const normalizedTitle = textContent.replace(/\s+/g, " ").trim();
+    const normalizedTitle = textContent.replaceAll(/\s+/g, " ").trim();
     if (!normalizedTitle) {
       return "New Conversation";
     }
@@ -883,7 +879,7 @@ export class AiSdkProvider extends BaseLLMProvider {
       throw this.createAudioTranscriptionNotSupportedError();
     }
 
-    const normalizedAudioBase64 = audioBase64.replace(/\s/g, "").trim();
+    const normalizedAudioBase64 = audioBase64.replaceAll(/\s/g, "").trim();
     if (!normalizedAudioBase64) {
       throw new Error("Audio data is required for transcription");
     }
@@ -1440,7 +1436,9 @@ export class AiSdkProvider extends BaseLLMProvider {
         const NON_CHAT_PATTERNS = ["embedding", "reranker", "speech", "suno-", "whisper", "-codex", "tts-", "uploads"];
         return response
           .filter((model) => {
-            if (typeof model.id !== "string") return false;
+            if (typeof model.id !== "string") {
+              return false;
+            }
             const lower = model.id.toLowerCase();
             return !NON_CHAT_PATTERNS.some((pattern) => lower.includes(pattern));
           })
@@ -1977,7 +1975,7 @@ export class AiSdkProvider extends BaseLLMProvider {
         }
         const payload = (await response.json()) as { credit_balance: number };
         return {
-          limit_remaining: "¥" + payload.credit_balance / 10000,
+          limit_remaining: "¥" + payload.credit_balance / 10_000,
           remainNum: payload.credit_balance,
         };
       }
@@ -2038,7 +2036,7 @@ export class AiSdkProvider extends BaseLLMProvider {
         };
       }
       case "modelscope": {
-        const response = await this.fetchOpenAIModelRecords({ timeout: 10000 });
+        const response = await this.fetchOpenAIModelRecords({ timeout: 10_000 });
         return {
           limit_remaining: "Available",
           remainNum: response.length,
@@ -2064,7 +2062,7 @@ export class AiSdkProvider extends BaseLLMProvider {
           status: boolean;
           data: { totalBalance: string };
         };
-        if (payload.code !== 20000 || !payload.status) {
+        if (payload.code !== 20_000 || !payload.status) {
           throw new Error(`SiliconCloud API error: ${payload.message}`);
         }
         const totalBalance = Number.parseFloat(payload.data.totalBalance);
@@ -2291,7 +2289,7 @@ export class AiSdkProvider extends BaseLLMProvider {
       case "chinese-summary":
       default: {
         const title = await this.runSummaryTitlePrompt(messages, modelId, 0.5);
-        return title.replace(/["']/g, "").trim();
+        return title.replaceAll(/["']/g, "").trim();
       }
     }
   }

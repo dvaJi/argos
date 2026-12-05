@@ -1,9 +1,11 @@
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { useSelector } from "@tanstack/react-store";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
 import { FoldContentRow } from "./FoldContentRow";
 import { FoldGroupRow } from "./FoldGroupRow";
-import { DURATION_LABELS, collapseFoldBlocks, type FoldGroup, isReasoningBlock } from "./MessageTurnFold.shared";
+import { DURATION_LABELS, collapseFoldBlocks, isReasoningBlock } from "./MessageTurnFold.shared";
+import type { FoldGroup } from "./MessageTurnFold.shared";
 import { formatActivityDuration } from "./messageActivityGroups";
 import { uiSettingsStore } from "#/stores/uiSettingsStore";
 

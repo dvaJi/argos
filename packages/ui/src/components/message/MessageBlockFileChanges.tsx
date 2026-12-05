@@ -65,7 +65,9 @@ const summarizeTurnDiffStats = (files: Array<TurnFileChange>): TurnDiffStat =>
   files.reduce(
     (acc, file) => {
       const stat = readStat(file);
-      if (!stat) return acc;
+      if (!stat) {
+        return acc;
+      }
       return {
         additions: acc.additions + stat.additions,
         deletions: acc.deletions + stat.deletions,
@@ -176,7 +178,9 @@ const buildTurnDiffTree = (files: Array<TurnFileChange>): Array<TurnDiffTreeNode
 };
 const hasNonZeroStat = (stat: TurnDiffStat): boolean => stat.additions > 0 || stat.deletions > 0;
 const formatCompactDiffCount = (value: number): string => {
-  if (value < 1000) return String(value);
+  if (value < 1000) {
+    return String(value);
+  }
   if (value < 1_000_000) {
     const k = value / 1000;
     return `${k < 10 ? k.toFixed(1).replace(/\.0$/, "") : Math.round(k)}k`;
@@ -249,8 +253,12 @@ const fileIcon = (path: string): string => {
     "bash",
     "zsh",
   ]);
-  if (codeExtensions.has(extension)) return "lucide:file-code-2";
-  if (extension === "md" || extension === "mdx") return "lucide:file-text";
+  if (codeExtensions.has(extension)) {
+    return "lucide:file-code-2";
+  }
+  if (extension === "md" || extension === "mdx") {
+    return "lucide:file-text";
+  }
   return "lucide:file";
 };
 
@@ -259,7 +267,9 @@ const fileIcon = (path: string): string => {
 const AUTO_EXPAND_FILE_LIMIT = 5;
 const AUTO_EXPAND_LINE_LIMIT = 200;
 const shouldAutoExpand = (files: Array<TurnFileChange>): boolean => {
-  if (files.length > AUTO_EXPAND_FILE_LIMIT) return false;
+  if (files.length > AUTO_EXPAND_FILE_LIMIT) {
+    return false;
+  }
   const stat = summarizeTurnDiffStats(files);
   return stat.additions + stat.deletions <= AUTO_EXPAND_LINE_LIMIT;
 };
@@ -481,9 +491,10 @@ const ChangedFilesTree = function ChangedFilesTree({
 const collectDirectoryPaths = (nodes: Array<TurnDiffTreeNode>): Array<string> => {
   const paths: Array<string> = [];
   for (const node of nodes) {
-    if (node.kind !== "directory") continue;
-    paths.push(node.path);
-    paths.push(...collectDirectoryPaths(node.children));
+    if (node.kind !== "directory") {
+      continue;
+    }
+    paths.push(node.path, ...collectDirectoryPaths(node.children));
   }
   return paths;
 };

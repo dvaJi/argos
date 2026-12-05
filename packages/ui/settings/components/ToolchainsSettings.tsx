@@ -270,7 +270,9 @@ export default function ToolchainsSettings() {
         <div className="grid max-w-3xl gap-3">
           {MANAGEABLE.map((tool) => {
             const status = tools.find((entry) => entry.tool === tool);
-            if (!status) return null;
+            if (!status) {
+              return null;
+            }
             return (
               <ToolchainCard
                 key={tool}

@@ -1,5 +1,5 @@
 import { app, shell } from "electron";
-import path from "path";
+import path from "node:path";
 import type { SkillHostPorts } from "@argos/skills-runtime";
 import { eventBus, SendTarget } from "#/eventbus";
 import { publishArgosEvent } from "#/routes/publishArgosEvent";

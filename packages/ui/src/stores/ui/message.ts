@@ -122,12 +122,16 @@ function isReusableStableAssistantBlock(
   }
 
   if (previous.id || next.id) {
-    if (previous.id !== next.id) return false;
+    if (previous.id !== next.id) {
+      return false;
+    }
     return assistantBlockPayloadEqual(previous, next);
   }
 
   if (previous.tool_call?.id || next.tool_call?.id) {
-    if (previous.tool_call?.id !== next.tool_call?.id) return false;
+    if (previous.tool_call?.id !== next.tool_call?.id) {
+      return false;
+    }
     return assistantBlockPayloadEqual(previous, next);
   }
 
@@ -332,8 +336,8 @@ export async function loadMessages(sessionId: string, desiredCountOverride?: num
       lastPersistedRevision: prev.lastPersistedRevision + 1,
     }));
     return restored.session;
-  } catch (e) {
-    console.error("Failed to load messages:", e);
+  } catch (error) {
+    console.error("Failed to load messages:", error);
     return null;
   }
 }
@@ -390,7 +394,9 @@ async function loadOlderMessages(): Promise<number> {
 
 async function getMessage(id: string): Promise<ChatMessageRecord | null> {
   const cached = messageCache.get(id);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   return null;
 }
 
@@ -446,7 +452,9 @@ function applyStreamingBlocksToMessage(
   const serializedBlocks = JSON.stringify(blocks);
   const existing = messageCache.get(messageId);
   if (existing) {
-    if (existing.sessionId !== conversationId) return;
+    if (existing.sessionId !== conversationId) {
+      return;
+    }
     if (existing.content === serializedBlocks && existing.status === "pending") {
       return;
     }
@@ -459,7 +467,9 @@ function applyStreamingBlocksToMessage(
     return;
   }
 
-  if (hydratingStreamMessageIds.has(messageId)) return;
+  if (hydratingStreamMessageIds.has(messageId)) {
+    return;
+  }
   hydratingStreamMessageIds.add(messageId);
   upsertMessageRecord({
     id: messageId,

@@ -75,7 +75,9 @@ const RagflowKnowledgeSettings = () => {
     editingIndexRef.current = -1;
   };
   const saveConfig = async () => {
-    if (!isValid) return;
+    if (!isValid) {
+      return;
+    }
     const datasetIds = editingConfig.datasetIdsStr
       .split(",")
       .map((id) => id.trim())
@@ -122,11 +124,15 @@ const RagflowKnowledgeSettings = () => {
     } catch {}
   };
   const toggleMcpServer = async () => {
-    if (!mcpStore.mcpEnabled) return;
+    if (!mcpStore.mcpEnabled) {
+      return;
+    }
     await mcpStore.toggleServer("ragflowKnowledge");
   };
   useEffect(() => {
-    if (!configReady) return;
+    if (!configReady) {
+      return;
+    }
     let cancelled = false;
     void (async () => {
       try {
@@ -144,7 +150,9 @@ const RagflowKnowledgeSettings = () => {
     };
   }, [configReady]);
   useEffect(() => {
-    if (!mcpEnabled && isMcpEnabled) void toggleServer("ragflowKnowledge");
+    if (!mcpEnabled && isMcpEnabled) {
+      void toggleServer("ragflowKnowledge");
+    }
   }, [mcpEnabled, isMcpEnabled, toggleServer]);
   return (
     <div className="border rounded-lg overflow-hidden">
@@ -204,7 +212,7 @@ const RagflowKnowledgeSettings = () => {
                   <span className="font-medium text-sm">{config.description}</span>
                   <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                     <div>
-                      <span className="font-medium">API Key:</span> {config.apiKey.substring(0, 8) + "****"}
+                      <span className="font-medium">API Key:</span> {config.apiKey.slice(0, 8) + "****"}
                     </div>
                     <div>
                       <span className="font-medium">Dataset IDs:</span> {config.datasetIds.join(", ")}

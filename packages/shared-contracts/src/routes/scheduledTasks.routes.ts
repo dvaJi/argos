@@ -46,12 +46,12 @@ export const scheduledTaskActionSchema = zod.discriminatedUnion("kind", [
   zod.object({
     kind: zod.literal("prompt"),
     title: zod.string().max(200),
-    message: zod.string().max(20000),
+    message: zod.string().max(20_000),
     autoSend: zod.boolean(),
     agentId: zod.string().optional(),
     providerId: zod.string().optional(),
     modelId: zod.string().optional(),
-    systemPrompt: zod.string().max(20000).optional(),
+    systemPrompt: zod.string().max(20_000).optional(),
     target: zod
       .discriminatedUnion("kind", [
         zod.object({ kind: zod.literal("new-session") }),

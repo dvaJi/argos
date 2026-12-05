@@ -1,4 +1,5 @@
-import { type FC, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Badge } from "#shadcn/components/ui/badge";
@@ -41,7 +42,9 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
     setWasOpen(open);
-    if (open) setSelectedToolName("");
+    if (open) {
+      setSelectedToolName("");
+    }
   }
 
   // Re-run the per-tool reset whenever the selected tool changes — adjusted during render.
@@ -86,7 +89,9 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
     validateJson(value, toolName);
   };
   const callTool = async (toolName: string) => {
-    if (!validateJson(localToolInputs[toolName], toolName)) return;
+    if (!validateJson(localToolInputs[toolName], toolName)) {
+      return;
+    }
     try {
       const params = JSON.parse(localToolInputs[toolName]);
       mcpStoreInstance.setState((s) => ({
@@ -124,7 +129,9 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
     } catch {}
   };
   const toolParametersDescription = (() => {
-    if (!selectedTool?.function.parameters?.properties) return [];
+    if (!selectedTool?.function.parameters?.properties) {
+      return [];
+    }
     const properties = selectedTool.function.parameters.properties;
     const required = selectedTool.function.parameters.required || [];
     const requiredSet = new Set(required);

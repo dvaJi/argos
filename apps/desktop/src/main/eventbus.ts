@@ -1,5 +1,5 @@
-import { IWindowPresenter, ITabPresenter } from "@argos/shared/presenter";
-import EventEmitter from "events";
+import type { IWindowPresenter, ITabPresenter } from "@argos/shared/presenter";
+import EventEmitter from "node:events";
 
 export enum SendTarget {
   ALL_WINDOWS = "all_windows",

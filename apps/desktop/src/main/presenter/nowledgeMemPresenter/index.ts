@@ -1,5 +1,5 @@
-import { IConfigPresenter } from "@argos/shared/presenter";
-import { NowledgeMemThread } from "@argos/shared/types/nowledgeMem";
+import type { IConfigPresenter } from "@argos/shared/presenter";
+import type { NowledgeMemThread } from "@argos/shared/types/nowledgeMem";
 import logger from "@argos/shared/logger";
 
 export interface NowledgeMemConfig {
@@ -24,15 +24,15 @@ export class NowledgeMemPresenter {
     this.configPresenter = configPresenter;
     this.config = {
       baseUrl: "http://127.0.0.1:14242",
-      timeout: 30000, // 30 seconds
+      timeout: 30_000, // 30 seconds
     };
     // Best-effort async load; do not block constructor
     void this.loadConfig()
       .then(() => {
         this.configLoaded = true;
       })
-      .catch((err) => {
-        logger.error("Failed to load persisted nowledge-mem config on init:", err);
+      .catch((error) => {
+        logger.error("Failed to load persisted nowledge-mem config on init:", error);
       });
   }
 
@@ -59,8 +59,8 @@ export class NowledgeMemPresenter {
 
   private async ensureConfigLoaded() {
     if (!this.configLoaded) {
-      await this.loadConfig().catch((err) => {
-        logger.error("Failed to load nowledge-mem config:", err);
+      await this.loadConfig().catch((error) => {
+        logger.error("Failed to load nowledge-mem config:", error);
       });
       this.configLoaded = true;
     }
@@ -199,7 +199,7 @@ export class NowledgeMemPresenter {
         }
 
         // Check content size (warn if too large)
-        if (message.content && message.content.length > 50000) {
+        if (message.content && message.content.length > 50_000) {
           warnings.push(`Message ${index + 1} content is very large (${message.content.length} characters)`);
         }
       });
@@ -207,10 +207,10 @@ export class NowledgeMemPresenter {
 
     // Size warnings
     const jsonSize = JSON.stringify(thread).length;
-    if (jsonSize > 10000000) {
+    if (jsonSize > 10_000_000) {
       // 10MB
       errors.push(`Thread data is too large (${Math.round(jsonSize / 1024 / 1024)}MB). Maximum size is 10MB`);
-    } else if (jsonSize > 5000000) {
+    } else if (jsonSize > 5_000_000) {
       // 5MB
       warnings.push(`Thread data is large (${Math.round(jsonSize / 1024 / 1024)}MB). Upload may take some time`);
     }

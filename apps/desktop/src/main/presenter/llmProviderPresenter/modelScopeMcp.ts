@@ -48,7 +48,7 @@ export async function fetchModelScopeMcpServers(
       "Content-Type": "application/json",
       Authorization: `Bearer ${provider.apiKey}`,
     },
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(30_000),
   });
 
   if (response.status === 401 || response.status === 403) {

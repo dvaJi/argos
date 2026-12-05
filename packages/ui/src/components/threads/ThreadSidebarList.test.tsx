@@ -77,7 +77,9 @@ const THREADS: Array<UISession> = [
 ];
 
 const flush = async () => {
-  for (let i = 0; i < 8; i++) await act(async () => await Promise.resolve());
+  for (let i = 0; i < 8; i++) {
+    await act(async () => await Promise.resolve());
+  }
 };
 
 /** Fresh stores for every run: recent activity keeps everything but the explicit settle/snooze out of Settled. */
@@ -204,7 +206,9 @@ describe("ThreadSidebarList order", () => {
   });
 
   afterEach(async () => {
-    for (const cleanup of cleanupQueue.splice(0)) await cleanup();
+    for (const cleanup of cleanupQueue.splice(0)) {
+      await cleanup();
+    }
   });
 
   it("renders Working above Active and numbers only the visible rows", async () => {

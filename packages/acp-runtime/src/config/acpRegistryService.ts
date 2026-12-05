@@ -1,5 +1,5 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 import logger from "@argos/shared/logger";
 import type {
   AcpRegistryAgent,
@@ -327,7 +327,7 @@ export class AcpRegistryService {
       if (!fs.existsSync(this.metaFilePath)) {
         return null;
       }
-      return JSON.parse(fs.readFileSync(this.metaFilePath, "utf-8")) as RegistryCacheMeta;
+      return JSON.parse(fs.readFileSync(this.metaFilePath, "utf8")) as RegistryCacheMeta;
     } catch {
       return null;
     }
@@ -335,7 +335,7 @@ export class AcpRegistryService {
 
   private writeMeta(meta: RegistryCacheMeta): void {
     try {
-      fs.writeFileSync(this.metaFilePath, JSON.stringify(meta, null, 2), "utf-8");
+      fs.writeFileSync(this.metaFilePath, JSON.stringify(meta, null, 2), "utf8");
     } catch (error) {
       logger.warn("[ACP Registry] Failed to write cache meta:", error);
     }
@@ -346,7 +346,7 @@ export class AcpRegistryService {
       if (!fs.existsSync(this.cacheFilePath)) {
         return null;
       }
-      const parsed = JSON.parse(fs.readFileSync(this.cacheFilePath, "utf-8"));
+      const parsed = JSON.parse(fs.readFileSync(this.cacheFilePath, "utf8"));
       return normalizeManifest(parsed);
     } catch {
       return null;
@@ -359,7 +359,7 @@ export class AcpRegistryService {
         if (!fs.existsSync(candidate)) {
           continue;
         }
-        const parsed = JSON.parse(fs.readFileSync(candidate, "utf-8"));
+        const parsed = JSON.parse(fs.readFileSync(candidate, "utf8"));
         const normalized = normalizeManifest(parsed);
         if (normalized) {
           return normalized;
@@ -388,7 +388,7 @@ export class AcpRegistryService {
 
     if (!force && !expired && this.manifest) {
       logger.debug(
-        `[ACP Registry] Refresh skipped (manifest v${this.manifest.version}, age ${Math.round((now - (meta?.lastUpdated ?? now)) / 60000)} min)`,
+        `[ACP Registry] Refresh skipped (manifest v${this.manifest.version}, age ${Math.round((now - (meta?.lastUpdated ?? now)) / 60_000)} min)`,
       );
       return;
     }
@@ -407,7 +407,7 @@ export class AcpRegistryService {
   private async fetchAndCache(previousMeta: RegistryCacheMeta | null): Promise<void> {
     const now = Date.now();
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const timeout = setTimeout(() => controller.abort(), 15_000);
 
     try {
       const response = await fetch(ACP_REGISTRY_URL, {
@@ -443,7 +443,7 @@ export class AcpRegistryService {
       }
 
       const tmpPath = `${this.cacheFilePath}.tmp`;
-      fs.writeFileSync(tmpPath, JSON.stringify(normalized, null, 2), "utf-8");
+      fs.writeFileSync(tmpPath, JSON.stringify(normalized, null, 2), "utf8");
       fs.renameSync(tmpPath, this.cacheFilePath);
 
       try {
@@ -524,7 +524,7 @@ export class AcpRegistryService {
     }
 
     try {
-      const content = await fs.promises.readFile(iconPath, "utf-8");
+      const content = await fs.promises.readFile(iconPath, "utf8");
       const sanitized = this.sanitizeSvg(content);
       if (!sanitized) {
         return null;
@@ -554,7 +554,7 @@ export class AcpRegistryService {
     }
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
+    const timeout = setTimeout(() => controller.abort(), 10_000);
 
     try {
       const response = await fetch(iconUrl, {
@@ -579,7 +579,7 @@ export class AcpRegistryService {
 
       const iconPath = this.getCachedIconPath(agent.id);
       const tmpPath = `${iconPath}.tmp`;
-      fs.writeFileSync(tmpPath, sanitized, "utf-8");
+      fs.writeFileSync(tmpPath, sanitized, "utf8");
       fs.renameSync(tmpPath, iconPath);
     } finally {
       clearTimeout(timeout);

@@ -1,4 +1,4 @@
-import { FileMetaData } from "./presenter";
+import type { FileMetaData } from "./presenter";
 import type { ToolCallImagePreview } from "./types/core/mcp";
 import type { AgentPlanDisplayItem } from "./types/agent-plan";
 

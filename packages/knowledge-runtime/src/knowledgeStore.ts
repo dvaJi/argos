@@ -48,8 +48,8 @@ export class KnowledgeStorePresenter {
 
   private async enqueueFileTask(fileId: string, task: () => Promise<void>): Promise<void> {
     const last = this.fileQueueMap.get(fileId) ?? Promise.resolve();
-    const next = last.then(task).catch((err) => {
-      console.error(`[RAG] Error in queued task for file ${fileId}:`, err);
+    const next = last.then(task).catch((error) => {
+      console.error(`[RAG] Error in queued task for file ${fileId}:`, error);
     });
     this.fileQueueMap.set(fileId, next);
     await next;
@@ -331,9 +331,9 @@ export class KnowledgeStorePresenter {
 
       // 3. Delete the file
       await this.enqueueFileTask(fileId, async () => this.vectorP.deleteFile(fileId));
-    } catch (err) {
-      console.error(`[RAG] Failed to delete file ${fileId} in knowledge base ${this.config.id}:`, err);
-      throw err;
+    } catch (error) {
+      console.error(`[RAG] Failed to delete file ${fileId} in knowledge base ${this.config.id}:`, error);
+      throw error;
     }
   }
 
@@ -371,17 +371,17 @@ export class KnowledgeStorePresenter {
   async queryFile(fileId: string): Promise<KnowledgeFileMessage | null> {
     try {
       return await this.vectorP.queryFile(fileId);
-    } catch (err) {
-      console.error(`[RAG] Failed to query file ${fileId} in knowledge base ${this.config.id}:`, err);
-      throw err;
+    } catch (error) {
+      console.error(`[RAG] Failed to query file ${fileId} in knowledge base ${this.config.id}:`, error);
+      throw error;
     }
   }
   async listFiles(): Promise<Array<KnowledgeFileMessage>> {
     try {
       return await this.vectorP.listFiles();
-    } catch (err) {
-      console.error(`[RAG] Failed to list files in knowledge base ${this.config.id}:`, err);
-      throw err;
+    } catch (error) {
+      console.error(`[RAG] Failed to list files in knowledge base ${this.config.id}:`, error);
+      throw error;
     }
   }
 
@@ -438,8 +438,8 @@ export class KnowledgeStorePresenter {
       // Clean up all progress trackers
       this.fileProgressMap.clear();
       this.vectorP.destroy();
-    } catch (err) {
-      console.error(`[RAG] Error destroying knowledge base ${this.config.id}:`, err);
+    } catch (error) {
+      console.error(`[RAG] Error destroying knowledge base ${this.config.id}:`, error);
     }
   }
 
@@ -451,8 +451,8 @@ export class KnowledgeStorePresenter {
       this.fileProgressMap.clear();
       await this.pauseAllRunningTasks();
       this.vectorP.close();
-    } catch (err) {
-      console.error(`[RAG] Error closing knowledge base ${this.config.id}:`, err);
+    } catch (error) {
+      console.error(`[RAG] Error closing knowledge base ${this.config.id}:`, error);
     }
   }
 }

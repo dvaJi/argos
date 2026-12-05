@@ -18,7 +18,9 @@ export function resolveReachableOrigins(
   interfaces: Record<string, Array<InterfaceAddress> | undefined> = networkInterfaces(),
 ): Array<string> {
   const normalizedHost = host.trim().toLowerCase();
-  if (normalizedHost === "127.0.0.1" || normalizedHost === "localhost" || normalizedHost === "::1") return [];
+  if (normalizedHost === "127.0.0.1" || normalizedHost === "localhost" || normalizedHost === "::1") {
+    return [];
+  }
   if (!WILDCARD_HOSTS.has(normalizedHost)) {
     const formatted = normalizedHost.includes(":") && !normalizedHost.startsWith("[") ? `[${host}]` : host;
     return [`http://${formatted}:${port}`];
@@ -28,9 +30,13 @@ export function resolveReachableOrigins(
   for (const addresses of Object.values(interfaces)) {
     for (const entry of addresses ?? []) {
       const isIpv4 = entry.family === "IPv4" || entry.family === 4;
-      if (!isIpv4 || entry.internal || entry.address.startsWith("169.254.")) continue;
+      if (!isIpv4 || entry.internal || entry.address.startsWith("169.254.")) {
+        continue;
+      }
       const origin = `http://${entry.address}:${port}`;
-      if (!origins.includes(origin)) origins.push(origin);
+      if (!origins.includes(origin)) {
+        origins.push(origin);
+      }
     }
   }
   return origins;

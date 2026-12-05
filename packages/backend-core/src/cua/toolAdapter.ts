@@ -78,7 +78,7 @@ const CUA_MAX_PROJECTED_ELEMENT_TOKEN_CHARS = 256;
 const CUA_MAX_ACTION_EVIDENCE_ITEMS = 16;
 const CUA_MAX_VERIFICATION_PREDICATES = 8;
 const CUA_MAX_OBSERVED_JSON_CHARS = 2000;
-const UINT32_MAX = 0xffffffff;
+const UINT32_MAX = 0xff_ff_ff_ff;
 
 const CUA_INVALID_ACTION_RESULT_PROJECTION = [
   "## CUA contract validation",
@@ -293,8 +293,7 @@ export function buildCuaActionResultProjection(toolName: string, structuredConte
     if (!target || !reason) {
       return undefined;
     }
-    lines.push(`escalation.target=${JSON.stringify(target)}`);
-    lines.push(`escalation.reason=${JSON.stringify(reason)}`);
+    lines.push(`escalation.target=${JSON.stringify(target)}`, `escalation.reason=${JSON.stringify(reason)}`);
   }
 
   lines.push("Action delivery is not task completion; verify the requested postcondition.");
@@ -357,8 +356,7 @@ export function buildCuaVerifyStateProjection(toolName: string, structuredConten
     'Only status="satisfied" with stable=true is success; status="unknown" is not success.',
   ];
   if (predicateLines.length > 0) {
-    lines.push("predicates:");
-    lines.push(...predicateLines);
+    lines.push("predicates:", ...predicateLines);
   }
   return lines.join("\n");
 }

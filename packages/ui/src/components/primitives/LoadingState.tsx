@@ -60,7 +60,9 @@ function useElapsed() {
     return () => clearInterval(t);
   }, []);
   const total = ds / 10;
-  if (total < 60) return `${total.toFixed(1)}s`;
+  if (total < 60) {
+    return `${total.toFixed(1)}s`;
+  }
   return `${Math.floor(total / 60)}m ${(total % 60).toFixed(0)}s`;
 }
 

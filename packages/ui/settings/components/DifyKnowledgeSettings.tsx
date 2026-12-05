@@ -76,7 +76,9 @@ const DifyKnowledgeSettings = () => {
     });
   };
   const saveConfig = async () => {
-    if (!isValid) return;
+    if (!isValid) {
+      return;
+    }
     if (isEditing && editingIndexRef.current !== -1) {
       setConfigs((prev) =>
         prev.map((config, index) =>
@@ -150,12 +152,16 @@ const DifyKnowledgeSettings = () => {
     } catch {}
   };
   const toggleMcpServer = async () => {
-    if (!mcpStore.mcpEnabled) return;
+    if (!mcpStore.mcpEnabled) {
+      return;
+    }
     await mcpStore.toggleServer("difyKnowledge");
   };
   const configReady = mcpStore.config.ready;
   useEffect(() => {
-    if (!configReady) return;
+    if (!configReady) {
+      return;
+    }
     void Promise.resolve().then(() => loadFromMcp());
   }, [configReady, loadFromMcp]);
   const difyAutoToggleInFlightRef = useRef(false);
@@ -164,7 +170,9 @@ const DifyKnowledgeSettings = () => {
       difyAutoToggleInFlightRef.current = false;
       return;
     }
-    if (difyAutoToggleInFlightRef.current) return;
+    if (difyAutoToggleInFlightRef.current) {
+      return;
+    }
     difyAutoToggleInFlightRef.current = true;
     void Promise.resolve().then(() => mcpStore.toggleServer("difyKnowledge"));
   }, [mcpStore, isMcpEnabled]);
@@ -266,7 +274,7 @@ const DifyConfigCard = ({
       <span className="font-medium text-sm">{config.description}</span>
       <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
         <div>
-          <span className="font-medium">API Key:</span> {config.apiKey.substring(0, 8) + "****"}
+          <span className="font-medium">API Key:</span> {config.apiKey.slice(0, 8) + "****"}
         </div>
         <div>
           <span className="font-medium">Dataset ID:</span> {config.datasetId}

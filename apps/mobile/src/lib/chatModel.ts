@@ -51,11 +51,15 @@ const INTERACTION_TYPES: Record<string, InteractionKind> = {
 export function blocksToParts(blocks: Array<ServerBlock>, streaming: boolean): Array<MessagePart> {
   const parts: Array<MessagePart> = [];
   const push = (part: MessagePart) => {
-    const last = parts[parts.length - 1];
+    const last = parts.at(-1);
     // Consecutive text blocks form one markdown document; consecutive tool calls show the latest.
-    if (part.kind === "markdown" && last?.kind === "markdown") last.text += part.text;
-    else if (part.kind === "activity" && last?.kind === "activity") last.text = part.text;
-    else parts.push(part);
+    if (part.kind === "markdown" && last?.kind === "markdown") {
+      last.text += part.text;
+    } else if (part.kind === "activity" && last?.kind === "activity") {
+      last.text = part.text;
+    } else {
+      parts.push(part);
+    }
   };
 
   for (const block of blocks) {
@@ -69,7 +73,9 @@ export function blocksToParts(blocks: Array<ServerBlock>, streaming: boolean): A
       push({ kind: "error", text: block.content });
     } else if (block.type === "action" && block.action_type && INTERACTION_TYPES[block.action_type]) {
       const interaction = toInteraction(block);
-      if (interaction) push({ kind: "interaction", interaction });
+      if (interaction) {
+        push({ kind: "interaction", interaction });
+      }
     }
   }
   return parts;
@@ -79,7 +85,9 @@ function toInteraction(block: ServerBlock): Interaction | null {
   const kind = INTERACTION_TYPES[block.action_type!];
   const elicitationId = typeof block.extra?.elicitationRequestId === "string" ? block.extra.elicitationRequestId : null;
   const toolCallId = block.tool_call?.id ?? elicitationId;
-  if (!toolCallId) return null;
+  if (!toolCallId) {
+    return null;
+  }
   const status = block.status ?? "pending";
   const state: InteractionState =
     status === "granted" ? "granted" : status === "denied" ? "denied" : status === "pending" ? "pending" : "answered";
@@ -96,12 +104,16 @@ function toInteraction(block: ServerBlock): Interaction | null {
 
 /** The most telling argument of a tool call: a path, command, URL or query. */
 export function summarizeParams(params: string | undefined): string {
-  if (!params) return "";
+  if (!params) {
+    return "";
+  }
   try {
     const parsed = JSON.parse(params) as Record<string, unknown>;
     for (const key of ["command", "path", "file_path", "url", "query", "pattern"]) {
       const value = parsed[key];
-      if (typeof value === "string" && value.trim()) return value.trim().slice(0, 160);
+      if (typeof value === "string" && value.trim()) {
+        return value.trim().slice(0, 160);
+      }
     }
   } catch {
     // not JSON
@@ -117,11 +129,14 @@ function questionText(block: ServerBlock): string | null {
 
 function questionOptions(raw: unknown): Array<string> {
   let items: Array<unknown> = [];
-  if (Array.isArray(raw)) items = raw;
-  else if (typeof raw === "string" && raw.trim()) {
+  if (Array.isArray(raw)) {
+    items = raw;
+  } else if (typeof raw === "string" && raw.trim()) {
     try {
       const parsed = JSON.parse(raw) as unknown;
-      if (Array.isArray(parsed)) items = parsed;
+      if (Array.isArray(parsed)) {
+        items = parsed;
+      }
     } catch {
       items = [];
     }
@@ -154,7 +169,9 @@ export function parseStoredMessage(record: StoredMessage, sessionWaiting = true)
     let text = record.content;
     try {
       const parsed = JSON.parse(record.content) as { text?: unknown };
-      if (parsed && typeof parsed.text === "string") text = parsed.text;
+      if (parsed && typeof parsed.text === "string") {
+        text = parsed.text;
+      }
     } catch {
       // plain-text content
     }

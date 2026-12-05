@@ -1,4 +1,5 @@
-import { BrowserWindow, type IpcMain, type IpcMainInvokeEvent, shell, systemPreferences } from "electron";
+import { BrowserWindow, shell, systemPreferences } from "electron";
+import type { IpcMain, IpcMainInvokeEvent } from "electron";
 import type {
   IAgentSessionPresenter,
   IConfigPresenter,
@@ -15,8 +16,8 @@ import type {
   IYoBrowserPresenter,
   ISkillSyncPresenter,
 } from "@argos/shared/presenter";
-import fs from "fs";
-import { OAuthPresenter } from "#/presenter/oauthPresenter";
+import fs from "node:fs";
+import type { OAuthPresenter } from "#/presenter/oauthPresenter";
 import { NowledgeMemPresenter } from "#/presenter/nowledgeMemPresenter";
 import { ARGOS_ROUTE_INVOKE_CHANNEL } from "@argos/shared-contracts/channels";
 import {
@@ -298,8 +299,8 @@ import {
   terminalKillRoute,
   terminalListRoute,
   terminalAttachRoute,
-  type SettingsActivityInput,
 } from "@argos/shared-contracts/routes";
+import type { SettingsActivityInput } from "@argos/shared-contracts/routes";
 import { DEV_EVENTS } from "#/events";
 import { ChatService } from "./chat/chatService";
 import { invokeDaemonRoute } from "./daemonRouteProxy";

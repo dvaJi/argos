@@ -138,21 +138,33 @@ export function resolveCostForContext(
   cost: ProviderModelCost | undefined,
   contextTokens: number | undefined,
 ): ProviderModelCost | undefined {
-  if (!cost) return cost;
-  if (contextTokens === undefined || !Number.isFinite(contextTokens) || contextTokens <= 0) return cost;
+  if (!cost) {
+    return cost;
+  }
+  if (contextTokens === undefined || !Number.isFinite(contextTokens) || contextTokens <= 0) {
+    return cost;
+  }
 
   let bestSize = 0;
   let best: ProviderModelCost | null = null;
   const tiers = Array.isArray(cost.tiers) ? cost.tiers : [];
   for (const entry of tiers) {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      continue;
+    }
     const record = entry as Record<string, unknown>;
     const meta = record.tier;
-    if (!meta || typeof meta !== "object" || Array.isArray(meta)) continue;
+    if (!meta || typeof meta !== "object" || Array.isArray(meta)) {
+      continue;
+    }
     const metaRecord = meta as Record<string, unknown>;
-    if (metaRecord.type !== "context") continue;
+    if (metaRecord.type !== "context") {
+      continue;
+    }
     const size = metaRecord.size;
-    if (typeof size !== "number" || !Number.isFinite(size)) continue;
+    if (typeof size !== "number" || !Number.isFinite(size)) {
+      continue;
+    }
     if (contextTokens >= size && size > bestSize) {
       bestSize = size;
       best = record as ProviderModelCost;
@@ -165,7 +177,9 @@ export function resolveCostForContext(
     best = shorthand as ProviderModelCost;
   }
 
-  if (!best) return cost;
+  if (!best) {
+    return cost;
+  }
   return { ...cost, ...best };
 }
 
@@ -359,7 +373,9 @@ export const getReasoningEffectiveEnabledForProvider = (
 // ---------- Helpers ----------
 
 export function isImageInputSupported(model: ProviderModel | undefined): boolean {
-  if (!model || !model.modalities || !model.modalities.input) return false;
+  if (!model || !model.modalities || !model.modalities.input) {
+    return false;
+  }
   return model.modalities.input.includes("image");
 }
 
@@ -391,7 +407,9 @@ function getNumber(obj: Record<string, unknown>, key: string): number | undefine
 }
 function getStringArray(obj: Record<string, unknown>, key: string): Array<string> | undefined {
   const v = obj[key];
-  if (!Array.isArray(v)) return undefined;
+  if (!Array.isArray(v)) {
+    return undefined;
+  }
   const arr = v.filter((x) => typeof x === "string") as Array<string>;
   return arr.length ? arr : [];
 }
@@ -401,12 +419,18 @@ function getStringArray(obj: Record<string, unknown>, key: string): Array<string
  * catalogs keep tier data (docs/features/tiered-cost-estimation).
  */
 function getFlexibleCostRecord(obj: unknown): ProviderModelCost | undefined {
-  if (!isRecord(obj)) return undefined;
+  if (!isRecord(obj)) {
+    return undefined;
+  }
   const out: ProviderModelCost = {};
   for (const [k, v] of Object.entries(obj)) {
-    if (typeof v === "string" || typeof v === "number") out[k] = v;
-    else if (Array.isArray(v)) out[k] = v;
-    else if (isRecord(v)) out[k] = v;
+    if (typeof v === "string" || typeof v === "number") {
+      out[k] = v;
+    } else if (Array.isArray(v)) {
+      out[k] = v;
+    } else if (isRecord(v)) {
+      out[k] = v;
+    }
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -441,7 +465,9 @@ function getOptionalStringArray(value: unknown): Array<string> | undefined {
     const normalized = value.trim();
     return normalized ? [normalized] : undefined;
   }
-  if (!Array.isArray(value)) return undefined;
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
   const values = value.filter((item) => typeof item === "string" && item.trim()) as Array<string>;
   return values.length > 0 ? values : undefined;
 }
@@ -456,7 +482,9 @@ function getReasoningBudget(obj: unknown):
       unit?: string;
     }
   | undefined {
-  if (!isRecord(obj)) return undefined;
+  if (!isRecord(obj)) {
+    return undefined;
+  }
 
   const budget: {
     default?: number;
@@ -474,18 +502,32 @@ function getReasoningBudget(obj: unknown):
   const off = getNumber(obj, "off");
   const unit = getString(obj, "unit");
 
-  if (typeof def === "number") budget.default = def;
-  if (typeof min === "number") budget.min = min;
-  if (typeof max === "number") budget.max = max;
-  if (typeof auto === "number") budget.auto = auto;
-  if (typeof off === "number") budget.off = off;
-  if (unit) budget.unit = unit;
+  if (typeof def === "number") {
+    budget.default = def;
+  }
+  if (typeof min === "number") {
+    budget.min = min;
+  }
+  if (typeof max === "number") {
+    budget.max = max;
+  }
+  if (typeof auto === "number") {
+    budget.auto = auto;
+  }
+  if (typeof off === "number") {
+    budget.off = off;
+  }
+  if (unit) {
+    budget.unit = unit;
+  }
 
   return Object.keys(budget).length > 0 ? budget : undefined;
 }
 
 function getModelTypeValue(v: unknown): ModelTypeValue | undefined {
-  if (typeof v !== "string") return undefined;
+  if (typeof v !== "string") {
+    return undefined;
+  }
 
   // First try exact match (for standard format)
   switch (v) {
@@ -500,7 +542,7 @@ function getModelTypeValue(v: unknown): ModelTypeValue | undefined {
   }
 
   // Normalize and handle variants (like image_generation, image-generation, etc.)
-  const normalized = v.toLowerCase().replace(/[_-]/g, "");
+  const normalized = v.toLowerCase().replaceAll(/[_-]/g, "");
   switch (normalized) {
     case "chat":
       return "chat";
@@ -528,7 +570,9 @@ function getReasoning(obj: unknown): ProviderModel["reasoning"] {
   if (typeof obj === "boolean") {
     return { supported: obj };
   }
-  if (!isRecord(obj)) return undefined;
+  if (!isRecord(obj)) {
+    return undefined;
+  }
   const supported = getBoolean(obj, "supported");
   const defEnabled = getBoolean(obj, "default");
   const rawBudget = getReasoningBudget((obj as Record<string, unknown>)["budget"]);
@@ -549,13 +593,16 @@ function getReasoning(obj: unknown): ProviderModel["reasoning"] {
     budget !== undefined ||
     effort !== undefined ||
     verbosity !== undefined
-  )
+  ) {
     return { supported, default: defEnabled, budget, effort, verbosity };
+  }
   return undefined;
 }
 
 function getExtraReasoning(obj: unknown): NonNullable<ProviderModel["extra_capabilities"]>["reasoning"] {
-  if (!isRecord(obj)) return undefined;
+  if (!isRecord(obj)) {
+    return undefined;
+  }
 
   const supported = getBoolean(obj, "supported");
   const default_enabled = getBoolean(obj, "default_enabled");
@@ -617,7 +664,9 @@ function getExtraReasoning(obj: unknown): NonNullable<ProviderModel["extra_capab
 }
 
 function getExtraCapabilities(obj: unknown): ProviderModel["extra_capabilities"] {
-  if (!isRecord(obj)) return undefined;
+  if (!isRecord(obj)) {
+    return undefined;
+  }
   const reasoning = getExtraReasoning(obj["reasoning"]);
   if (reasoning) {
     return { reasoning };
@@ -626,7 +675,9 @@ function getExtraCapabilities(obj: unknown): ProviderModel["extra_capabilities"]
 }
 
 function getSearch(obj: unknown): ProviderModel["search"] {
-  if (!isRecord(obj)) return undefined;
+  if (!isRecord(obj)) {
+    return undefined;
+  }
   const supported = getBoolean(obj, "supported");
   const defEnabled = getBoolean(obj, "default");
   const forced_search = getBoolean(obj, "forced_search");
@@ -643,29 +694,45 @@ function getSearch(obj: unknown): ProviderModel["search"] {
 }
 
 export function sanitizeAggregate(input: unknown): ProviderAggregate | null {
-  if (!isRecord(input)) return null;
+  if (!isRecord(input)) {
+    return null;
+  }
   const providersRaw = (input as Record<string, unknown>)["providers"];
-  if (!isRecord(providersRaw)) return null;
+  if (!isRecord(providersRaw)) {
+    return null;
+  }
 
   const sanitizedProviders: Record<string, ProviderEntry> = {};
 
   for (const [key, rawProviderVal] of Object.entries(providersRaw)) {
-    if (!isRecord(rawProviderVal)) continue;
+    if (!isRecord(rawProviderVal)) {
+      continue;
+    }
     const rawProvider = rawProviderVal as Record<string, unknown>;
 
     const pid = getString(rawProvider, "id") ?? key;
-    if (!isValidLowercaseProviderId(pid)) continue;
-    if (pid !== key) continue;
+    if (!isValidLowercaseProviderId(pid)) {
+      continue;
+    }
+    if (pid !== key) {
+      continue;
+    }
 
     const modelsVal = rawProvider["models"];
-    if (!Array.isArray(modelsVal)) continue;
+    if (!Array.isArray(modelsVal)) {
+      continue;
+    }
 
     const sanitizedModels: Array<ProviderModel> = [];
     for (const rmVal of modelsVal) {
-      if (!isRecord(rmVal)) continue;
+      if (!isRecord(rmVal)) {
+        continue;
+      }
       const rm = rmVal as Record<string, unknown>;
       const mid = getString(rm, "id");
-      if (!isValidModelId(mid)) continue;
+      if (!isValidModelId(mid)) {
+        continue;
+      }
 
       // limit
       let limit: ProviderModel["limit"] | undefined;
@@ -674,9 +741,15 @@ export function sanitizeAggregate(input: unknown): ProviderAggregate | null {
         const ctx = getNumber(rlimit, "context");
         const out = getNumber(rlimit, "output");
         const lim: { context?: number; output?: number } = {};
-        if (typeof ctx === "number" && ctx >= 0) lim.context = ctx;
-        if (typeof out === "number" && out >= 0) lim.output = out;
-        if (lim.context !== undefined || lim.output !== undefined) limit = lim;
+        if (typeof ctx === "number" && ctx >= 0) {
+          lim.context = ctx;
+        }
+        if (typeof out === "number" && out >= 0) {
+          lim.output = out;
+        }
+        if (lim.context !== undefined || lim.output !== undefined) {
+          limit = lim;
+        }
       }
 
       // modalities
@@ -685,7 +758,9 @@ export function sanitizeAggregate(input: unknown): ProviderAggregate | null {
       if (isRecord(rmods)) {
         const inp = getStringArray(rmods, "input");
         const out = getStringArray(rmods, "output");
-        if (inp || out) modalities = { input: inp, output: out };
+        if (inp || out) {
+          modalities = { input: inp, output: out };
+        }
       }
 
       const model: ProviderModel = {
@@ -711,7 +786,9 @@ export function sanitizeAggregate(input: unknown): ProviderAggregate | null {
       sanitizedModels.push(model);
     }
 
-    if (sanitizedModels.length === 0) continue;
+    if (sanitizedModels.length === 0) {
+      continue;
+    }
 
     const envArr = getStringArray(rawProvider, "env");
 
@@ -729,6 +806,8 @@ export function sanitizeAggregate(input: unknown): ProviderAggregate | null {
   }
 
   const keys = Object.keys(sanitizedProviders);
-  if (keys.length === 0) return null;
+  if (keys.length === 0) {
+    return null;
+  }
   return { providers: sanitizedProviders };
 }

@@ -33,7 +33,9 @@ type PresenterStatusSnapshot = {
 const DEFAULT_UPDATE_ERROR = "Update error";
 
 const toUpdateInfo = (info: UpdateInfo | null | undefined): UpdateInfo | null => {
-  if (!info) return null;
+  if (!info) {
+    return null;
+  }
 
   return {
     version: info.version,
@@ -46,7 +48,9 @@ const toUpdateInfo = (info: UpdateInfo | null | undefined): UpdateInfo | null =>
 };
 
 const toProgressInfo = (progress: ProgressInfo | null | undefined): ProgressInfo | null => {
-  if (!progress) return null;
+  if (!progress) {
+    return null;
+  }
 
   return {
     percent: progress.percent,
@@ -250,7 +254,9 @@ void loadDeviceInfo();
 
 const checkUpdate = async (silent = true) => {
   upgradeStore.setState((prev) => ({ ...prev, isSilent: silent }));
-  if (isChecking()) return upgradeStore.state.rawStatus;
+  if (isChecking()) {
+    return upgradeStore.state.rawStatus;
+  }
 
   try {
     applyStatus("checking", upgradeStore.state.updateInfo, null);

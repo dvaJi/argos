@@ -18,7 +18,9 @@ function clamp(v: number) {
   return Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, v));
 }
 function estimateHeight(msg: MessageListItem): number {
-  if (msg.messageType === "compaction") return 64;
+  if (msg.messageType === "compaction") {
+    return 64;
+  }
   if (msg.role === "user") {
     const textLen = msg.content.text?.length ?? 0;
     const richLen = msg.content.content?.reduce((s, b) => s + b.content.length, 0) ?? 0;
@@ -72,7 +74,7 @@ export function useMessageWindow(messages: Array<MessageListItem>) {
       const measured = measuredHeights[msg.id];
       const estimated = estimateHeight(msg);
       const height = measured ?? estimated;
-      const offset = acc.length > 0 ? acc[acc.length - 1].bottom : 0;
+      const offset = acc.length > 0 ? (acc.at(-1)?.bottom ?? 0) : 0;
       acc.push({
         id: msg.id,
         orderSeq: msg.orderSeq,
@@ -84,15 +86,19 @@ export function useMessageWindow(messages: Array<MessageListItem>) {
       return acc;
     }, []);
   })();
-  const totalHeight = entries[entries.length - 1]?.bottom ?? 0;
+  const totalHeight = entries.at(-1)?.bottom ?? 0;
   function getEntry(messageId: string): MessageLayoutEntry | undefined {
     return entries.find((e) => e.id === messageId);
   }
   function setMeasuredHeight(messageId: string, height: number): number {
-    if (!Number.isFinite(height) || height <= 0) return 0;
+    if (!Number.isFinite(height) || height <= 0) {
+      return 0;
+    }
     const rounded = Math.ceil(height);
     const prev = measuredHeightsRef.current[messageId];
-    if (prev === rounded) return 0;
+    if (prev === rounded) {
+      return 0;
+    }
     measuredHeightsRef.current[messageId] = rounded;
     setMeasuredHeights((state) => ({
       ...state,

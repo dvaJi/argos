@@ -48,7 +48,9 @@ function dispatcher(calls: Array<Call>, handlers: Handlers) {
   return async (machine: string, route: string, input: unknown) => {
     calls.push({ machine, route, input });
     const handler = handlers[machine]?.[route];
-    if (!handler) throw new Error(`unexpected ${machine} ${route}`);
+    if (!handler) {
+      throw new Error(`unexpected ${machine} ${route}`);
+    }
     return handler(input);
   };
 }

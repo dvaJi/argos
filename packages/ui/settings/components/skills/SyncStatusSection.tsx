@@ -42,7 +42,9 @@ export default function SyncStatusSection({ onImport }: SyncStatusSectionProps) 
 
   const handleSync = (toolId: string) => {
     const tool = tools.find((t) => t.toolId === toolId);
-    if (!tool || !tool.available) return;
+    if (!tool || !tool.available) {
+      return;
+    }
 
     onImport(
       toolId,
@@ -55,18 +57,24 @@ export default function SyncStatusSection({ onImport }: SyncStatusSectionProps) 
     void (async () => {
       try {
         const results = await skillSyncClient.scanExternalTools();
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setTools(Array.isArray(results) ? results : []);
       } catch (error) {
         console.error("Failed to scan external tools:", error);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         toast({
           title: "Scan Error",
           description: error instanceof Error ? error.message : String(error),
           variant: "destructive",
         });
       }
-      if (!cancelled) setScanning(false);
+      if (!cancelled) {
+        setScanning(false);
+      }
     })();
     return () => {
       cancelled = true;

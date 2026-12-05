@@ -1,4 +1,4 @@
-import { BaseLLMProvider } from "./baseProvider";
+import type { BaseLLMProvider } from "./baseProvider";
 
 export interface RateLimitConfig {
   qpsLimit: number;

@@ -1,4 +1,5 @@
-import { useState, Fragment, type ReactNode } from "react";
+import { useState, Fragment } from "react";
+import type { ReactNode } from "react";
 import { Icon } from "@iconify/react";
 import { highlighter } from "./highlight";
 export interface CodeBlockNodeData {

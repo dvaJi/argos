@@ -1,4 +1,4 @@
-import { FileAdapterConstructor } from "./FileAdapterConstructor";
+import type { FileAdapterConstructor } from "./FileAdapterConstructor";
 import { getMimeTypeAdapterMap, detectMimeType } from "./mime";
 import { UnsupportFileAdapter } from "./UnsupportFileAdapter";
 import { extension as mimeTypesExtension } from "es-mime-types";

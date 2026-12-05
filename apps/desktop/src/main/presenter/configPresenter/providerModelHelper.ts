@@ -1,6 +1,6 @@
 import { eventBus, SendTarget } from "#/eventbus";
 import { CONFIG_EVENTS } from "#/events";
-import { ModelConfig, MODEL_META } from "@argos/shared/presenter";
+import type { ModelConfig, MODEL_META } from "@argos/shared/presenter";
 import { ModelType } from "@argos/shared/model";
 import { resolveVideoGenerationCompatType } from "@argos/shared/videoGenerationSettings";
 import type { StoreLike, StoreFactory } from "@argos/backend-core";
@@ -52,7 +52,7 @@ export class ProviderModelHelper {
   }
 
   private getStoreName(providerId: string): string {
-    const safeProviderId = encodeURIComponent(providerId).replace(/\*/g, "%2A");
+    const safeProviderId = encodeURIComponent(providerId).replaceAll("*", "%2A");
     return `models_${safeProviderId}`;
   }
 

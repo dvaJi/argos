@@ -7,7 +7,9 @@ import type { AcpRegistryAgent } from "@argos/shared/presenter";
  */
 export const hasAgentUpdate = (agent: AcpRegistryAgent): boolean => {
   const state = agent.installState;
-  if (state?.status !== "installed") return false;
+  if (state?.status !== "installed") {
+    return false;
+  }
   return Boolean(state.version) && state.version !== agent.version;
 };
 

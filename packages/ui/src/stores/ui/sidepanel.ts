@@ -54,7 +54,9 @@ const NAV_DEFAULT_WIDTH = 200;
 
 const clampNavWidth = (nextWidth: number) => {
   const widthValue = Number(nextWidth);
-  if (!Number.isFinite(widthValue)) return NAV_DEFAULT_WIDTH;
+  if (!Number.isFinite(widthValue)) {
+    return NAV_DEFAULT_WIDTH;
+  }
   return Math.min(NAV_MAX_WIDTH, Math.max(NAV_MIN_WIDTH, Math.round(widthValue)));
 };
 
@@ -77,7 +79,9 @@ const getNormalizedWidth = () => {
   const maxWidth = Math.min(960, Math.round(sidepanelStore.state.viewportWidth * 0.62));
   const minWidth = Math.min(420, maxWidth);
   const widthValue = Number(sidepanelStore.state.width);
-  if (!Number.isFinite(widthValue)) return Math.min(maxWidth, Math.max(minWidth, 520));
+  if (!Number.isFinite(widthValue)) {
+    return Math.min(maxWidth, Math.max(minWidth, 520));
+  }
   return Math.min(maxWidth, Math.max(minWidth, Math.round(widthValue)));
 };
 
@@ -105,7 +109,9 @@ let cleanupResize: (() => void) | null = null;
 if (typeof window !== "undefined") {
   const clampWidth = (nextWidth: number, maxWidth: number, minWidth: number) => {
     const widthValue = Number(nextWidth);
-    if (!Number.isFinite(widthValue)) return Math.min(maxWidth, Math.max(minWidth, 520));
+    if (!Number.isFinite(widthValue)) {
+      return Math.min(maxWidth, Math.max(minWidth, 520));
+    }
     return Math.min(maxWidth, Math.max(minWidth, Math.round(widthValue)));
   };
 
@@ -142,7 +148,9 @@ const ensureSessionState = (sessionId: string): WorkspaceSessionState => {
 };
 
 export const getSessionState = (sessionId: string | null | undefined): WorkspaceSessionState => {
-  if (!sessionId) return createSessionState();
+  if (!sessionId) {
+    return createSessionState();
+  }
   return sidepanelStore.state.sessionStates[sessionId] ?? createSessionState();
 };
 
@@ -161,7 +169,9 @@ const setWidth = (nextWidth: number) => {
 };
 
 const openWorkspace = (sessionId?: string | null) => {
-  if (sessionId) ensureSessionState(sessionId);
+  if (sessionId) {
+    ensureSessionState(sessionId);
+  }
   sidepanelStore.setState((prev) => ({ ...prev, open: true, activeTab: "workspace" }));
 };
 

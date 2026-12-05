@@ -305,22 +305,30 @@ export default function ModelIcon({ modelId, customClass = "w-4 h-4", isDark = f
   const agents = useSelector(agentStore, (s) => s.agents);
   const [iconLoadFailed, setIconLoadFailed] = useState(false);
   const provider = (() => {
-    if (!modelId) return undefined;
+    if (!modelId) {
+      return undefined;
+    }
     return providers.find((item) => item.id === modelId);
   })();
   const iconKey = (() => {
     const modelIdLower = modelId.toLowerCase();
     const matchedIcon = iconKeys.find((key) => modelIdLower.includes(key));
-    if (matchedIcon) return matchedIcon;
+    if (matchedIcon) {
+      return matchedIcon;
+    }
     const apiType = provider?.apiType?.toLowerCase();
     if (apiType) {
       const apiMatchedIcon = iconKeys.find((key) => apiType.includes(key));
-      if (apiMatchedIcon) return apiMatchedIcon;
+      if (apiMatchedIcon) {
+        return apiMatchedIcon;
+      }
     }
     return "default";
   })();
   const dynamicAgentIcon = (() => {
-    if (!modelId) return "";
+    if (!modelId) {
+      return "";
+    }
     return agents.find((agent) => agent.id === modelId)?.icon ?? "";
   })();
   const useDynamicAcpRegistryIcon = (() => {
@@ -328,8 +336,12 @@ export default function ModelIcon({ modelId, customClass = "w-4 h-4", isDark = f
     return icon.startsWith("https://cdn.agentclientprotocol.com/registry/") && icon.endsWith(".svg");
   })();
   const invert = (() => {
-    if (dynamicAgentIcon && !iconLoadFailed) return false;
-    if (!isDark) return false;
+    if (dynamicAgentIcon && !iconLoadFailed) {
+      return false;
+    }
+    if (!isDark) {
+      return false;
+    }
     return monoIconUrls.has(icons[iconKey]);
   })();
   const resolvedIconSrc = dynamicAgentIcon && !iconLoadFailed ? dynamicAgentIcon : icons[iconKey];

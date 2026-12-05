@@ -1,4 +1,5 @@
-import { type FC, useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { summarizeToolCallPreview } from "@argos/shared/lib/toolCallSummary";
 import { useThemeStore } from "#/stores/theme";
@@ -18,7 +19,9 @@ type ExpansionSource = "auto" | "manual" | null;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const coerceNumericParam = (value: unknown): number | null => {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
   if (typeof value === "string" && value.trim()) {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
@@ -52,7 +55,9 @@ type SubagentProgressPayload = {
   tasks: Array<RawSubagentProgressTask>;
 };
 const parseSubagentProgress = (value: unknown): SubagentProgressPayload | null => {
-  if (typeof value !== "string" || !value.trim()) return null;
+  if (typeof value !== "string" || !value.trim()) {
+    return null;
+  }
   try {
     const parsed = JSON.parse(value) as SubagentProgressPayload;
     return Array.isArray(parsed?.tasks) ? parsed : null;
@@ -87,9 +92,15 @@ const CodeBlockNode: FC<{
 };
 type ToolStatusVariant = "error" | "success" | "running" | "neutral";
 const resolveStatusVariant = (status: DisplayAssistantMessageBlock["status"]): ToolStatusVariant => {
-  if (status === "error") return "error";
-  if (status === "success") return "success";
-  if (status === "loading") return "running";
+  if (status === "error") {
+    return "error";
+  }
+  if (status === "success") {
+    return "success";
+  }
+  if (status === "loading") {
+    return "running";
+  }
   return "neutral";
 };
 const resolveExpandedToolTitle = (
@@ -97,20 +108,27 @@ const resolveExpandedToolTitle = (
   toolCall: DisplayAssistantMessageBlock["tool_call"],
   functionLabel: string,
 ): string => {
-  if (!isExpanded || !toolCall) return "";
+  if (!isExpanded || !toolCall) {
+    return "";
+  }
   const toolName = functionLabel || "Tool Call";
   let serverName = toolCall.server_name?.trim() ?? "";
-  if (serverName.includes("/")) serverName = serverName.split("/").pop() ?? "";
-  if (!serverName || serverName === toolName) return toolName;
+  if (serverName.includes("/")) {
+    serverName = serverName.split("/").pop() ?? "";
+  }
+  if (!serverName || serverName === toolName) {
+    return toolName;
+  }
   return `${serverName}.${toolName}`;
 };
 const parseJsonParams = (raw: string): { isJson: boolean; value: unknown } => {
   const trimmed = raw.trim();
-  if (!trimmed)
+  if (!trimmed) {
     return {
       isJson: false,
       value: "",
     };
+  }
   try {
     return {
       isJson: true,
@@ -138,13 +156,23 @@ const resolveShouldAutoExpand = (
   status: DisplayAssistantMessageBlock["status"],
   parsedParamsRecord: Record<string, unknown> | null,
 ): boolean => {
-  if (toolKind.isSubagentOrchestrator) return status === "loading";
-  if (status !== "loading") return false;
-  if (toolKind.isProcessTool) return true;
-  if (!toolKind.isExecTool || !parsedParamsRecord) return false;
-  if (parsedParamsRecord.background === true) return true;
+  if (toolKind.isSubagentOrchestrator) {
+    return status === "loading";
+  }
+  if (status !== "loading") {
+    return false;
+  }
+  if (toolKind.isProcessTool) {
+    return true;
+  }
+  if (!toolKind.isExecTool || !parsedParamsRecord) {
+    return false;
+  }
+  if (parsedParamsRecord.background === true) {
+    return true;
+  }
   const timeoutMs = coerceNumericParam(parsedParamsRecord.timeoutMs);
-  return timeoutMs !== null && timeoutMs >= 10000;
+  return timeoutMs !== null && timeoutMs >= 10_000;
 };
 const resolveSummaryText = (
   isSubagentOrchestrator: boolean,
@@ -155,10 +183,14 @@ const resolveSummaryText = (
   if (isSubagentOrchestrator) {
     const progress =
       parseSubagentProgress(block.extra?.subagentProgress) ?? parseSubagentProgress(block.extra?.subagentFinal);
-    if (progress) return `${progress.mode} - ${progress.tasks.length} tasks`;
+    if (progress) {
+      return `${progress.mode} - ${progress.tasks.length} tasks`;
+    }
   }
   const raw = paramsText.trim();
-  if (!raw) return "";
+  if (!raw) {
+    return "";
+  }
   return summarizeToolCallPreview(raw, {
     toolName: functionLabel,
   });
@@ -187,7 +219,9 @@ const resolveSubagentTasks = (block: DisplayAssistantMessageBlock): Array<Normal
   });
 };
 const resolveStatusIconName = (statusVariant: ToolStatusVariant, hasToolCall: boolean): string => {
-  if (!hasToolCall) return "lucide:circle-small";
+  if (!hasToolCall) {
+    return "lucide:circle-small";
+  }
   switch (statusVariant) {
     case "error":
       return "lucide:x";
@@ -214,12 +248,16 @@ type ToolDiffData = {
   replacements?: number;
 };
 const resolveIsDiffTool = (name: string, status: DisplayAssistantMessageBlock["status"]): boolean => {
-  const normalized = name.replace(/[_-]/g, "").toLowerCase();
-  if (status !== "success") return false;
+  const normalized = name.replaceAll(/[_-]/g, "").toLowerCase();
+  if (status !== "success") {
+    return false;
+  }
   return normalized === "edittext" || normalized === "textreplace";
 };
 const resolveDiffData = (isDiffTool: boolean, hasResponse: boolean, responseText: string): ToolDiffData | null => {
-  if (!isDiffTool || !hasResponse) return null;
+  if (!isDiffTool || !hasResponse) {
+    return null;
+  }
   try {
     const parsed = JSON.parse(responseText) as {
       success?: boolean;
@@ -240,23 +278,35 @@ const resolveDiffData = (isDiffTool: boolean, hasResponse: boolean, responseText
   return null;
 };
 const resolveParamsPath = (paramsText: string): string => {
-  if (!paramsText) return "";
+  if (!paramsText) {
+    return "";
+  }
   try {
     const parsed = JSON.parse(paramsText) as {
       path?: unknown;
     };
-    if (parsed && typeof parsed.path === "string") return parsed.path;
+    if (parsed && typeof parsed.path === "string") {
+      return parsed.path;
+    }
   } catch {}
   return "";
 };
 const resolveResponseLayoutClass = (hasDiff: boolean): string => {
-  if (hasDiff) return "flex-1 min-w-0 grid grid-rows-[auto_minmax(0,1fr)_auto] gap-2 min-h-72 max-h-72";
+  if (hasDiff) {
+    return "flex-1 min-w-0 grid grid-rows-[auto_minmax(0,1fr)_auto] gap-2 min-h-72 max-h-72";
+  }
   return "space-y-2 flex-1 min-w-0";
 };
 const getSubagentStatusClass = (status: string): string => {
-  if (status === "completed") return "bg-emerald-500/10 text-emerald-600";
-  if (status === "error" || status === "cancelled") return "bg-destructive/10 text-destructive";
-  if (status.startsWith("waiting")) return "bg-amber-500/10 text-amber-600";
+  if (status === "completed") {
+    return "bg-emerald-500/10 text-emerald-600";
+  }
+  if (status === "error" || status === "cancelled") {
+    return "bg-destructive/10 text-destructive";
+  }
+  if (status.startsWith("waiting")) {
+    return "bg-amber-500/10 text-amber-600";
+  }
   return "bg-muted text-muted-foreground";
 };
 const getSubagentStatusLabel = (status: string): string => {
@@ -603,7 +653,9 @@ const MessageBlockToolCallBase: FC<MessageBlockToolCallProps> = ({ block }) => {
   }
   const toggleExpanded = () => {
     if (isExpanded) {
-      if (block.status === "loading" && shouldAutoExpand) setAutoExpandDismissed(true);
+      if (block.status === "loading" && shouldAutoExpand) {
+        setAutoExpandDismissed(true);
+      }
       setIsExpanded(false);
       setExpansionSource(null);
       return;
@@ -612,11 +664,15 @@ const MessageBlockToolCallBase: FC<MessageBlockToolCallProps> = ({ block }) => {
     setExpansionSource("manual");
   };
   const copyParams = async () => {
-    if (!hasParams) return;
+    if (!hasParams) {
+      return;
+    }
     try {
       deviceClient.copyText(paramsText);
       setParamsCopyText("Copied!");
-      if (paramsCopyResetTimerRef.current !== null) window.clearTimeout(paramsCopyResetTimerRef.current);
+      if (paramsCopyResetTimerRef.current !== null) {
+        window.clearTimeout(paramsCopyResetTimerRef.current);
+      }
       paramsCopyResetTimerRef.current = window.setTimeout(() => {
         setParamsCopyText("Copy");
         paramsCopyResetTimerRef.current = null;
@@ -624,11 +680,15 @@ const MessageBlockToolCallBase: FC<MessageBlockToolCallProps> = ({ block }) => {
     } catch {}
   };
   const copyResponse = async () => {
-    if (!hasResponse) return;
+    if (!hasResponse) {
+      return;
+    }
     try {
       deviceClient.copyText(responseText);
       setResponseCopyText("Copied!");
-      if (responseCopyResetTimerRef.current !== null) window.clearTimeout(responseCopyResetTimerRef.current);
+      if (responseCopyResetTimerRef.current !== null) {
+        window.clearTimeout(responseCopyResetTimerRef.current);
+      }
       responseCopyResetTimerRef.current = window.setTimeout(() => {
         setResponseCopyText("Copy");
         responseCopyResetTimerRef.current = null;
@@ -636,7 +696,9 @@ const MessageBlockToolCallBase: FC<MessageBlockToolCallProps> = ({ block }) => {
     } catch {}
   };
   const handleSubagentSessionOpen = (task: NormalizedSubagentTask) => {
-    if (!task.sessionId) return;
+    if (!task.sessionId) {
+      return;
+    }
     void selectSession(task.sessionId);
   };
   useEffect(() => {

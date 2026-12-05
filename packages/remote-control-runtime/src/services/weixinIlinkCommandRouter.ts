@@ -8,9 +8,9 @@ import type {
 } from "../types";
 import { buildWeixinIlinkBindingMeta, buildWeixinIlinkEndpointKey } from "../types";
 import type { RemoteConversationExecution } from "./remoteConversationRunner";
-import { RemoteBindingStore } from "./remoteBindingStore";
-import { RemoteConversationRunner } from "./remoteConversationRunner";
-import { WeixinIlinkAuthGuard } from "./weixinIlinkAuthGuard";
+import type { RemoteBindingStore } from "./remoteBindingStore";
+import type { RemoteConversationRunner } from "./remoteConversationRunner";
+import type { WeixinIlinkAuthGuard } from "./weixinIlinkAuthGuard";
 
 export interface WeixinIlinkCommandRouteResult {
   replies: Array<string>;

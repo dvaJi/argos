@@ -1,21 +1,20 @@
-import {
-  REMOTE_CONVERSATION_POLL_TIMEOUT_MS,
-  TELEGRAM_STREAM_POLL_INTERVAL_MS,
-  buildQQBotEndpointKey,
-  type RemoteDeliverySegment,
-  type QQBotInboundMessage,
-  type QQBotRuntimeStatusSnapshot,
-  type QQBotTransportTarget,
+import { REMOTE_CONVERSATION_POLL_TIMEOUT_MS, TELEGRAM_STREAM_POLL_INTERVAL_MS, buildQQBotEndpointKey } from "../types";
+import type {
+  RemoteDeliverySegment,
+  QQBotInboundMessage,
+  QQBotRuntimeStatusSnapshot,
+  QQBotTransportTarget,
 } from "../types";
-import { RemoteBindingStore } from "../services/remoteBindingStore";
+import type { RemoteBindingStore } from "../services/remoteBindingStore";
 import { REMOTE_NO_RESPONSE_TEXT } from "../services/remoteBlockRenderer";
 import type { QQBotCommandRouteResult } from "../services/qqbotCommandRouter";
-import { QQBotCommandRouter } from "../services/qqbotCommandRouter";
+import type { QQBotCommandRouter } from "../services/qqbotCommandRouter";
 import type { RemoteConversationExecution } from "../services/remoteConversationRunner";
 import { buildPendingInteractionText } from "../services/pendingInteractionPrompt";
-import { QQBotClient } from "./qqbotClient";
-import { QQBotGatewaySession, type QQBotGatewayBotUser } from "./qqbotGatewaySession";
-import { QQBotParser } from "./qqbotParser";
+import type { QQBotClient } from "./qqbotClient";
+import { QQBotGatewaySession } from "./qqbotGatewaySession";
+import type { QQBotGatewayBotUser } from "./qqbotGatewaySession";
+import type { QQBotParser } from "./qqbotParser";
 
 const QQBOT_INBOUND_DEDUP_LIMIT = 500;
 const QQBOT_INBOUND_DEDUP_TTL_MS = 10 * 60 * 1000;

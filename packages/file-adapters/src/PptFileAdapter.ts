@@ -1,5 +1,5 @@
 import { BaseFileAdapter } from "./BaseFileAdapter";
-import fs from "fs/promises";
+import fs from "node:fs/promises";
 import { unzip } from "fflate";
 import { parseStringPromise } from "xml2js";
 

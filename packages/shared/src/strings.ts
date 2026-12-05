@@ -20,10 +20,10 @@ export function sanitizeText(text: string) {
     return text;
   }
   return text
-    .replace(/\\/g, "")
-    .replace(/#/g, " ")
-    .replace(/\. \./g, ".")
-    .replace(/(\r\n|\r)/g, "\n")
-    .replace(/[ \t]+/g, " ")
+    .replaceAll("\\", "")
+    .replaceAll("#", " ")
+    .replaceAll(". .", ".")
+    .replaceAll(/(\r\n|\r)/g, "\n")
+    .replaceAll(/[ \t]+/g, " ")
     .trim();
 }

@@ -1,8 +1,9 @@
 import { DialogPresenter } from "./dialogPresenter/index";
-import { BrowserWindow, ipcMain, IpcMainInvokeEvent } from "electron";
+import type { IpcMainInvokeEvent } from "electron";
+import { BrowserWindow, ipcMain } from "electron";
 import { WindowPresenter } from "./windowPresenter";
 import { ShortcutPresenter } from "./shortcutPresenter";
-import {
+import type {
   IConfigPresenter,
   IDeeplinkPresenter,
   IDevicePresenter,
@@ -38,14 +39,16 @@ import { OAuthPresenter } from "./oauthPresenter";
 import { FloatingButtonPresenter } from "./floatingButtonPresenter";
 import { YoBrowserPresenter } from "./browser/YoBrowserPresenter";
 import { CONFIG_EVENTS } from "#/events";
-import { ElectronWorkspaceShellPresenter, type WorkspaceShellPresenter } from "./workspaceShellPresenter";
+import { ElectronWorkspaceShellPresenter } from "./workspaceShellPresenter";
+import type { WorkspaceShellPresenter } from "./workspaceShellPresenter";
 import { ToolPresenter } from "./toolPresenter";
 import { CommandPermissionService } from "./permission/commandPermissionService";
 import { FilePermissionService } from "./permission/filePermissionService";
 import { SettingsPermissionService } from "./permission/settingsPermissionService";
 import type { AgentToolRuntimePort } from "./toolPresenter/runtimePorts";
 
-import { SkillPresenter, type SkillSessionStatePort } from "@argos/skills-runtime";
+import { SkillPresenter } from "@argos/skills-runtime";
+import type { SkillSessionStatePort } from "@argos/skills-runtime";
 import { createDesktopSkillPorts } from "./skillPresenter/desktopSkillPorts";
 import { SkillSyncPresenter } from "./skillSyncPresenter";
 import { HooksNotificationsService } from "./hooksNotifications";
@@ -1046,7 +1049,9 @@ export function getMainKernelRouteRuntime(): ReturnType<typeof createMainKernelR
 // Initialize presenter with database instance and optional lifecycle manager
 export function getInstance(lifecycleManager: ILifecycleManager): Presenter {
   // only allow initialize once
-  if (presenter == null) presenter = Presenter.getInstance(lifecycleManager);
+  if (presenter == null) {
+    presenter = Presenter.getInstance(lifecycleManager);
+  }
   setupWindowEventBridge();
   return presenter;
 }
@@ -1103,9 +1108,9 @@ if (!_alreadyRegistered) {
 
         // Resolve the Presenter instance by name
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        let calledPresenter: any = presenter[name as keyof Presenter];
-        let resolvedMethod = method;
-        let resolvedPayloads = payloads;
+        const calledPresenter: any = presenter[name as keyof Presenter];
+        const resolvedMethod = method;
+        const resolvedPayloads = payloads;
 
         if (!calledPresenter) {
           log.warn(`[IPC Warning] WebContents:${context.webContentsId} calling wrong presenter: ${name}`);
@@ -1129,9 +1134,9 @@ if (!_alreadyRegistered) {
         }
       } catch (
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        e: any
+        error: any
       ) {
-        return handlePresenterCallError(e, {
+        return handlePresenterCallError(error, {
           webContentsId,
           presenterName: name,
           methodName: method,
@@ -1190,9 +1195,9 @@ if (!_alreadyRegistered) {
         });
       } catch (
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        e: any
+        error: any
       ) {
-        return handlePresenterCallError(e, {
+        return handlePresenterCallError(error, {
           webContentsId,
           presenterName: "remoteControlPresenter",
           methodName: method,

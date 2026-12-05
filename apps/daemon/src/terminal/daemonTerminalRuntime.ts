@@ -108,7 +108,9 @@ function findExecutableOnPath(executables: Array<string>): string | null {
   const pathEnv = process.env.PATH ?? "";
   const extensions = process.platform === "win32" ? (process.env.PATHEXT ?? ".EXE").split(";") : [""];
   for (const dir of pathEnv.split(delimiter)) {
-    if (!dir) continue;
+    if (!dir) {
+      continue;
+    }
     for (const executable of executables) {
       for (const extension of extensions) {
         const candidate = join(dir, executable + extension);
@@ -133,14 +135,18 @@ interface ResolvedShell {
 function resolvePlatformShell(): ResolvedShell {
   if (process.platform === "win32") {
     const pwsh = findExecutableOnPath(["pwsh", "powershell"]);
-    if (pwsh) return { shell: pwsh, args: ["-NoLogo"] };
+    if (pwsh) {
+      return { shell: pwsh, args: ["-NoLogo"] };
+    }
     return { shell: "cmd.exe", args: [] };
   }
   const userShell = process.env.SHELL;
   if (userShell) {
     return { shell: userShell, args: process.platform === "darwin" ? ["-l"] : [] };
   }
-  if (process.platform === "darwin") return { shell: "/bin/zsh", args: ["-l"] };
+  if (process.platform === "darwin") {
+    return { shell: "/bin/zsh", args: ["-l"] };
+  }
   return { shell: "/bin/bash", args: [] };
 }
 
@@ -149,7 +155,9 @@ function resolvePlatformShell(): ResolvedShell {
  * bytes so the retained tail starts on a character boundary.
  */
 function retainTailAtCharBoundary(buffer: Buffer, maxBytes: number): Buffer {
-  if (buffer.length <= maxBytes) return buffer;
+  if (buffer.length <= maxBytes) {
+    return buffer;
+  }
   let start = buffer.length - maxBytes;
   while (start < buffer.length && (buffer[start] & 0xc0) === 0x80) {
     start += 1;
@@ -234,7 +242,9 @@ export class DaemonTerminalRuntime {
 
   sendInput(terminalId: string, data: string): void {
     const session = this.getTerminal(terminalId);
-    if (session.exitStatus) return; // Exited; drop late input instead of failing the route.
+    if (session.exitStatus) {
+      return;
+    } // Exited; drop late input instead of failing the route.
     try {
       session.terminal.write(data);
     } catch (error) {
@@ -244,7 +254,9 @@ export class DaemonTerminalRuntime {
 
   resize(terminalId: string, cols: number, rows: number): void {
     const session = this.getTerminal(terminalId);
-    if (session.exitStatus) return;
+    if (session.exitStatus) {
+      return;
+    }
     session.cols = cols;
     session.rows = rows;
     try {
@@ -299,7 +311,9 @@ export class DaemonTerminalRuntime {
   shutdown(): void {
     for (const session of Array.from(this.sessions.values())) {
       try {
-        if (!session.exitStatus) killPtyProcess(session.proc);
+        if (!session.exitStatus) {
+          killPtyProcess(session.proc);
+        }
       } catch {
         // Already dead.
       }
@@ -323,7 +337,9 @@ export class DaemonTerminalRuntime {
 
   private handleOutput(session: TerminalSession, data: Uint8Array | string): void {
     const chunk = typeof data === "string" ? Buffer.from(data, "utf8") : Buffer.from(data);
-    if (chunk.length === 0) return;
+    if (chunk.length === 0) {
+      return;
+    }
 
     session.scrollbackChunks.push(chunk);
     session.scrollbackBytes += chunk.length;
@@ -347,7 +363,9 @@ export class DaemonTerminalRuntime {
   }
 
   private flush(session: TerminalSession): void {
-    if (session.pendingChunks.length === 0) return;
+    if (session.pendingChunks.length === 0) {
+      return;
+    }
     const merged = session.pendingBytes === 0 ? Buffer.alloc(0) : Buffer.concat(session.pendingChunks);
     session.pendingChunks = [];
     session.pendingBytes = 0;
@@ -364,7 +382,9 @@ export class DaemonTerminalRuntime {
   }
 
   private handleExit(session: TerminalSession, exitCode: number | null): void {
-    if (session.exitStatus) return;
+    if (session.exitStatus) {
+      return;
+    }
     session.exitStatus = {
       exitCode: typeof exitCode === "number" ? exitCode : null,
       signal: null,

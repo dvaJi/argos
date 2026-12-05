@@ -30,7 +30,9 @@ const app = client({ name: "smoke" })
   }))
   .onRequest("elicitation/create", async ({ params }) => {
     if ((params as any).mode === "url") {
-      while (!completeSeen) await new Promise((r) => setTimeout(r, 100));
+      while (!completeSeen) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
       return { action: "accept" };
     }
     return { action: "accept", content: { environment: "staging", replicas: 2 } };
@@ -45,7 +47,9 @@ const conn = app.connect(ndJsonStream(Writable.toWeb(child.stdin) as any, Readab
 const a = conn.agent;
 const check = (n: string, ok: boolean, x = "") => {
   console.log(`${ok ? "PASS" : "FAIL"} ${n} ${x}`);
-  if (!ok) process.exitCode = 1;
+  if (!ok) {
+    process.exitCode = 1;
+  }
 };
 const kinds = () => updates.map((u) => u.sessionUpdate);
 const prompt = async (sid: string, text: string) => {
@@ -134,8 +138,8 @@ try {
   let failed = "";
   try {
     await prompt(sid, "/fail");
-  } catch (e) {
-    failed = String(e);
+  } catch (error) {
+    failed = String(error);
   }
   check("/fail errors", failed.includes("failed on purpose") || failed !== "", failed.slice(0, 80));
   const slow = prompt(sid, "/slow");
@@ -153,8 +157,8 @@ try {
   await a.request("session/delete", { sessionId: fork.sessionId } as any);
   check("archive/close/delete", true);
   check("no unhandled methods", !agentLog.join("").includes("UNHANDLED"));
-} catch (e) {
-  console.log("FAIL unexpected", e);
+} catch (error) {
+  console.log("FAIL unexpected", error);
   process.exitCode = 1;
   console.log(agentLog.join("").slice(-1500));
 } finally {

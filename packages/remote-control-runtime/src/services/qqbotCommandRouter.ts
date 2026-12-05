@@ -9,9 +9,10 @@ import type {
 import { QQBOT_REMOTE_COMMANDS, buildQQBotBindingMeta, buildQQBotEndpointKey } from "../types";
 import type { RemoteConversationExecution } from "./remoteConversationRunner";
 import { buildPendingInteractionText } from "./pendingInteractionPrompt";
-import { QQBotAuthGuard, type QQBotAuthResult } from "./qqbotAuthGuard";
-import { RemoteBindingStore } from "./remoteBindingStore";
-import { RemoteConversationRunner } from "./remoteConversationRunner";
+import type { QQBotAuthGuard } from "./qqbotAuthGuard";
+import type { QQBotAuthResult } from "./qqbotAuthGuard";
+import type { RemoteBindingStore } from "./remoteBindingStore";
+import type { RemoteConversationRunner } from "./remoteConversationRunner";
 
 export interface QQBotCommandRouteResult {
   replies: Array<string>;

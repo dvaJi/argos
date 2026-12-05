@@ -1,4 +1,5 @@
-import { Tray, Menu, app, nativeImage, NativeImage } from "electron";
+import type { NativeImage } from "electron";
+import { Tray, Menu, app, nativeImage } from "electron";
 import macTrayIcon from "../../../resources/macTrayTemplate.png?asset";
 import winTrayIcon from "../../../resources/win_tray.ico?asset";
 import linuxTrayIcon from "../../../resources/linux_tray.png?asset";

@@ -42,8 +42,8 @@ export const loadSkillRuntime = async (name: string) => {
       },
       skillScripts: { ...s.skillScripts, [name]: scripts ?? [] },
     }));
-  } catch (e) {
-    console.error(`[SkillsStore] Failed to load runtime config for ${name}:`, e);
+  } catch (error) {
+    console.error(`[SkillsStore] Failed to load runtime config for ${name}:`, error);
     skillsStore.setState((s) => ({
       ...s,
       skillExtensions: {
@@ -69,8 +69,8 @@ const loadSkillRuntimeData = async (items?: Array<SkillMetadata>) => {
         ]);
         nextExtensions[skill.name] = extension ?? createDefaultSkillExtension();
         nextScripts[skill.name] = scripts ?? [];
-      } catch (e) {
-        console.error(`[SkillsStore] Failed to load runtime data for ${skill.name}:`, e);
+      } catch (error) {
+        console.error(`[SkillsStore] Failed to load runtime data for ${skill.name}:`, error);
         nextExtensions[skill.name] = createDefaultSkillExtension();
         nextScripts[skill.name] = [];
       }
@@ -90,10 +90,10 @@ export const loadSkills = async () => {
     const nextSkills = await skillClient.getMetadataList();
     skillsStore.setState((s) => ({ ...s, skills: nextSkills }));
     await loadSkillRuntimeData(nextSkills);
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
+  } catch (error_) {
+    const error = error_ instanceof Error ? error_.message : String(error_);
     skillsStore.setState((s) => ({ ...s, error }));
-    console.error("[SkillsStore] Failed to load skills:", e);
+    console.error("[SkillsStore] Failed to load skills:", error_);
   } finally {
     skillsStore.setState((s) => ({ ...s, loading: false }));
   }
@@ -105,10 +105,12 @@ export const installFromFolder = async (
 ): Promise<SkillInstallResult> => {
   try {
     const result = await skillClient.installFromFolder(folderPath, options);
-    if (result.success) await loadSkills();
+    if (result.success) {
+      await loadSkills();
+    }
     return result;
-  } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : String(e) };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 };
 
@@ -118,30 +120,36 @@ export const installFromZip = async (
 ): Promise<SkillInstallResult> => {
   try {
     const result = await skillClient.installFromZip(zipPath, options);
-    if (result.success) await loadSkills();
+    if (result.success) {
+      await loadSkills();
+    }
     return result;
-  } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : String(e) };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 };
 
 export const installFromUrl = async (url: string, options?: { overwrite?: boolean }): Promise<SkillInstallResult> => {
   try {
     const result = await skillClient.installFromUrl(url, options);
-    if (result.success) await loadSkills();
+    if (result.success) {
+      await loadSkills();
+    }
     return result;
-  } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : String(e) };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 };
 
 export const uninstallSkill = async (name: string): Promise<SkillInstallResult> => {
   try {
     const result = await skillClient.uninstallSkill(name);
-    if (result.success) await loadSkills();
+    if (result.success) {
+      await loadSkills();
+    }
     return result;
-  } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : String(e) };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 };
 
@@ -152,10 +160,12 @@ export const saveSkillWithExtension = async (
 ): Promise<SkillInstallResult> => {
   try {
     const result = await skillClient.saveSkillWithExtension(name, content, config);
-    if (result.success) await loadSkills();
+    if (result.success) {
+      await loadSkills();
+    }
     return result;
-  } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : String(e) };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 };
 

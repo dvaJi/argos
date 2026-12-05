@@ -13,17 +13,19 @@ const AUTO_COMPACTION_RETAIN_RECENT_PAIRS_MAX = 10;
 
 const normalizeFontNameValue = (name: string): string => {
   const trimmed = name
-    .replace(/\(.*?\)/g, "")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\(.*?\)/g, "")
+    .replaceAll(/\s+/g, " ")
     .trim();
-  if (!trimmed) return "";
+  if (!trimmed) {
+    return "";
+  }
 
   const stripped = trimmed
-    .replace(
+    .replaceAll(
       /\b(Regular|Italic|Oblique|Bold|Light|Medium|Semi\s*Bold|Black|Narrow|Condensed|Extended|Book|Roman)\b/gi,
       "",
     )
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
 
   return stripped || trimmed;
@@ -70,7 +72,9 @@ export class UiSettingsHelper {
 
   getAutoScrollEnabled(): boolean {
     const value = this.getSetting<boolean>("autoScrollEnabled");
-    if (value === undefined) return true;
+    if (value === undefined) {
+      return true;
+    }
     return Boolean(value);
   }
 
@@ -82,7 +86,9 @@ export class UiSettingsHelper {
 
   getAutoCompactionEnabled(): boolean {
     const value = this.getSetting<boolean>("autoCompactionEnabled");
-    if (value === undefined) return true;
+    if (value === undefined) {
+      return true;
+    }
     return Boolean(value);
   }
 
@@ -196,20 +202,26 @@ export class UiSettingsHelper {
   }
 
   private normalizeStoredFont(value?: string | null): string {
-    if (typeof value !== "string") return "";
+    if (typeof value !== "string") {
+      return "";
+    }
     const cleaned = value
-      .replace(/[\r\n\t]/g, " ")
-      .replace(/[;:{}()[\]<>]/g, "")
-      .replace(/['"`\\]/g, "")
+      .replaceAll(/[\r\n\t]/g, " ")
+      .replaceAll(/[;:{}()[\]<>]/g, "")
+      .replaceAll(/['"`\\]/g, "")
       .trim();
-    if (!cleaned) return "";
+    if (!cleaned) {
+      return "";
+    }
 
-    const collapsed = cleaned.replace(/\s+/g, " ").slice(0, 100);
+    const collapsed = cleaned.replaceAll(/\s+/g, " ").slice(0, 100);
 
     // If we already have detected system fonts cached, prefer an exact match from that list
     if (this.systemFontsCache?.length) {
       const match = this.systemFontsCache.find((font) => font.toLowerCase() === collapsed.toLowerCase());
-      if (match) return match;
+      if (match) {
+        return match;
+      }
     }
 
     return collapsed;
@@ -233,9 +245,13 @@ export class UiSettingsHelper {
     const result: Array<string> = [];
     fonts.forEach((font) => {
       const name = font.trim();
-      if (!name) return;
+      if (!name) {
+        return;
+      }
       const key = name.toLowerCase();
-      if (seen.has(key)) return;
+      if (seen.has(key)) {
+        return;
+      }
       seen.add(key);
       result.push(name);
     });

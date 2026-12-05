@@ -1,7 +1,6 @@
 import { readFileSync, renameSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { DEFAULT_PROVIDERS, normalizeScheduledTasksConfig, resolveAcpAgentAlias } from "@argos/backend-core";
 import { BUILTIN_ARGOS_AGENT_ID } from "@argos/agent-runtime";
 import { ProviderDbLoader, resolveAiSdkProviderDefinition } from "@argos/backend-core/provider";
@@ -33,10 +32,12 @@ export function resolveDaemonProviderDbBuiltIn(): string | undefined {
   const candidates = [
     process.env.ARGOS_PROVIDER_DB_BUILTIN,
     join(dirname(process.execPath), "model-db", "providers.json"),
-    join(dirname(fileURLToPath(import.meta.url)), "..", "resources", "model-db", "providers.json"),
+    join(import.meta.dirname, "..", "resources", "model-db", "providers.json"),
   ].filter((value): value is string => typeof value === "string" && value.length > 0);
   for (const candidate of candidates) {
-    if (existsSync(candidate)) return candidate;
+    if (existsSync(candidate)) {
+      return candidate;
+    }
   }
   return undefined;
 }
@@ -97,7 +98,7 @@ export function deriveListedModelCapabilities(model: {
     // prompt/completion as "0" but bill through fields like `image_output`.
     // Negative prices mark variable-cost routers (e.g. openrouter/auto).
     const prices = Object.values(model.pricing)
-      .map((value) => Number(value))
+      .map(Number)
       .filter((value) => Number.isFinite(value));
     isFree = prices.length > 0 && prices.every((value) => value === 0);
   }
@@ -123,12 +124,24 @@ export function deriveListedModelType(model: {
   if (outputs.length > 0 && !outputs.includes("text")) {
     // Decision models (System One) answer typed questions with probabilities —
     // not chat-completable (docs/features/decision-models).
-    if (outputs.includes("decisions")) return ModelType.Decisions;
-    if (outputs.includes("embeddings")) return ModelType.Embedding;
-    if (outputs.includes("rerank")) return ModelType.Rerank;
-    if (outputs.includes("image")) return ModelType.ImageGeneration;
-    if (outputs.includes("video")) return ModelType.VideoGeneration;
-    if (outputs.includes("speech")) return ModelType.TTS;
+    if (outputs.includes("decisions")) {
+      return ModelType.Decisions;
+    }
+    if (outputs.includes("embeddings")) {
+      return ModelType.Embedding;
+    }
+    if (outputs.includes("rerank")) {
+      return ModelType.Rerank;
+    }
+    if (outputs.includes("image")) {
+      return ModelType.ImageGeneration;
+    }
+    if (outputs.includes("video")) {
+      return ModelType.VideoGeneration;
+    }
+    if (outputs.includes("speech")) {
+      return ModelType.TTS;
+    }
     return null;
   }
   if (typeof model.type === "string" && model.type.toLowerCase().includes("embedding")) {
@@ -153,9 +166,15 @@ export function isStoredModelListStale(
   provider: Pick<LLM_PROVIDER, "models" | "modelsFetchedAt" | "modelsSchemaVersion">,
   now: number,
 ): boolean {
-  if (!provider.models || provider.models.length === 0) return true;
-  if (provider.modelsSchemaVersion !== MODEL_LIST_SCHEMA_VERSION) return true;
-  if (typeof provider.modelsFetchedAt !== "number") return true;
+  if (!provider.models || provider.models.length === 0) {
+    return true;
+  }
+  if (provider.modelsSchemaVersion !== MODEL_LIST_SCHEMA_VERSION) {
+    return true;
+  }
+  if (typeof provider.modelsFetchedAt !== "number") {
+    return true;
+  }
   return now - provider.modelsFetchedAt > MODEL_LIST_MAX_AGE_MS;
 }
 
@@ -253,7 +272,7 @@ export class DaemonConfigPresenter {
     }
     try {
       // bun-file-io-exception: presenter loads config synchronously in its constructor.
-      const raw = readFileSync(this.filePath, "utf-8");
+      const raw = readFileSync(this.filePath, "utf8");
       const parsed: unknown = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
         throw new Error("config.json does not contain a JSON object");
@@ -289,7 +308,7 @@ export class DaemonConfigPresenter {
     // one is fully written.
     const tmpPath = `${this.filePath}.tmp`;
     // bun-file-io-exception: presenter persists synchronously from sync setters.
-    writeFileSync(tmpPath, JSON.stringify(this.store, null, 2), "utf-8");
+    writeFileSync(tmpPath, JSON.stringify(this.store, null, 2), "utf8");
     renameSync(tmpPath, this.filePath);
   }
 
@@ -450,7 +469,9 @@ export class DaemonConfigPresenter {
     const seen = new Set<string>();
 
     for (const provider of persisted) {
-      if (!provider || typeof provider.id !== "string") continue;
+      if (!provider || typeof provider.id !== "string") {
+        continue;
+      }
       const template = defaultsById.get(provider.id);
       mergedProviders.push(template ? { ...template, ...provider } : { ...provider });
       seen.add(provider.id);
@@ -497,7 +518,9 @@ export class DaemonConfigPresenter {
   }
 
   removeModelStatusesForProvider(providerId: string): void {
-    if (!this.db) return;
+    if (!this.db) {
+      return;
+    }
     this.db.prepare("DELETE FROM model_status WHERE provider_id = ?").run(providerId);
   }
 
@@ -524,20 +547,28 @@ export class DaemonConfigPresenter {
 
   getProviderModels(providerId: string): Array<MODEL_META> {
     const provider = this.getProviderById(providerId);
-    if (!provider) return [];
+    if (!provider) {
+      return [];
+    }
     // Catalog-backed providers read live from the provider DB so catalog
     // refreshes surface new models without re-saving the provider. The
     // persisted list remains the fallback when the catalog lacks the entry.
     const catalogModels = this.readCatalogModels(provider);
-    if (catalogModels && catalogModels.length > 0) return catalogModels;
+    if (catalogModels && catalogModels.length > 0) {
+      return catalogModels;
+    }
     return provider.models ?? [];
   }
 
   private readCatalogModels(provider: LLM_PROVIDER): Array<MODEL_META> | null {
     const definition = resolveAiSdkProviderDefinition(provider);
-    if (definition?.modelSource !== "provider-db") return null;
+    if (definition?.modelSource !== "provider-db") {
+      return null;
+    }
     const entry = this.providerDbLoader.getProvider(definition.providerDbSourceId ?? provider.id);
-    if (!entry) return null;
+    if (!entry) {
+      return null;
+    }
     return entry.models.map((model) => this.mapProviderDbModelToMeta(provider.id, model));
   }
 
@@ -579,7 +610,9 @@ export class DaemonConfigPresenter {
    * `modelStatusMap` returned by `models.getProviderCatalog`.
    */
   setModelStatus(providerId: string, modelId: string, enabled: boolean): void {
-    if (!this.db) return;
+    if (!this.db) {
+      return;
+    }
     const now = Date.now();
     this.db
       .prepare(
@@ -589,7 +622,9 @@ export class DaemonConfigPresenter {
   }
 
   getModelStatusMap(providerId?: string): Record<string, boolean> {
-    if (!this.db) return {};
+    if (!this.db) {
+      return {};
+    }
     const map: Record<string, boolean> = {};
     if (providerId) {
       const rows = this.db
@@ -613,7 +648,9 @@ export class DaemonConfigPresenter {
 
   /** Full status snapshot for the desktop mirror store. */
   getAllModelStatuses(): Array<{ providerId: string; modelId: string; enabled: boolean }> {
-    if (!this.db) return [];
+    if (!this.db) {
+      return [];
+    }
     const rows = this.db.prepare("SELECT provider_id, model_id, enabled FROM model_status").all() as Array<{
       provider_id: string;
       model_id: string;
@@ -765,7 +802,9 @@ export class DaemonConfigPresenter {
   importModelConfigs(configs: Record<string, IModelConfig>, overwrite = false): void {
     const current = overwrite ? {} : this.getModelConfigStore();
     for (const [key, value] of Object.entries(configs)) {
-      if (!value) continue;
+      if (!value) {
+        continue;
+      }
       current[key] = {
         ...value,
         source: value.source ?? (value.config.isUserDefined ? "user" : "provider"),
@@ -788,28 +827,40 @@ export class DaemonConfigPresenter {
    */
   async getProviderModelsWithAutoRefresh(providerId: string): Promise<Array<MODEL_META>> {
     const provider = this.getProviderById(providerId);
-    if (!provider) return [];
-    if (this.readCatalogModels(provider) !== null) return this.getProviderModels(providerId);
+    if (!provider) {
+      return [];
+    }
+    if (this.readCatalogModels(provider) !== null) {
+      return this.getProviderModels(providerId);
+    }
 
     const stored = provider.models ?? [];
     const now = Date.now();
-    if (!provider.apiKey || !provider.baseUrl) return stored;
+    if (!provider.apiKey || !provider.baseUrl) {
+      return stored;
+    }
     // Sources the generic /models fetcher may not fully describe (Anthropic's
     // config DB, Bedrock, Ollama) only fetch when nothing is stored yet.
     const modelSource = resolveAiSdkProviderDefinition(provider)?.modelSource ?? "openai";
     const periodicRefresh = modelSource !== "config-db" && modelSource !== "bedrock" && provider.apiType !== "ollama";
     const stale = periodicRefresh ? isStoredModelListStale(provider, now) : stored.length === 0;
-    if (!stale) return stored;
+    if (!stale) {
+      return stored;
+    }
 
     try {
       // Join a refresh already in flight (e.g. started by another window's
       // read) before consulting the failure cooldown, so concurrent readers
       // get the fresh list instead of bouncing back the stale stored one.
       const inFlight = this.inFlightModelRefreshes.get(this.modelRefreshKey(provider));
-      if (inFlight) return await inFlight;
+      if (inFlight) {
+        return await inFlight;
+      }
 
       const lastAttempt = this.lastAutoModelRefreshAttempt.get(providerId);
-      if (lastAttempt !== undefined && now - lastAttempt < MODEL_LIST_RETRY_COOLDOWN_MS) return stored;
+      if (lastAttempt !== undefined && now - lastAttempt < MODEL_LIST_RETRY_COOLDOWN_MS) {
+        return stored;
+      }
       this.lastAutoModelRefreshAttempt.set(providerId, now);
 
       return await this.refreshProviderModels(providerId);
@@ -854,7 +905,9 @@ export class DaemonConfigPresenter {
           ? await this.fetchProviderModelsFromCatalog(provider)
           : await this.fetchProviderModels(provider);
       const current = this.getProviderById(providerId);
-      if (!current) throw new Error(`Provider not found: ${providerId}`);
+      if (!current) {
+        throw new Error(`Provider not found: ${providerId}`);
+      }
       this.setProviderById(providerId, {
         ...current,
         models,
@@ -1163,7 +1216,9 @@ export class DaemonConfigPresenter {
       })
       .flatMap((model) => {
         const type = deriveListedModelType(model);
-        if (type === null) return [];
+        if (type === null) {
+          return [];
+        }
         const capabilities = deriveListedModelCapabilities(model);
         const pricing = deriveListedModelPricing(model);
         // Tool calling and reasoning only apply to chat models.
@@ -1525,9 +1580,15 @@ export class DaemonConfigPresenter {
    */
   async getAgentType(agentId: string): Promise<"argos" | "acp" | null> {
     const resolvedId = resolveAcpAgentAlias(String(agentId ?? "").trim());
-    if (!resolvedId) return null;
-    if (resolvedId === BUILTIN_ARGOS_AGENT_ID) return "argos";
-    if (this.argosAgentRuntime?.getAgent(resolvedId)) return "argos";
+    if (!resolvedId) {
+      return null;
+    }
+    if (resolvedId === BUILTIN_ARGOS_AGENT_ID) {
+      return "argos";
+    }
+    if (this.argosAgentRuntime?.getAgent(resolvedId)) {
+      return "argos";
+    }
     return this.acpConfig.getAcpAgentTypeIncludingState(resolvedId);
   }
 

@@ -6,7 +6,6 @@ import { Icon } from "@iconify/react";
 import { multiChoiceOptions, singleChoiceOptions } from "#/lib/elicitationOptions";
 import { ElicitationChoices } from "./ElicitationChoices";
 import {
-  type ElicitationPropertyView,
   requiredFields,
   setValue,
   schemaProperties,
@@ -14,6 +13,7 @@ import {
   useMcpElicitationStore,
   useInitMcpElicitation,
 } from "#/stores/mcpElicitation";
+import type { ElicitationPropertyView } from "#/stores/mcpElicitation";
 
 /**
  * Renders pending MCP server elicitations (`elicitation/create`) as a dialog:
@@ -23,7 +23,9 @@ export default function McpElicitationDialog() {
   useInitMcpElicitation();
   const state = useMcpElicitationStore();
   const request = state.request;
-  if (!request) return null;
+  if (!request) {
+    return null;
+  }
 
   const properties = schemaProperties(request);
   const required = requiredFields(request);

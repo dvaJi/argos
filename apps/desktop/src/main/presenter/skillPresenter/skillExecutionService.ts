@@ -1,6 +1,6 @@
-import fs from "fs";
-import path from "path";
-import { spawn } from "child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { spawn } from "node:child_process";
 import logger from "@argos/shared/logger";
 import type { IConfigPresenter } from "@argos/shared/presenter";
 import type {
@@ -19,9 +19,9 @@ import {
 import { resolveSessionDir } from "#/lib/agentRuntime/sessionPaths";
 import { RuntimeHelper } from "#/lib/runtimeHelper";
 
-const DEFAULT_TIMEOUT_MS = 120000;
-const FOREGROUND_OFFLOAD_THRESHOLD = 10000;
-const FOREGROUND_PREVIEW_CHARS = 12000;
+const DEFAULT_TIMEOUT_MS = 120_000;
+const FOREGROUND_OFFLOAD_THRESHOLD = 10_000;
+const FOREGROUND_PREVIEW_CHARS = 12_000;
 const FOREGROUND_KILL_GRACE_MS = 2000;
 const FOREGROUND_FORCE_SETTLE_MS = 500;
 
@@ -151,7 +151,7 @@ export class SkillExecutionService {
       cwd: executionCwd,
       env: mergedEnv,
       shellCommand: this.buildShellCommand(runtime.command, args),
-      outputPrefix: `skillrun_${input.skill.replace(/[^a-zA-Z0-9_-]/g, "_")}`,
+      outputPrefix: `skillrun_${input.skill.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}`,
       spawnMode: "direct",
     };
   }
@@ -209,17 +209,17 @@ export class SkillExecutionService {
     requestedScript: string,
     scripts: Array<SkillScriptDescriptor>,
   ): SkillScriptDescriptor {
-    const normalized = requestedScript.trim().replace(/\\/g, "/");
+    const normalized = requestedScript.trim().replaceAll("\\", "/");
     if (!normalized) {
       throw new Error("script is required");
     }
 
-    const exact = scripts.find((script) => script.relativePath.replace(/\\/g, "/") === normalized);
+    const exact = scripts.find((script) => script.relativePath.replaceAll("\\", "/") === normalized);
     if (exact) {
       return exact;
     }
 
-    const prefixed = scripts.find((script) => script.relativePath.replace(/\\/g, "/") === `scripts/${normalized}`);
+    const prefixed = scripts.find((script) => script.relativePath.replaceAll("\\", "/") === `scripts/${normalized}`);
     if (prefixed) {
       return prefixed;
     }
@@ -506,7 +506,7 @@ export class SkillExecutionService {
               return;
             }
 
-            await fs.promises.appendFile(targetOutputFilePath, data, "utf-8");
+            await fs.promises.appendFile(targetOutputFilePath, data, "utf8");
           })
           .catch((error) => {
             logger.warn("[SkillExecutionService] Failed to flush foreground output", {
@@ -590,9 +590,9 @@ export class SkillExecutionService {
 
   private quoteForShell(token: string): string {
     if (process.platform === "win32") {
-      return `"${token.replace(/%/g, "%%").replace(/"/g, '\\"')}"`;
+      return `"${token.replaceAll("%", "%%").replaceAll('"', String.raw`\"`)}"`;
     }
-    return `'${token.replace(/'/g, `'\\''`)}'`;
+    return `'${token.replaceAll("'", `'\\''`)}'`;
   }
 
   private getBundledRuntimeCommand(command: "uv" | "node"): string | null {
@@ -651,7 +651,7 @@ export class SkillExecutionService {
       try {
         const buffer = Buffer.alloc(bytesToRead);
         fs.readSync(fd, buffer, 0, bytesToRead, startPosition);
-        const content = buffer.toString("utf-8");
+        const content = buffer.toString("utf8");
         if (startPosition > 0) {
           const firstNewline = content.indexOf("\n");
           if (firstNewline > 0) {

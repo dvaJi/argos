@@ -1,4 +1,4 @@
-import {
+import type {
   IMCPPresenter,
   IConfigPresenter,
   MCPServerConfig,
@@ -13,13 +13,8 @@ import {
   McpSamplingRequestPayload,
   McpSamplingDecision,
 } from "@argos/shared/presenter";
-import {
-  McpRouterManager,
-  ServerManager,
-  ToolManager,
-  formatToolCallContent,
-  type McpPluginRuntimePort,
-} from "@argos/mcp-runtime";
+import { McpRouterManager, ServerManager, ToolManager, formatToolCallContent } from "@argos/mcp-runtime";
+import type { McpPluginRuntimePort } from "@argos/mcp-runtime";
 import { createDesktopMcpPorts } from "./desktopMcpPorts";
 import { eventBus, SendTarget } from "#/eventbus";
 import { MCP_EVENTS, NOTIFICATION_EVENTS } from "#/events";
@@ -58,8 +53,8 @@ export class McpPresenter implements IMCPPresenter {
     // init mcprouter manager
     try {
       this.mcprouter = new McpRouterManager(this.configPresenter);
-    } catch (e) {
-      log.warn("McpRouterManager init failed:", e);
+    } catch (error) {
+      log.warn("McpRouterManager init failed:", error);
     }
   }
 
@@ -185,13 +180,17 @@ export class McpPresenter implements IMCPPresenter {
       server_url?: string;
     }>;
   }> {
-    if (!this.mcprouter) throw new Error("McpRouterManager not available");
+    if (!this.mcprouter) {
+      throw new Error("McpRouterManager not available");
+    }
     const data = await this.mcprouter.listServers(page, limit);
     return { servers: data && data.servers ? data.servers : [] };
   }
 
   async installMcpRouterServer(serverKey: string): Promise<boolean> {
-    if (!this.mcprouter) throw new Error("McpRouterManager not available");
+    if (!this.mcprouter) {
+      throw new Error("McpRouterManager not available");
+    }
     return this.mcprouter.installServer(serverKey);
   }
 
@@ -419,7 +418,7 @@ export class McpPresenter implements IMCPPresenter {
   }
 
   async isServerRunning(serverName: string): Promise<boolean> {
-    return Promise.resolve(this.serverManager.isServerRunning(serverName));
+    return this.serverManager.isServerRunning(serverName);
   }
 
   async startServer(serverName: string): Promise<void> {

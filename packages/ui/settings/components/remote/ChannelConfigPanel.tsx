@@ -5,7 +5,8 @@ import { Input } from "#shadcn/components/ui/input";
 import { Label } from "#shadcn/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#shadcn/components/ui/select";
 import type { TelegramPairingSnapshot, TelegramRemoteSettings } from "@argos/shared/presenter";
-import { getChannel, type ChannelKey } from "./channelMeta";
+import { getChannel } from "./channelMeta";
+import type { ChannelKey } from "./channelMeta";
 import "./remote-channels.css";
 
 export type ChannelConfigHandlers = {

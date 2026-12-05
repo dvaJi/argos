@@ -8,9 +8,10 @@
  * - Content validation (name sanitization, tool ID validation)
  */
 
-import * as fs from "fs";
-import * as path from "path";
-import { ConflictStrategy, type ExternalToolConfig } from "@argos/shared/types/skillSync";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { ConflictStrategy } from "@argos/shared/types/skillSync";
+import type { ExternalToolConfig } from "@argos/shared/types/skillSync";
 import { EXTERNAL_TOOLS } from "./toolScanner";
 
 // ============================================================================
@@ -347,13 +348,13 @@ export function sanitizeSkillName(name: string): string | null {
   }
 
   // Remove unsafe characters
-  sanitized = sanitized.replace(UNSAFE_NAME_CHARS, "-");
+  sanitized = sanitized.replaceAll(UNSAFE_NAME_CHARS, "-");
 
   // Replace multiple consecutive hyphens with single hyphen
-  sanitized = sanitized.replace(/-+/g, "-");
+  sanitized = sanitized.replaceAll(/-+/g, "-");
 
   // Remove leading/trailing hyphens
-  sanitized = sanitized.replace(/^-+|-+$/g, "");
+  sanitized = sanitized.replaceAll(/^-+|-+$/g, "");
 
   // Return null if result is empty or just dots
   if (!sanitized || /^\.+$/.test(sanitized)) {
@@ -422,7 +423,7 @@ export function isValidUtf8(content: string): boolean {
  * Check if content contains BOM (Byte Order Mark)
  */
 export function hasBOM(content: string): boolean {
-  return content.charCodeAt(0) === 0xfeff;
+  return content.charCodeAt(0) === 0xfe_ff;
 }
 
 /**

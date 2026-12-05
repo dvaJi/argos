@@ -58,8 +58,12 @@ export const PLAN_TOOL_DEFINITION: MCPToolDefinition = {
 export function formatPlanForPrompt(plan: PlanInput): string {
   const lines = [`Objective: ${plan.objective}`, "", "Steps:"];
   plan.steps.forEach((step, index) => lines.push(`${index + 1}. ${step}`));
-  if (plan.files.length > 0) lines.push("", `Files: ${plan.files.join(", ")}`);
-  if (plan.risks.length > 0) lines.push("", "Risks:", ...plan.risks.map((risk) => `- ${risk}`));
+  if (plan.files.length > 0) {
+    lines.push("", `Files: ${plan.files.join(", ")}`);
+  }
+  if (plan.risks.length > 0) {
+    lines.push("", "Risks:", ...plan.risks.map((risk) => `- ${risk}`));
+  }
   if (plan.verification.length > 0) {
     lines.push("", "Verification:", ...plan.verification.map((item) => `- ${item}`));
   }

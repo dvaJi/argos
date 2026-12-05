@@ -28,7 +28,7 @@ export const summarizeAgentToolContent = (
 ): string => {
   const text =
     typeof content === "string" ? content : content === undefined || content === null ? "" : JSON.stringify(content);
-  const normalized = text.replace(/\s+/g, " ").trim();
+  const normalized = text.replaceAll(/\s+/g, " ").trim();
 
   if (!normalized) {
     return `${toolName} completed without textual output.`;

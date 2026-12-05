@@ -8,8 +8,8 @@
  * - Exporting skills from Argos to external tools
  */
 
-import * as fs from "fs";
-import * as path from "path";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { app } from "electron";
 import type {
   ISkillSyncPresenter,
@@ -55,7 +55,9 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
    * Initialize the sync presenter - scan for external tools on startup
    */
   async initialize(): Promise<void> {
-    if (this.initialized) return;
+    if (this.initialized) {
+      return;
+    }
     this.initialized = true;
   }
 
@@ -657,7 +659,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
 
         // Write the file
         log.info(`Writing file, content length: ${preview.convertedContent.length}`);
-        await fs.promises.writeFile(targetPath, preview.convertedContent, "utf-8");
+        await fs.promises.writeFile(targetPath, preview.convertedContent, "utf8");
         log.info(`Successfully exported: ${preview.skillName}`);
 
         result.exported++;
@@ -748,7 +750,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
       folderPath = path.dirname(skillInfo.path);
     }
 
-    const content = await fs.promises.readFile(filePath, "utf-8");
+    const content = await fs.promises.readFile(filePath, "utf8");
 
     return formatConverter.parseExternal(
       content,
@@ -783,7 +785,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
     const folderPath = skillMeta.skillRoot;
 
     try {
-      const fileContent = await fs.promises.readFile(skillFilePath, "utf-8");
+      const fileContent = await fs.promises.readFile(skillFilePath, "utf8");
       log.info(`Read skill file, length: ${fileContent.length}`);
       return formatConverter.parseExternal(
         fileContent,
@@ -805,14 +807,14 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
 
     // Write SKILL.md
     const skillMdContent = formatConverter.serializeToSkillMd(skill);
-    await fs.promises.writeFile(path.join(tempDir, "SKILL.md"), skillMdContent, "utf-8");
+    await fs.promises.writeFile(path.join(tempDir, "SKILL.md"), skillMdContent, "utf8");
 
     // Write references if any
     if (skill.references && skill.references.length > 0) {
       const refsDir = path.join(tempDir, "references");
       await fs.promises.mkdir(refsDir, { recursive: true });
       for (const ref of skill.references) {
-        await fs.promises.writeFile(path.join(refsDir, ref.name), ref.content, "utf-8");
+        await fs.promises.writeFile(path.join(refsDir, ref.name), ref.content, "utf8");
       }
     }
 
@@ -821,7 +823,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
       const scriptsDir = path.join(tempDir, "scripts");
       await fs.promises.mkdir(scriptsDir, { recursive: true });
       for (const script of skill.scripts) {
-        await fs.promises.writeFile(path.join(scriptsDir, script.name), script.content, "utf-8");
+        await fs.promises.writeFile(path.join(scriptsDir, script.name), script.content, "utf8");
       }
     }
 

@@ -67,7 +67,9 @@ const CODE_LENGTH = 8; // 40 bits; single-use, 5-minute TTL, and /api/v1/pair is
 function generatePairingCode(): string {
   const bytes = randomBytes(CODE_LENGTH);
   let code = "";
-  for (const byte of bytes) code += CODE_ALPHABET[byte & 31];
+  for (const byte of bytes) {
+    code += CODE_ALPHABET[byte & 31];
+  }
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 
@@ -77,14 +79,22 @@ function generatePairingCode(): string {
  * look-alikes (O→0, I/L→1).
  */
 export function normalizePairingCode(input: string): string | null {
-  const compact = input.toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
-  if (compact.length !== CODE_LENGTH) return null;
-  for (const char of compact) if (!CODE_ALPHABET.includes(char)) return null;
+  const compact = input.toUpperCase().replaceAll(/[\s-]/g, "").replaceAll("O", "0").replaceAll(/[IL]/g, "1");
+  if (compact.length !== CODE_LENGTH) {
+    return null;
+  }
+  for (const char of compact) {
+    if (!CODE_ALPHABET.includes(char)) {
+      return null;
+    }
+  }
   return compact;
 }
 
 function trimDeviceField(value: unknown, max = 80): string | null {
-  if (typeof value !== "string") return null;
+  if (typeof value !== "string") {
+    return null;
+  }
   const trimmed = value.trim().slice(0, max);
   return trimmed || null;
 }
@@ -131,9 +141,15 @@ export class SessionAuthRepository {
       )
       .get(lookup.hash);
 
-    if (!row) return "invalid";
-    if (row.consumed_at !== null) return "consumed";
-    if (now > row.expires_at) return "expired";
+    if (!row) {
+      return "invalid";
+    }
+    if (row.consumed_at !== null) {
+      return "consumed";
+    }
+    if (now > row.expires_at) {
+      return "expired";
+    }
 
     const result = this.db
       .query("UPDATE auth_pairing_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL")
@@ -184,9 +200,15 @@ export class SessionAuthRepository {
       )
       .get(secretHash);
 
-    if (!row) return null;
-    if (row.revoked) return null;
-    if (now > row.expires_at) return null;
+    if (!row) {
+      return null;
+    }
+    if (row.revoked) {
+      return null;
+    }
+    if (now > row.expires_at) {
+      return null;
+    }
 
     if (now - row.last_seen_at > SESSION_SLIDING_THRESHOLD_MS) {
       this.db.query("UPDATE auth_sessions SET last_seen_at = ? WHERE id = ?").run(now, row.id);

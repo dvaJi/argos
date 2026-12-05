@@ -101,7 +101,9 @@ export function ShaderBackdrop() {
     }
 
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) {
+      return;
+    }
 
     let disposed = false;
     let stopLoop: (() => void) | null = null;
@@ -153,7 +155,9 @@ export function ShaderBackdrop() {
         const handle = frameLoop(
           gpu,
           (frame) => {
-            if (!isVisible) return;
+            if (!isVisible) {
+              return;
+            }
 
             currentX += (targetX - currentX) * 0.08;
             currentY += (targetY - currentY) * 0.08;
@@ -191,17 +195,23 @@ export function ShaderBackdrop() {
         observer.observe(canvas);
 
         setReady(true);
-      } catch (err) {
-        console.warn("[ShaderBackdrop] WebGPU init failed, using fallback:", err);
+      } catch (error) {
+        console.warn("[ShaderBackdrop] WebGPU init failed, using fallback:", error);
       }
     })();
 
     return () => {
       disposed = true;
       window.removeEventListener("pointermove", onPointerMove);
-      if (unsubscribeResize) unsubscribeResize();
-      if (observer) observer.disconnect();
-      if (stopLoop) stopLoop();
+      if (unsubscribeResize) {
+        unsubscribeResize();
+      }
+      if (observer) {
+        observer.disconnect();
+      }
+      if (stopLoop) {
+        stopLoop();
+      }
     };
   }, []);
 

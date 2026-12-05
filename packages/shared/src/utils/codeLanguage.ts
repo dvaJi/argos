@@ -96,12 +96,12 @@ const EXTENSION_LANGUAGE_MAP: Record<string, string> = {
   ".lock": "yaml",
 };
 
-const normalizeFilename = (filename: string): string => filename.replace(/\\/g, "/").toLowerCase();
+const normalizeFilename = (filename: string): string => filename.replaceAll("\\", "/").toLowerCase();
 
 const getBasename = (filename: string): string => {
   const normalized = normalizeFilename(filename);
   const parts = normalized.split("/");
-  return parts[parts.length - 1] || normalized;
+  return parts.at(-1) || normalized;
 };
 
 const getExtension = (basename: string): string => {
@@ -116,7 +116,9 @@ const getExtension = (basename: string): string => {
 };
 
 export const getLanguageFromFilename = (filename?: string): string => {
-  if (!filename) return DEFAULT_CODE_LANGUAGE;
+  if (!filename) {
+    return DEFAULT_CODE_LANGUAGE;
+  }
   const basename = getBasename(filename);
 
   for (const [suffix, language] of Object.entries(SUFFIX_LANGUAGE_MAP)) {

@@ -1,4 +1,5 @@
-import { checkRequiresRebuild, type ProviderBatchUpdate, type ProviderChange } from "@argos/shared/provider-operations";
+import { checkRequiresRebuild } from "@argos/shared/provider-operations";
+import type { ProviderBatchUpdate, ProviderChange } from "@argos/shared/provider-operations";
 import type { LLM_PROVIDER } from "@argos/shared/presenter";
 import type { StoreLike } from "./storeLike";
 
@@ -56,7 +57,9 @@ export class ProviderHelper {
       let hasValidProvider = false;
 
       for (const item of providers) {
-        if (!item || typeof item.id !== "string") continue;
+        if (!item || typeof item.id !== "string") {
+          continue;
+        }
 
         if ((item as any).apiType) {
           repairedProviders.push(item as LLM_PROVIDER);

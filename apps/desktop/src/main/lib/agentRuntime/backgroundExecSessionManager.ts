@@ -1,7 +1,7 @@
-import { spawn, type ChildProcess } from "child_process";
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
+import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import type { UtilityProcess } from "electron";
 import { nanoid } from "nanoid";
 import logger from "./backgroundExecLogger";
@@ -12,16 +12,18 @@ import { terminateProcessTree } from "@argos/backend-core";
 import { getUserShell } from "@argos/backend-core/runtime/shellEnv";
 
 // Configuration with environment variable support
-const FOREGROUND_PREVIEW_CHARS = 12000;
+const FOREGROUND_PREVIEW_CHARS = 12_000;
 
 export const getBackgroundExecConfig = () => ({
-  backgroundMs: parseInt(process.env.PI_BASH_YIELD_MS || "10000", 10),
-  timeoutSec: parseInt(process.env.PI_BASH_TIMEOUT_SEC || "1800", 10),
-  cleanupMs: parseInt(process.env.PI_BASH_JOB_TTL_MS || "1800000", 10),
+  backgroundMs: Number.parseInt(process.env.PI_BASH_YIELD_MS || "10000", 10),
+  timeoutSec: Number.parseInt(process.env.PI_BASH_TIMEOUT_SEC || "1800", 10),
+  cleanupMs: Number.parseInt(process.env.PI_BASH_JOB_TTL_MS || "1800000", 10),
   maxOutputChars:
-    parseInt(process.env.OPENCLAW_BASH_PENDING_MAX_OUTPUT_CHARS || process.env.PI_BASH_MAX_OUTPUT_CHARS || "500", 10) ||
-    500,
-  offloadThresholdChars: 10000, // Offload to file when output exceeds this
+    Number.parseInt(
+      process.env.OPENCLAW_BASH_PENDING_MAX_OUTPUT_CHARS || process.env.PI_BASH_MAX_OUTPUT_CHARS || "500",
+      10,
+    ) || 500,
+  offloadThresholdChars: 10_000, // Offload to file when output exceeds this
 });
 
 const getConfig = getBackgroundExecConfig;
@@ -238,7 +240,9 @@ export class BackgroundExecSessionManager {
 
   list(conversationId: string): Array<SessionMeta> {
     const conversationSessions = this.sessions.get(conversationId);
-    if (!conversationSessions) return [];
+    if (!conversationSessions) {
+      return [];
+    }
 
     return Array.from(conversationSessions.values()).map((session) => ({
       sessionId: session.sessionId,
@@ -444,7 +448,9 @@ export class BackgroundExecSessionManager {
 
   async cleanupConversation(conversationId: string): Promise<void> {
     const conversationSessions = this.sessions.get(conversationId);
-    if (!conversationSessions) return;
+    if (!conversationSessions) {
+      return;
+    }
 
     const sessionIds = Array.from(conversationSessions.keys());
     await Promise.all(sessionIds.map((id) => this.remove(conversationId, id).catch(() => {})));
@@ -566,7 +572,9 @@ export class BackgroundExecSessionManager {
   }
 
   private async killInternal(session: BackgroundSession, reason: string): Promise<void> {
-    if (session.status !== "running") return;
+    if (session.status !== "running") {
+      return;
+    }
 
     logger.info(`[BackgroundExec] Killing session ${session.sessionId} (reason: ${reason})`);
 
@@ -589,7 +597,9 @@ export class BackgroundExecSessionManager {
   }
 
   private getRecentOutput(buffer: string, maxChars: number): string {
-    if (buffer.length <= maxChars) return buffer;
+    if (buffer.length <= maxChars) {
+      return buffer;
+    }
     return buffer.slice(-maxChars);
   }
 
@@ -659,7 +669,7 @@ export class BackgroundExecSessionManager {
       try {
         const buffer = Buffer.alloc(bytesToRead);
         fs.readSync(fd, buffer, 0, bytesToRead, startPosition);
-        const content = buffer.toString("utf-8");
+        const content = buffer.toString("utf8");
         if (startPosition > 0 && content.length > 0) {
           const firstNewline = content.indexOf("\n");
           if (firstNewline > 0) {
@@ -702,7 +712,7 @@ export class BackgroundExecSessionManager {
         if (bytesRead <= 0) {
           return "";
         }
-        return buffer.subarray(0, bytesRead).toString("utf-8");
+        return buffer.subarray(0, bytesRead).toString("utf8");
       } finally {
         fs.closeSync(fd);
       }
@@ -731,13 +741,13 @@ export class BackgroundExecSessionManager {
     session.outputWriteQueue = session.outputWriteQueue
       .then(async () => {
         if (mode === "truncate") {
-          await fs.promises.writeFile(outputFilePath, data, "utf-8");
+          await fs.promises.writeFile(outputFilePath, data, "utf8");
           return;
         }
         if (data.length === 0) {
           return;
         }
-        await fs.promises.appendFile(outputFilePath, data, "utf-8");
+        await fs.promises.appendFile(outputFilePath, data, "utf8");
       })
       .catch((error) => {
         logger.warn(`[BackgroundExec] Failed to write output file (${mode}):`, error);
@@ -796,7 +806,7 @@ export class BackgroundExecSessionManager {
 
   private createOutputFilePath(sessionDir: string, sessionId: string, outputPrefix?: string): string {
     const rawPrefix = outputPrefix?.trim() || "bgexec";
-    const safePrefix = rawPrefix.replace(/[^a-zA-Z0-9_-]/g, "_");
+    const safePrefix = rawPrefix.replaceAll(/[^a-zA-Z0-9_-]/g, "_");
     return path.join(sessionDir, `${safePrefix}_${sessionId}.log`);
   }
 
@@ -1153,7 +1163,6 @@ class BackgroundExecUtilityProxy {
   }
 
   private resolveUtilityHostEntryPoint(appPath?: string): string {
-    const modulePath = fileURLToPath(import.meta.url);
     const candidates = [
       ...(appPath
         ? [
@@ -1161,8 +1170,8 @@ class BackgroundExecUtilityProxy {
             path.join(appPath, "backgroundExecUtilityHost.js"),
           ]
         : []),
-      path.resolve(path.dirname(modulePath), "backgroundExecUtilityHost.js"),
-      path.resolve(path.dirname(modulePath), "../backgroundExecUtilityHost.js"),
+      path.resolve(import.meta.dirname, "backgroundExecUtilityHost.js"),
+      path.resolve(import.meta.dirname, "../backgroundExecUtilityHost.js"),
       path.resolve(process.cwd(), "out/main/backgroundExecUtilityHost.js"),
     ];
     return candidates.find(fs.existsSync) ?? candidates[0];

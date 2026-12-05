@@ -18,9 +18,15 @@ function calcNorm(vector: Array<number>): number {
  * @returns true indicates the vector is normalized
  */
 export function isNormalized(vector: Array<number>, tolerance = 1e-3): boolean {
-  if (!vector || !Array.isArray(vector) || vector.length === 0) return false;
-  if (tolerance < 0) throw new Error("Tolerance must be non-negative");
-  if (vector.some((v) => typeof v !== "number" || !isFinite(v))) return false;
+  if (!vector || !Array.isArray(vector) || vector.length === 0) {
+    return false;
+  }
+  if (tolerance < 0) {
+    throw new Error("Tolerance must be non-negative");
+  }
+  if (vector.some((v) => typeof v !== "number" || !Number.isFinite(v))) {
+    return false;
+  }
 
   const norm = calcNorm(vector);
   return Math.abs(norm - 1) <= tolerance;
@@ -51,7 +57,9 @@ export function ensureNormalized(vector: Array<number>, tolerance = 1e-3): Array
   if (!vector || !Array.isArray(vector) || vector.length === 0) {
     throw new Error("Vector cannot be empty");
   }
-  if (tolerance < 0) throw new Error("Tolerance must be non-negative");
+  if (tolerance < 0) {
+    throw new Error("Tolerance must be non-negative");
+  }
   const norm = calcNorm(vector);
   if (norm === 0) {
     throw new Error("Cannot normalize zero vector");

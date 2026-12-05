@@ -16,14 +16,20 @@ export interface CachedAppearance {
 export function readAppearanceCache(): Partial<CachedAppearance> {
   try {
     const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(APPEARANCE_CACHE_KEY);
-    if (!raw) return {};
+    if (!raw) {
+      return {};
+    }
     const parsed = JSON.parse(raw) as Partial<CachedAppearance>;
     const result: Partial<CachedAppearance> = {};
     if (parsed.themeMode === "dark" || parsed.themeMode === "light" || parsed.themeMode === "system") {
       result.themeMode = parsed.themeMode;
     }
-    if (typeof parsed.isDark === "boolean") result.isDark = parsed.isDark;
-    if (typeof parsed.fontSizeLevel === "number") result.fontSizeLevel = parsed.fontSizeLevel;
+    if (typeof parsed.isDark === "boolean") {
+      result.isDark = parsed.isDark;
+    }
+    if (typeof parsed.fontSizeLevel === "number") {
+      result.fontSizeLevel = parsed.fontSizeLevel;
+    }
     return result;
   } catch {
     return {};
@@ -32,7 +38,9 @@ export function readAppearanceCache(): Partial<CachedAppearance> {
 
 export function writeAppearanceCache(patch: Partial<CachedAppearance>): void {
   try {
-    if (typeof localStorage === "undefined") return;
+    if (typeof localStorage === "undefined") {
+      return;
+    }
     localStorage.setItem(APPEARANCE_CACHE_KEY, JSON.stringify({ ...readAppearanceCache(), ...patch }));
   } catch {
     // Storage unavailable (private mode, quota): the next load just uses defaults.
@@ -52,7 +60,11 @@ export function systemPrefersDark(): boolean {
  * see that OS, so resolve it here rather than trusting the daemon's `isDark`.
  */
 export function resolveIsDark(themeMode: ThemeModeValue, reportedIsDark?: boolean): boolean {
-  if (themeMode === "dark") return true;
-  if (themeMode === "light") return false;
+  if (themeMode === "dark") {
+    return true;
+  }
+  if (themeMode === "light") {
+    return false;
+  }
   return typeof window !== "undefined" ? systemPrefersDark() : Boolean(reportedIsDark);
 }

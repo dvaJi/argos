@@ -5,13 +5,12 @@ import {
   projectAutoColor,
   projectInitials,
   resolveProjectIdentity,
-  type ProjectCheckout,
-  type ProjectSettings,
 } from "./projectIdentity";
+import type { ProjectCheckout, ProjectSettings } from "./projectIdentity";
 
 function settings(path: string, overrides: Partial<ProjectSettings> = {}): ProjectSettings {
   return {
-    key: path.replace(/\\/g, "/").toLowerCase(),
+    key: path.replaceAll("\\", "/").toLowerCase(),
     path,
     name: null,
     icon: null,
@@ -42,15 +41,15 @@ describe("resolveProjectIdentity", () => {
 
   it("folds a linked worktree into its repository and applies its settings", () => {
     const checkout: ProjectCheckout = {
-      path: "C:\\Users\\me\\.argos-daemon\\worktrees\\argos-1a2b",
-      repoRoot: "C:\\code\\Infera",
+      path: String.raw`C:\Users\me\.argos-daemon\worktrees\argos-1a2b`,
+      repoRoot: String.raw`C:\code\Infera`,
       isLinkedWorktree: true,
       branch: "argos/1a2b",
     };
     const identity = resolveProjectIdentity(
       checkout.path,
       { "c:/users/me/.argos-daemon/worktrees/argos-1a2b": checkout },
-      byKey(settings("C:\\code\\Infera", { name: "infera", icon: { kind: "icon", value: "lucide:rocket" } })),
+      byKey(settings(String.raw`C:\code\Infera`, { name: "infera", icon: { kind: "icon", value: "lucide:rocket" } })),
     );
     expect(identity).toMatchObject({ key: "c:/code/infera", name: "infera", icon: { value: "lucide:rocket" } });
   });

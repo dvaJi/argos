@@ -24,7 +24,9 @@ export class PairAttemptThrottle {
 
   isBlocked(peer: string): boolean {
     const entry = this.failures.get(peer);
-    if (!entry) return false;
+    if (!entry) {
+      return false;
+    }
     if (Date.now() - entry.firstAt > this.windowMs) {
       this.failures.delete(peer);
       return false;
@@ -62,7 +64,9 @@ export type HandlePairOptions = {
 };
 
 function readDevice(value: unknown): SessionDevice {
-  if (!value || typeof value !== "object") return {};
+  if (!value || typeof value !== "object") {
+    return {};
+  }
   const device = value as Record<string, unknown>;
   return {
     name: typeof device.name === "string" ? device.name : undefined,

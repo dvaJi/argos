@@ -1,6 +1,7 @@
-import { createHash } from "crypto";
+import { createHash } from "node:crypto";
 import type { MCPToolDefinition } from "@argos/shared/presenter";
-import { resolvePromptCacheMode, type PromptCacheMode } from "@argos/backend-core";
+import { resolvePromptCacheMode } from "@argos/backend-core";
+import type { PromptCacheMode } from "@argos/backend-core";
 
 type PromptCacheApiType = "openai_chat" | "openai_responses" | "anthropic";
 type PromptCacheTtl = "5m";

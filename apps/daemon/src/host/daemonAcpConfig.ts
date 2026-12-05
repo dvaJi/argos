@@ -66,7 +66,9 @@ export class DaemonAcpConfig {
   getAcpAgentTypeIncludingState(agentId: string): "acp" | null {
     const resolvedId = resolveAcpAgentAlias(agentId);
     const manual = this.acpConfHelper.getManualAgents().some((agent) => agent.id === resolvedId);
-    if (manual) return "acp";
+    if (manual) {
+      return "acp";
+    }
     try {
       const registered = this.acpRegistryService.listAgents().some((agent) => agent.id === resolvedId);
       return registered ? "acp" : null;
@@ -400,7 +402,9 @@ export class DaemonAcpConfig {
   }
 
   async getAcpAgents(): Promise<Array<AcpAgentConfig>> {
-    if (!this.acpConfHelper.getGlobalEnabled()) return [];
+    if (!this.acpConfHelper.getGlobalEnabled()) {
+      return [];
+    }
     const [registryAgents, manualAgents] = await Promise.all([
       // A registry fetch failure must not break agent listing (manual + argos
       // agents should still be enumerable).

@@ -2,7 +2,8 @@ import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import { createMcpClient } from "#api/McpClient";
 import type { McpSamplingDecision, McpSamplingRequestPayload, RENDERER_MODEL_META } from "@argos/shared/presenter";
-import { resolveSamplingChatModel, type ChatModelSelection } from "#/lib/chatModelSelection";
+import { resolveSamplingChatModel } from "#/lib/chatModelSelection";
+import type { ChatModelSelection } from "#/lib/chatModelSelection";
 
 interface ApprovedServerInfo {
   providerId: string;
@@ -36,10 +37,12 @@ export interface McpSamplingDeps {
   };
 }
 
-let deps: McpSamplingDeps | null = null;
+const deps: McpSamplingDeps | null = null;
 
 const requireDeps = (): McpSamplingDeps => {
-  if (!deps) throw new Error("MCP sampling dependencies not registered");
+  if (!deps) {
+    throw new Error("MCP sampling dependencies not registered");
+  }
   return deps;
 };
 
@@ -151,7 +154,9 @@ const resetSelection = () => {
 
 export const getHasEligibleModel = () => {
   const { request } = mcpSamplingStore.state;
-  if (!request || !getIsModelSelectionReady()) return false;
+  if (!request || !getIsModelSelectionReady()) {
+    return false;
+  }
   const requiresVisionValue = getRequiresVision();
   const d = requireDeps();
   return d.modelStore
@@ -161,9 +166,13 @@ export const getHasEligibleModel = () => {
 
 const getIsActiveSession = () => {
   const { request, approvedServers } = mcpSamplingStore.state;
-  if (!request) return false;
+  if (!request) {
+    return false;
+  }
   const approvedInfo = approvedServers.get(request.serverName);
-  if (!approvedInfo) return false;
+  if (!approvedInfo) {
+    return false;
+  }
   return Date.now() - approvedInfo.timestamp < SESSION_TIMEOUT;
 };
 
@@ -190,10 +199,14 @@ const recordServerApproval = (serverName: string, providerId: string, modelId: s
 const applySessionSelection = (): boolean => {
   const d = requireDeps();
   const { request, approvedServers } = mcpSamplingStore.state;
-  if (!request || !d.modelStore.initialized) return false;
+  if (!request || !d.modelStore.initialized) {
+    return false;
+  }
 
   const sessionInfo = approvedServers.get(request.serverName);
-  if (!sessionInfo) return false;
+  if (!sessionInfo) {
+    return false;
+  }
 
   const match = d.modelStore.findChatSelectableModel(sessionInfo.providerId, sessionInfo.modelId);
   if (!match) {
@@ -220,10 +233,14 @@ const applySessionSelection = (): boolean => {
 
 const autoApproveRequest = async (): Promise<boolean> => {
   const { request } = mcpSamplingStore.state;
-  if (!request) return false;
+  if (!request) {
+    return false;
+  }
 
   const applied = applySessionSelection();
-  if (!applied || !mcpSamplingStore.state.selectedProviderId || !mcpSamplingStore.state.selectedModel) return false;
+  if (!applied || !mcpSamplingStore.state.selectedProviderId || !mcpSamplingStore.state.selectedModel) {
+    return false;
+  }
 
   recordServerApproval(
     request.serverName,
@@ -244,12 +261,15 @@ const autoApproveRequest = async (): Promise<boolean> => {
 export const retryPrepareModels = async () => {
   cleanExpiredSessions();
   const { request } = mcpSamplingStore.state;
-  if (!request) return;
+  if (!request) {
+    return;
+  }
 
   const currentRequestId = request.requestId;
   const ready = await ensureModelsReady();
-  if (!mcpSamplingStore.state.request || mcpSamplingStore.state.request.requestId !== currentRequestId || !ready)
+  if (!mcpSamplingStore.state.request || mcpSamplingStore.state.request.requestId !== currentRequestId || !ready) {
     return;
+  }
 
   if (getIsActiveSession()) {
     const success = await autoApproveRequest();
@@ -276,7 +296,9 @@ const clearRequest = () => {
 };
 
 export const selectModel = (model: RENDERER_MODEL_META, providerId: string) => {
-  if (!getIsModelSelectionReady() || (getRequiresVision() && !model.vision)) return;
+  if (!getIsModelSelectionReady() || (getRequiresVision() && !model.vision)) {
+    return;
+  }
   mcpSamplingStore.setState((s) => ({
     ...s,
     selectedModel: model,
@@ -286,7 +308,9 @@ export const selectModel = (model: RENDERER_MODEL_META, providerId: string) => {
 
 const submitDecision = async (decision: McpSamplingDecision) => {
   const { request } = mcpSamplingStore.state;
-  if (!request) return;
+  if (!request) {
+    return;
+  }
 
   const activeRequestId = request.requestId;
   mcpSamplingStore.setState((s) => ({ ...s, isSubmitting: true }));
@@ -306,7 +330,9 @@ const submitDecision = async (decision: McpSamplingDecision) => {
 
 export const confirmApproval = async () => {
   const { request, selectedProviderId, selectedModel } = mcpSamplingStore.state;
-  if (!request || !selectedProviderId || !selectedModel || !getIsModelSelectionReady()) return;
+  if (!request || !selectedProviderId || !selectedModel || !getIsModelSelectionReady()) {
+    return;
+  }
 
   recordServerApproval(request.serverName, selectedProviderId, selectedModel.id);
 
@@ -320,7 +346,9 @@ export const confirmApproval = async () => {
 
 export const rejectRequest = async () => {
   const { request } = mcpSamplingStore.state;
-  if (!request) return;
+  if (!request) {
+    return;
+  }
 
   await submitDecision({
     requestId: request.requestId,

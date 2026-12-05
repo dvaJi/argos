@@ -1,4 +1,4 @@
-import { ArgosAgentConfig, ArgosSubagentSlot } from "../types/agent-interface";
+import type { ArgosAgentConfig, ArgosSubagentSlot } from "../types/agent-interface";
 
 export const ARGOS_SUBAGENT_SLOT_LIMIT = 5;
 export const ARGOS_SELF_SUBAGENT_SLOT_ID = "self";

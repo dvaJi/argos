@@ -1,4 +1,4 @@
-import {
+import type {
   LLM_PROVIDER,
   LLMResponse,
   MODEL_META,
@@ -10,7 +10,8 @@ import {
 } from "@argos/shared/presenter";
 import { BaseLLMProvider, SUMMARY_TITLES_PROMPT } from "../baseProvider";
 import { HttpsProxyAgent } from "https-proxy-agent";
-import { getGlobalGitHubCopilotDeviceFlow, GitHubCopilotDeviceFlow } from "../../githubCopilotDeviceFlow";
+import type { GitHubCopilotDeviceFlow } from "../../githubCopilotDeviceFlow";
+import { getGlobalGitHubCopilotDeviceFlow } from "../../githubCopilotDeviceFlow";
 
 // Extend RequestInit type to support the agent property
 interface RequestInitWithAgent extends RequestInit {
@@ -184,7 +185,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 128000,
+        contextLength: 128_000,
         maxTokens: 8192,
         vision: true,
         functionCall: true,
@@ -196,8 +197,8 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 128000,
-        maxTokens: 16384,
+        contextLength: 128_000,
+        maxTokens: 16_384,
         vision: true,
         functionCall: true,
         reasoning: false,
@@ -208,7 +209,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 64000,
+        contextLength: 64_000,
         maxTokens: 4096,
         vision: true,
         functionCall: true,
@@ -220,7 +221,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 64000,
+        contextLength: 64_000,
         maxTokens: 4096,
         vision: true,
         functionCall: true,
@@ -232,7 +233,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 32768,
+        contextLength: 32_768,
         maxTokens: 4096,
         vision: false,
         functionCall: true,
@@ -244,7 +245,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 12288,
+        contextLength: 12_288,
         maxTokens: 4096,
         vision: false,
         functionCall: true,
@@ -256,8 +257,8 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 20000,
-        maxTokens: 32768,
+        contextLength: 20_000,
+        maxTokens: 32_768,
         vision: false,
         functionCall: false,
         reasoning: true,
@@ -268,8 +269,8 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 64000,
-        maxTokens: 65536,
+        contextLength: 64_000,
+        maxTokens: 65_536,
         vision: false,
         functionCall: false,
         reasoning: true,
@@ -280,7 +281,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 200000,
+        contextLength: 200_000,
         maxTokens: 8192,
         vision: true,
         functionCall: true,
@@ -292,7 +293,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 200000,
+        contextLength: 200_000,
         maxTokens: 8192,
         vision: true,
         functionCall: true,
@@ -304,7 +305,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 200000,
+        contextLength: 200_000,
         maxTokens: 8192,
         vision: true,
         functionCall: true,
@@ -316,7 +317,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 90000,
+        contextLength: 90_000,
         maxTokens: 8192,
         vision: true,
         functionCall: true,
@@ -328,7 +329,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 90000,
+        contextLength: 90_000,
         maxTokens: 8192,
         vision: true,
         functionCall: true,
@@ -340,7 +341,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 128000,
+        contextLength: 128_000,
         maxTokens: 8192,
         vision: true,
         functionCall: true,
@@ -352,7 +353,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         group: "GitHub Copilot",
         providerId: this.provider.id,
         isCustom: false,
-        contextLength: 128000,
+        contextLength: 128_000,
         maxTokens: 8192,
         vision: true,
         functionCall: true,
@@ -401,7 +402,9 @@ export class GithubCopilotProvider extends BaseLLMProvider {
     _maxTokens: number,
     tools: Array<MCPToolDefinition>,
   ): AsyncGenerator<LLMCoreStreamEvent, void, unknown> {
-    if (!modelId) throw new Error("Model ID is required");
+    if (!modelId) {
+      throw new Error("Model ID is required");
+    }
     const { signal, dispose } = this.createModelRequestSignal(modelConfig);
     try {
       const token = await this.getCopilotToken(signal);
@@ -500,7 +503,9 @@ export class GithubCopilotProvider extends BaseLLMProvider {
       try {
         while (true) {
           const { done, value } = await reader.read();
-          if (done) break;
+          if (done) {
+            break;
+          }
 
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split("\n");
@@ -508,15 +513,21 @@ export class GithubCopilotProvider extends BaseLLMProvider {
 
           for (const line of lines) {
             const trimmedLine = line.trim();
-            if (!trimmedLine || !trimmedLine.startsWith("data: ")) continue;
+            if (!trimmedLine || !trimmedLine.startsWith("data: ")) {
+              continue;
+            }
 
             const data = trimmedLine.slice(6);
-            if (data === "[DONE]") return;
+            if (data === "[DONE]") {
+              return;
+            }
 
             try {
               const parsed = JSON.parse(data);
               const choice = parsed.choices?.[0];
-              if (!choice) continue;
+              if (!choice) {
+                continue;
+              }
 
               const delta = choice.delta;
               if (delta?.content) {
@@ -578,7 +589,9 @@ export class GithubCopilotProvider extends BaseLLMProvider {
     temperature?: number,
     _maxTokens?: number,
   ): Promise<LLMResponse> {
-    if (!modelId) throw new Error("Model ID is required");
+    if (!modelId) {
+      throw new Error("Model ID is required");
+    }
     const modelConfig = this.configPresenter.getModelConfig(modelId, this.provider.id);
     const { signal, dispose } = this.createModelRequestSignal(modelConfig);
     try {
@@ -689,7 +702,9 @@ export class GithubCopilotProvider extends BaseLLMProvider {
   }
 
   async summaries(text: string, modelId: string, temperature?: number, maxTokens?: number): Promise<LLMResponse> {
-    if (!modelId) throw new Error("Model ID is required");
+    if (!modelId) {
+      throw new Error("Model ID is required");
+    }
     return this.completions(
       [
         {

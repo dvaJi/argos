@@ -27,8 +27,10 @@ interface SessionPickerDialogProps {
 }
 
 function basename(value: string | null | undefined): string {
-  if (!value) return "";
-  const normalized = value.replace(/\\/g, "/").replace(/\/+$/, "");
+  if (!value) {
+    return "";
+  }
+  const normalized = value.replaceAll("\\", "/").replace(/\/+$/, "");
   return normalized.slice(normalized.lastIndexOf("/") + 1);
 }
 
@@ -45,11 +47,15 @@ export default function SessionPickerDialog({
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     let cancelled = false;
     void Promise.all([sessionClient.list({ includeSubagents: false }), configClient.listAgents()])
       .then(([sessionResult, agentResult]) => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         const visible = sessionResult.sessions
           .filter((session) => session.sessionKind !== "subagent" && !session.archivedAt)
           .sort((left, right) => right.updatedAt - left.updatedAt);
@@ -83,8 +89,12 @@ export default function SessionPickerDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (next) setLoading(true);
-        if (!next) setQuery("");
+        if (next) {
+          setLoading(true);
+        }
+        if (!next) {
+          setQuery("");
+        }
         onOpenChange(next);
       }}
     >

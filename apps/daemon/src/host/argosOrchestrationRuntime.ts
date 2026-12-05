@@ -335,16 +335,22 @@ export class ArgosOrchestrationRuntime {
           .all(String(args.sessionId), Math.min(Math.max(Number(args.limit) || 100, 1), 500));
         break;
       case "argos_session_send_message":
-        if (!this.sessionActions) throw new Error("Argos session control is not ready.");
+        if (!this.sessionActions) {
+          throw new Error("Argos session control is not ready.");
+        }
         result = await this.sessionActions.send(String(args.sessionId), String(args.text));
         break;
       case "argos_session_steer":
-        if (!this.sessionActions) throw new Error("Argos session control is not ready.");
+        if (!this.sessionActions) {
+          throw new Error("Argos session control is not ready.");
+        }
         await this.sessionActions.steer(String(args.sessionId), String(args.text));
         result = { steered: true };
         break;
       case "argos_session_stop":
-        if (!this.sessionActions) throw new Error("Argos session control is not ready.");
+        if (!this.sessionActions) {
+          throw new Error("Argos session control is not ready.");
+        }
         await this.sessionActions.stop(String(args.sessionId));
         result = { stopped: true };
         break;
@@ -414,7 +420,9 @@ export class ArgosOrchestrationRuntime {
   }
 
   private requireProvisioning(): ProvisioningActions {
-    if (!this.provisioningActions) throw new Error("Argos provisioning is not ready.");
+    if (!this.provisioningActions) {
+      throw new Error("Argos provisioning is not ready.");
+    }
     return this.provisioningActions;
   }
 

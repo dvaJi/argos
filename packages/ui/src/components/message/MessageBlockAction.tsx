@@ -1,4 +1,5 @@
-import { type FC, useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import type { FC } from "react";
 import { useSelector } from "@tanstack/react-store";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
@@ -25,7 +26,9 @@ export const MessageBlockAction: FC<MessageBlockActionProps> = ({
   const isRateLimitActive = isRateLimitBlock && (block.status === "loading" || block.status === "pending");
   const showContinueIndicator = useSelector(uiSettingsStore, (s) => s.showContinueIndicator);
   const elapsedSeconds = (() => {
-    if (!isRateLimitBlock) return 0;
+    if (!isRateLimitBlock) {
+      return 0;
+    }
     const elapsed = currentTime - block.timestamp;
     return Math.max(0, Math.floor(Math.max(0, elapsed) / 1000));
   })();
@@ -37,8 +40,12 @@ export const MessageBlockAction: FC<MessageBlockActionProps> = ({
     onContinue?.(conversationId, messageId);
   };
   useEffect(() => {
-    if (!isRateLimitActive) return;
-    if (Date.now() - block.timestamp > 180_000) return;
+    if (!isRateLimitActive) {
+      return;
+    }
+    if (Date.now() - block.timestamp > 180_000) {
+      return;
+    }
     progressTimer.current = window.setInterval(() => {
       setCurrentTime(Date.now());
       if (Date.now() - block.timestamp > 180_000) {
@@ -58,7 +65,9 @@ export const MessageBlockAction: FC<MessageBlockActionProps> = ({
     Boolean(block.extra?.needContinue) ||
     isRateLimitBlock ||
     (!block.extra?.needContinue && block.action_type !== "rate_limit" && showContinueIndicator);
-  if (!hasContent) return null;
+  if (!hasContent) {
+    return null;
+  }
   return (
     <div className={containerClass}>
       {block.extra?.needContinue ? (

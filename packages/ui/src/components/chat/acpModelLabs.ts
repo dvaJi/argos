@@ -163,20 +163,26 @@ export const canonicalLab = (raw: string): string | null => {
   const id = raw
     .trim()
     .toLowerCase()
-    .replace(/[\s_.]+/g, "-");
+    .replaceAll(/[\s_.]+/g, "-");
   const lookup = (key: string) => (LABS[key] ? key : (LAB_ALIASES[key] ?? null));
   const direct = lookup(id);
-  if (direct) return direct;
+  if (direct) {
+    return direct;
+  }
   for (const suffix of ["-org", "-inc", "-labs", "labs", "-ai", "ai"]) {
-    if (!id.endsWith(suffix)) continue;
+    if (!id.endsWith(suffix)) {
+      continue;
+    }
     const stripped = lookup(id.slice(0, -suffix.length));
-    if (stripped) return stripped;
+    if (stripped) {
+      return stripped;
+    }
   }
   return null;
 };
 
 /** Lab id inferred from a bare model id / label, or null. */
 export const inferLabFromModel = (value: string, label: string): string | null => {
-  const haystack = `${value} ${label}`.toLowerCase().replace(/[_.]/g, "-");
+  const haystack = `${value} ${label}`.toLowerCase().replaceAll(/[_.]/g, "-");
   return LAB_PATTERNS.find(([pattern]) => pattern.test(haystack))?.[1] ?? null;
 };

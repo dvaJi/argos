@@ -3,9 +3,13 @@ export class SettingsPermissionService {
   private readonly oneTimeApprovals = new Map<string, Set<string>>();
 
   approve(conversationId: string, toolName: string, remember: boolean): void {
-    if (!conversationId) return;
+    if (!conversationId) {
+      return;
+    }
     const normalized = toolName.trim();
-    if (!normalized) return;
+    if (!normalized) {
+      return;
+    }
 
     if (remember) {
       const existing = this.sessionApprovals.get(conversationId) ?? new Set<string>();
@@ -20,9 +24,13 @@ export class SettingsPermissionService {
   }
 
   consumeApproval(conversationId: string, toolName: string): boolean {
-    if (!conversationId) return false;
+    if (!conversationId) {
+      return false;
+    }
     const normalized = toolName.trim();
-    if (!normalized) return false;
+    if (!normalized) {
+      return false;
+    }
 
     const session = this.sessionApprovals.get(conversationId);
     if (session?.has(normalized)) {

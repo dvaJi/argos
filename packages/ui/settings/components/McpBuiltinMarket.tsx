@@ -48,8 +48,8 @@ export default function McpBuiltinMarket({ embedded = false, onBack }: McpBuilti
         await mcpClient.updateMcpRouterServersAuth(newKey);
       }
       toast({ title: "Saved" });
-    } catch (e) {
-      toast({ title: "Operation failed", description: String(e), variant: "destructive" });
+    } catch (error) {
+      toast({ title: "Operation failed", description: String(error), variant: "destructive" });
     }
   };
 
@@ -63,9 +63,11 @@ export default function McpBuiltinMarket({ embedded = false, onBack }: McpBuilti
       currentItems.map(async (item) => {
         try {
           const isInstalled = await mcpClient.isServerInstalled("mcprouter", item.server_key);
-          if (isInstalled) installed.add(item.server_key);
-        } catch (e) {
-          console.error("Failed to check installation status:", e);
+          if (isInstalled) {
+            installed.add(item.server_key);
+          }
+        } catch (error) {
+          console.error("Failed to check installation status:", error);
         }
       }),
     );
@@ -73,7 +75,9 @@ export default function McpBuiltinMarket({ embedded = false, onBack }: McpBuilti
   };
 
   const fetchPage = async (forcePull = false) => {
-    if (loading || (!hasMore && !forcePull)) return;
+    if (loading || (!hasMore && !forcePull)) {
+      return;
+    }
     setLoading(true);
     setShowPullToLoad(false);
 
@@ -93,16 +97,20 @@ export default function McpBuiltinMarket({ embedded = false, onBack }: McpBuilti
         setHasMore(true);
         canPullMoreRef.current = true;
       }
-    } catch (e) {
-      toast({ title: "Operation failed", description: String(e), variant: "destructive" });
-      if (forcePull) canPullMoreRef.current = false;
+    } catch (error) {
+      toast({ title: "Operation failed", description: String(error), variant: "destructive" });
+      if (forcePull) {
+        canPullMoreRef.current = false;
+      }
     }
     setLoading(false);
   };
 
   const onScroll = () => {
     const el = scrollContainerRef.current;
-    if (!el || loading) return;
+    if (!el || loading) {
+      return;
+    }
 
     const { scrollTop, clientHeight, scrollHeight } = el;
     const nearBottom = scrollTop + clientHeight >= scrollHeight - 400;
@@ -146,8 +154,8 @@ export default function McpBuiltinMarket({ embedded = false, onBack }: McpBuilti
       } else {
         toast({ title: "Installation failed", variant: "destructive" });
       }
-    } catch (e) {
-      toast({ title: "Installation failed", description: String(e), variant: "destructive" });
+    } catch (error) {
+      toast({ title: "Installation failed", description: String(error), variant: "destructive" });
     }
   };
 
@@ -179,7 +187,9 @@ export default function McpBuiltinMarket({ embedded = false, onBack }: McpBuilti
         setApiKeyInput(key || "");
       } catch {}
       await fetchPageRef.current();
-      if (isDisposed) return;
+      if (isDisposed) {
+        return;
+      }
       pullToLoadTimer = setTimeout(() => {
         checkPullToLoadRef.current();
       }, 100);

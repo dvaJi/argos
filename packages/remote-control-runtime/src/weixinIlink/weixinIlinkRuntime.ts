@@ -1,17 +1,14 @@
-import {
-  TELEGRAM_STREAM_POLL_INTERVAL_MS,
-  buildWeixinIlinkEndpointKey,
-  type RemoteDeliverySegment,
-  type WeixinIlinkInboundMessage,
-  type WeixinIlinkRuntimeStatusSnapshot,
-} from "../types";
-import { RemoteBindingStore } from "../services/remoteBindingStore";
+import { TELEGRAM_STREAM_POLL_INTERVAL_MS, buildWeixinIlinkEndpointKey } from "../types";
+import type { RemoteDeliverySegment, WeixinIlinkInboundMessage, WeixinIlinkRuntimeStatusSnapshot } from "../types";
+import type { RemoteBindingStore } from "../services/remoteBindingStore";
 import type { RemoteConversationExecution } from "../services/remoteConversationRunner";
 import type { WeixinIlinkCommandRouteResult } from "../services/weixinIlinkCommandRouter";
-import { WeixinIlinkCommandRouter } from "../services/weixinIlinkCommandRouter";
+import type { WeixinIlinkCommandRouter } from "../services/weixinIlinkCommandRouter";
 import { REMOTE_NO_RESPONSE_TEXT } from "../services/remoteBlockRenderer";
-import { WeixinIlinkApiError, WeixinIlinkClient, type WeixinIlinkGetUpdatesResponse } from "./weixinIlinkClient";
-import { WeixinIlinkParser } from "./weixinIlinkParser";
+import type { WeixinIlinkClient } from "./weixinIlinkClient";
+import { WeixinIlinkApiError } from "./weixinIlinkClient";
+import type { WeixinIlinkGetUpdatesResponse } from "./weixinIlinkClient";
+import type { WeixinIlinkParser } from "./weixinIlinkParser";
 
 const WEIXIN_SESSION_EXPIRED_ERRCODE = -14;
 const WEIXIN_INBOUND_DEDUP_LIMIT = 500;
@@ -134,7 +131,7 @@ export class WeixinIlinkRuntime {
   }
 
   private async runLoop(runId: number): Promise<void> {
-    let backoffMs = 1_000;
+    let backoffMs = 1000;
     while (this.isCurrentRun(runId)) {
       try {
         const account = this.deps.bindingStore.getWeixinIlinkAccount(this.deps.accountId);
@@ -166,7 +163,7 @@ export class WeixinIlinkRuntime {
           continue;
         }
 
-        backoffMs = 1_000;
+        backoffMs = 1000;
         this.setStatus({
           state: "running",
           lastError: null,
@@ -394,7 +391,7 @@ export class WeixinIlinkRuntime {
       const sourceMessageId = snapshot.messageId ?? execution.eventId ?? null;
       let deliveryState = this.getStoredDeliveryState(endpointKey);
       deliveryState = await this.prepareDeliveryStateForSource(endpointKey, sourceMessageId, deliveryState);
-      let deliverySegments = this.getSnapshotDeliverySegments(snapshot, sourceMessageId);
+      const deliverySegments = this.getSnapshotDeliverySegments(snapshot, sourceMessageId);
 
       if (sourceMessageId) {
         deliveryState = deliveryState ?? this.createDeliveryState(sourceMessageId);
@@ -679,7 +676,7 @@ export class WeixinIlinkRuntime {
   }
 
   private getTextPreview(value: string): string {
-    const normalized = value.replace(/\s+/g, " ").trim();
+    const normalized = value.replaceAll(/\s+/g, " ").trim();
     if (normalized.length <= WEIXIN_LOG_TEXT_PREVIEW_LIMIT) {
       return normalized;
     }

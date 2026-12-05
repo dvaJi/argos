@@ -1,5 +1,5 @@
 import { BaseFileAdapter } from "./BaseFileAdapter";
-import fs from "fs/promises";
+import fs from "node:fs/promises";
 import * as XLSX from "xlsx";
 
 export class ExcelFileAdapter extends BaseFileAdapter {
@@ -67,7 +67,9 @@ export class ExcelFileAdapter extends BaseFileAdapter {
 
   public async getLLMContent(): Promise<string | undefined> {
     const workbook = await this.loadWorkbook();
-    if (!workbook) return this.fileContent;
+    if (!workbook) {
+      return this.fileContent;
+    }
 
     // const stats = await fs.stat(this.filePath)
 

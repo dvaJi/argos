@@ -10,11 +10,13 @@ import {
   ModelRuntime,
   SessionManager,
   SettingsManager,
-  type AgentSession,
-  type AgentSessionEvent,
-  type ExtensionUIContext,
-  type InlineExtension,
-  type ToolDefinition,
+} from "@earendil-works/pi-coding-agent";
+import type {
+  AgentSession,
+  AgentSessionEvent,
+  ExtensionUIContext,
+  InlineExtension,
+  ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import { unsafe } from "@earendil-works/pi-schema";
 // Codemode's QuickJS VM. Bun embeds a `type: "file"` import in the compiled
@@ -101,8 +103,12 @@ function createHostExtension(config: PiWorkerInit): InlineExtension {
       };
       pi.on("tool_call", async (event) => {
         const decision = decideToolCall(policy, event.toolName, event.input);
-        if (decision.action === "allow") return;
-        if (decision.action === "block") return { block: true, reason: decision.reason };
+        if (decision.action === "allow") {
+          return;
+        }
+        if (decision.action === "block") {
+          return { block: true, reason: decision.reason };
+        }
         const granted = await request<boolean>({
           type: "permissionRequest",
           id: crypto.randomUUID(),
@@ -111,7 +117,9 @@ function createHostExtension(config: PiWorkerInit): InlineExtension {
           input: event.input,
           ...(decision.reason ? { reason: decision.reason } : {}),
         });
-        if (!granted) return { block: true, reason: "Denied by the user", terminate: true };
+        if (!granted) {
+          return { block: true, reason: "Denied by the user", terminate: true };
+        }
       });
     },
   };
@@ -191,10 +199,18 @@ function handleSessionEvent(event: AgentSessionEvent): void {
   switch (event.type) {
     case "message_update": {
       const part = event.assistantMessageEvent;
-      if (part.type === "text_delta") emit({ type: "delta", kind: "text", text: part.delta });
-      if (part.type === "thinking_delta") emit({ type: "delta", kind: "thinking", text: part.delta });
-      if (part.type === "thinking_start") emit({ type: "thinkingStart" });
-      if (part.type === "thinking_end") emit({ type: "thinkingEnd" });
+      if (part.type === "text_delta") {
+        emit({ type: "delta", kind: "text", text: part.delta });
+      }
+      if (part.type === "thinking_delta") {
+        emit({ type: "delta", kind: "thinking", text: part.delta });
+      }
+      if (part.type === "thinking_start") {
+        emit({ type: "thinkingStart" });
+      }
+      if (part.type === "thinking_end") {
+        emit({ type: "thinkingEnd" });
+      }
       break;
     }
     case "tool_execution_start":
@@ -364,7 +380,9 @@ async function initialize(config: PiWorkerInit): Promise<void> {
     }
   }
   const model = modelRuntime.getModel(config.provider.id, config.provider.model.id);
-  if (!model) throw new Error(`Pi could not register model ${config.provider.id}/${config.provider.model.id}`);
+  if (!model) {
+    throw new Error(`Pi could not register model ${config.provider.id}/${config.provider.model.id}`);
+  }
 
   const sessionManager = config.sessionFile
     ? SessionManager.open(config.sessionFile, config.sessionDir, config.cwd)
@@ -426,18 +444,29 @@ async function initialize(config: PiWorkerInit): Promise<void> {
 }
 
 async function handle(command: PiWorkerCommand): Promise<void> {
-  if (command.type === "init") return initialize(command);
+  if (command.type === "init") {
+    return initialize(command);
+  }
   if (command.type === "permissionResponse" || command.type === "mcpResponse" || command.type === "uiResponse") {
     const waiter = pending.get(command.id);
-    if (!waiter) return;
+    if (!waiter) {
+      return;
+    }
     pending.delete(command.id);
-    if ("error" in command && command.error) waiter.reject(new Error(command.error));
-    else if (command.type === "permissionResponse") waiter.resolve(command.granted);
-    else if (command.type === "mcpResponse") waiter.resolve(command.response);
-    else waiter.resolve(command.value);
+    if ("error" in command && command.error) {
+      waiter.reject(new Error(command.error));
+    } else if (command.type === "permissionResponse") {
+      waiter.resolve(command.granted);
+    } else if (command.type === "mcpResponse") {
+      waiter.resolve(command.response);
+    } else {
+      waiter.resolve(command.value);
+    }
     return;
   }
-  if (!session || !init) throw new Error("Pi worker has not been initialized.");
+  if (!session || !init) {
+    throw new Error("Pi worker has not been initialized.");
+  }
   if (command.type === "dispose") {
     session.dispose();
     process.exit(0);

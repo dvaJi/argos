@@ -12,15 +12,21 @@ export function createConfigProviderResolver(getProviders: () => unknown): Provi
   return (providerId: string): ProviderRecord => {
     const providers = getProviders() as Array<ProviderRecord>;
     const provider = providers.find((p) => p.id === providerId);
-    if (!provider?.apiKey) throw new Error(`Provider ${providerId} not found or no API key`);
-    if (!provider.baseUrl) throw new Error(`Provider ${providerId} has no baseUrl`);
+    if (!provider?.apiKey) {
+      throw new Error(`Provider ${providerId} not found or no API key`);
+    }
+    if (!provider.baseUrl) {
+      throw new Error(`Provider ${providerId} has no baseUrl`);
+    }
     return provider;
   };
 }
 
 function embeddingsUrl(baseUrl: string): string {
   let base = baseUrl.replace(/\/+$/, "");
-  if (!base.endsWith("/v1")) base += "/v1";
+  if (!base.endsWith("/v1")) {
+    base += "/v1";
+  }
   return `${base}/embeddings`;
 }
 

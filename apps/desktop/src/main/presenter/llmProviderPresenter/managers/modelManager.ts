@@ -1,6 +1,6 @@
-import { MODEL_META } from "@argos/shared/presenter";
-import { IConfigPresenter } from "@argos/shared/presenter";
-import { BaseLLMProvider } from "../baseProvider";
+import type { MODEL_META } from "@argos/shared/presenter";
+import type { IConfigPresenter } from "@argos/shared/presenter";
+import type { BaseLLMProvider } from "../baseProvider";
 
 interface ModelManagerOptions {
   configPresenter: IConfigPresenter;

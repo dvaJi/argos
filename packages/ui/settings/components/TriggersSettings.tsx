@@ -71,7 +71,9 @@ export default function TriggersSettings() {
     void (async () => {
       try {
         const [nextTriggers, nextAgents] = await Promise.all([triggersClient.list(), configClient.listAgents()]);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setTriggers(nextTriggers);
         setAgents(nextAgents.filter((agent) => agent.enabled));
       } catch (error) {
@@ -83,7 +85,9 @@ export default function TriggersSettings() {
           });
         }
       }
-      if (!cancelled) setLoading(false);
+      if (!cancelled) {
+        setLoading(false);
+      }
     })();
     return () => {
       cancelled = true;

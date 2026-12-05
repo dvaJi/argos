@@ -14,7 +14,9 @@ export const DEFAULT_SERVER_CONFIG: ServerConfig = {
 };
 
 function isServerConfig(value: unknown): value is ServerConfig {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object") {
+    return false;
+  }
   const candidate = value as Record<string, unknown>;
   return (candidate.mode === "local" || candidate.mode === "remote") && typeof candidate.remoteUrl === "string";
 }
@@ -65,7 +67,9 @@ export function subscribe(callback: (config: ServerConfig) => void): () => void 
 
 export function notifyChanged(): void {
   const eventTarget = globalThis as unknown as { dispatchEvent?: (event: Event) => boolean };
-  if (typeof eventTarget.dispatchEvent !== "function") return;
+  if (typeof eventTarget.dispatchEvent !== "function") {
+    return;
+  }
   eventTarget.dispatchEvent(new CustomEvent(SERVER_CONFIG_CHANGED_EVENT));
 }
 

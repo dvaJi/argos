@@ -40,7 +40,9 @@ const uniq = (values: Array<string>) => {
   const seen = new Set<string>();
   const result: Array<string> = [];
   for (const value of values) {
-    if (seen.has(value)) continue;
+    if (seen.has(value)) {
+      continue;
+    }
     seen.add(value);
     result.push(value);
   }
@@ -107,7 +109,9 @@ const collectPromptSegments = (value: unknown, segments: Array<string>, visited:
 
   if (Array.isArray(record.messages)) {
     for (const message of record.messages) {
-      if (!message || typeof message !== "object") continue;
+      if (!message || typeof message !== "object") {
+        continue;
+      }
       const messageRecord = message as Record<string, unknown>;
       collectPromptSegments(messageRecord.content, segments, visited);
     }
@@ -156,7 +160,9 @@ export const filterSlashSuggestionItems = (
 
   return items
     .filter((item) => {
-      if (item.label.toLowerCase().includes(normalized)) return true;
+      if (item.label.toLowerCase().includes(normalized)) {
+        return true;
+      }
       return item.description?.toLowerCase().includes(normalized);
     })
     .slice(0, limit);

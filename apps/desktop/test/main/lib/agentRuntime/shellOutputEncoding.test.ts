@@ -53,7 +53,7 @@ describe("shellOutputEncoding", () => {
 
     expect(prepareProcessEnvForUtf8Output({ PATH: "C:\\bin" })).toEqual({
       PATH: "C:\\bin",
-      PYTHONIOENCODING: "utf-8",
+      PYTHONIOENCODING: "utf8",
       PYTHONUTF8: "1",
     });
   });

@@ -47,20 +47,30 @@ export default function ModelSelect({
     const allowedTypes = type && type.length > 0 ? type : [ModelType.Chat];
     return sortedProviders
       .map((provider) => {
-        if (!provider.enable || excludeSet.has(provider.id)) return null;
+        if (!provider.enable || excludeSet.has(provider.id)) {
+          return null;
+        }
         if (respectChatMode) {
-          if (currentMode === "acp agent" && provider.id !== "acp") return null;
-          if (currentMode !== "acp agent" && provider.id === "acp") return null;
+          if (currentMode === "acp agent" && provider.id !== "acp") {
+            return null;
+          }
+          if (currentMode !== "acp agent" && provider.id === "acp") {
+            return null;
+          }
         }
         const enabledProvider = enabledModels.find((item) => item.providerId === provider.id);
-        if (!enabledProvider || enabledProvider.models.length === 0) return null;
+        if (!enabledProvider || enabledProvider.models.length === 0) {
+          return null;
+        }
         // Pickers only offer the model types they can use; decision, media,
         // embedding and rerank models appear only when explicitly requested
         // (docs/features/decision-models).
         const filteredModels = enabledProvider.models.filter(
           (model) => matchesModelTypes(model.type, allowedTypes) && (!visionOnly || Boolean(model.vision)),
         );
-        if (filteredModels.length === 0) return null;
+        if (filteredModels.length === 0) {
+          return null;
+        }
         return {
           id: provider.id,
           name: provider.name,
@@ -78,7 +88,9 @@ export default function ModelSelect({
       );
   })();
   const filteredProviders = (() => {
-    if (!keyword) return providers;
+    if (!keyword) {
+      return providers;
+    }
     const lowerKeyword = keyword.toLowerCase();
     return providers.flatMap((provider) => {
       const models = provider.models.filter((model) => model.name.toLowerCase().includes(lowerKeyword));

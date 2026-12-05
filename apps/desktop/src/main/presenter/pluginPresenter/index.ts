@@ -19,15 +19,16 @@ import type {
   PluginSettingsContribution,
   RuntimeDependencyRecord,
 } from "@argos/shared/types/plugin";
-import { OFFICIAL_PLUGIN_SOURCE, type CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
+import { OFFICIAL_PLUGIN_SOURCE } from "@argos/shared/types/plugin";
+import type { CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
 import {
   assertPluginManifestLifecycleContract,
   CuaEmbeddedRuntimeAdapter,
   CuaRuntimeIntegrityVerifier,
   parseCuaRuntimeIntegrityDescriptor,
   parsePluginToolCatalogJson,
-  type CuaRuntimeIntegrityDescriptor,
 } from "@argos/backend-core";
+import type { CuaRuntimeIntegrityDescriptor } from "@argos/backend-core";
 import type { PluginRuntimeRegistry } from "@argos/mcp-runtime";
 import { registerPluginToolPolicy, unregisterPluginToolPolicies } from "./toolPolicyStore";
 import { getPreloadPath } from "#/lib/paths";
@@ -240,14 +241,14 @@ export class PluginPresenter {
           if (!fs.existsSync(configPath)) {
             return { ok: true, data: {} };
           }
-          const raw = fs.readFileSync(configPath, "utf-8");
+          const raw = fs.readFileSync(configPath, "utf8");
           return { ok: true, data: JSON.parse(raw) };
         }
         case "config.set": {
           const plugin = this.getInstalledOrOfficialPluginOrThrow(pluginId);
           const payload = (_payload ?? {}) as Record<string, unknown>;
           const configPath = path.join(plugin.root, "config.json");
-          fs.writeFileSync(configPath, JSON.stringify(payload, null, 2), "utf-8");
+          fs.writeFileSync(configPath, JSON.stringify(payload, null, 2), "utf8");
           return { ok: true };
         }
         default:
@@ -837,7 +838,7 @@ export class PluginPresenter {
         command,
         ["argos-permission-probe", "--output", outputPath, "--prompt"],
         {
-          timeout: 15000,
+          timeout: 15_000,
           windowsHide: true,
         },
       );
@@ -880,7 +881,7 @@ export class PluginPresenter {
   ): Promise<RuntimePermissionCheckResult> {
     try {
       const { stdout, stderr } = await execFileAsync(command, ["check_permissions"], {
-        timeout: 10000,
+        timeout: 10_000,
         windowsHide: true,
       });
       const output = `${stdout}\n${stderr}`;
@@ -1333,7 +1334,7 @@ export class PluginPresenter {
   }
 
   private normalizePluginDirectoryName(pluginId: string): string {
-    return pluginId.replace(/[^a-zA-Z0-9._-]/g, "-");
+    return pluginId.replaceAll(/[^a-zA-Z0-9._-]/g, "-");
   }
 
   private async repairMissingPluginResources(): Promise<void> {
@@ -1691,7 +1692,7 @@ export class PluginPresenter {
   }
 
   private assertSafeRelativePath(relativePath: string, label: string): string {
-    const normalized = relativePath.replace(/\\/g, "/");
+    const normalized = relativePath.replaceAll("\\", "/");
     if (!normalized || normalized.startsWith("/") || normalized.includes("..") || /^[A-Za-z]:/.test(normalized)) {
       throw new Error(`Unsafe ${label}: ${relativePath}`);
     }

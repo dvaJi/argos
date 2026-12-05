@@ -1,5 +1,5 @@
 import path from "node:path";
-import { resolve } from "path";
+import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 import { createPathAliasPlugin } from "./vite-plugins/path-alias.ts";
 

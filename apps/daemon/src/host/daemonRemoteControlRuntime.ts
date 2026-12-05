@@ -159,7 +159,9 @@ function adaptSessionPort(deps: {
     async setSessionModel(sessionId, providerId, modelId) {
       await sessionRepository.setProviderModel(sessionId, providerId, modelId);
       const session = await sessionRepository.get(sessionId);
-      if (!session) throw new Error(`Session not found after model update: ${sessionId}`);
+      if (!session) {
+        throw new Error(`Session not found after model update: ${sessionId}`);
+      }
       return session;
     },
     async respondToolInteraction(sessionId, messageId, toolCallId, response) {
@@ -175,7 +177,9 @@ function adaptGenerationPort(providerExecutionPort: ProviderExecutionWithGenerat
     getActiveGeneration: (sessionId) => providerExecutionPort.getActiveGeneration(sessionId),
     cancelGenerationByEventId(sessionId, eventId) {
       const active = providerExecutionPort.getActiveGeneration(sessionId);
-      if (!active || active.eventId !== eventId) return false;
+      if (!active || active.eventId !== eventId) {
+        return false;
+      }
       void providerExecutionPort.cancelGeneration(sessionId);
       return true;
     },

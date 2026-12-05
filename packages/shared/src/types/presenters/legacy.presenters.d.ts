@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { BrowserWindow } from "electron";
-import { MessageFile } from "../../chat";
-import { ShowResponse } from "ollama";
-import { ShortcutKeySetting } from "#/presenter/configPresenter/shortcutKeySettings";
+import type { BrowserWindow } from "electron";
+import type { MessageFile } from "../../chat";
+import type { ShowResponse } from "ollama";
+import type { ShortcutKeySetting } from "#/presenter/configPresenter/shortcutKeySettings";
 import type { NewApiEndpointType } from "@argos/shared/model";
 import type { FloatingButtonBounds } from "@argos/shared/types/floating-widget";
-import { ApiEndpointType, ModelType } from "@argos/shared/model";
+import type { ApiEndpointType, ModelType } from "@argos/shared/model";
 import type { ImageGenerationOptions } from "../../imageGenerationSettings";
 import type { VideoGenerationOptions } from "../../videoGenerationSettings";
 import type { TtsSettings } from "../../ttsSettings";
@@ -14,7 +14,8 @@ import type { HookTestResult, HooksNotificationsSettings } from "../../hooksNoti
 import type { ScheduledTasksSettings } from "../../scheduledTasks";
 import type { NowledgeMemThread, NowledgeMemExportSummary } from "../nowledgeMem";
 import type { AcpConfigState } from "./llmprovider.presenter";
-import { ProviderChange, ProviderBatchUpdate } from "../../provider-operations";
+import type { ProviderBatchUpdate } from "../../provider-operations";
+import { ProviderChange } from "../../provider-operations";
 import type { AgentSessionLifecycleStatus } from "./agent-provider";
 import type { DatabaseRepairReport, DatabaseSchemaDiagnosis } from "../databaseSchema";
 import type { ISessionPresenter } from "./session.presenter";

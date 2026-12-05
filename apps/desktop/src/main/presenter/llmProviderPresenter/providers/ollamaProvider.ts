@@ -1,4 +1,4 @@
-import {
+import type {
   ChatMessage,
   IConfigPresenter,
   LLM_EMBEDDING_ATTRS,
@@ -15,14 +15,10 @@ import { ModelType } from "@argos/shared/model";
 import { DEFAULT_MODEL_CONTEXT_LENGTH, DEFAULT_MODEL_MAX_TOKENS } from "@argos/shared/modelConfigDefaults";
 import { BaseLLMProvider, SUMMARY_TITLES_PROMPT } from "../baseProvider";
 import { execFile } from "node:child_process";
-import { Ollama, ShowResponse } from "ollama";
-import {
-  runAiSdkCoreStream,
-  runAiSdkDimensions,
-  runAiSdkEmbeddings,
-  runAiSdkGenerateText,
-  type AiSdkRuntimeContext,
-} from "../aiSdk";
+import type { ShowResponse } from "ollama";
+import { Ollama } from "ollama";
+import { runAiSdkCoreStream, runAiSdkDimensions, runAiSdkEmbeddings, runAiSdkGenerateText } from "../aiSdk";
+import type { AiSdkRuntimeContext } from "../aiSdk";
 import { normalizeOllamaOpenAIBaseUrl, normalizeOllamaSdkHost } from "../aiSdk/providerFactory";
 import type { ProviderMcpRuntimePort } from "../runtimePorts";
 import { isInsecureTlsAllowed } from "#/lib/insecureTls";

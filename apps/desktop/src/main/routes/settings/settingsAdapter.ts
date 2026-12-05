@@ -1,10 +1,6 @@
 import type { IConfigPresenter } from "@argos/shared/presenter";
-import {
-  SETTINGS_KEYS,
-  type SettingsChange,
-  type SettingsKey,
-  type SettingsSnapshotValues,
-} from "@argos/shared-contracts/routes";
+import { SETTINGS_KEYS } from "@argos/shared-contracts/routes";
+import type { SettingsChange, SettingsKey, SettingsSnapshotValues } from "@argos/shared-contracts/routes";
 
 const ALL_SETTINGS_KEYS: ReadonlyArray<SettingsKey> = SETTINGS_KEYS;
 

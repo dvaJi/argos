@@ -1,17 +1,12 @@
 import { app, BrowserWindow } from "electron";
 import { presenter } from "#/presenter";
-import { IDeeplinkPresenter, MCPServerConfig } from "@argos/shared/presenter";
-import path from "path";
+import type { IDeeplinkPresenter, MCPServerConfig } from "@argos/shared/presenter";
+import path from "node:path";
 import { NOTIFICATION_EVENTS, SETTINGS_EVENTS, DEEPLINK_EVENTS, MCP_EVENTS, WINDOW_EVENTS } from "#/events";
 import { eventBus, SendTarget } from "#/eventbus";
 import { consumeStartupDeepLink } from "#/lib/startupDeepLink";
-import {
-  PROVIDER_INSTALL_VERSION,
-  isProviderInstallCustomType,
-  maskApiKey,
-  type ProviderInstallDeeplinkPayload,
-  type ProviderInstallPreview,
-} from "@argos/shared/providerDeeplink";
+import { PROVIDER_INSTALL_VERSION, isProviderInstallCustomType, maskApiKey } from "@argos/shared/providerDeeplink";
+import type { ProviderInstallDeeplinkPayload, ProviderInstallPreview } from "@argos/shared/providerDeeplink";
 import { createLogger } from "@argos/shared/logger";
 
 const log = createLogger("Deeplink");
@@ -278,7 +273,7 @@ export class DeeplinkPresenter implements IDeeplinkPresenter {
 
     try {
       // Decode Base64 and parse JSON
-      const jsonString = Buffer.from(jsonBase64, "base64").toString("utf-8");
+      const jsonString = Buffer.from(jsonBase64, "base64").toString("utf8");
       const mcpConfig = JSON.parse(jsonString) as MCPInstallConfig;
 
       log.info("Parsed MCP config:", this.redactValueForLog(mcpConfig));
@@ -497,7 +492,7 @@ export class DeeplinkPresenter implements IDeeplinkPresenter {
   }
 
   private parseProviderInstallPayload(rawData: string): ProviderInstallDeeplinkPayload {
-    const sanitizedBase64 = rawData.replace(/\s+/g, "");
+    const sanitizedBase64 = rawData.replaceAll(/\s+/g, "");
     if (!sanitizedBase64) {
       throw new Error("Provider deeplink data is empty.");
     }
@@ -588,7 +583,7 @@ export class DeeplinkPresenter implements IDeeplinkPresenter {
 
       return parsedUrl.toString();
     } catch {
-      return url.replace(/([?&](?:apiKey|api_key|token|password|data|code)=)[^&]*/gi, "$1[REDACTED]");
+      return url.replaceAll(/([?&](?:apiKey|api_key|token|password|data|code)=)[^&]*/gi, "$1[REDACTED]");
     }
   }
 
@@ -614,7 +609,7 @@ export class DeeplinkPresenter implements IDeeplinkPresenter {
   }
 
   private isSensitiveLogKey(key: string): boolean {
-    const normalizedKey = key.replace(/[^a-z0-9]/gi, "").toLowerCase();
+    const normalizedKey = key.replaceAll(/[^a-z0-9]/gi, "").toLowerCase();
     return (
       normalizedKey.includes("apikey") ||
       normalizedKey.includes("token") ||
@@ -635,7 +630,7 @@ export class DeeplinkPresenter implements IDeeplinkPresenter {
     }
 
     // Length limit
-    if (content.length > 50000) {
+    if (content.length > 50_000) {
       // 50KB limit for messages
       log.warn("Message content exceeds length limit");
       return "";
@@ -707,16 +702,16 @@ export class DeeplinkPresenter implements IDeeplinkPresenter {
 
     // Length limit
     if (param.length > 1000) {
-      return param.substring(0, 1000);
+      return param.slice(0, 1000);
     }
 
     // Remove dangerous characters and sequences
     return param
-      .replace(/[<>]/g, "") // Remove angle brackets
-      .replace(/javascript\s*:/gi, "") // Remove javascript: protocol
-      .replace(/vbscript\s*:/gi, "") // Remove vbscript: protocol
-      .replace(/data\s*:/gi, "") // Remove data: protocol
-      .replace(/on\w+\s*=/gi, "") // Remove event handlers
+      .replaceAll(/[<>]/g, "") // Remove angle brackets
+      .replaceAll(/javascript\s*:/gi, "") // Remove javascript: protocol
+      .replaceAll(/vbscript\s*:/gi, "") // Remove vbscript: protocol
+      .replaceAll(/data\s*:/gi, "") // Remove data: protocol
+      .replaceAll(/on\w+\s*=/gi, "") // Remove event handlers
       .trim();
   }
 }

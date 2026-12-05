@@ -1,11 +1,7 @@
-import fs from "fs";
-import path from "path";
-import {
-  type ProviderAggregate,
-  type ProviderEntry,
-  type ProviderModel,
-  sanitizeAggregate,
-} from "@argos/shared/types/model-db";
+import fs from "node:fs";
+import path from "node:path";
+import { sanitizeAggregate } from "@argos/shared/types/model-db";
+import type { ProviderAggregate, ProviderEntry, ProviderModel } from "@argos/shared/types/model-db";
 import { resolveProviderId } from "../config";
 
 const DEFAULT_PROVIDER_DB_URL =
@@ -62,7 +58,9 @@ export class ProviderDbLoader {
     this.onUpdated = options.onUpdated;
 
     try {
-      if (!fs.existsSync(this.cacheDir)) fs.mkdirSync(this.cacheDir, { recursive: true });
+      if (!fs.existsSync(this.cacheDir)) {
+        fs.mkdirSync(this.cacheDir, { recursive: true });
+      }
     } catch {}
   }
 
@@ -98,7 +96,9 @@ export class ProviderDbLoader {
   }
 
   getDb(): ProviderAggregate | null {
-    if (this.cache) return this.cache;
+    if (this.cache) {
+      return this.cache;
+    }
     // Lazy try again if not initialized yet
     this.cache = this.loadFromCache() ?? this.loadFromBuiltIn();
     return this.cache;
@@ -106,14 +106,18 @@ export class ProviderDbLoader {
 
   getProvider(providerId: string): ProviderEntry | undefined {
     const db = this.getDb();
-    if (!db) return undefined;
+    if (!db) {
+      return undefined;
+    }
     const resolvedId = resolveProviderId(providerId);
     return db.providers?.[resolvedId ?? providerId];
   }
 
   getModel(providerId: string, modelId: string): ProviderModel | undefined {
     const provider = this.getProvider(providerId);
-    if (!provider) return undefined;
+    if (!provider) {
+      return undefined;
+    }
     return provider.models.find((m) => m.id === modelId);
   }
 
@@ -131,11 +135,15 @@ export class ProviderDbLoader {
 
   private loadFromCache(): ProviderAggregate | null {
     try {
-      if (!fs.existsSync(this.cacheFilePath)) return null;
-      const raw = fs.readFileSync(this.cacheFilePath, "utf-8");
+      if (!fs.existsSync(this.cacheFilePath)) {
+        return null;
+      }
+      const raw = fs.readFileSync(this.cacheFilePath, "utf8");
       const parsed = JSON.parse(raw);
       const sanitized = sanitizeAggregate(parsed);
-      if (!sanitized) return null;
+      if (!sanitized) {
+        return null;
+      }
       return sanitized;
     } catch {
       return null;
@@ -144,8 +152,10 @@ export class ProviderDbLoader {
 
   private loadFromBuiltIn(): ProviderAggregate | null {
     try {
-      if (!this.builtInDbPath || !fs.existsSync(this.builtInDbPath)) return null;
-      const raw = fs.readFileSync(this.builtInDbPath, "utf-8");
+      if (!this.builtInDbPath || !fs.existsSync(this.builtInDbPath)) {
+        return null;
+      }
+      const raw = fs.readFileSync(this.builtInDbPath, "utf8");
       const parsed = JSON.parse(raw);
       const sanitized = sanitizeAggregate(parsed);
       return sanitized ?? null;
@@ -156,8 +166,10 @@ export class ProviderDbLoader {
 
   private readMeta(): MetaFile | null {
     try {
-      if (!fs.existsSync(this.metaFilePath)) return null;
-      const raw = fs.readFileSync(this.metaFilePath, "utf-8");
+      if (!fs.existsSync(this.metaFilePath)) {
+        return null;
+      }
+      const raw = fs.readFileSync(this.metaFilePath, "utf8");
       return JSON.parse(raw);
     } catch {
       return null;
@@ -166,7 +178,7 @@ export class ProviderDbLoader {
 
   private writeMeta(meta: MetaFile): void {
     try {
-      fs.writeFileSync(this.metaFilePath, JSON.stringify(meta, null, 2), "utf-8");
+      fs.writeFileSync(this.metaFilePath, JSON.stringify(meta, null, 2), "utf8");
     } catch {}
   }
 
@@ -188,11 +200,15 @@ export class ProviderDbLoader {
 
   private getProviderDbUrl(): string {
     const override = this.sourceUrlOverride?.trim();
-    if (typeof override === "string" && override.length > 0) return override;
+    if (typeof override === "string" && override.length > 0) {
+      return override;
+    }
 
     const env = process.env.PROVIDER_DB_URL ?? process.env.VITE_PROVIDER_DB_URL;
     const trimmed = typeof env === "string" ? env.trim() : "";
-    if (trimmed.length > 0) return trimmed;
+    if (trimmed.length > 0) {
+      return trimmed;
+    }
 
     return DEFAULT_PROVIDER_DB_URL;
   }
@@ -208,7 +224,9 @@ export class ProviderDbLoader {
       return this.createResult("skipped", meta);
     }
 
-    if (this.refreshPromise) return this.refreshPromise;
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
 
     const ttlHours = this.getTtlHours();
     const url = this.getProviderDbUrl();
@@ -252,7 +270,9 @@ export class ProviderDbLoader {
   }
 
   private createAttemptMeta(prevMeta: MetaFile | undefined, url: string, now: number): MetaFile | null {
-    if (!prevMeta) return null;
+    if (!prevMeta) {
+      return null;
+    }
     return {
       ...prevMeta,
       sourceUrl: url,
@@ -263,10 +283,12 @@ export class ProviderDbLoader {
 
   private async fetchAndUpdate(url: string, prevMeta?: MetaFile): Promise<ProviderDbRefreshResult> {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
       const headers: Record<string, string> = {};
-      if (prevMeta?.etag) headers["If-None-Match"] = prevMeta.etag;
+      if (prevMeta?.etag) {
+        headers["If-None-Match"] = prevMeta.etag;
+      }
 
       const res = await fetch(url, { headers, signal: controller.signal });
       const now = this.now();
@@ -290,7 +312,9 @@ export class ProviderDbLoader {
           // best-effort
         }
         const meta = this.createAttemptMeta(prevMeta, url, now);
-        if (meta) this.writeMeta(meta);
+        if (meta) {
+          this.writeMeta(meta);
+        }
         return this.createResult("error", meta, `Request failed with status ${res.status}`);
       }
 
@@ -298,7 +322,9 @@ export class ProviderDbLoader {
       // Size guard (≈ 32MB; upstream all.json is ~9.4MB as of 2026-11)
       if (text.length > 32 * 1024 * 1024) {
         const meta = this.createAttemptMeta(prevMeta, url, now);
-        if (meta) this.writeMeta(meta);
+        if (meta) {
+          this.writeMeta(meta);
+        }
         return this.createResult("error", meta, "Provider DB payload exceeds size limit");
       }
 
@@ -307,14 +333,18 @@ export class ProviderDbLoader {
         parsed = JSON.parse(text);
       } catch {
         const meta = this.createAttemptMeta(prevMeta, url, now);
-        if (meta) this.writeMeta(meta);
+        if (meta) {
+          this.writeMeta(meta);
+        }
         return this.createResult("error", meta, "Provider DB payload is not valid JSON");
       }
 
       const sanitized = sanitizeAggregate(parsed);
       if (!sanitized) {
         const meta = this.createAttemptMeta(prevMeta, url, now);
-        if (meta) this.writeMeta(meta);
+        if (meta) {
+          this.writeMeta(meta);
+        }
         return this.createResult("error", meta, "Provider DB payload failed validation");
       }
 
@@ -338,7 +368,9 @@ export class ProviderDbLoader {
       return this.createResult("updated", meta);
     } catch (error) {
       const meta = this.createAttemptMeta(prevMeta, url, this.now());
-      if (meta) this.writeMeta(meta);
+      if (meta) {
+        this.writeMeta(meta);
+      }
       const message = error instanceof Error ? error.message : "Unknown provider DB refresh error";
       return this.createResult("error", meta, message);
     } finally {

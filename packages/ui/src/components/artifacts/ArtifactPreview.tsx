@@ -16,7 +16,9 @@ interface ArtifactPreviewProps {
   loading?: boolean;
 }
 const getArtifactIcon = (type: string | undefined) => {
-  if (!type) return "lucide:file";
+  if (!type) {
+    return "lucide:file";
+  }
   switch (type) {
     case "application/vnd.ant.code":
       return "lucide:square-code";
@@ -45,13 +47,21 @@ export function ArtifactPreview({ block, messageId, threadId, loading }: Artifac
       const firstLine = lines[0].toLowerCase();
       let chartType = "";
       let chartTitle = "";
-      if (firstLine.includes("flowchart") || firstLine.includes("graph")) chartType = "flowchart";
-      else if (firstLine.includes("sequencediagram")) chartType = "sequence";
-      else if (firstLine.includes("classdiagram")) chartType = "class";
-      else if (firstLine.includes("statediagram")) chartType = "state";
-      else if (firstLine.includes("erdiagram")) chartType = "er";
-      else if (firstLine.includes("gantt")) chartType = "gantt";
-      else if (firstLine.includes("pie")) chartType = "pie";
+      if (firstLine.includes("flowchart") || firstLine.includes("graph")) {
+        chartType = "flowchart";
+      } else if (firstLine.includes("sequencediagram")) {
+        chartType = "sequence";
+      } else if (firstLine.includes("classdiagram")) {
+        chartType = "class";
+      } else if (firstLine.includes("statediagram")) {
+        chartType = "state";
+      } else if (firstLine.includes("erdiagram")) {
+        chartType = "er";
+      } else if (firstLine.includes("gantt")) {
+        chartType = "gantt";
+      } else if (firstLine.includes("pie")) {
+        chartType = "pie";
+      }
       for (const line of lines) {
         const trimmedLine = line.trim();
         if (
@@ -59,8 +69,9 @@ export function ArtifactPreview({ block, messageId, threadId, loading }: Artifac
           trimmedLine
             .toLowerCase()
             .match(/^(graph|flowchart|sequencediagram|classdiagram|statediagram|erdiagram|gantt|pie)\b/i)
-        )
+        ) {
           continue;
+        }
         if (chartType === "flowchart") {
           const patterns = [
             /([A-Za-z0-9]+)\["([^"]+)"\]/,
@@ -77,7 +88,9 @@ export function ArtifactPreview({ block, messageId, threadId, loading }: Artifac
               break;
             }
           }
-          if (chartTitle) break;
+          if (chartTitle) {
+            break;
+          }
         }
       }
       const typeNames: Record<string, string> = {
@@ -89,7 +102,9 @@ export function ArtifactPreview({ block, messageId, threadId, loading }: Artifac
         gantt: "Gantt Chart",
         pie: "Pie Chart",
       };
-      if (chartTitle) return chartTitle;
+      if (chartTitle) {
+        return chartTitle;
+      }
       return typeNames[chartType] || "Mermaid Diagram";
     }
     switch (type) {
@@ -99,7 +114,9 @@ export function ArtifactPreview({ block, messageId, threadId, loading }: Artifac
         let foundTitle = false;
         for (const line of codeLines) {
           const trimmed = line.trim();
-          if (!trimmed) continue;
+          if (!trimmed) {
+            continue;
+          }
           if (
             trimmed.startsWith("//") ||
             trimmed.startsWith("#") ||
@@ -120,15 +137,20 @@ export function ArtifactPreview({ block, messageId, threadId, loading }: Artifac
         if (!foundTitle) {
           const funcMatch = content.match(/(?:function|def|func)\s+([a-zA-Z_]\w*)\s*\([^)]*\)/);
           if (funcMatch) {
-            codeTitle = funcMatch[1].replace(/_/g, " ").replace(/[A-Z]/g, " $&").trim() + " Function";
+            codeTitle = funcMatch[1].replaceAll("_", " ").replaceAll(/[A-Z]/g, " $&").trim() + " Function";
           } else {
             const classMatch = content.match(/(?:class)\s+([a-zA-Z_]\w*)/);
-            if (classMatch) codeTitle = classMatch[1].replace(/_/g, " ").replace(/[A-Z]/g, " $&").trim() + " Class";
-            else if (content.includes("root.render(<App />);")) codeTitle = "React Component";
-            else if (content.includes("import") && content.includes("from")) codeTitle = "Module Import";
-            else {
+            if (classMatch) {
+              codeTitle = classMatch[1].replaceAll("_", " ").replaceAll(/[A-Z]/g, " $&").trim() + " Class";
+            } else if (content.includes("root.render(<App />);")) {
+              codeTitle = "React Component";
+            } else if (content.includes("import") && content.includes("from")) {
+              codeTitle = "Module Import";
+            } else {
               const varMatch = content.match(/(?:const|let|var)\s+([a-zA-Z_]\w*)\s*=/);
-              if (varMatch) codeTitle = `Variable: ${varMatch[1]}`;
+              if (varMatch) {
+                codeTitle = `Variable: ${varMatch[1]}`;
+              }
             }
           }
         }

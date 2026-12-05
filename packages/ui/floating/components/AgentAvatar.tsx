@@ -16,7 +16,9 @@ export default function AgentAvatar({
   const isDarkTheme = theme ? theme === "dark" : true;
   const initials = (() => {
     const name = agent.name.trim();
-    if (!name) return "?";
+    if (!name) {
+      return "?";
+    }
     const latin = name.match(/[A-Za-z]/g);
     if (latin && latin.length > 0) {
       return latin.slice(0, 2).join("").toUpperCase();
@@ -25,7 +27,9 @@ export default function AgentAvatar({
   })();
   const monogramBackground = agent.avatar?.kind === "monogram" ? agent.avatar.backgroundColor : undefined;
   const lucideColor = (() => {
-    if (agent.avatar?.kind !== "lucide") return undefined;
+    if (agent.avatar?.kind !== "lucide") {
+      return undefined;
+    }
     return isDarkTheme ? agent.avatar.darkColor : agent.avatar.lightColor;
   })();
   const showBuiltinArgosLogo = agent.id === "argos" && !agent.avatar && !agent.icon;

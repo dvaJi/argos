@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { EditProvider, File } from "@pierre/diffs/react";
-import { Editor, type EditorFactory } from "@pierre/diffs/edit";
+import { Editor } from "@pierre/diffs/edit";
+import type { EditorFactory } from "@pierre/diffs/edit";
 import { Icon } from "@iconify/react";
 import { toast } from "sonner";
 import { Button } from "#shadcn/components/ui/button";
@@ -34,7 +35,7 @@ export function DiffsEditorPane({ filePath, initialContent, language, onSaved }:
   const draftRef = useRef<string>(initialContent);
   const fileBasename = (() => {
     const segments = filePath.split(/[\\/]+/).filter(Boolean);
-    return segments[segments.length - 1] ?? filePath;
+    return segments.at(-1) ?? filePath;
   })();
 
   // `language` is a hint; Shiki infers from the filename, so we don't force it.
@@ -52,7 +53,9 @@ export function DiffsEditorPane({ filePath, initialContent, language, onSaved }:
   const createEditor: EditorFactory<undefined, undefined> = (editorType, editorOptions, editStateKey) =>
     new Editor(editorType, editorOptions, editStateKey);
   const handleSave = async () => {
-    if (!dirty || saving) return;
+    if (!dirty || saving) {
+      return;
+    }
     setSaving(true);
     try {
       const text = draftRef.current;

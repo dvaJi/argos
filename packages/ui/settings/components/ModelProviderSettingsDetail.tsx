@@ -10,7 +10,8 @@ import VertexProviderSettingsDetail from "./VertexProviderSettingsDetail";
 import ProviderRateLimitConfig from "./ProviderRateLimitConfig";
 import ModelScopeMcpSync from "./ModelScopeMcpSync";
 import ProviderModelManager from "./ProviderModelManager";
-import ProviderDialogContainer, { type ProviderDialogKind } from "./ProviderDialogContainer";
+import ProviderDialogContainer from "./ProviderDialogContainer";
+import type { ProviderDialogKind } from "./ProviderDialogContainer";
 import { levelToValueMap, safetyCategories } from "#/lib/gemini";
 import type { SafetyCategoryKey, SafetySettingValue } from "#/lib/gemini";
 import VoiceAIProviderConfig from "./VoiceAIProviderConfig";
@@ -72,9 +73,15 @@ export default function ModelProviderSettingsDetail({
     modelStore.allProviderModels.find((p) => p.providerId === provider.id)?.models ?? emptyModels;
   const customModelsSource = modelStore.customModels.find((p) => p.providerId === provider.id)?.models ?? emptyModels;
   const isProviderReadyForOnboarding = (p: Pick<LLM_PROVIDER, "apiKey" | "baseUrl" | "custom" | "enable">) => {
-    if (!p.enable) return false;
-    if (!(p.apiKey?.trim().length > 0)) return false;
-    if (p.custom) return Boolean(p.baseUrl?.trim());
+    if (!p.enable) {
+      return false;
+    }
+    if (!(p.apiKey?.trim().length > 0)) {
+      return false;
+    }
+    if (p.custom) {
+      return Boolean(p.baseUrl?.trim());
+    }
     return true;
   };
   const maybeEmitProviderConfigured = (prov: LLM_PROVIDER) => {
@@ -114,8 +121,8 @@ export default function ModelProviderSettingsDetail({
           providerStore
             .getGeminiSafety(categoryKey)
             .then((v) => ({ categoryKey, savedValue: v as string }))
-            .catch((err) => {
-              console.error(`Failed to fetch Gemini safety setting for ${categoryKey}:`, err);
+            .catch((error) => {
+              console.error(`Failed to fetch Gemini safety setting for ${categoryKey}:`, error);
               return { categoryKey, savedValue: null as string | null };
             }),
         ),
@@ -159,7 +166,9 @@ export default function ModelProviderSettingsDetail({
     }
   };
   const confirmDisable = async () => {
-    if (!modelToDisable) return;
+    if (!modelToDisable) {
+      return;
+    }
     try {
       await modelStore.updateModelStatus(provider.id, modelToDisable.id, false);
     } catch (error) {
@@ -216,12 +225,16 @@ export default function ModelProviderSettingsDetail({
     return modelStore.refreshProviderModels(provider.id);
   };
   const handleValidateProvider = async () => {
-    if (!provider.enable) return;
+    if (!provider.enable) {
+      return;
+    }
     try {
       const resp = await providerStore.checkProvider(provider.id);
       setCheckResult(resp.isOk);
       setActiveProviderDialog("checkModel");
-      if (resp.isOk) await modelStore.refreshProviderModels(provider.id);
+      if (resp.isOk) {
+        await modelStore.refreshProviderModels(provider.id);
+      }
     } catch {
       setCheckResult(false);
       setActiveProviderDialog("checkModel");

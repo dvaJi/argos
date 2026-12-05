@@ -51,21 +51,41 @@ function inferMimeType(data: string, fallback = "image/png"): string {
   }
 
   const normalized = data.toLowerCase().split(/[?#]/)[0];
-  if (normalized.endsWith(".jpg") || normalized.endsWith(".jpeg")) return "image/jpeg";
-  if (normalized.endsWith(".gif")) return "image/gif";
-  if (normalized.endsWith(".webp")) return "image/webp";
-  if (normalized.endsWith(".bmp")) return "image/bmp";
-  if (normalized.endsWith(".ico")) return "image/x-icon";
-  if (normalized.endsWith(".avif")) return "image/avif";
-  if (normalized.endsWith(".svg")) return "image/svg+xml";
+  if (normalized.endsWith(".jpg") || normalized.endsWith(".jpeg")) {
+    return "image/jpeg";
+  }
+  if (normalized.endsWith(".gif")) {
+    return "image/gif";
+  }
+  if (normalized.endsWith(".webp")) {
+    return "image/webp";
+  }
+  if (normalized.endsWith(".bmp")) {
+    return "image/bmp";
+  }
+  if (normalized.endsWith(".ico")) {
+    return "image/x-icon";
+  }
+  if (normalized.endsWith(".avif")) {
+    return "image/avif";
+  }
+  if (normalized.endsWith(".svg")) {
+    return "image/svg+xml";
+  }
   return fallback;
 }
 
 function isImageReference(value: string): boolean {
   const trimmed = value.trim();
-  if (!trimmed) return false;
-  if (trimmed.startsWith("data:image/")) return true;
-  if (trimmed.startsWith("imgcache://")) return true;
+  if (!trimmed) {
+    return false;
+  }
+  if (trimmed.startsWith("data:image/")) {
+    return true;
+  }
+  if (trimmed.startsWith("imgcache://")) {
+    return true;
+  }
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
     return IMAGE_URL_EXTENSION_PATTERN.test(trimmed);
   }
@@ -108,8 +128,12 @@ function resolveScreenshotMimeType(format: unknown): string {
     return "image/png";
   }
   const normalized = format.trim().toLowerCase();
-  if (normalized === "jpeg" || normalized === "jpg") return "image/jpeg";
-  if (normalized === "webp") return "image/webp";
+  if (normalized === "jpeg" || normalized === "jpg") {
+    return "image/jpeg";
+  }
+  if (normalized === "webp") {
+    return "image/webp";
+  }
   return "image/png";
 }
 
@@ -186,7 +210,7 @@ function extractStringImagePreviews(content: string): Array<ImagePreviewInput> {
   const matches = trimmed.match(DATA_IMAGE_URL_PATTERN) ?? [];
   for (const match of matches) {
     previews.push({
-      data: match.replace(/\s+/g, ""),
+      data: match.replaceAll(/\s+/g, ""),
       mimeType: inferMimeType(match),
       source: "tool_output",
     });

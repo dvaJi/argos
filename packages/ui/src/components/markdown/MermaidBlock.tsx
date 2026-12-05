@@ -26,7 +26,9 @@ export function MermaidBlock({ node, className }: MermaidBlockProps) {
     let cancelled = false;
 
     void importMermaid().then((mermaid) => {
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
 
       mermaid.initialize({
         startOnLoad: false,
@@ -46,9 +48,9 @@ export function MermaidBlock({ node, className }: MermaidBlockProps) {
             setError(null);
           }
         })
-        .catch((err: Error) => {
+        .catch((error_: Error) => {
           if (!cancelled) {
-            setError(err.message);
+            setError(error_.message);
             setSvg(null);
           }
         });

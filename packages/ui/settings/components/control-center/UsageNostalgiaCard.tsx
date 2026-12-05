@@ -82,7 +82,9 @@ export default function UsageNostalgiaCard({ dashboard }: UsageNostalgiaCardProp
     const timer = window.setInterval(() => {
       setNostalgiaStatIndex((prev) => {
         const currentCount = nostalgiaCard?.rotatingStats.length ?? 0;
-        if (currentCount <= 1) return 0;
+        if (currentCount <= 1) {
+          return 0;
+        }
         return (prev + 1) % currentCount;
       });
     }, NOSTALGIA_ROTATION_INTERVAL);

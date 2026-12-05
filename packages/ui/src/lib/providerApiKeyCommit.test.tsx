@@ -32,7 +32,9 @@ const provider = {
 } as unknown as LLM_PROVIDER;
 
 const flush = async () => {
-  for (let i = 0; i < 5; i++) await act(async () => await Promise.resolve());
+  for (let i = 0; i < 5; i++) {
+    await act(async () => await Promise.resolve());
+  }
 };
 
 const typeInto = (input: HTMLInputElement, value: string) => {

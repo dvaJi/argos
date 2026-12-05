@@ -28,13 +28,17 @@ async function syncFromDaemon(): Promise<void> {
 }
 
 function emitLoaded(): void {
-  if (!catalog) return;
+  if (!catalog) {
+    return;
+  }
   const providersCount = Object.keys(catalog.providers || {}).length;
   eventBus.send(PROVIDER_DB_EVENTS.LOADED, SendTarget.ALL_WINDOWS, { providersCount });
 }
 
 function emitUpdated(lastUpdated: number | null): void {
-  if (!catalog) return;
+  if (!catalog) {
+    return;
+  }
   const providersCount = Object.keys(catalog.providers || {}).length;
   eventBus.send(PROVIDER_DB_EVENTS.UPDATED, SendTarget.ALL_WINDOWS, { providersCount, lastUpdated });
 }
@@ -78,14 +82,18 @@ export const providerDbLoader = {
   },
 
   getProvider(providerId: string): ProviderEntry | undefined {
-    if (!catalog) return undefined;
+    if (!catalog) {
+      return undefined;
+    }
     const resolvedId = resolveProviderId(providerId);
     return catalog.providers?.[resolvedId ?? providerId];
   },
 
   getModel(providerId: string, modelId: string): ProviderModel | undefined {
     const provider = this.getProvider(providerId);
-    if (!provider) return undefined;
+    if (!provider) {
+      return undefined;
+    }
     return provider.models.find((m) => m.id === modelId);
   },
 

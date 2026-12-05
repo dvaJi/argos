@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, type FocusEvent } from "react";
+import { useState, useEffect, useRef } from "react";
+import type { FocusEvent } from "react";
 import { Label } from "#shadcn/components/ui/label";
 import { Input } from "#shadcn/components/ui/input";
 import { Button } from "#shadcn/components/ui/button";
@@ -100,9 +101,13 @@ function ApiUrlField({
   const hasDefaultBaseUrl = defaultBaseUrl.length > 0;
 
   const handleApiHostBlur = (event: FocusEvent<HTMLInputElement>) => {
-    if (showLockedBaseUrl) return;
+    if (showLockedBaseUrl) {
+      return;
+    }
     const target = event.target as HTMLInputElement | null;
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     onApiHostCommit(target.value);
   };
 
@@ -138,7 +143,9 @@ function ApiUrlField({
           onChange={(e) => onApiHostInputChange(String(e.target.value))}
           onBlur={handleApiHostBlur}
           onKeyUp={(e) => {
-            if (e.key === "Enter") onApiHostCommit(apiHost);
+            if (e.key === "Enter") {
+              onApiHostCommit(apiHost);
+            }
           }}
           placeholder="Enter API URL"
         />
@@ -189,7 +196,9 @@ interface ApiKeySectionProps {
 
 /** Usage and remaining quota for providers that report key status. Renders nothing without data. */
 function KeyUsageStatus({ status }: { status: KeyStatus }) {
-  if (status.usage === undefined && status.limit_remaining === undefined) return null;
+  if (status.usage === undefined && status.limit_remaining === undefined) {
+    return null;
+  }
   return (
     <div className="flex items-center gap-2 text-xs text-muted-foreground">
       {status.usage !== undefined && (
@@ -226,7 +235,9 @@ function ApiKeySection({
 }: ApiKeySectionProps) {
   const handleApiKeyBlur = (event: FocusEvent<HTMLInputElement>) => {
     const target = event.target as HTMLInputElement | null;
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     onApiKeyCommit(target.value);
   };
 
@@ -374,7 +385,9 @@ export default function ProviderApiConfig({
   };
 
   const fillDefaultBaseUrl = () => {
-    if (!defaultBaseUrl) return;
+    if (!defaultBaseUrl) {
+      return;
+    }
     setApiHost(defaultBaseUrl);
     handleApiHostChange(defaultBaseUrl);
   };
@@ -390,11 +403,15 @@ export default function ProviderApiConfig({
       }
       try {
         const status = await providerClient.getKeyStatus(provider.id);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setKeyStatus(status);
       } catch (error) {
         console.error("Failed to get key status:", error);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setKeyStatus(null);
       }
     })();
@@ -404,7 +421,9 @@ export default function ProviderApiConfig({
   }, [provider.id, provider.apiKey]);
 
   const refreshModels = async () => {
-    if (isRefreshing) return;
+    if (isRefreshing) {
+      return;
+    }
 
     setIsRefreshing(true);
     try {
@@ -442,7 +461,9 @@ export default function ProviderApiConfig({
       lastCommittedApiKeyRef.current?.providerId === provider.id
         ? lastCommittedApiKeyRef.current.value
         : provider.apiKey || "";
-    if (trimmed === lastCommitted.trim()) return;
+    if (trimmed === lastCommitted.trim()) {
+      return;
+    }
     try {
       await onApiKeyChange?.(value);
     } catch (error) {

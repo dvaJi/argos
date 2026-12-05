@@ -1,7 +1,9 @@
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
-import { DURATION_LABELS, isReasoningBlock, type FoldGroup } from "./MessageTurnFold.shared";
+import { DURATION_LABELS, isReasoningBlock } from "./MessageTurnFold.shared";
+import type { FoldGroup } from "./MessageTurnFold.shared";
 import { formatActivityDuration } from "./messageActivityGroups";
 
 // ---------------------------------------------------------------------------
@@ -15,12 +17,14 @@ const capitalize = (value: string): string => (value.length > 0 ? value[0].toUpp
 const truncateText = (value: string, max = 72): string =>
   value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
 const basename = (value: string): string => {
-  const normalized = value.replace(/\\/g, "/");
+  const normalized = value.replaceAll("\\", "/");
   const index = normalized.lastIndexOf("/");
   return index >= 0 ? normalized.slice(index + 1) : normalized;
 };
 const parseToolParams = (raw?: string): Record<string, unknown> => {
-  if (!raw) return {};
+  if (!raw) {
+    return {};
+  }
   try {
     const parsed: unknown = JSON.parse(raw);
     return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
@@ -33,7 +37,9 @@ const parseToolParams = (raw?: string): Record<string, unknown> => {
 const firstString = (params: Record<string, unknown>, keys: Array<string>): string => {
   for (const key of keys) {
     const value = params[key];
-    if (typeof value === "string" && value.length > 0) return value;
+    if (typeof value === "string" && value.length > 0) {
+      return value;
+    }
   }
   return "";
 };
@@ -85,7 +91,7 @@ const toolRowMeta = (block: DisplayAssistantMessageBlock): ToolRowMeta => {
   if (READ_TOOL_RE.test(name)) {
     return {
       icon: "hugeicons:eye",
-      heading: file ? `Read ${file}` : capitalize(name.replace(/[_-]+/g, " ")),
+      heading: file ? `Read ${file}` : capitalize(name.replaceAll(/[_-]+/g, " ")),
     };
   }
   if (WRITE_TOOL_RE.test(name)) {

@@ -10,13 +10,11 @@ import type {
 import { getMetric } from "@argos/shared/vector";
 import type { FileValidationResult } from "@argos/file-adapters/FileValidationService";
 import { FileValidationService } from "@argos/file-adapters/FileValidationService";
-import {
-  RecursiveCharacterTextSplitter,
-  type SupportedTextSplitterLanguage,
-  SupportedTextSplitterLanguages,
-} from "./textSplitters";
+import { RecursiveCharacterTextSplitter, SupportedTextSplitterLanguages } from "./textSplitters";
+import type { SupportedTextSplitterLanguage } from "./textSplitters";
 import { DuckDBKnowledgeDatabase } from "./duckdbKnowledgeDatabase";
-import { KnowledgeStorePresenter, type KnowledgeStorePorts } from "./knowledgeStore";
+import { KnowledgeStorePresenter } from "./knowledgeStore";
+import type { KnowledgeStorePorts } from "./knowledgeStore";
 import { KnowledgeTaskPresenter } from "./knowledgeTaskQueue";
 
 /** Diff two knowledge config snapshots (moved from the desktop KnowledgeConfHelper). */
@@ -226,13 +224,13 @@ export class KnowledgeRuntime {
         const rag = new KnowledgeStorePresenter(db, config, this.taskP, this.ports);
         this.storePresenterCache.set(config.id, rag);
         return rag;
-      } catch (e) {
+      } catch (error) {
         try {
           await db.close();
         } catch (closeError) {
           console.error("[RAG] Failed to close vector database after storePresenter error:", closeError);
         }
-        throw e;
+        throw error;
       }
     })();
 
@@ -324,9 +322,9 @@ export class KnowledgeRuntime {
     try {
       const rag = await this.getOrCreateStorePresenter(id);
       return await rag.addFile(filePath);
-    } catch (err) {
+    } catch (error) {
       return {
-        error: `Failed to add file: ${err instanceof Error ? err.message : String(err)}`,
+        error: `Failed to add file: ${error instanceof Error ? error.message : String(error)}`,
       };
     }
   }
@@ -340,9 +338,9 @@ export class KnowledgeRuntime {
     try {
       const rag = await this.getOrCreateStorePresenter(id);
       return await rag.reAddFile(fileId);
-    } catch (err) {
+    } catch (error) {
       return {
-        error: `Failed to re-add file: ${err instanceof Error ? err.message : String(err)}`,
+        error: `Failed to re-add file: ${error instanceof Error ? error.message : String(error)}`,
       };
     }
   }

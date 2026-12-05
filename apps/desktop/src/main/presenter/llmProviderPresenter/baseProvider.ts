@@ -1,4 +1,4 @@
-import {
+import type {
   LLM_PROVIDER,
   MODEL_META,
   LLMResponse,
@@ -15,7 +15,8 @@ import { jsonrepair } from "jsonrepair";
 import { eventBus, SendTarget } from "#/eventbus";
 import { CONFIG_EVENTS } from "#/events";
 import logger from "@argos/shared/logger";
-import { resolveRequestTraceContext, type ProviderRequestTracePayload } from "./requestTrace";
+import { resolveRequestTraceContext } from "./requestTrace";
+import type { ProviderRequestTracePayload } from "./requestTrace";
 import type { ProviderMcpRuntimePort } from "./runtimePorts";
 import { normalizeToolInputSchema } from "./aiSdk/toolMapper";
 
@@ -39,8 +40,8 @@ export function isAudioTranscriptionNotSupportedError(error: unknown): boolean {
  */
 export abstract class BaseLLMProvider {
   // Maximum tool calls limit in a single conversation turn
-  protected static readonly MAX_TOOL_CALLS = 12800;
-  protected static readonly DEFAULT_MODEL_FETCH_TIMEOUT = 12000; // Increased to 12 seconds as universal default
+  protected static readonly MAX_TOOL_CALLS = 12_800;
+  protected static readonly DEFAULT_MODEL_FETCH_TIMEOUT = 12_000; // Increased to 12 seconds as universal default
 
   protected provider: LLM_PROVIDER;
   protected models: Array<MODEL_META> = [];
@@ -141,7 +142,7 @@ export abstract class BaseLLMProvider {
   }
 
   private escapeXmlAttribute(value: string): string {
-    return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   }
 
   /**
@@ -202,17 +203,23 @@ export abstract class BaseLLMProvider {
    * If no models are enabled, automatically enable all models
    */
   protected async autoEnableModelsIfNeeded() {
-    if (!this.models || this.models.length === 0) return;
+    if (!this.models || this.models.length === 0) {
+      return;
+    }
     const providerId = this.provider.id;
 
     // Check if there are custom models (use cached customModels)
-    if (this.customModels && this.customModels.length > 0) return;
+    if (this.customModels && this.customModels.length > 0) {
+      return;
+    }
 
     // Check if any model's status has been manually modified
     const hasManuallyModifiedModels = this.models.some((model) =>
       this.configPresenter.getModelStatus(providerId, model.id),
     );
-    if (hasManuallyModifiedModels) return;
+    if (hasManuallyModifiedModels) {
+      return;
+    }
 
     // Check whether any models are enabled
     const hasEnabledModels = this.models.some((model) => this.configPresenter.getModelStatus(providerId, model.id));
@@ -246,10 +253,10 @@ export abstract class BaseLLMProvider {
         this.configPresenter.setProviderModels(this.provider.id, validatedModels);
         return validatedModels;
       });
-    } catch (e) {
-      logger.error(`[Provider] fetchModels: Failed to fetch models for provider "${this.provider.id}":`, e);
+    } catch (error) {
+      logger.error(`[Provider] fetchModels: Failed to fetch models for provider "${this.provider.id}":`, error);
       if (!suppressErrors) {
-        throw e;
+        throw error;
       }
       if (!this.models) {
         this.models = [];
@@ -518,7 +525,7 @@ The user's instructions are as follows:
       // Parse each matched function call and build the array
       const toolCalls = functionCallMatches
         .map((match) => {
-          const content = match.replace(/<function_call>|<\/function_call>/g, "").trim();
+          const content = match.replaceAll(/<function_call>|<\/function_call>/g, "").trim();
           try {
             // Try to parse several possible formats
             let parsedCall;

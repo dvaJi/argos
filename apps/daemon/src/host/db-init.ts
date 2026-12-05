@@ -522,7 +522,9 @@ export function runMigrations(db: BunDatabase, currentVersion: number): void {
           .map((row) => row.name),
       );
       for (const [column, definition] of additions) {
-        if (!existing.has(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+        if (!existing.has(column)) {
+          db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+        }
       }
     };
     addColumnsIfMissing("auth_pairing_tokens", [["code_hash", "TEXT"]]);

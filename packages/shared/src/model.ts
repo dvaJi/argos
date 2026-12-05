@@ -55,7 +55,7 @@ function normalizeProviderValue(value: string | undefined): string {
 }
 
 function normalizeRouteHintValue(value: string | undefined): string {
-  return normalizeProviderValue(value).replace(/[./_-]+/g, " ");
+  return normalizeProviderValue(value).replaceAll(/[./_-]+/g, " ");
 }
 
 function hasNewApiRouteHints(route: NewApiRouteMeta | null | undefined): boolean {

@@ -51,7 +51,9 @@ export const DEFAULT_WORKSPACE_CONFIG: WorkspaceConfig = {
 };
 
 function isWorkspaceEntry(value: unknown): value is WorkspaceEntry {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object") {
+    return false;
+  }
   const c = value as Record<string, unknown>;
   return (
     typeof c.id === "string" &&
@@ -76,7 +78,9 @@ function isWorkspaceEntry(value: unknown): value is WorkspaceEntry {
 }
 
 function isWorkspaceConfig(value: unknown): value is WorkspaceConfig {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object") {
+    return false;
+  }
   const c = value as Record<string, unknown>;
   return Array.isArray(c.workspaces) && c.workspaces.every(isWorkspaceEntry) && typeof c.activeWorkspaceId === "string";
 }
@@ -92,7 +96,9 @@ function migrateFromServerConfig(config: WorkspaceConfig): WorkspaceConfig {
         (workspace.mode === "local" ? "managed-local" : workspace.credentialRef ? "paired" : "pairing-required"),
     })),
   };
-  if (normalized.workspaces.length > 1) return normalized;
+  if (normalized.workspaces.length > 1) {
+    return normalized;
+  }
 
   try {
     const legacy = readConfig();
@@ -171,7 +177,9 @@ export function subscribeWorkspaceConfig(callback: (config: WorkspaceConfig) => 
 
 export function notifyWorkspaceConfigChanged(): void {
   const eventTarget = globalThis as unknown as { dispatchEvent?: (event: Event) => boolean };
-  if (typeof eventTarget.dispatchEvent !== "function") return;
+  if (typeof eventTarget.dispatchEvent !== "function") {
+    return;
+  }
   eventTarget.dispatchEvent(new CustomEvent(WORKSPACE_CONFIG_CHANGED_EVENT));
 }
 

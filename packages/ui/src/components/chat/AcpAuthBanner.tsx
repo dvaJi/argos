@@ -20,7 +20,9 @@ export default function AcpAuthBanner({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     const offRequired = providerClient.onAcpAuthRequired((payload) => {
       // A banner only makes sense for the conversation the user is looking at.
-      if (payload.sessionId && payload.sessionId !== sessionId) return;
+      if (payload.sessionId && payload.sessionId !== sessionId) {
+        return;
+      }
       setAuthPrompt({ agentId: payload.agentId, workdir: payload.workdir ?? null });
       setDialogOpen(true);
     });
@@ -40,7 +42,9 @@ export default function AcpAuthBanner({ sessionId }: { sessionId: string }) {
     };
   }, [sessionId, authPrompt?.agentId]);
 
-  if (!authPrompt) return null;
+  if (!authPrompt) {
+    return null;
+  }
 
   return (
     <>

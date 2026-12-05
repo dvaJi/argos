@@ -5,8 +5,8 @@ import {
   chatStreamCompletedEvent,
   chatStreamFailedEvent,
   chatStreamUpdatedEvent,
-  type ArgosEventPayload,
 } from "@argos/shared-contracts/events";
+import type { ArgosEventPayload } from "@argos/shared-contracts/events";
 import type { ArgosRouteInput } from "@argos/shared-contracts/routes";
 import {
   chatSendMessageRoute,

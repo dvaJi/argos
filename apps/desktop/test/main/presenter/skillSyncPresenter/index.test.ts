@@ -591,7 +591,7 @@ describe("SkillSyncPresenter", () => {
       expect(fs.promises.writeFile).toHaveBeenCalledWith(
         "/project/.cursor/skills/skill1/SKILL.md",
         "# Skill1",
-        "utf-8",
+        "utf8",
       );
     });
   });

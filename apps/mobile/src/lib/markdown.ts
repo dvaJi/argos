@@ -34,14 +34,16 @@ const TASK = /^\[([ xX])\]\s+/;
 const TABLE_SEPARATOR = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 
 export function parseMarkdown(source: string): Array<Block> {
-  return parseLines(source.replace(/\r\n?/g, "\n").split("\n"));
+  return parseLines(source.replaceAll(/\r\n?/g, "\n").split("\n"));
 }
 
 function parseLines(lines: Array<string>): Array<Block> {
   const blocks: Array<Block> = [];
   let paragraph: Array<string> = [];
   const flushParagraph = () => {
-    if (paragraph.length > 0) blocks.push({ type: "paragraph", spans: parseInline(paragraph.join("\n")) });
+    if (paragraph.length > 0) {
+      blocks.push({ type: "paragraph", spans: parseInline(paragraph.join("\n")) });
+    }
     paragraph = [];
   };
 
@@ -58,7 +60,9 @@ function parseLines(lines: Array<string>): Array<Block> {
       const marker = fence[1];
       const body: Array<string> = [];
       index++;
-      while (index < lines.length && !isClosingFence(lines[index], marker)) body.push(lines[index++]);
+      while (index < lines.length && !isClosingFence(lines[index], marker)) {
+        body.push(lines[index++]);
+      }
       blocks.push({ type: "code", lang: fence[2] ?? "", text: body.join("\n") });
       continue;
     }
@@ -94,7 +98,9 @@ function parseLines(lines: Array<string>): Array<Block> {
     if (QUOTE.test(line)) {
       flushParagraph();
       const quoted: Array<string> = [];
-      while (index < lines.length && QUOTE.test(lines[index])) quoted.push(lines[index++].replace(QUOTE, ""));
+      while (index < lines.length && QUOTE.test(lines[index])) {
+        quoted.push(lines[index++].replace(QUOTE, ""));
+      }
       index--;
       blocks.push({ type: "quote", blocks: parseLines(quoted) });
       continue;
@@ -127,7 +133,7 @@ function parseLines(lines: Array<string>): Array<Block> {
         }
         // An indented line continues the previous item; anything else ends the list.
         if (current.trim() && /^\s{2,}/.test(current) && list.items.length > 0) {
-          const last = list.items[list.items.length - 1];
+          const last = list.items.at(-1);
           last.spans = mergeSpans([...last.spans, { text: "\n" }, ...parseInline(current.trim())]);
           index++;
           continue;
@@ -147,13 +153,17 @@ function parseLines(lines: Array<string>): Array<Block> {
 
 function isClosingFence(line: string, marker: string): boolean {
   const trimmed = line.trim();
-  return trimmed.startsWith(marker) && trimmed.replace(/[`~]/g, "") === "" && trimmed.length >= marker.length;
+  return trimmed.startsWith(marker) && trimmed.replaceAll(/[`~]/g, "") === "" && trimmed.length >= marker.length;
 }
 
 function splitRow(line: string): Array<string> {
   let row = line.trim();
-  if (row.startsWith("|")) row = row.slice(1);
-  if (row.endsWith("|") && !row.endsWith("\\|")) row = row.slice(0, -1);
+  if (row.startsWith("|")) {
+    row = row.slice(1);
+  }
+  if (row.endsWith("|") && !row.endsWith(String.raw`\|`)) {
+    row = row.slice(0, -1);
+  }
   // Split on unescaped pipes (no regex lookbehind, to stay portable across JS engines).
   const cells: Array<string> = [];
   let cell = "";
@@ -175,9 +185,15 @@ function splitRow(line: string): Array<string> {
 function parseAlign(cell: string): TableAlign {
   const left = cell.startsWith(":");
   const right = cell.endsWith(":");
-  if (left && right) return "center";
-  if (right) return "right";
-  if (left) return "left";
+  if (left && right) {
+    return "center";
+  }
+  if (right) {
+    return "right";
+  }
+  if (left) {
+    return "left";
+  }
   return null;
 }
 
@@ -192,7 +208,9 @@ function parseInlineWith(text: string, style: Style): Array<Span> {
   const spans: Array<Span> = [];
   let buffer = "";
   const flush = () => {
-    if (buffer) spans.push({ ...style, text: buffer });
+    if (buffer) {
+      spans.push({ ...style, text: buffer });
+    }
     buffer = "";
   };
 
@@ -233,7 +251,7 @@ function parseInlineWith(text: string, style: Style): Array<Span> {
       const link = rest.match(/^\[([^\]\n]*)\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+"[^"]*")?\s*\)/);
       if (link) {
         flush();
-        const url = link[2].replace(/^<|>$/g, "");
+        const url = link[2].replaceAll(/^<|>$/g, "");
         spans.push(...parseInlineWith(link[1] || url, { ...style, link: url }));
         index += link[0].length;
         continue;
@@ -297,18 +315,26 @@ function parseInlineWith(text: string, style: Style): Array<Span> {
 /** Index of the delimiter that closes the one at `open`, or -1. Follows CommonMark's flanking rules loosely. */
 function findClosing(text: string, open: number, delimiter: string): number {
   const after = text[open + delimiter.length];
-  if (after === undefined || /\s/.test(after)) return -1;
+  if (after === undefined || /\s/.test(after)) {
+    return -1;
+  }
   // `_` inside a word (snake_case) is not emphasis.
-  if (delimiter[0] === "_" && open > 0 && /\w/.test(text[open - 1])) return -1;
+  if (delimiter[0] === "_" && open > 0 && /\w/.test(text[open - 1])) {
+    return -1;
+  }
   let search = open + delimiter.length + 1;
   while (search <= text.length - delimiter.length) {
     const found = text.indexOf(delimiter, search);
-    if (found === -1) return -1;
+    if (found === -1) {
+      return -1;
+    }
     const before = text[found - 1];
     const next = text[found + delimiter.length];
     const doubled = delimiter.length === 1 && next === delimiter;
     const closesWord = delimiter[0] !== "_" || next === undefined || !/\w/.test(next);
-    if (!/\s/.test(before) && !doubled && closesWord && !insideCode(text, open, found)) return found;
+    if (!/\s/.test(before) && !doubled && closesWord && !insideCode(text, open, found)) {
+      return found;
+    }
     search = found + (doubled ? 2 : 1);
   }
   return -1;
@@ -326,10 +352,15 @@ function sameStyle(a: Span, b: Span): boolean {
 function mergeSpans(spans: Array<Span>): Array<Span> {
   const merged: Array<Span> = [];
   for (const span of spans) {
-    if (!span.text) continue;
-    const last = merged[merged.length - 1];
-    if (last && sameStyle(last, span)) last.text += span.text;
-    else merged.push({ ...span });
+    if (!span.text) {
+      continue;
+    }
+    const last = merged.at(-1);
+    if (last && sameStyle(last, span)) {
+      last.text += span.text;
+    } else {
+      merged.push({ ...span });
+    }
   }
   return merged;
 }

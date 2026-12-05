@@ -111,7 +111,9 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
   }
   const handleOpenChange = (value: boolean) => {
     onUpdateOpen(value);
-    if (!value) resetForm();
+    if (!value) {
+      resetForm();
+    }
   };
   const addParameter = () => {
     setForm((prev) => ({
@@ -153,7 +155,9 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
     input.accept = ".txt,.md,.csv,.json,.xml,.pdf,.doc,.docx";
     input.onchange = async (event) => {
       const files = (event.target as HTMLInputElement).files;
-      if (!files) return;
+      if (!files) {
+        return;
+      }
       try {
         const newFiles: Array<FileItem> = [];
         await Promise.all(
@@ -295,11 +299,13 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
   );
 }
 const formatFileSize = (bytes: number) => {
-  if (bytes === 0) return "0 Bytes";
+  if (bytes === 0) {
+    return "0 Bytes";
+  }
   const k = 1024;
   const sizes = ["Bytes", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+  return `${Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 };
 interface PromptBasicInfoSectionProps {
   name: string;

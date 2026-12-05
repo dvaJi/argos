@@ -7,7 +7,8 @@ import {
   daemonApplyUpdateRoute,
   daemonGetUpdateStatusRoute,
 } from "@argos/shared-contracts/routes";
-import { LOCAL_WORKSPACE_ID, readWorkspaceConfig, type WorkspaceEntry } from "@argos/shared/workspaceConfig";
+import { LOCAL_WORKSPACE_ID, readWorkspaceConfig } from "@argos/shared/workspaceConfig";
+import type { WorkspaceEntry } from "@argos/shared/workspaceConfig";
 import { getArgosBridge } from "./core";
 import { isBrowserMode } from "./runtimeKind";
 

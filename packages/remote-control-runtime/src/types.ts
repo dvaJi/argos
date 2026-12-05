@@ -35,7 +35,7 @@ export const REMOTE_PAIR_CODE_MAX_FAILURES = 5;
 export const REMOTE_CONVERSATION_POLL_TIMEOUT_MS = 5 * 60 * 1000;
 export const TELEGRAM_TYPING_DELAY_MS = 800;
 export const TELEGRAM_STREAM_POLL_INTERVAL_MS = 450;
-export const TELEGRAM_STREAM_START_TIMEOUT_MS = 8_000;
+export const TELEGRAM_STREAM_START_TIMEOUT_MS = 8000;
 export const TELEGRAM_PRIVATE_THREAD_DEFAULT = 0;
 export const TELEGRAM_RECENT_SESSION_LIMIT = 10;
 export const TELEGRAM_MODEL_MENU_TTL_MS = 10 * 60 * 1000;
@@ -1386,7 +1386,7 @@ export const buildBindingSummary = (
 
 export const createPairCode = (ttlMs: number = TELEGRAM_PAIR_CODE_TTL_MS): TelegramPairingState => {
   return {
-    code: `${Math.floor(100000 + Math.random() * 900000)}`,
+    code: `${Math.floor(100_000 + Math.random() * 900_000)}`,
     failedAttempts: 0,
     expiresAt: Date.now() + ttlMs,
   };

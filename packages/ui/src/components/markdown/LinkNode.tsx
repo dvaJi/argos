@@ -1,4 +1,5 @@
-import { classifyMarkdownLink, type MarkdownLinkContext } from "./linkTypes";
+import { classifyMarkdownLink } from "./linkTypes";
+import type { MarkdownLinkContext } from "./linkTypes";
 import { useMarkdownLinkNavigation } from "./useMarkdownLinkNavigation";
 interface LinkNodeProps {
   node: {

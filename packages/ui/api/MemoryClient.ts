@@ -6,11 +6,8 @@ import {
   memoryGetStatusRoute,
   memoryListRoute,
   memorySearchRoute,
-  type MemoryAddResult,
-  type MemoryItem,
-  type MemorySearchResult,
-  type MemoryStatusDto,
 } from "@argos/shared-contracts/routes";
+import type { MemoryAddResult, MemoryItem, MemorySearchResult, MemoryStatusDto } from "@argos/shared-contracts/routes";
 import type { AgentMemoryCategory } from "@argos/shared/types/agent-memory";
 import { getArgosBridge } from "./core";
 

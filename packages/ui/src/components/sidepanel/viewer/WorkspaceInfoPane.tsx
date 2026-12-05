@@ -4,7 +4,9 @@ interface WorkspaceInfoPaneProps {
 }
 const formatDate = (value: Date | string | number): string => {
   const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
   return date.toLocaleString();
 };
 export function WorkspaceInfoPane({ filePreview }: WorkspaceInfoPaneProps) {

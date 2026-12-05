@@ -158,7 +158,9 @@ export const createOpenRouterDecisionsClient = (
       return result;
     } finally {
       clearTimeout(timer);
-      if (bodyTimer) clearTimeout(bodyTimer);
+      if (bodyTimer) {
+        clearTimeout(bodyTimer);
+      }
       // Abandoned bodies (timeout path) must not hold the stream open.
       void response.body?.cancel().catch(() => {});
     }
@@ -237,7 +239,9 @@ export const parseDecisionsResponse = (payload: unknown): DecisionsResponse => {
 };
 
 const parseDecisionsAnswer = (raw: unknown): DecisionsAnswer | undefined => {
-  if (!raw || typeof raw !== "object") return undefined;
+  if (!raw || typeof raw !== "object") {
+    return undefined;
+  }
   const obj = raw as Record<string, unknown>;
   switch (obj.type) {
     case "refusal":
@@ -277,7 +281,9 @@ const isUnitInterval = (value: unknown): value is number =>
 const toConfidence = (value: unknown): number | undefined => (isUnitInterval(value) ? value : undefined);
 
 const toNumberMap = (value: unknown): Record<string, number> | undefined => {
-  if (!value || typeof value !== "object") return undefined;
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
   const out: Record<string, number> = {};
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
     if (isUnitInterval(entry)) {
@@ -288,7 +294,9 @@ const toNumberMap = (value: unknown): Record<string, number> | undefined => {
 };
 
 const toStringMap = (value: unknown): Record<string, string> | undefined => {
-  if (!value || typeof value !== "object") return undefined;
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
   const out: Record<string, string> = {};
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
     if (typeof entry === "string") {
@@ -304,7 +312,9 @@ const toStringMap = (value: unknown): Record<string, string> | undefined => {
  * openrouter.ai host (not an OpenAI-compatible proxy).
  */
 export const isOpenRouterDecisionsBaseUrl = (baseUrl: string | undefined): boolean => {
-  if (!baseUrl) return false;
+  if (!baseUrl) {
+    return false;
+  }
   try {
     return new URL(baseUrl).hostname === "openrouter.ai";
   } catch {

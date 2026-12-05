@@ -1,7 +1,7 @@
-import { realpathSync } from "fs";
-import fs from "fs/promises";
-import path from "path";
-import os from "os";
+import { realpathSync } from "node:fs";
+import fs from "node:fs/promises";
+import path from "node:path";
+import os from "node:os";
 import { getSessionsRoot } from "#/lib/agentRuntime/sessionPaths";
 import { z } from "zod";
 import { minimatch } from "minimatch";
@@ -9,7 +9,7 @@ import { diffLines } from "diff";
 import logger from "@argos/shared/logger";
 import { validateGlobPattern, validateRegexPattern } from "@argos/shared/regexValidator";
 import { getLanguageFromFilename } from "@argos/shared/utils/codeLanguage";
-import { spawn } from "child_process";
+import { spawn } from "node:child_process";
 import { RuntimeHelper } from "../../../lib/runtimeHelper";
 import { glob } from "glob";
 
@@ -104,8 +104,8 @@ const TextReplaceArgsSchema = z.object({
 
 const EditFileArgsSchema = z.object({
   path: z.string(),
-  oldText: z.string().max(10000),
-  newText: z.string().max(10000),
+  oldText: z.string().max(10_000),
+  newText: z.string().max(10_000),
 });
 
 const DirectoryTreeArgsSchema = z.object({
@@ -216,7 +216,7 @@ export class AgentFileSystemHandler {
   }
 
   private normalizeLineEndings(text: string): string {
-    return text.replace(/\r\n/g, "\n");
+    return text.replaceAll("\r\n", "\n");
   }
 
   private pathAliases(inputPath: string): Array<string> {
@@ -238,7 +238,9 @@ export class AgentFileSystemHandler {
   private isPathAllowed(candidatePath: string): boolean {
     return this.pathAliases(candidatePath).some((candidateAlias) =>
       this.allowedDirectoryRoots.some((dir) => {
-        if (candidateAlias === dir) return true;
+        if (candidateAlias === dir) {
+          return true;
+        }
         const dirWithSeparator = dir.endsWith(path.sep) ? dir : `${dir}${path.sep}`;
         return candidateAlias.startsWith(dirWithSeparator);
       }),
@@ -323,7 +325,9 @@ export class AgentFileSystemHandler {
   }
 
   private isWithinSessionsRoot(candidatePath: string): boolean {
-    if (candidatePath === this.sessionsRoot) return true;
+    if (candidatePath === this.sessionsRoot) {
+      return true;
+    }
     const rootWithSeparator = this.sessionsRoot.endsWith(path.sep)
       ? this.sessionsRoot
       : `${this.sessionsRoot}${path.sep}`;
@@ -331,12 +335,16 @@ export class AgentFileSystemHandler {
   }
 
   private assertSessionReadAllowed(candidatePath: string): void {
-    if (!this.isWithinSessionsRoot(candidatePath)) return;
+    if (!this.isWithinSessionsRoot(candidatePath)) {
+      return;
+    }
     if (!this.conversationId) {
       throw new Error("Access denied - session files require an active conversation");
     }
     const sessionDir = this.normalizePath(path.join(this.sessionsRoot, this.conversationId));
-    if (candidatePath === sessionDir) return;
+    if (candidatePath === sessionDir) {
+      return;
+    }
     const sessionWithSeparator = sessionDir.endsWith(path.sep) ? sessionDir : `${sessionDir}${path.sep}`;
     if (!candidatePath.startsWith(sessionWithSeparator)) {
       throw new Error("Access denied - session files outside current conversation");
@@ -348,19 +356,25 @@ export class AgentFileSystemHandler {
   }
 
   private countLines(value: string): number {
-    if (value.length === 0) return 0;
+    if (value.length === 0) {
+      return 0;
+    }
     const lineCount = value.split("\n").length;
     return value.endsWith("\n") ? lineCount - 1 : lineCount;
   }
 
   private addContextRange(ranges: Array<LineRange>, index: number, totalLines: number): void {
-    if (totalLines <= 0) return;
+    if (totalLines <= 0) {
+      return;
+    }
     const clamped = Math.min(Math.max(index, 0), totalLines - 1);
     ranges.push({ start: clamped, end: clamped });
   }
 
   private expandRanges(ranges: Array<LineRange>, totalLines: number, contextLines: number): Array<LineRange> {
-    if (totalLines <= 0 || ranges.length === 0) return [];
+    if (totalLines <= 0 || ranges.length === 0) {
+      return [];
+    }
     const expanded = ranges.map((range) => ({
       start: Math.max(0, range.start - contextLines),
       end: Math.min(totalLines - 1, range.end + contextLines),
@@ -368,7 +382,7 @@ export class AgentFileSystemHandler {
     expanded.sort((a, b) => a.start - b.start);
     const merged: Array<LineRange> = [];
     for (const range of expanded) {
-      const last = merged[merged.length - 1];
+      const last = merged.at(-1);
       if (!last || range.start > last.end + 1) {
         merged.push({ ...range });
         continue;
@@ -383,7 +397,9 @@ export class AgentFileSystemHandler {
   }
 
   private buildCollapsedText(lines: Array<string>, ranges: Array<LineRange>): string {
-    if (lines.length === 0) return "";
+    if (lines.length === 0) {
+      return "";
+    }
     if (ranges.length === 0) {
       return this.formatNoChanges(lines.length);
     }
@@ -601,9 +617,7 @@ export class AgentFileSystemHandler {
     }
 
     // Output format with line numbers
-    args.push("--with-filename");
-    args.push("--line-number");
-    args.push("--no-heading");
+    args.push("--with-filename", "--line-number", "--no-heading");
 
     // Search path
     const validatedPath = await this.validatePath(rootPath, undefined, {
@@ -621,7 +635,9 @@ export class AgentFileSystemHandler {
       let stderr = "";
       let settled = false;
       const timeout = setTimeout(() => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         ripgrep.kill("SIGKILL");
         reject(new Error("Ripgrep search timed out after 30000ms"));
@@ -636,7 +652,9 @@ export class AgentFileSystemHandler {
       });
 
       ripgrep.on("close", (code) => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         clearTimeout(timeout);
         if (code === 0 || code === 1) {
@@ -661,7 +679,7 @@ export class AgentFileSystemHandler {
 
               const grepMatch: GrepMatch = {
                 file,
-                line: includeLineNumbers ? parseInt(lineNum, 10) : 0,
+                line: includeLineNumbers ? Number.parseInt(lineNum, 10) : 0,
                 content,
               };
 
@@ -683,7 +701,9 @@ export class AgentFileSystemHandler {
       });
 
       ripgrep.on("error", (error) => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         clearTimeout(timeout);
         reject(new Error(`Ripgrep spawn error: ${error.message}`));
@@ -728,7 +748,7 @@ export class AgentFileSystemHandler {
 
     const searchInFile = async (filePath: string): Promise<void> => {
       try {
-        const content = await fs.readFile(filePath, "utf-8");
+        const content = await fs.readFile(filePath, "utf8");
         const lines = content.split("\n");
         const fileMatches: Array<GrepMatch> = [];
 
@@ -736,7 +756,9 @@ export class AgentFileSystemHandler {
           const line = lines[i];
           regex.lastIndex = 0;
           const matches = Array.from(line.matchAll(regex));
-          if (matches.length === 0) continue;
+          if (matches.length === 0) {
+            continue;
+          }
 
           const match: GrepMatch = {
             file: filePath,
@@ -772,7 +794,9 @@ export class AgentFileSystemHandler {
     };
 
     const searchDirectory = async (currentPath: string): Promise<void> => {
-      if (result.totalMatches >= maxResults) return;
+      if (result.totalMatches >= maxResults) {
+        return;
+      }
       let entries;
       try {
         entries = await fs.readdir(currentPath, { withFileTypes: true });
@@ -781,7 +805,9 @@ export class AgentFileSystemHandler {
       }
 
       for (const entry of entries) {
-        if (result.totalMatches >= maxResults) break;
+        if (result.totalMatches >= maxResults) {
+          break;
+        }
         const fullPath = path.join(currentPath, entry.name);
         try {
           await this.validatePath(fullPath, undefined, {
@@ -841,7 +867,7 @@ export class AgentFileSystemHandler {
         };
       }
 
-      const originalContent = await fs.readFile(filePath, "utf-8");
+      const originalContent = await fs.readFile(filePath, "utf8");
       const normalizedOriginal = this.normalizeLineEndings(originalContent);
       const regexFlags = global ? (caseSensitive ? "g" : "gi") : caseSensitive ? "" : "i";
       let regex: RegExp;
@@ -871,7 +897,7 @@ export class AgentFileSystemHandler {
 
       const modifiedContent = normalizedOriginal.replace(regex, replacement);
       if (!dryRun) {
-        await fs.writeFile(filePath, modifiedContent, "utf-8");
+        await fs.writeFile(filePath, modifiedContent, "utf8");
       }
 
       return {
@@ -904,7 +930,7 @@ export class AgentFileSystemHandler {
             enforceAllowed: false,
             accessType: "read",
           });
-          const fullContent = await fs.readFile(validPath, "utf-8");
+          const fullContent = await fs.readFile(validPath, "utf8");
           const totalLength = fullContent.length;
 
           // Determine effective limit
@@ -952,7 +978,7 @@ export class AgentFileSystemHandler {
     const validPath = await this.validatePath(parsed.data.path, baseDirectory, {
       accessType: "write",
     });
-    await fs.writeFile(validPath, parsed.data.content, "utf-8");
+    await fs.writeFile(validPath, parsed.data.content, "utf8");
     return `Successfully wrote to ${parsed.data.path}`;
   }
 
@@ -1007,8 +1033,8 @@ export class AgentFileSystemHandler {
         try {
           await fs.rename(validSourcePath, validDestPath);
           return `Successfully moved ${source} to ${parsed.data.destination}`;
-        } catch (e) {
-          return `Move ${source} failed: ${JSON.stringify(e)}`;
+        } catch (error) {
+          return `Move ${source} failed: ${JSON.stringify(error)}`;
         }
       }),
     );
@@ -1023,7 +1049,7 @@ export class AgentFileSystemHandler {
     const validPath = await this.validatePath(parsed.data.path, baseDirectory, {
       accessType: "write",
     });
-    const content = await fs.readFile(validPath, "utf-8");
+    const content = await fs.readFile(validPath, "utf8");
     let modifiedContent = content;
 
     if (parsed.data.operation === "edit_lines" && parsed.data.edits) {
@@ -1049,7 +1075,7 @@ export class AgentFileSystemHandler {
     const { originalCode, updatedCode } = this.buildTruncatedDiff(content, modifiedContent, 3);
     const language = getLanguageFromFilename(validPath);
     if (!parsed.data.dryRun) {
-      await fs.writeFile(validPath, modifiedContent, "utf-8");
+      await fs.writeFile(validPath, modifiedContent, "utf8");
     }
     const response: DiffToolResponse = {
       success: true,
@@ -1151,7 +1177,7 @@ export class AgentFileSystemHandler {
       accessType: "write",
     });
 
-    const content = await fs.readFile(validPath, "utf-8");
+    const content = await fs.readFile(validPath, "utf8");
     const normalizedOldText = this.normalizeLineEndings(oldText);
     const normalizedNewText = this.normalizeLineEndings(newText);
     const normalizedContent = this.normalizeLineEndings(content);
@@ -1167,7 +1193,7 @@ export class AgentFileSystemHandler {
       return normalizedNewText;
     });
 
-    await fs.writeFile(validPath, modifiedContent, "utf-8");
+    await fs.writeFile(validPath, modifiedContent, "utf8");
 
     const { originalCode, updatedCode } = this.buildTruncatedDiff(normalizedContent, modifiedContent, 3);
     const language = getLanguageFromFilename(validPath);

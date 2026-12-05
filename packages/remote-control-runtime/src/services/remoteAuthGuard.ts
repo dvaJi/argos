@@ -1,5 +1,6 @@
-import { REMOTE_PAIR_CODE_MAX_FAILURES, type TelegramInboundEvent, type TelegramInboundMessage } from "../types";
-import { RemoteBindingStore } from "./remoteBindingStore";
+import { REMOTE_PAIR_CODE_MAX_FAILURES } from "../types";
+import type { TelegramInboundEvent, TelegramInboundMessage } from "../types";
+import type { RemoteBindingStore } from "./remoteBindingStore";
 
 export type RemoteAuthResult =
   | {

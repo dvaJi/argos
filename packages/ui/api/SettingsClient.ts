@@ -10,13 +10,15 @@ import {
   settingsListSystemFontsRoute,
   settingsUpdateRoute,
   systemOpenSettingsRoute,
-  type ConfigEntryChange,
-  type ConfigEntryKey,
-  type ConfigEntryValues,
-  type SettingsActivityInput,
-  type SettingsChange,
-  type SettingsKey,
-  type SettingsSnapshotValues,
+} from "@argos/shared-contracts/routes";
+import type {
+  ConfigEntryChange,
+  ConfigEntryKey,
+  ConfigEntryValues,
+  SettingsActivityInput,
+  SettingsChange,
+  SettingsKey,
+  SettingsSnapshotValues,
 } from "@argos/shared-contracts/routes";
 import { getArgosBridge } from "./core";
 

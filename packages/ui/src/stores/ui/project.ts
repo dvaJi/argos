@@ -119,7 +119,9 @@ export const applyBootstrapDefaultProjectPath = (path: string | null | undefined
 let listenersRegistered = false;
 
 function ensureListenersRegistered() {
-  if (listenersRegistered) return;
+  if (listenersRegistered) {
+    return;
+  }
   configClient.onDefaultProjectPathChanged(({ path }) => {
     handleDefaultProjectPathChanged(undefined, { path });
   });
@@ -131,10 +133,10 @@ ensureListenersRegistered();
 export async function loadDefaultProjectPath(): Promise<void> {
   try {
     applyBootstrapDefaultProjectPath(await configClient.getDefaultProjectPath());
-  } catch (e) {
+  } catch (error) {
     projectStore.setState((prev) => ({
       ...prev,
-      error: `Failed to load default project path: ${e}`,
+      error: `Failed to load default project path: ${error}`,
     }));
   }
 }
@@ -160,10 +162,10 @@ export async function fetchProjects(): Promise<void> {
         ...computeDefaultSelectionUpdates(merged),
       };
     });
-  } catch (e) {
+  } catch (error) {
     projectStore.setState((prev) => ({
       ...prev,
-      error: `Failed to load projects: ${e}`,
+      error: `Failed to load projects: ${error}`,
     }));
   }
 }
@@ -172,10 +174,10 @@ async function fetchEnvironments(): Promise<void> {
   try {
     const envs = await projectClient.listEnvironments();
     projectStore.setState((prev) => ({ ...prev, environments: envs }));
-  } catch (e) {
+  } catch (error) {
     projectStore.setState((prev) => ({
       ...prev,
-      error: `Failed to load environments: ${e}`,
+      error: `Failed to load environments: ${error}`,
     }));
   }
 }
@@ -197,12 +199,12 @@ export async function setDefaultProject(path: string | null): Promise<void> {
   try {
     await configClient.setDefaultProjectPath(normalizedPath);
     handleDefaultProjectPathChanged(undefined, { path: normalizedPath });
-  } catch (e) {
+  } catch (error) {
     projectStore.setState((prev) => ({
       ...prev,
-      error: `Failed to update default project path: ${e}`,
+      error: `Failed to update default project path: ${error}`,
     }));
-    throw e;
+    throw error;
   }
 }
 
@@ -213,12 +215,12 @@ export async function clearDefaultProject(): Promise<void> {
 export async function openDirectory(path: string): Promise<void> {
   try {
     await projectClient.openDirectory(path);
-  } catch (e) {
+  } catch (error) {
     projectStore.setState((prev) => ({
       ...prev,
-      error: `Failed to open directory: ${e}`,
+      error: `Failed to open directory: ${error}`,
     }));
-    throw e;
+    throw error;
   }
 }
 
@@ -235,7 +237,9 @@ export async function selectProjectFolder(
   reason: ProjectSelectionSource = "manual",
 ): Promise<void> {
   const path = selectedPath.trim();
-  if (!path) return;
+  if (!path) {
+    return;
+  }
   const name = path.split(/[/\\]/).pop() ?? path;
   projectStore.setState((prev) => {
     const nextProjects = prev.projects.filter((project) => project.path !== path);
@@ -257,7 +261,9 @@ export function useProjectStore() {
  * current selection is empty or came from a default.
  */
 export function swapProjectForAgent(nextAgentId: string, prevAgentId: string | null): void {
-  if (nextAgentId === prevAgentId) return;
+  if (nextAgentId === prevAgentId) {
+    return;
+  }
 
   projectStore.setState((prev) => {
     const updatedByAgent = { ...prev.projectByAgentId };

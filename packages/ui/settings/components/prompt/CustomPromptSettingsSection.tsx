@@ -23,7 +23,8 @@ import {
   AlertDialogTrigger,
 } from "#shadcn/components/ui/alert-dialog";
 import { downloadBlob } from "#/lib/download";
-import PromptEditorSheet, { type PromptForm } from "./PromptEditorSheet";
+import PromptEditorSheet from "./PromptEditorSheet";
+import type { PromptForm } from "./PromptEditorSheet";
 import type { Prompt } from "@argos/shared/presenter";
 type PromptItem = Prompt;
 const getSourceLabel = (source?: string) => {
@@ -39,14 +40,20 @@ const getSourceLabel = (source?: string) => {
   }
 };
 const safeClone = (obj: unknown): unknown => {
-  if (obj === null || typeof obj !== "object") return obj;
-  if (obj instanceof Date) return new Date(obj.getTime());
-  if (Array.isArray(obj)) return obj.map(safeClone);
+  if (obj === null || typeof obj !== "object") {
+    return obj;
+  }
+  if (obj instanceof Date) {
+    return new Date(obj.getTime());
+  }
+  if (Array.isArray(obj)) {
+    return obj.map(safeClone);
+  }
   const cloned: Record<string, unknown> = {};
   for (const key in obj as Record<string, unknown>) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {
       const value = (obj as Record<string, unknown>)[key];
-      if (typeof value !== "function" && typeof value !== "symbol" && typeof value !== "undefined") {
+      if (typeof value !== "function" && typeof value !== "symbol" && value !== undefined) {
         cloned[key] = safeClone(value);
       }
     }
@@ -60,8 +67,10 @@ interface CustomPromptSettingsSectionHandle {
 const getContent = (prompt: PromptItem) => prompt.content ?? "";
 const formatDate = (id: string) => {
   try {
-    const timestamp = parseInt(id);
-    if (isNaN(timestamp)) return "Custom";
+    const timestamp = Number.parseInt(id);
+    if (Number.isNaN(timestamp)) {
+      return "Custom";
+    }
     return new Date(timestamp).toLocaleDateString();
   } catch {
     return "Custom";
@@ -221,8 +230,11 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
     const toggleShowMore = (id: string) => {
       setExpandedPrompts((prev) => {
         const next = new Set(prev);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
+        if (next.has(id)) {
+          next.delete(id);
+        } else {
+          next.add(id);
+        }
         return next;
       });
     };
@@ -345,7 +357,9 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
       input.accept = ".json";
       input.onchange = async (event) => {
         const file = (event.target as HTMLInputElement).files?.[0];
-        if (!file) return;
+        if (!file) {
+          return;
+        }
         const reader = new FileReader();
         reader.onload = async (e) => {
           try {
@@ -365,10 +379,18 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
             let addedCount = 0;
             for (const item of imported) {
               const timestamp = Date.now();
-              if (!item.id) item.id = `${timestamp}${Math.random().toString(36).slice(2, 11)}`;
-              if (!item.source) item.source = "imported";
-              if (item.enabled === undefined) item.enabled = true;
-              if (!item.createdAt) item.createdAt = timestamp;
+              if (!item.id) {
+                item.id = `${timestamp}${Math.random().toString(36).slice(2, 11)}`;
+              }
+              if (!item.source) {
+                item.source = "imported";
+              }
+              if (item.enabled === undefined) {
+                item.enabled = true;
+              }
+              if (!item.createdAt) {
+                item.createdAt = timestamp;
+              }
               item.updatedAt = timestamp;
               if (currentMap.has(item.id)) {
                 const idx = current.findIndex((p) => p.id === item.id);
@@ -416,7 +438,9 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
       let cancelled = false;
       void (async () => {
         await loadCustomPrompts();
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setPrompts(
           promptsStoreInstance.state.prompts.map((p) => ({
             ...p,
@@ -464,7 +488,9 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
           prompt={editingPrompt}
           onUpdateOpen={(open) => {
             setEditorOpen(open);
-            if (!open) setEditingPrompt(null);
+            if (!open) {
+              setEditingPrompt(null);
+            }
           }}
           onSubmit={handleEditorSubmit}
         />

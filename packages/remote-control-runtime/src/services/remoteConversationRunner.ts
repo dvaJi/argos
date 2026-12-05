@@ -11,17 +11,16 @@ import type {
 } from "@argos/shared/types/agent-interface";
 import type { SearchResult } from "@argos/shared/types/core/search";
 import type { RemoteConfigPort, AgentSessionPort, GenerationPort, FilePort } from "../ports";
-import {
-  TELEGRAM_RECENT_SESSION_LIMIT,
-  type RemoteDeliverySegment,
-  TELEGRAM_STREAM_POLL_INTERVAL_MS,
-  type RemoteEndpointBindingMeta,
-  type RemoteGeneratedImageAsset,
-  type RemoteInputAttachment,
-  type RemoteRenderableBlock,
-  type RemotePendingInteraction,
-  type TelegramAgentOption,
-  type TelegramModelProviderOption,
+import { TELEGRAM_RECENT_SESSION_LIMIT, TELEGRAM_STREAM_POLL_INTERVAL_MS } from "../types";
+import type {
+  RemoteDeliverySegment,
+  RemoteEndpointBindingMeta,
+  RemoteGeneratedImageAsset,
+  RemoteInputAttachment,
+  RemoteRenderableBlock,
+  RemotePendingInteraction,
+  TelegramAgentOption,
+  TelegramModelProviderOption,
 } from "../types";
 import { resolveAcpAgentAlias } from "@argos/shared/utils/acpAgentAlias";
 import { safeParseAssistantBlocks } from "../telegram/telegramOutbound";
@@ -37,7 +36,7 @@ import {
   buildRemoteStreamText,
   buildRemoteStatusText,
 } from "./remoteBlockRenderer";
-import { RemoteBindingStore } from "./remoteBindingStore";
+import type { RemoteBindingStore } from "./remoteBindingStore";
 import { collectPendingInteraction } from "./remoteInteraction";
 
 const sleep = async (ms: number): Promise<void> => {
@@ -97,7 +96,7 @@ const IMGCACHE_URL_PREFIX = "imgcache://";
 const isInvalidPathSegment = (value: string): boolean => value.length === 0 || value === "." || value === "..";
 
 const sanitizePathSegment = (value: string | null | undefined, fallback: string): string => {
-  const unsafeCharacters = '\\/:*?"<>|';
+  const unsafeCharacters = String.raw`\/:*?"<>|`;
   const normalized =
     value
       ?.trim()
@@ -168,7 +167,7 @@ const resolveCachedImagePath = (source: string): string => {
 };
 
 const decodeBase64Image = (value: string, label: string): Buffer => {
-  const data = Buffer.from(value.replace(/\s/g, ""), "base64");
+  const data = Buffer.from(value.replaceAll(/\s/g, ""), "base64");
   if (data.length === 0) {
     throw new Error(`Invalid ${label} image data.`);
   }

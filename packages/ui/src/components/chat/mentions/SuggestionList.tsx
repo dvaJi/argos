@@ -55,19 +55,25 @@ const SuggestionList = forwardRef<
   }, [selectedIndex]);
   const selectIndex = (index: number) => {
     const item = filteredItems[index];
-    if (!item) return;
+    if (!item) {
+      return;
+    }
     command(item);
   };
   const onKeyDown = ({ event }: { event: KeyboardEvent }): boolean => {
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      if (!filteredItems.length) return true;
+      if (!filteredItems.length) {
+        return true;
+      }
       setSelectedIndex((prev) => (prev + filteredItems.length - 1) % filteredItems.length);
       return true;
     }
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      if (!filteredItems.length) return true;
+      if (!filteredItems.length) {
+        return true;
+      }
       setSelectedIndex((prev) => (prev + 1) % filteredItems.length);
       return true;
     }

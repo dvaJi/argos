@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
-import { type ManualSection, rankSections, tokenize } from "./manualTool";
+import { rankSections, tokenize } from "./manualTool";
+import type { ManualSection } from "./manualTool";
 
-const MAX_SECTIONS = 5_000;
+const MAX_SECTIONS = 5000;
 const CACHE_MS = 60_000;
 
 export class DaemonManualRuntime {
@@ -14,7 +15,9 @@ export class DaemonManualRuntime {
   async search(query: string, limit = 5): Promise<string> {
     const sections = await this.loadSections();
     const matches = rankSections(sections, query, limit);
-    if (matches.length === 0) return `No documentation matched "${query}".`;
+    if (matches.length === 0) {
+      return `No documentation matched "${query}".`;
+    }
     const terms = tokenize(query);
     return matches
       .map((section) => {
@@ -32,8 +35,12 @@ export class DaemonManualRuntime {
   }
 
   private async loadSections(): Promise<Array<ManualSection>> {
-    if (this.sections && Date.now() - this.loadedAt < CACHE_MS) return this.sections;
-    if (this.loading) return this.loading;
+    if (this.sections && Date.now() - this.loadedAt < CACHE_MS) {
+      return this.sections;
+    }
+    if (this.loading) {
+      return this.loading;
+    }
     this.loading = this.readAll().then(
       (sections) => {
         this.sections = sections;
@@ -57,13 +64,19 @@ export class DaemonManualRuntime {
       path.resolve(path.dirname(process.execPath), "docs"),
     ];
     const root = roots.find((candidate) => existsSync(candidate));
-    if (!root) return [];
+    if (!root) {
+      return [];
+    }
     const files = await collectMarkdown(root);
     const sections: Array<ManualSection> = [];
     for (const file of files) {
-      if (sections.length >= MAX_SECTIONS) break;
+      if (sections.length >= MAX_SECTIONS) {
+        break;
+      }
       const relative = path.relative(root, file).split(path.sep).join("/");
-      if (relative.startsWith("archives/")) continue;
+      if (relative.startsWith("archives/")) {
+        continue;
+      }
       let text: string;
       try {
         text = await Bun.file(file).text();
@@ -86,10 +99,15 @@ async function collectMarkdown(root: string): Promise<Array<string>> {
       return;
     }
     for (const entry of entries) {
-      if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      if (entry.name.startsWith(".") || entry.name === "node_modules") {
+        continue;
+      }
       const full = path.join(directory, entry.name);
-      if (entry.isDirectory()) await walk(full);
-      else if (entry.isFile() && entry.name.endsWith(".md")) files.push(full);
+      if (entry.isDirectory()) {
+        await walk(full);
+      } else if (entry.isFile() && entry.name.endsWith(".md")) {
+        files.push(full);
+      }
     }
   };
   await walk(root);
@@ -102,7 +120,9 @@ function chunkMarkdown(filePath: string, text: string): Array<ManualSection> {
   let body: Array<string> = [];
   const flush = () => {
     const content = body.join("\n").trim();
-    if (content.length > 0) sections.push({ path: filePath, heading, body: content });
+    if (content.length > 0) {
+      sections.push({ path: filePath, heading, body: content });
+    }
     body = [];
   };
   for (const line of text.split(/\r?\n/)) {

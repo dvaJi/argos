@@ -1,4 +1,5 @@
-import { type FC, type HTMLAttributes, type KeyboardEvent, type RefObject, useState, useRef } from "react";
+import { useState, useRef } from "react";
+import type { FC, HTMLAttributes, KeyboardEvent, RefObject } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import {
@@ -73,7 +74,9 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
   const canManageMemory = !isReadOnly && Boolean(currentSession?.agentId) && currentAgent?.type === "argos";
   const openMemoryDialog = async () => {
     const agentId = currentSession?.agentId;
-    if (!agentId) return;
+    if (!agentId) {
+      return;
+    }
     setMemoryCapabilities({});
     try {
       const configClient = createConfigClient();
@@ -99,7 +102,9 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
     setIsRenaming(false);
   };
   const openRenameDialog = async () => {
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      return;
+    }
     setRenameValue(currentTitle);
     setIsRenaming(true);
     requestAnimationFrame(() => {
@@ -111,7 +116,9 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
     resetRenameState();
   };
   const handleRenameConfirm = async () => {
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      return;
+    }
     const normalized = renameValue.trim();
     if (!normalized) {
       resetRenameState();
@@ -129,7 +136,9 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
     }
   };
   const handleRenameInputKeydown = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     if (event.key === "Enter") {
       event.preventDefault();
       void handleRenameConfirm();
@@ -158,7 +167,9 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
     }
   }
   const handleClearConfirm = async () => {
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      return;
+    }
     try {
       await sessionStore.clearSessionMessages(sessionId);
     } catch (error) {
@@ -167,7 +178,9 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
     setClearDialogOpen(false);
   };
   const handleDeleteConfirm = async () => {
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      return;
+    }
     try {
       await sessionStore.deleteSession(sessionId);
     } catch (error) {
@@ -176,7 +189,9 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
     setDeleteDialogOpen(false);
   };
   const handleMoveConfirm = async (payload: { targetAgentId: string }) => {
-    if (!canMoveConversation) return;
+    if (!canMoveConversation) {
+      return;
+    }
     setMoveDialogBusy(true);
     setMoveDialogError(null);
     try {
@@ -206,7 +221,9 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
     }
   };
   const handleBackToParent = async () => {
-    if (!parentSessionId) return;
+    if (!parentSessionId) {
+      return;
+    }
     try {
       await sessionStore.selectSession(parentSessionId);
     } catch (error) {
@@ -214,15 +231,21 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
     }
   };
   const openClearDialog = () => {
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      return;
+    }
     setClearDialogOpen(true);
   };
   const openDeleteDialog = () => {
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      return;
+    }
     setDeleteDialogOpen(true);
   };
   const openMoveDialog = async () => {
-    if (!canMoveConversation) return;
+    if (!canMoveConversation) {
+      return;
+    }
     setMoveDialogError(null);
     if (agentStore.agents.length === 0) {
       await agentStore.fetchAgents();
@@ -230,7 +253,9 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
     setMoveDialogOpen(true);
   };
   const handleTogglePin = async () => {
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      return;
+    }
     try {
       await sessionStore.toggleSessionPinned(sessionId, !isPinned);
     } catch (error) {

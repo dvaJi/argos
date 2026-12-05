@@ -1,6 +1,6 @@
 import { BaseFileAdapter } from "./BaseFileAdapter";
-import fs from "fs/promises";
-import path from "path";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { callImageProcessingRoute } from "./imageProcessingRoute";
 // import { VisionService } from '../llm/VisionService'
 // import { loadVisionConfig } from '../../utils/env'
@@ -46,7 +46,7 @@ export class ImageFileAdapter extends BaseFileAdapter {
     } catch (error) {
       console.error("Error extracting image metadata:", error);
       // Fallback to file extension
-      this.imageMetadata.format = path.extname(this.filePath).substring(1).toLowerCase();
+      this.imageMetadata.format = path.extname(this.filePath).slice(1).toLowerCase();
     }
   }
 

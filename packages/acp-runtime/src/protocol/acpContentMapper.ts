@@ -1,7 +1,8 @@
 import type * as schema from "@agentclientprotocol/sdk/unstable";
 import type { AcpConfigState } from "@argos/shared/presenter";
 import type { AssistantMessageBlock } from "@argos/shared/chat";
-import { createStreamEvent, type LLMCoreStreamEvent } from "@argos/shared/types/core/llm-events";
+import { createStreamEvent } from "@argos/shared/types/core/llm-events";
+import type { LLMCoreStreamEvent } from "@argos/shared/types/core/llm-events";
 import { normalizeAcpConfigState } from "./acpConfigState";
 
 export interface PlanEntry {
@@ -105,11 +106,15 @@ export class AcpContentMapper {
       this.compactionStates,
     ] as Array<Map<string, unknown>>) {
       for (const key of store.keys()) {
-        if (key.startsWith(prefix)) store.delete(key);
+        if (key.startsWith(prefix)) {
+          store.delete(key);
+        }
       }
     }
     for (const key of this.messageStreamed) {
-      if (key.startsWith(prefix)) this.messageStreamed.delete(key);
+      if (key.startsWith(prefix)) {
+        this.messageStreamed.delete(key);
+      }
     }
   }
 
@@ -213,7 +218,9 @@ export class AcpContentMapper {
     channel: "text" | "reasoning",
     payload: MappedContent,
   ) {
-    if (!content) return;
+    if (!content) {
+      return;
+    }
 
     switch (content.type) {
       case "text":
@@ -269,7 +276,9 @@ export class AcpContentMapper {
     payload: MappedContent,
   ) {
     const toolCallId = update.toolCallId;
-    if (!toolCallId) return;
+    if (!toolCallId) {
+      return;
+    }
 
     const rawTitle = "title" in update ? (update.title ?? undefined) : undefined;
     const title = typeof rawTitle === "string" ? rawTitle.trim() || undefined : undefined;
@@ -353,7 +362,9 @@ export class AcpContentMapper {
     payload: MappedContent,
   ) {
     const entries = this.mapPlanEntries(update.entries);
-    if (!entries.length) return;
+    if (!entries.length) {
+      return;
+    }
     this.pushPlanEntries(entries, payload);
   }
 
@@ -375,7 +386,9 @@ export class AcpContentMapper {
     payload: MappedContent,
   ) {
     const title = typeof update.title === "string" ? update.title.trim() : "";
-    if (!title) return;
+    if (!title) {
+      return;
+    }
     const description = typeof update.description === "string" ? update.description.trim() : "";
     const prefix = update.severity === "error" ? "Error" : update.severity === "warning" ? "Warning" : undefined;
     const text = `${prefix ? `${prefix}: ` : ""}${title}${description ? ` — ${description}` : ""}`;
@@ -428,7 +441,7 @@ export class AcpContentMapper {
           .filter((block): block is Extract<schema.ContentBlock, { type: "text" }> => block.type === "text")
           .map((block) => block.text)
           .join(" ")
-          .replace(/\s+/g, " ")
+          .replaceAll(/\s+/g, " ")
           .trim(),
       )
       .filter(Boolean);
@@ -454,7 +467,9 @@ export class AcpContentMapper {
     sessionId: string,
   ) {
     const cursorId = update.cursorId;
-    if (!cursorId) return;
+    if (!cursorId) {
+      return;
+    }
     let cursors = this.sessionCursors.get(sessionId);
     if (!cursors) {
       cursors = new Map();
@@ -480,8 +495,12 @@ export class AcpContentMapper {
             : typeof anchor.compactionId === "string"
               ? anchor.compactionId
               : undefined;
-      if (anchorId) entry.anchorId = anchorId;
-      if (typeof anchor.position === "string") entry.position = anchor.position;
+      if (anchorId) {
+        entry.anchorId = anchorId;
+      }
+      if (typeof anchor.position === "string") {
+        entry.position = anchor.position;
+      }
     }
 
     if (update.capabilities !== undefined) {
@@ -517,9 +536,15 @@ export class AcpContentMapper {
     recipientSessionId?: string | null,
   ): string | undefined {
     const stored = this.messageOwners.get(this.messageOwnerKey(parentSessionId, messageId));
-    if (stored && stored !== parentSessionId) return stored;
-    if (senderSessionId && senderSessionId !== parentSessionId) return senderSessionId;
-    if (recipientSessionId && recipientSessionId !== parentSessionId) return recipientSessionId;
+    if (stored && stored !== parentSessionId) {
+      return stored;
+    }
+    if (senderSessionId && senderSessionId !== parentSessionId) {
+      return senderSessionId;
+    }
+    if (recipientSessionId && recipientSessionId !== parentSessionId) {
+      return recipientSessionId;
+    }
     return undefined;
   }
 
@@ -542,15 +567,23 @@ export class AcpContentMapper {
     sessionId: string,
   ) {
     const childSessionId = update.sessionId;
-    if (!childSessionId) return;
+    if (!childSessionId) {
+      return;
+    }
     const key = this.subagentSessionKey(sessionId, childSessionId);
     const entry = this.subagentSessions.get(key) ?? {};
-    if (update.title !== undefined) entry.title = update.title ?? undefined;
-    if (update.description !== undefined) entry.description = update.description ?? undefined;
+    if (update.title !== undefined) {
+      entry.title = update.title ?? undefined;
+    }
+    if (update.description !== undefined) {
+      entry.description = update.description ?? undefined;
+    }
     this.subagentSessions.set(key, entry);
 
     const state = update.state ?? undefined;
-    if (!state) return; // omitted = unchanged; null = clear activity (nothing to render)
+    if (!state) {
+      return;
+    } // omitted = unchanged; null = clear activity (nothing to render)
 
     const stateView = state as { state?: unknown; error?: unknown };
     const stateName = typeof stateView.state === "string" ? stateView.state : undefined;
@@ -575,7 +608,9 @@ export class AcpContentMapper {
     sessionId: string,
   ) {
     const messageId = update.messageId;
-    if (!messageId) return;
+    if (!messageId) {
+      return;
+    }
     const ownerKey = this.messageOwnerKey(sessionId, messageId);
     const childSessionId = this.resolveMessageChild(
       sessionId,
@@ -588,11 +623,17 @@ export class AcpContentMapper {
     if (childSessionId) {
       this.messageOwners.set(ownerKey, childSessionId);
     }
-    if (!childSessionId) return;
+    if (!childSessionId) {
+      return;
+    }
 
     const content = Array.isArray(update.content) ? update.content : [];
-    if (!content.length) return; // null/[] clears the content; nothing to render
-    if (this.messageStreamed.has(ownerKey)) return; // chunks already streamed this message
+    if (!content.length) {
+      return;
+    } // null/[] clears the content; nothing to render
+    if (this.messageStreamed.has(ownerKey)) {
+      return;
+    } // chunks already streamed this message
     this.messageStreamed.add(ownerKey);
 
     const text = this.contentBlocksToText(content);
@@ -611,7 +652,9 @@ export class AcpContentMapper {
     sessionId: string,
   ) {
     const messageId = update.messageId;
-    if (!messageId) return;
+    if (!messageId) {
+      return;
+    }
     let childSessionId = this.resolveMessageChild(sessionId, messageId);
     if (!childSessionId) {
       // Chunks carry no sender field. When the parent has exactly one child
@@ -643,7 +686,9 @@ export class AcpContentMapper {
     payload: MappedContent,
   ) {
     const modeId = update.currentModeId;
-    if (!modeId) return;
+    if (!modeId) {
+      return;
+    }
 
     // Store mode change
     payload.currentModeId = modeId;
@@ -665,7 +710,9 @@ export class AcpContentMapper {
     const commands = (update.availableCommands ?? [])
       .map((command) => {
         const name = typeof command.name === "string" ? command.name.trim() : "";
-        if (!name) return null;
+        if (!name) {
+          return null;
+        }
         const description = typeof command.description === "string" ? command.description.trim() : "";
         const hint = command.input?.hint;
         return {
@@ -817,13 +864,15 @@ export class AcpContentMapper {
   }
 
   private buildToolCallReasoning(title?: string, status?: schema.ToolCallStatus | null): string | null {
-    const statusText = status ? status.replace(/_/g, " ") : undefined;
+    const statusText = status ? status.replaceAll("_", " ") : undefined;
     const segments = ["Tool call", title, statusText].filter(Boolean);
     return segments.length ? segments.join(" - ") : null;
   }
 
   private emitToolCallStartIfNeeded(state: ToolCallState, payload: MappedContent) {
-    if (state.started) return;
+    if (state.started) {
+      return;
+    }
     state.started = true;
     payload.events.push(createStreamEvent.toolCallStart(state.toolCallId, state.toolName));
   }

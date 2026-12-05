@@ -1,4 +1,4 @@
-import { type FC } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import type { AgentPlanStepStatus } from "@argos/shared/types/agent-plan";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
@@ -12,30 +12,48 @@ interface MessageBlockPlanProps {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const normalizeStatus = (value: unknown): AgentPlanStepStatus => {
-  if (value === "completed" || value === "done") return "completed";
-  if (value === "in_progress") return "in_progress";
+  if (value === "completed" || value === "done") {
+    return "completed";
+  }
+  if (value === "in_progress") {
+    return "in_progress";
+  }
   return "pending";
 };
 const getStatusIcon = (status: AgentPlanStepStatus): string => {
-  if (status === "completed") return "lucide:circle-check";
-  if (status === "in_progress") return "lucide:loader-circle";
+  if (status === "completed") {
+    return "lucide:circle-check";
+  }
+  if (status === "in_progress") {
+    return "lucide:loader-circle";
+  }
   return "lucide:circle";
 };
 const getStatusIconClass = (status: AgentPlanStepStatus): string => {
-  if (status === "completed") return "text-muted-foreground";
-  if (status === "in_progress") return "animate-spin text-primary";
+  if (status === "completed") {
+    return "text-muted-foreground";
+  }
+  if (status === "in_progress") {
+    return "animate-spin text-primary";
+  }
   return "text-muted-foreground/80";
 };
 export const MessageBlockPlan: FC<MessageBlockPlanProps> = ({ block }) => {
   const entries = (() => {
     const rawEntries = block.extra?.plan_entries;
-    if (!Array.isArray(rawEntries)) return [];
+    if (!Array.isArray(rawEntries)) {
+      return [];
+    }
     return rawEntries
       .map((entry) => {
-        if (!isRecord(entry)) return null;
+        if (!isRecord(entry)) {
+          return null;
+        }
         const rawLabel = typeof entry.step === "string" ? entry.step : entry.content;
         const label = typeof rawLabel === "string" ? rawLabel.trim() : "";
-        if (!label) return null;
+        if (!label) {
+          return null;
+        }
         return {
           label,
           status: normalizeStatus(entry.status),
@@ -45,7 +63,9 @@ export const MessageBlockPlan: FC<MessageBlockPlanProps> = ({ block }) => {
   })();
   const explanation = (() => {
     const value = block.extra?.plan_explanation;
-    if (typeof value === "string" && value.trim()) return value.trim();
+    if (typeof value === "string" && value.trim()) {
+      return value.trim();
+    }
     return block.content?.trim() ?? "";
   })();
   const totalCount = entries.length;

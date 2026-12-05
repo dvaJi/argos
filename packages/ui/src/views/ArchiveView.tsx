@@ -13,7 +13,8 @@ import {
   DialogTitle,
 } from "#shadcn/components/ui/dialog";
 import { useAgentStore } from "#/stores/ui/agent";
-import { deleteSession, mapToUISession, selectSession, unarchiveSession, type UISession } from "#/stores/ui/session";
+import { deleteSession, mapToUISession, selectSession, unarchiveSession } from "#/stores/ui/session";
+import type { UISession } from "#/stores/ui/session";
 import { notifySessionDeleted } from "#/stores/ui/threadSidebar";
 import AgentAvatar from "#/components/icons/AgentAvatar";
 import DeleteConversationDialog from "#/components/DeleteConversationDialog";
@@ -63,10 +64,14 @@ export default function ArchiveView() {
   const loadInto = useCallback((isCancelled: () => boolean = () => false) => {
     loadArchivedSessions().then(
       (sessions) => {
-        if (!isCancelled()) setArchived(sessions);
+        if (!isCancelled()) {
+          setArchived(sessions);
+        }
       },
       (loadError: unknown) => {
-        if (isCancelled()) return;
+        if (isCancelled()) {
+          return;
+        }
         setError(`Failed to load archived threads: ${String(loadError)}`);
         setArchived([]);
       },
@@ -79,7 +84,9 @@ export default function ArchiveView() {
     const isCancelled = () => cancelled;
     loadInto(isCancelled);
     const unsubscribe = sessionClient.onUpdated(() => {
-      if (!batchRunningRef.current) loadInto(isCancelled);
+      if (!batchRunningRef.current) {
+        loadInto(isCancelled);
+      }
     });
     return () => {
       cancelled = true;
@@ -121,7 +128,9 @@ export default function ArchiveView() {
   };
   const removeAll = () =>
     run(async () => {
-      for (const session of archived ?? []) await remove(session);
+      for (const session of archived ?? []) {
+        await remove(session);
+      }
     }, "Failed to delete some archived threads.");
 
   return (
@@ -190,7 +199,9 @@ export default function ArchiveView() {
                     data-testid="archive-row"
                     onClick={() => void open(session)}
                     onKeyDown={(event) => {
-                      if (event.target !== event.currentTarget) return;
+                      if (event.target !== event.currentTarget) {
+                        return;
+                      }
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
                         void open(session);
@@ -257,7 +268,9 @@ export default function ArchiveView() {
         onConfirm={() => {
           const target = deleteTarget;
           setDeleteTarget(null);
-          if (target) void run(() => remove(target), `Failed to delete "${target.title || "Untitled session"}".`);
+          if (target) {
+            void run(() => remove(target), `Failed to delete "${target.title || "Untitled session"}".`);
+          }
         }}
       />
 

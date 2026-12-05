@@ -7,16 +7,28 @@ interface ToolCallPreviewProps {
 }
 
 const isBlockError = (block: ProcessedPart, blockStatus?: string): boolean => {
-  if (block.tool_call?.status === "error") return true;
-  if (blockStatus !== "loading" && block.loading) return true;
-  if (blockStatus !== "loading" && block.tool_call?.status === "calling") return true;
-  if (blockStatus !== "loading" && block.tool_call?.status === "response") return true;
+  if (block.tool_call?.status === "error") {
+    return true;
+  }
+  if (blockStatus !== "loading" && block.loading) {
+    return true;
+  }
+  if (blockStatus !== "loading" && block.tool_call?.status === "calling") {
+    return true;
+  }
+  if (blockStatus !== "loading" && block.tool_call?.status === "response") {
+    return true;
+  }
   return false;
 };
 
 const getToolCallStatus = (block: ProcessedPart, blockStatus?: string): string => {
-  if (!block.tool_call) return "";
-  if (isBlockError(block, blockStatus)) return "Error";
+  if (!block.tool_call) {
+    return "";
+  }
+  if (isBlockError(block, blockStatus)) {
+    return "Error";
+  }
   switch (block.tool_call.status) {
     case "calling":
       return "Calling...";

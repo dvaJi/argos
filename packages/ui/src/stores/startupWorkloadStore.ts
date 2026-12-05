@@ -37,7 +37,9 @@ export function useStartupWorkloadStore() {
   const [connected, setConnected] = useState(false);
   const unsubscribeRef = useRef<(() => void) | null>(null);
   const connect = () => {
-    if (connected) return;
+    if (connected) {
+      return;
+    }
     unsubscribeRef.current = startupClient.onWorkloadChanged((payload) => {
       setRunIds((prev) => ({
         ...prev,

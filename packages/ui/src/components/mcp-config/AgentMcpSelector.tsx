@@ -1,4 +1,5 @@
-import { type FC, useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import type { FC } from "react";
 import { createConfigClient } from "#api/ConfigClient";
 import { Checkbox } from "#shadcn/components/ui/checkbox";
 import { useToast } from "#/components/use-toast";
@@ -77,7 +78,9 @@ const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => 
           configClient.getMcpServers(),
           configClient.getAcpSharedMcpSelections(),
         ]);
-        if (!loadLiveRef.current) return;
+        if (!loadLiveRef.current) {
+          return;
+        }
         const filtered = Object.entries(servers ?? {}).flatMap(([name, config]) =>
           isPluginOwnedServerConfig(config)
             ? []
@@ -98,7 +101,9 @@ const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => 
         onUpdateSelectionsRef.current?.(next);
         setLoading(false);
       } catch (error) {
-        if (!loadLiveRef.current) return;
+        if (!loadLiveRef.current) {
+          return;
+        }
         setLoading(false);
         throw error;
       }

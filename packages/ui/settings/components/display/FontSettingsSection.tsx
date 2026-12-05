@@ -37,7 +37,9 @@ const FALLBACK_FONTS = [
 const PREVIEW_FALLBACK = "ui-sans-serif, system-ui, sans-serif";
 function buildFontPreview(font: string): string {
   const normalized = (font || "").trim();
-  if (!normalized) return PREVIEW_FALLBACK;
+  if (!normalized) {
+    return PREVIEW_FALLBACK;
+  }
   const wrapped = /\s/.test(normalized) && !normalized.includes(",") ? `"${normalized}"` : normalized;
   return `${wrapped}, ${PREVIEW_FALLBACK}`;
 }

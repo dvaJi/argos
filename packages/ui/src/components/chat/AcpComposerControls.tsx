@@ -36,7 +36,9 @@ const AcpComposerControls = ({ acpDraftSessionId = null }: { acpDraftSessionId?:
   // and the bound draft session, so the agent's model/mode chips are editable
   // before the first message.
   const preSessionAcpAgentId = (() => {
-    if (hasActiveSession) return null;
+    if (hasActiveSession) {
+      return null;
+    }
     const effective = resolveEffectiveAgent({
       agents: agentState.agents,
       selectedAgentId: agentState.selectedAgentId,
@@ -57,19 +59,27 @@ const AcpComposerControls = ({ acpDraftSessionId = null }: { acpDraftSessionId?:
       ? getSelectedProject()?.path?.trim() || null
       : null;
   const resolveModelIconId = (providerId?: string | null, modelId?: string | null): string => {
-    if (providerId === "acp" && modelId) return modelId;
+    if (providerId === "acp" && modelId) {
+      return modelId;
+    }
     return providerId || "anthropic";
   };
   const resolveModelName = (providerId?: string | null, modelId?: string | null): string => {
-    if (!modelId) return "";
+    if (!modelId) {
+      return "";
+    }
     if (providerId) {
       const hit = getChatSelectableModelGroups()
         .flatMap((group) => group.models)
         .find((model) => model.providerId === providerId && model.id === modelId);
-      if (hit) return hit.name;
+      if (hit) {
+        return hit.name;
+      }
     }
     const found = modelStore.findModelByIdOrName(modelId);
-    if (found) return found.model.name;
+    if (found) {
+      return found.model.name;
+    }
     return modelId;
   };
   const acp = useChatStatusBarAcpConfig({
@@ -90,7 +100,9 @@ const AcpComposerControls = ({ acpDraftSessionId = null }: { acpDraftSessionId?:
   }, [acp.syncAcpConfigOptions]);
   useEffect(() => {
     // Re-sync on agent switch; a project switch rebinds the draft session id.
-    if (!isAcpContext || !activeAcpAgentId) return;
+    if (!isAcpContext || !activeAcpAgentId) {
+      return;
+    }
     if (activeAcpSessionId) {
       void syncAcpConfigOptionsRef.current();
       return;
@@ -99,7 +111,9 @@ const AcpComposerControls = ({ acpDraftSessionId = null }: { acpDraftSessionId?:
     // settles so the chips can show the agent's current model/mode read-only.
     let cancelled = false;
     const cancel = scheduleStartupDeferredTask(async () => {
-      if (!cancelled) await syncAcpConfigOptionsRef.current();
+      if (!cancelled) {
+        await syncAcpConfigOptionsRef.current();
+      }
     });
     return () => {
       cancelled = true;

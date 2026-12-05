@@ -39,7 +39,9 @@ const stripGitSuffix = (name: string): string => name.replace(/\.git$/i, "");
 
 function github(owner: string, rawRepo: string): ParsedRepositoryInput | null {
   const repo = stripGitSuffix(rawRepo);
-  if (!repo || repo === "." || repo === "..") return null;
+  if (!repo || repo === "." || repo === "..") {
+    return null;
+  }
   return {
     kind: "github",
     owner,
@@ -69,23 +71,35 @@ export function repositoryFolderName(cloneUrl: string): string | null {
  */
 export function parseRepositoryInput(input: string): ParsedRepositoryInput | null {
   const trimmed = input.trim();
-  if (!trimmed || trimmed.startsWith("-") || /\s/.test(trimmed)) return null;
+  if (!trimmed || trimmed.startsWith("-") || /\s/.test(trimmed)) {
+    return null;
+  }
 
   const shorthand = SHORTHAND_RE.exec(trimmed);
-  if (shorthand) return github(shorthand[1]!, shorthand[2]!);
+  if (shorthand) {
+    return github(shorthand[1]!, shorthand[2]!);
+  }
 
   const githubHttp = GITHUB_HTTP_RE.exec(trimmed);
-  if (githubHttp) return github(githubHttp[1]!, githubHttp[2]!);
+  if (githubHttp) {
+    return github(githubHttp[1]!, githubHttp[2]!);
+  }
 
   const githubSsh = GITHUB_SSH_RE.exec(trimmed);
-  if (githubSsh) return github(githubSsh[1]!, githubSsh[2]!);
+  if (githubSsh) {
+    return github(githubSsh[1]!, githubSsh[2]!);
+  }
 
   // Any other github.com URL (an owner page, a gist, …) is not a repository.
-  if (/^(?:[a-z+]+:\/\/)?(?:[^@/\s]+@)?(?:www\.)?github\.com[:/]/i.test(trimmed)) return null;
+  if (/^(?:[a-z+]+:\/\/)?(?:[^@/\s]+@)?(?:www\.)?github\.com[:/]/i.test(trimmed)) {
+    return null;
+  }
 
   if (URL_SCHEME_RE.test(trimmed) || SCP_LIKE_RE.test(trimmed)) {
     const folderName = repositoryFolderName(trimmed);
-    if (!folderName) return null;
+    if (!folderName) {
+      return null;
+    }
     return { kind: "url", cloneUrl: trimmed, folderName };
   }
   return null;
@@ -95,12 +109,26 @@ const WINDOWS_RESERVED_RE = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
 
 /** A single folder name that is safe to create on any OS (no separators, no traversal). */
 export function isValidProjectFolderName(name: string): boolean {
-  if (!name || name.length > 255) return false;
-  if (name === "." || name === "..") return false;
-  if (/[<>:"/\\|?*]/.test(name)) return false;
-  for (let index = 0; index < name.length; index++) if (name.charCodeAt(index) < 0x20) return false;
-  if (/[. ]$/.test(name)) return false;
-  if (WINDOWS_RESERVED_RE.test(name)) return false;
+  if (!name || name.length > 255) {
+    return false;
+  }
+  if (name === "." || name === "..") {
+    return false;
+  }
+  if (/[<>:"/\\|?*]/.test(name)) {
+    return false;
+  }
+  for (let index = 0; index < name.length; index++) {
+    if (name.charCodeAt(index) < 0x20) {
+      return false;
+    }
+  }
+  if (/[. ]$/.test(name)) {
+    return false;
+  }
+  if (WINDOWS_RESERVED_RE.test(name)) {
+    return false;
+  }
   return true;
 }
 
@@ -109,7 +137,7 @@ export function projectFolderNameFromTitle(title: string): string {
   return title
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, "-")
-    .replace(/-{2,}/g, "-")
-    .replace(/^[-.]+|[-.]+$/g, "");
+    .replaceAll(/[^a-z0-9._-]+/g, "-")
+    .replaceAll(/-{2,}/g, "-")
+    .replaceAll(/^[-.]+|[-.]+$/g, "");
 }

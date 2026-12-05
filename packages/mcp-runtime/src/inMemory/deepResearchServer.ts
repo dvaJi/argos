@@ -222,7 +222,9 @@ export class DeepResearchServer {
     // A per-request instance (shared sessions) is released right after its
     // request, so it would never fire; expired sessions are swept when a new
     // one is created instead.
-    if (this.ownsSessions) this.startCleanupTimer(); // Start session cleanup timer
+    if (this.ownsSessions) {
+      this.startCleanupTimer();
+    } // Start session cleanup timer
   }
 
   // Start the server and connect the transport layer
@@ -282,7 +284,9 @@ export class DeepResearchServer {
 
   // Create a new research session
   private createSession(question: string): ResearchSession {
-    if (!this.ownsSessions) this.cleanupExpiredSessions();
+    if (!this.ownsSessions) {
+      this.cleanupExpiredSessions();
+    }
     const sessionId = nanoid(); // Generate a unique session ID
     const session: ResearchSession = {
       session_id: sessionId,
@@ -554,8 +558,7 @@ Output strictly as JSON. Do not include any additional explanation.
       total_results: session.search_results.reduce((sum, sr) => sum + sr.results.length, 0),
       reflections: session.reflections, // All previous LLM reflection results
       // Final confidence is taken from the last reflection
-      final_confidence:
-        session.reflections.length > 0 ? session.reflections[session.reflections.length - 1].confidence_score : 0.5, // Defaults to 0.5 if no reflections
+      final_confidence: session.reflections.at(-1)?.confidence_score ?? 0.5,
     };
 
     const locale = this.deps?.getLanguage?.() || "zh-CN"; // Get user language setting
@@ -651,7 +654,7 @@ Please ensure:
             Authorization: `Bearer ${this.bochaApiKey}`,
             "Content-Type": "application/json",
           },
-          timeout: 30000, // 30-second timeout
+          timeout: 30_000, // 30-second timeout
         },
       );
 

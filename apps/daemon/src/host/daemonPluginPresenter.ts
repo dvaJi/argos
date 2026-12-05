@@ -18,11 +18,8 @@ import type {
   PluginToolPolicyDecision,
   RuntimeDependencyRecord,
 } from "@argos/shared/types/plugin";
-import {
-  DESKTOP_ONLY_PLUGIN_ACTION_ERROR,
-  OFFICIAL_PLUGIN_SOURCE,
-  type CuaEmbeddedRuntimeContract,
-} from "@argos/shared/types/plugin";
+import { DESKTOP_ONLY_PLUGIN_ACTION_ERROR, OFFICIAL_PLUGIN_SOURCE } from "@argos/shared/types/plugin";
+import type { CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
 import {
   assertPluginManifestLifecycleContract,
   CuaEmbeddedRuntimeAdapter,
@@ -843,7 +840,7 @@ export class DaemonPluginPresenter {
         command,
         ["argos-permission-probe", "--output", outputPath, "--prompt"],
         {
-          timeout: 15000,
+          timeout: 15_000,
           windowsHide: true,
         },
       );
@@ -886,7 +883,7 @@ export class DaemonPluginPresenter {
   ): Promise<RuntimePermissionCheckResult> {
     try {
       const { stdout, stderr } = await execFileAsync(command, ["check_permissions"], {
-        timeout: 10000,
+        timeout: 10_000,
         windowsHide: true,
       });
       const output = `${stdout}\n${stderr}`;
@@ -1588,7 +1585,7 @@ export class DaemonPluginPresenter {
   }
 
   private normalizePluginDirectoryName(pluginId: string): string {
-    return pluginId.replace(/[^a-zA-Z0-9._-]/g, "-");
+    return pluginId.replaceAll(/[^a-zA-Z0-9._-]/g, "-");
   }
 
   private async readInstalledPluginConfig(installRoot: string): Promise<string | undefined> {
@@ -1681,7 +1678,7 @@ export class DaemonPluginPresenter {
   }
 
   private assertSafeRelativePath(relativePath: string, label: string): string {
-    const normalized = relativePath.replace(/\\/g, "/");
+    const normalized = relativePath.replaceAll("\\", "/");
     if (!normalized || normalized.startsWith("/") || normalized.includes("..") || /^[A-Za-z]:/.test(normalized)) {
       throw new Error(`Unsafe ${label}: ${relativePath}`);
     }

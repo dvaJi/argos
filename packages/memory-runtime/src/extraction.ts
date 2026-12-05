@@ -1,7 +1,7 @@
 import type { MemoryCandidate } from "./types";
 import { AGENT_MEMORY_CATEGORIES, isAgentMemoryCategory } from "@argos/shared/types/agent-memory";
 
-const MAX_SPAN_CHARS = 12000;
+const MAX_SPAN_CHARS = 12_000;
 const MAX_CANDIDATES = 8;
 const MAX_TRIAGE_SPAN_CHARS = 4000;
 
@@ -22,7 +22,9 @@ export function buildTriagePrompt(spanText: string): string {
 }
 
 export function parseTriageDecision(raw: string): boolean {
-  if (!raw) return true;
+  if (!raw) {
+    return true;
+  }
   const text = raw.toUpperCase();
   const hasKeep = /\bKEEP\b/.test(text);
   const hasSkip = /\bSKIP\b/.test(text);
@@ -61,9 +63,13 @@ export type MemoryCandidateParseResult =
   | { ok: false; reason: "empty-response" | "missing-json-array" | "invalid-json" | "non-array" };
 
 export function parseMemoryCandidates(raw: string): MemoryCandidateParseResult {
-  if (typeof raw !== "string" || !raw.trim()) return { ok: false, reason: "empty-response" };
+  if (typeof raw !== "string" || !raw.trim()) {
+    return { ok: false, reason: "empty-response" };
+  }
   const jsonText = extractJsonArray(raw);
-  if (!jsonText) return { ok: false, reason: "missing-json-array" };
+  if (!jsonText) {
+    return { ok: false, reason: "missing-json-array" };
+  }
 
   let parsed: unknown;
   try {
@@ -71,31 +77,43 @@ export function parseMemoryCandidates(raw: string): MemoryCandidateParseResult {
   } catch {
     return { ok: false, reason: "invalid-json" };
   }
-  if (!Array.isArray(parsed)) return { ok: false, reason: "non-array" };
+  if (!Array.isArray(parsed)) {
+    return { ok: false, reason: "non-array" };
+  }
 
   const candidates: Array<MemoryCandidate> = [];
   let sawTaskOutcome = false;
   for (const entry of parsed) {
-    if (!entry || typeof entry !== "object") continue;
+    if (!entry || typeof entry !== "object") {
+      continue;
+    }
     const obj = entry as Record<string, unknown>;
     const content = typeof obj.content === "string" ? obj.content.trim() : "";
-    if (!content) continue;
+    if (!content) {
+      continue;
+    }
     const rawCategory = typeof obj.category === "string" ? obj.category.trim() : "";
     const category = isAgentMemoryCategory(rawCategory) ? rawCategory : undefined;
     if (category === "task_outcome") {
-      if (sawTaskOutcome) continue;
+      if (sawTaskOutcome) {
+        continue;
+      }
       sawTaskOutcome = true;
     }
     const kind = obj.kind === "episodic" || obj.kind === "semantic" ? obj.kind : undefined;
     const importance = parseImportance(obj.importance);
     candidates.push({ kind: kind ?? "semantic", category, content, importance });
-    if (candidates.length >= MAX_CANDIDATES) break;
+    if (candidates.length >= MAX_CANDIDATES) {
+      break;
+    }
   }
   return { ok: true, candidates };
 }
 
 function parseImportance(value: unknown): number | undefined {
-  if (value === undefined || value === null || value === "") return undefined;
+  if (value === undefined || value === null || value === "") {
+    return undefined;
+  }
   const num = typeof value === "number" ? value : Number(value);
   return Number.isFinite(num) ? num : undefined;
 }
@@ -105,7 +123,9 @@ function extractJsonArray(raw: string): string | null {
   const body = fenceMatch ? fenceMatch[1] : raw;
   const start = body.indexOf("[");
   const end = body.lastIndexOf("]");
-  if (start === -1 || end === -1 || end <= start) return null;
+  if (start === -1 || end === -1 || end <= start) {
+    return null;
+  }
   return body.slice(start, end + 1);
 }
 
@@ -145,22 +165,32 @@ export function buildReflectionInsightsPrompt(memories: Array<string>): string {
 }
 
 export function parseReflectionInsights(raw: string): Array<string> {
-  if (!raw) return [];
+  if (!raw) {
+    return [];
+  }
   const jsonText = extractJsonArray(raw);
-  if (!jsonText) return [];
+  if (!jsonText) {
+    return [];
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonText);
   } catch {
     return [];
   }
-  if (!Array.isArray(parsed)) return [];
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
   const insights: Array<string> = [];
   for (const entry of parsed) {
     const text = typeof entry === "string" ? entry.trim() : "";
-    if (!text) continue;
+    if (!text) {
+      continue;
+    }
     insights.push(text);
-    if (insights.length >= MAX_REFLECTION_INSIGHTS) break;
+    if (insights.length >= MAX_REFLECTION_INSIGHTS) {
+      break;
+    }
   }
   return insights;
 }
@@ -170,15 +200,23 @@ export const PERSONA_MAX_CHANGE_RATIO = 0.6;
 export function personaChangeRatio(previous: string | null | undefined, next: string | null | undefined): number {
   const a = (previous ?? "").trim();
   const b = (next ?? "").trim();
-  if (a === b) return 0;
+  if (a === b) {
+    return 0;
+  }
   const longest = Math.max(a.length, b.length);
-  if (longest === 0) return 0;
+  if (longest === 0) {
+    return 0;
+  }
   return levenshtein(a, b) / longest;
 }
 
 function levenshtein(a: string, b: string): number {
-  if (!a.length) return b.length;
-  if (!b.length) return a.length;
+  if (!a.length) {
+    return b.length;
+  }
+  if (!b.length) {
+    return a.length;
+  }
   const row = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i += 1) {
     let prevDiag = row[0];
@@ -194,7 +232,9 @@ function levenshtein(a: string, b: string): number {
 }
 
 export function sanitizeSelfModel(raw: string): string {
-  if (!raw) return "";
+  if (!raw) {
+    return "";
+  }
   let text = raw.trim();
   const fence = text.match(/```(?:\w+)?\s*([\s\S]*?)```/);
   if (fence) {

@@ -4,29 +4,30 @@ import {
   TELEGRAM_REMOTE_POLL_TIMEOUT_SEC,
   TELEGRAM_STREAM_POLL_INTERVAL_MS,
   TELEGRAM_TYPING_DELAY_MS,
-  type RemoteDeliverySegment,
-  type RemotePendingInteraction,
-  type TelegramInboundMessage,
-  type TelegramInlineKeyboardMarkup,
-  type TelegramOutboundAction,
-  type TelegramPollerStatusSnapshot,
-  type TelegramTransportTarget,
 } from "../types";
-import { RemoteBindingStore } from "../services/remoteBindingStore";
+import type {
+  RemoteDeliverySegment,
+  RemotePendingInteraction,
+  TelegramInboundMessage,
+  TelegramInlineKeyboardMarkup,
+  TelegramOutboundAction,
+  TelegramPollerStatusSnapshot,
+  TelegramTransportTarget,
+} from "../types";
+import type { RemoteBindingStore } from "../services/remoteBindingStore";
 import { REMOTE_NO_RESPONSE_TEXT } from "../services/remoteBlockRenderer";
-import {
-  RemoteCommandRouter,
-  type RemoteCommandRouteContinuation,
-  type RemoteCommandRouteResult,
-} from "../services/remoteCommandRouter";
+import type { RemoteCommandRouter } from "../services/remoteCommandRouter";
+import type { RemoteCommandRouteContinuation, RemoteCommandRouteResult } from "../services/remoteCommandRouter";
 import type { RemoteConversationExecution } from "../services/remoteConversationRunner";
 import { chunkTelegramText } from "./telegramOutbound";
 import { convertMarkdownToTelegramHtml } from "./telegramMarkdown";
 import { buildTelegramPendingInteractionPrompt } from "./telegramInteractionPrompt";
-import { TelegramApiRequestError, TelegramClient, type TelegramRawUpdate } from "./telegramClient";
-import { TelegramParser } from "./telegramParser";
+import type { TelegramClient } from "./telegramClient";
+import { TelegramApiRequestError } from "./telegramClient";
+import type { TelegramRawUpdate } from "./telegramClient";
+import type { TelegramParser } from "./telegramParser";
 
-const POLL_BACKOFF_MS = [1_000, 2_000, 5_000, 10_000, 30_000] as const;
+const POLL_BACKOFF_MS = [1000, 2000, 5000, 10_000, 30_000] as const;
 const CALLBACK_QUERY_ACK_TIMEOUT_MS = 500;
 
 const sleep = (ms: number, signal?: AbortSignal): Promise<void> => {

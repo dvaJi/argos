@@ -2,7 +2,8 @@ import { join } from "node:path";
 import { mkdirSync } from "node:fs";
 import type { IEventPublisher } from "@argos/backend-core";
 import { knowledgeFileProgressEvent, knowledgeFileUpdatedEvent } from "@argos/shared-contracts/events";
-import { KnowledgeRuntime, createFileIngestionPort, type KnowledgeStorePorts } from "@argos/knowledge-runtime";
+import { KnowledgeRuntime, createFileIngestionPort } from "@argos/knowledge-runtime";
+import type { KnowledgeStorePorts } from "@argos/knowledge-runtime";
 import type { DaemonConfigPresenter } from "./daemonConfigPresenter";
 import { createConfigProviderResolver, fetchProviderEmbeddings } from "./providerHttp";
 

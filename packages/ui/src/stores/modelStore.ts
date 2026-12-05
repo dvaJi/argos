@@ -356,7 +356,9 @@ const updateLocalBatchModelStatus = (
   modelStore.setState((prev) => {
     const nextAllProvider = providerEntry
       ? prev.allProviderModels.map((g) => {
-          if (g.providerId !== providerId) return g;
+          if (g.providerId !== providerId) {
+            return g;
+          }
           return {
             ...g,
             models: g.models.map((m) => {
@@ -369,7 +371,9 @@ const updateLocalBatchModelStatus = (
 
     const nextCustom = customEntry
       ? prev.customModels.map((g) => {
-          if (g.providerId !== providerId) return g;
+          if (g.providerId !== providerId) {
+            return g;
+          }
           return {
             ...g,
             models: g.models.map((m) => {
@@ -737,7 +741,9 @@ export const getChatSelectableModelGroupsFrom = (
 ): Array<ChatSelectableModelGroup> => {
   const modelsByProviderId = new Map(
     enabledModels.flatMap((group) => {
-      if (group.providerId === "acp") return [];
+      if (group.providerId === "acp") {
+        return [];
+      }
       const models = group.models.filter((model) => isChatSelectableModelType(model.type));
       return models.length > 0 ? [[group.providerId, models] as const] : [];
     }),
@@ -787,7 +793,9 @@ const updateLocalModelStatus = (providerId: string, modelId: string, enabled: bo
 
     const nextAllProvider = providerEntry
       ? prev.allProviderModels.map((g) => {
-          if (g.providerId !== providerId) return g;
+          if (g.providerId !== providerId) {
+            return g;
+          }
           return {
             ...g,
             models: g.models.map((m) => (m.id === modelId ? { ...m, enabled } : m)),
@@ -797,7 +805,9 @@ const updateLocalModelStatus = (providerId: string, modelId: string, enabled: bo
 
     const nextCustom = customEntry
       ? prev.customModels.map((g) => {
-          if (g.providerId !== providerId) return g;
+          if (g.providerId !== providerId) {
+            return g;
+          }
           return {
             ...g,
             models: g.models.map((m) => (m.id === modelId ? { ...m, enabled } : m)),
@@ -1144,7 +1154,9 @@ providerStore.subscribe(() => {
 });
 
 const setupModelListeners = () => {
-  if (modelStore.state.listenersRegistered) return;
+  if (modelStore.state.listenersRegistered) {
+    return;
+  }
   modelStore.setState((prev) => ({ ...prev, listenersRegistered: true }));
 
   const unsubscribeModelListChanged = modelClient.onModelsChanged(async ({ providerId, reason }) => {

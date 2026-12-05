@@ -47,10 +47,14 @@ export function inferAgentType(
   agentId: string | null | undefined,
   agents: Array<UIAgent> = agentStore.state.agents,
 ): "argos" | "acp" | null {
-  if (!agentId) return null;
+  if (!agentId) {
+    return null;
+  }
   const matched = agents.find((a) => a.id === agentId);
   const explicitType = matched?.agentType ?? matched?.type;
-  if (explicitType === "argos" || explicitType === "acp") return explicitType;
+  if (explicitType === "argos" || explicitType === "acp") {
+    return explicitType;
+  }
   return agentId === "argos" ? "argos" : "acp";
 }
 
@@ -77,7 +81,9 @@ function resolveAgentType(agent: Pick<UIAgent, "type" | "agentType">): "argos" |
 
 function syncSelectedAgent(): void {
   const { selectedAgentId, agents } = agentStore.state;
-  if (selectedAgentId === null) return;
+  if (selectedAgentId === null) {
+    return;
+  }
   const currentSelectedAgent = agents.find((agent) => agent.id === selectedAgentId);
   if (!currentSelectedAgent || !currentSelectedAgent.enabled) {
     agentStore.setState((prev) => ({ ...prev, selectedAgentId: null }));
@@ -113,7 +119,9 @@ function mergeAgents(nextAgents: Array<Agent>): void {
 }
 
 function removeAgentsByIds(agentIds: Array<string>): void {
-  if (agentIds.length === 0) return;
+  if (agentIds.length === 0) {
+    return;
+  }
   const agentIdSet = new Set(agentIds);
   agentStore.setState((prev) => ({
     ...prev,
@@ -152,26 +160,28 @@ async function refreshAgentsByType(agentType: "argos" | "acp"): Promise<void> {
     const result = await configClient.listAgents({ agentType });
     replaceAgentsByType(agentType, result);
     agentStore.setState((prev) => ({ ...prev, error: null }));
-  } catch (e) {
+  } catch (error) {
     agentStore.setState((prev) => ({
       ...prev,
-      error: `Failed to refresh ${agentType} agents: ${e}`,
+      error: `Failed to refresh ${agentType} agents: ${error}`,
     }));
   }
 }
 
 async function refreshAgentsByIds(agentType: "argos" | "acp", agentIds: Array<string>): Promise<void> {
-  if (agentIds.length === 0) return;
+  if (agentIds.length === 0) {
+    return;
+  }
   try {
     const result = await configClient.listAgents({ agentType, ids: agentIds });
     const refreshedIds = new Set(result.map((agent) => agent.id));
     removeAgentsByIds(agentIds.filter((agentId) => !refreshedIds.has(agentId)));
     mergeAgents(result);
     agentStore.setState((prev) => ({ ...prev, error: null }));
-  } catch (e) {
+  } catch (error) {
     agentStore.setState((prev) => ({
       ...prev,
-      error: `Failed to refresh ${agentType} agents: ${e}`,
+      error: `Failed to refresh ${agentType} agents: ${error}`,
     }));
   }
 }
@@ -193,10 +203,10 @@ export async function fetchAgents(): Promise<void> {
   try {
     const result: Array<Agent> = await sessionClient.getAgents();
     applyAgents(result);
-  } catch (e) {
+  } catch (error) {
     agentStore.setState((prev) => ({
       ...prev,
-      error: `Failed to load agents: ${e}`,
+      error: `Failed to load agents: ${error}`,
     }));
   } finally {
     agentStore.setState((prev) => ({ ...prev, loading: false }));
@@ -217,7 +227,9 @@ function selectAgent(id: string | null): void {
 let listenersRegistered = false;
 
 function initListeners(): void {
-  if (listenersRegistered) return;
+  if (listenersRegistered) {
+    return;
+  }
   listenersRegistered = true;
   configClient.onAgentsChanged(({ enabled, agents: nextAcpAgents, agentIds }) => {
     if (!enabled) {

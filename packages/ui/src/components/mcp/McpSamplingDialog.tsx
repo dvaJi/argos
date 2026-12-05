@@ -32,12 +32,13 @@ export default function McpSamplingDialog() {
   const [modelSelectOpen, setModelSelectOpen] = useState(false);
   const preferenceSummary = (() => {
     const prefs = store.request?.modelPreferences;
-    if (!prefs)
+    if (!prefs) {
       return [] as Array<{
         key: string;
         label: string;
         value: string;
       }>;
+    }
     const entries: Array<{
       key: string;
       label: string;

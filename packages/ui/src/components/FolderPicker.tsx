@@ -33,8 +33,8 @@ function useFolderBrowse(initialPath: string | undefined) {
       setResult(res);
       setDraft(res.path);
       setLoading(false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to browse directory");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Failed to browse directory");
       setResult(null);
       setLoading(false);
     }
@@ -73,22 +73,30 @@ export function FolderPickerBody({
     void browse(initialPath);
   }, [browse, initialPath]);
   useEffect(() => {
-    if (!autoFocus) return;
+    if (!autoFocus) {
+      return;
+    }
     const t = setTimeout(() => inputRef.current?.focus(), 30);
     return () => clearTimeout(t);
   }, [autoFocus]);
   const navigateInto = (entry: FolderPickerEntry) => {
-    if (entry.isDirectory) void browse(entry.path);
+    if (entry.isDirectory) {
+      void browse(entry.path);
+    }
   };
   const goParent = () => {
-    if (result?.parent) void browse(result.parent);
+    if (result?.parent) {
+      void browse(result.parent);
+    }
   };
   const goHome = () => {
     void browse(result?.home || undefined);
   };
   const submitDraft = () => {
     const trimmed = draft.trim();
-    if (trimmed) void browse(trimmed);
+    if (trimmed) {
+      void browse(trimmed);
+    }
   };
   const confirm = () => {
     onConfirm((draft || result?.path || "").trim());

@@ -18,7 +18,9 @@ const CONNECTION_KEY = "connection";
 
 export function loadConnection(): StoredConnection | null {
   const raw = store.getString(CONNECTION_KEY);
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
   try {
     return JSON.parse(raw) as StoredConnection;
   } catch {

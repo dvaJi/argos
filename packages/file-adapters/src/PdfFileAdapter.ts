@@ -1,6 +1,7 @@
 import { BaseFileAdapter } from "./BaseFileAdapter";
-import fs from "fs/promises";
-import pdfParse, { type Result } from "pdf-parse-new";
+import fs from "node:fs/promises";
+import pdfParse from "pdf-parse-new";
+import type { Result } from "pdf-parse-new";
 
 export class PdfFileAdapter extends BaseFileAdapter {
   private fileContent: string | undefined;
@@ -31,7 +32,7 @@ export class PdfFileAdapter extends BaseFileAdapter {
           disableCombineTextItems: false,
           // Custom renderer to collect text by page
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          pagerender: function (pageData: any) {
+          pagerender(pageData: any) {
             // Get text content from current page
             const renderOptions = {
               normalizeWhitespace: false,
@@ -45,7 +46,9 @@ export class PdfFileAdapter extends BaseFileAdapter {
               // Process text items, try to preserve paragraph structure
               for (const item of textContent.items) {
                 if (lastY === null || Math.abs(lastY - item.transform[5]) > 5) {
-                  if (text) text += "\n";
+                  if (text) {
+                    text += "\n";
+                  }
                   lastY = item.transform[5];
                 } else if (text && !text.endsWith(" ")) {
                   text += " ";
@@ -95,7 +98,7 @@ export class PdfFileAdapter extends BaseFileAdapter {
         if (currentParagraph) {
           // Check if this might be a new paragraph or continuation
           // Heuristic: If line starts with lowercase and previous ends with period, likely continuation
-          const lastChar = currentParagraph[currentParagraph.length - 1];
+          const lastChar = currentParagraph.at(-1);
           const firstChar = trimmedLine[0];
 
           if (
@@ -124,7 +127,9 @@ export class PdfFileAdapter extends BaseFileAdapter {
     // Process each paragraph to determine its type and format accordingly
     const markdownParagraphs = paragraphs.map((paragraph) => {
       // Skip empty paragraphs
-      if (!paragraph.trim()) return "";
+      if (!paragraph.trim()) {
+        return "";
+      }
 
       // Check if paragraph is a heading (simple heuristics)
       if (paragraph.length < 100) {
@@ -167,13 +172,15 @@ export class PdfFileAdapter extends BaseFileAdapter {
     });
 
     // Join paragraphs with double newlines
-    return markdownParagraphs.filter((p) => p).join("\n\n");
+    return markdownParagraphs.filter(Boolean).join("\n\n");
   }
 
   // Get raw text content for specified page
   public async getPageContent(pageNumber: number): Promise<string | undefined> {
     const pdfData = await this.loadPdfData();
-    if (!pdfData || !pdfData.pageContents) return undefined;
+    if (!pdfData || !pdfData.pageContents) {
+      return undefined;
+    }
 
     // Page numbers start from 1, array index starts from 0
     const pageIndex = pageNumber - 1;
@@ -187,7 +194,9 @@ export class PdfFileAdapter extends BaseFileAdapter {
   // Get Markdown format content for specified page
   public async getPageMarkdown(pageNumber: number): Promise<string | undefined> {
     const pageContent = await this.getPageContent(pageNumber);
-    if (!pageContent) return undefined;
+    if (!pageContent) {
+      return undefined;
+    }
 
     return this.convertTextToMarkdown(pageContent);
   }
@@ -195,7 +204,9 @@ export class PdfFileAdapter extends BaseFileAdapter {
   // Get Markdown format content for all pages
   public async getAllPagesMarkdown(): Promise<Array<string> | undefined> {
     const pdfData = await this.loadPdfData();
-    if (!pdfData || !pdfData.pageContents) return undefined;
+    if (!pdfData || !pdfData.pageContents) {
+      return undefined;
+    }
 
     return pdfData.pageContents.map((pageContent) => this.convertTextToMarkdown(pageContent));
   }
@@ -218,7 +229,9 @@ export class PdfFileAdapter extends BaseFileAdapter {
 
   public async getLLMContent(): Promise<string | undefined> {
     const pdfData = await this.loadPdfData();
-    if (!pdfData) return undefined;
+    if (!pdfData) {
+      return undefined;
+    }
 
     // Get Markdown content for all pages
     let allPagesMarkdown = "";

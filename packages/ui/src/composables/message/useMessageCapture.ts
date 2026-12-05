@@ -46,11 +46,17 @@ export function useMessageCapture() {
   }, []);
 
   const findUserMessageElement = (parentId: string): HTMLElement | null => {
-    if (!parentId) return null;
+    if (!parentId) {
+      return null;
+    }
     const userMessageSelector = `[data-message-id="${parentId}"]`;
     const element = document.querySelector(userMessageSelector) as HTMLElement | null;
-    if (!element) return null;
-    if (!element.classList.contains("user-message-item")) return null;
+    if (!element) {
+      return null;
+    }
+    if (!element.classList.contains("user-message-item")) {
+      return null;
+    }
     return element;
   };
 
@@ -104,13 +110,19 @@ export function useMessageCapture() {
     height: number;
   } | null => {
     const currentMessageElement = document.querySelector(`[data-message-id="${messageId}"]`) as HTMLElement;
-    if (!currentMessageElement) return null;
+    if (!currentMessageElement) {
+      return null;
+    }
 
     const container = getContainer();
-    if (!container) return null;
+    if (!container) {
+      return null;
+    }
 
     const allMessages = container.querySelectorAll("[data-message-id]");
-    if (allMessages.length === 0) return null;
+    if (allMessages.length === 0) {
+      return null;
+    }
 
     const firstMessage = allMessages[0] as HTMLElement;
     const currentRect = currentMessageElement.getBoundingClientRect();

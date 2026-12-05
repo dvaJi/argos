@@ -1,5 +1,7 @@
-import { processColor, registerView, viewPropsSetters, type ColorValue, type SharedViewProps } from "nitro-ui-renderer";
-import { RichText, type RichSpan } from "./RichText.nitro";
+import { processColor, registerView, viewPropsSetters } from "nitro-ui-renderer";
+import type { ColorValue, SharedViewProps } from "nitro-ui-renderer";
+import { RichText } from "./RichText.nitro";
+import type { RichSpan } from "./RichText.nitro";
 
 /** Props for {@link RichTextView}. */
 export interface RichTextViewProps extends Omit<SharedViewProps, "children"> {
@@ -27,16 +29,16 @@ export const RichTextView = registerView("AppRichText", () => new RichText(), {
     view.spans = value ?? [];
   },
   color: (view, value) => {
-    view.color = value === undefined ? 0x000000ff : processColor(value);
+    view.color = value === undefined ? 0x00_00_00_ff : processColor(value);
   },
   linkColor: (view, value) => {
-    view.linkColor = value === undefined ? 0x0a84ffff : processColor(value);
+    view.linkColor = value === undefined ? 0x0a_84_ff_ff : processColor(value);
   },
   codeColor: (view, value) => {
-    view.codeColor = value === undefined ? 0x000000ff : processColor(value);
+    view.codeColor = value === undefined ? 0x00_00_00_ff : processColor(value);
   },
   codeBackground: (view, value) => {
-    view.codeBackground = value === undefined ? 0x00000000 : processColor(value);
+    view.codeBackground = value === undefined ? 0x00_00_00_00 : processColor(value);
   },
   fontSize: (view, value) => {
     view.fontSize = value ?? 17;

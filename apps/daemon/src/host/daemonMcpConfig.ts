@@ -39,7 +39,9 @@ export class DaemonMcpConfig {
     try {
       const store = this.mcpConfHelper.getStoreForMigration();
       const existingRemoved = new Set<string>((store.get("removedBuiltInServers") as Array<string>) ?? []);
-      if (existingRemoved.size === 0) return;
+      if (existingRemoved.size === 0) {
+        return;
+      }
       store.set("removedBuiltInServers", []);
     } catch (error) {
       console.warn("[daemon] Failed to restore MCP built-in defaults:", error);

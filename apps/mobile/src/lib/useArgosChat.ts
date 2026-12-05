@@ -1,16 +1,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { resolveModel, type AgentSummary } from "./agents";
-import { ArgosError, type ArgosClient } from "./argos";
-import {
-  blocksToParts,
-  parseStoredMessage,
-  pendingInteractions,
-  replyText,
-  type ChatMessage,
-  type Interaction,
-  type ServerBlock,
-  type StoredMessage,
-} from "./chatModel";
+import { resolveModel } from "./agents";
+import type { AgentSummary } from "./agents";
+import { ArgosError } from "./argos";
+import type { ArgosClient } from "./argos";
+import { blocksToParts, parseStoredMessage, pendingInteractions, replyText } from "./chatModel";
+import type { ChatMessage, Interaction, ServerBlock, StoredMessage } from "./chatModel";
 
 export const CHAT_EVENTS = ["chat.stream.updated", "chat.stream.completed", "chat.stream.failed", "sessions.updated"];
 
@@ -80,7 +74,9 @@ async function startTurn(
     sessionId: activeSessionId,
     content: text,
   });
-  if (!result.accepted) throw new ArgosError("not_accepted", "Argos is busy with another reply. Try again shortly.");
+  if (!result.accepted) {
+    throw new ArgosError("not_accepted", "Argos is busy with another reply. Try again shortly.");
+  }
   return { sessionId: activeSessionId, messageId: result.messageId };
 }
 
@@ -89,7 +85,9 @@ async function fetchHistory(client: ArgosClient, sessionId: string): Promise<Arr
     "sessions.restore",
     { sessionId, limit: RESTORE_LIMIT },
   );
-  if (!result.session) return null;
+  if (!result.session) {
+    return null;
+  }
   const waiting = result.session.status === "generating" || result.session.status === "blocked";
   return result.messages
     .map((record) => parseStoredMessage(record, waiting))
@@ -106,22 +104,32 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
 
   const restore = useCallback(async () => {
     const current = sessionIdRef.current;
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     try {
       const history = await fetchHistory(client, current);
-      if (history) setMessages(history);
-    } catch (cause) {
-      if (cause instanceof ArgosError && cause.code !== "endpoint_unreachable") setError(cause.message);
+      if (history) {
+        setMessages(history);
+      }
+    } catch (error_) {
+      if (error_ instanceof ArgosError && error_.code !== "endpoint_unreachable") {
+        setError(error_.message);
+      }
     }
   }, [client]);
 
   useEffect(() => {
     // Snapshots heal missed stream updates, but a missed `completed` does not: resync on every (re)connect.
     const offStatus = client.onStatus((next) => {
-      if (next === "online") void restore();
+      if (next === "online") {
+        void restore();
+      }
     });
     const offEvents = client.onEvent((name, payload) => {
-      if (!payload || payload.sessionId !== sessionIdRef.current) return;
+      if (!payload || payload.sessionId !== sessionIdRef.current) {
+        return;
+      }
       if (name === "chat.stream.updated") {
         const parts = blocksToParts((payload.blocks ?? []) as Array<ServerBlock>, true);
         setMessages((current) =>
@@ -137,7 +145,9 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
         void restore();
       }
     });
-    if (client.getStatus() === "online") void restore();
+    if (client.getStatus() === "online") {
+      void restore();
+    }
     return () => {
       offStatus();
       offEvents();
@@ -151,7 +161,9 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
   const send = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed || busy) return;
+      if (!trimmed || busy) {
+        return;
+      }
       setError(null);
       setSending(true);
       setMessages((current) => [
@@ -165,9 +177,11 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
           setSessionId(turn.sessionId);
         }
         const { messageId } = turn;
-        if (messageId) setMessages((current) => upsertAssistant(current, messageId, (message) => message));
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "Something went wrong.");
+        if (messageId) {
+          setMessages((current) => upsertAssistant(current, messageId, (message) => message));
+        }
+      } catch (error_) {
+        setError(error_ instanceof Error ? error_.message : "Something went wrong.");
       }
       setSending(false);
     },
@@ -176,7 +190,9 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
 
   const stop = useCallback(async () => {
     const current = sessionIdRef.current;
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     try {
       await client.route("chat.stopStream", { sessionId: current });
     } catch {
@@ -188,7 +204,9 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
   const respond = useCallback(
     async (messageId: string, interaction: Interaction, response: InteractionResponse) => {
       const current = sessionIdRef.current;
-      if (!current) return;
+      if (!current) {
+        return;
+      }
       setMessages((list) => markInteraction(list, messageId, interaction.toolCallId));
       try {
         await client.route("chat.respondToolInteraction", {
@@ -197,8 +215,8 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
           toolCallId: interaction.toolCallId,
           response,
         });
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "Couldn't send your answer.");
+      } catch (error_) {
+        setError(error_ instanceof Error ? error_.message : "Couldn't send your answer.");
         void restore();
       }
     },

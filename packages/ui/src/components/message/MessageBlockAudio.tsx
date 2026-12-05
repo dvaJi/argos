@@ -16,8 +16,12 @@ const parseAudioDataUri = (
   mimeType: string;
 } | null => {
   const match = value.match(/^data:([^;]+);base64,(.*)$/);
-  if (!match?.[1] || !match?.[2]) return null;
-  if (!match[1].startsWith("audio/")) return null;
+  if (!match?.[1] || !match?.[2]) {
+    return null;
+  }
+  if (!match[1].startsWith("audio/")) {
+    return null;
+  }
   return {
     data: match[2],
     mimeType: match[1],
@@ -25,9 +29,13 @@ const parseAudioDataUri = (
 };
 const normalizeAudioData = (rawData: string, mimeType?: string) => {
   const trimmed = rawData.trim();
-  if (!trimmed) return null;
+  if (!trimmed) {
+    return null;
+  }
   const parsed = parseAudioDataUri(trimmed);
-  if (parsed) return parsed;
+  if (parsed) {
+    return parsed;
+  }
   const normalizedMimeType = mimeType?.trim() || "audio/mpeg";
   return {
     data: trimmed,
@@ -53,7 +61,9 @@ export const MessageBlockAudio: React.FC<MessageBlockAudioProps> = ({ block }) =
     return null;
   })();
   const audioSrc = (() => {
-    if (!resolvedAudioData) return "";
+    if (!resolvedAudioData) {
+      return "";
+    }
     const raw = resolvedAudioData.data;
     if (raw.startsWith("imgcache://") || raw.startsWith("http://") || raw.startsWith("https://")) {
       return raw;

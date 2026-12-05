@@ -2,9 +2,12 @@ import { createBrowserClient } from "#api/BrowserClient";
 import { createWorkspaceClient } from "#api/WorkspaceClient";
 import { sessionStore, getActiveSession } from "#/stores/ui/session";
 import { openBrowser, openDiffs, selectFile, setDiffsSelection } from "#/stores/ui/sidepanel";
-import { classifyMarkdownLink, type MarkdownLinkContext } from "./linkTypes";
+import { classifyMarkdownLink } from "./linkTypes";
+import type { MarkdownLinkContext } from "./linkTypes";
 const isPathWithinWorkspace = (filePath: string, workspacePath: string | null): boolean => {
-  if (!workspacePath) return false;
+  if (!workspacePath) {
+    return false;
+  }
   const normalize = (value: string) => value.replace(/[\\/]+$/, "").toLowerCase();
   const target = normalize(filePath);
   const root = normalize(workspacePath);
@@ -19,7 +22,7 @@ type SessionContext = {
   sourceFilePath: string | null;
 };
 function buildSafeAttributeSelector(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  return value.replaceAll("\\", String.raw`\\`).replaceAll('"', String.raw`\"`);
 }
 
 /**

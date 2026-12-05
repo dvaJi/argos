@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DuckDBConnection, DuckDBInstance, arrayValue } from "@duckdb/node-api";
+import type { DuckDBConnection } from "@duckdb/node-api";
+import { DuckDBInstance, arrayValue } from "@duckdb/node-api";
 
 import type { IMemoryVectorStore, MemoryVectorMatch, MemoryVectorQueryOptions, MemoryVectorRecord } from "./types";
 
@@ -15,7 +16,9 @@ interface EmbeddingIdentity {
  */
 function resolveExtensionDir(): string {
   const envDir = process.env.ARGOS_DUCKDB_EXTENSION_DIR;
-  if (envDir) return envDir;
+  if (envDir) {
+    return envDir;
+  }
   return path.join(process.cwd(), "runtime", "duckdb", "extensions");
 }
 
@@ -63,7 +66,7 @@ export class MemoryVectorStore implements IMemoryVectorStore {
   private async loadVss(): Promise<void> {
     const extensionPath = path.join(resolveExtensionDir(), "vss.duckdb_extension");
     if (fs.existsSync(extensionPath)) {
-      const escapedPath = extensionPath.replace(/\\/g, "\\\\").replace(/'/g, "''");
+      const escapedPath = extensionPath.replaceAll("\\", String.raw`\\`).replaceAll("'", "''");
       await this.connection.run(`LOAD '${escapedPath}';`);
     } else {
       await this.connection.run("INSTALL vss;");

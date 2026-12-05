@@ -1,5 +1,5 @@
-import * as fs from "fs/promises";
-import * as path from "path";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import { RequestError } from "@agentclientprotocol/sdk/unstable";
 import type * as schema from "@agentclientprotocol/sdk/unstable";
 import type { AcpFsHelpers } from "../host/ports";
@@ -74,7 +74,7 @@ export class AcpFsHandler {
         );
       }
 
-      const content = await fs.readFile(filePath, "utf-8");
+      const content = await fs.readFile(filePath, "utf8");
       const lines = content.split("\n");
 
       // Handle optional line/limit parameters (1-based line numbers per ACP spec)
@@ -112,7 +112,7 @@ export class AcpFsHandler {
       const dir = path.dirname(filePath);
       await fs.mkdir(dir, { recursive: true });
 
-      await fs.writeFile(filePath, params.content, "utf-8");
+      await fs.writeFile(filePath, params.content, "utf8");
 
       // Notify file change
       if (this.onFileChange) {

@@ -1,4 +1,5 @@
-import { type ChangeEvent, type KeyboardEvent, forwardRef, useImperativeHandle, useRef } from "react";
+import { forwardRef, useImperativeHandle, useRef } from "react";
+import type { ChangeEvent, KeyboardEvent } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Input } from "#shadcn/components/ui/input";
@@ -43,7 +44,9 @@ const ChatSearchBar = forwardRef<
       onClose();
       return;
     }
-    if (e.key !== "Enter") return;
+    if (e.key !== "Enter") {
+      return;
+    }
     e.preventDefault();
     if (e.shiftKey) {
       onPrevious();

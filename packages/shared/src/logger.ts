@@ -37,13 +37,19 @@ const unhookedConsole = {
 };
 
 function ensureElectronLog(): any {
-  if (electronLogReady) return electronLog;
+  if (electronLogReady) {
+    return electronLog;
+  }
   electronLogReady = true;
   try {
     const proc: any = typeof process !== "undefined" ? process : undefined;
-    if (!proc || proc.type !== "browser") return (electronLog = null);
+    if (!proc || proc.type !== "browser") {
+      return (electronLog = null);
+    }
     const requireFn = (globalThis as any).require;
-    if (typeof requireFn !== "function") return (electronLog = null);
+    if (typeof requireFn !== "function") {
+      return (electronLog = null);
+    }
 
     const elog = requireFn("electron-log");
     const electron = requireFn("electron");

@@ -28,7 +28,9 @@ export class NewMessageManager {
     for (const agentMeta of agents) {
       const agent = this.agentRegistry.resolve(agentMeta.id);
       const msg = await agent.getMessage(messageId);
-      if (msg) return msg;
+      if (msg) {
+        return msg;
+      }
     }
     return null;
   }

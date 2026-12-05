@@ -1,6 +1,7 @@
 import { Icon } from "@iconify/react";
 import { cn } from "#/lib/utils";
-import { projectAutoColor, projectInitials, type ProjectIconValue } from "#/stores/ui/projectIdentity";
+import { projectAutoColor, projectInitials } from "#/stores/ui/projectIdentity";
+import type { ProjectIconValue } from "#/stores/ui/projectIdentity";
 
 interface ProjectIconProps {
   name: string;

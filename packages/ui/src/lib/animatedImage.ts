@@ -5,9 +5,15 @@
  * the extension is what identifies them.
  */
 export function isGifImage(src: string | undefined, mimeType?: string): boolean {
-  if (mimeType && /^image\/gif$/i.test(mimeType)) return true;
-  if (!src) return false;
-  if (/^data:image\/gif[;,]/i.test(src)) return true;
+  if (mimeType && /^image\/gif$/i.test(mimeType)) {
+    return true;
+  }
+  if (!src) {
+    return false;
+  }
+  if (/^data:image\/gif[;,]/i.test(src)) {
+    return true;
+  }
   let url: URL;
   try {
     url = new URL(src, "http://local");

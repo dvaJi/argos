@@ -8,9 +8,9 @@ import type {
 } from "../../ports/hotPathPorts";
 import type { Scheduler } from "../../scheduler/scheduler";
 
-const CHAT_LOOKUP_TIMEOUT_MS = 5_000;
-const CHAT_SEND_TIMEOUT_MS = 30 * 60 * 1_000;
-const CHAT_STOP_TIMEOUT_MS = 5_000;
+const CHAT_LOOKUP_TIMEOUT_MS = 5000;
+const CHAT_SEND_TIMEOUT_MS = 30 * 60 * 1000;
+const CHAT_STOP_TIMEOUT_MS = 5000;
 const CHAT_INTERACTION_TIMEOUT_MS = CHAT_SEND_TIMEOUT_MS;
 
 export class ChatService {

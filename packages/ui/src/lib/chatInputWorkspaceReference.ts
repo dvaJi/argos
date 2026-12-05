@@ -18,8 +18,8 @@ const normalizeTrimmedString = (value: unknown): string => {
 };
 
 const resolveRelativePathFallback = (targetPath: string, workspacePath: string): string => {
-  const normalizedTarget = targetPath.replace(/\\/g, "/");
-  const normalizedWorkspace = workspacePath.replace(/\\/g, "/").replace(/\/+$/, "");
+  const normalizedTarget = targetPath.replaceAll("\\", "/");
+  const normalizedWorkspace = workspacePath.replaceAll("\\", "/").replace(/\/+$/, "");
 
   if (!normalizedWorkspace) {
     return targetPath;

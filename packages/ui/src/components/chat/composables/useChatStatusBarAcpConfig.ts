@@ -215,11 +215,15 @@ export function useChatStatusBarAcpConfig(options: UseChatStatusBarAcpConfigOpti
       for (const delay of delays) {
         if (delay > 0) {
           await new Promise<void>((resolve) => setTimeout(resolve, delay));
-          if (token !== acpConfigSyncTokenRef.current || acpConfigRequestKey !== requestKey) return;
+          if (token !== acpConfigSyncTokenRef.current || acpConfigRequestKey !== requestKey) {
+            return;
+          }
         }
         try {
           const state = await options.sessionClient.getAcpSessionConfigOptions(options.activeAcpSessionId);
-          if (token !== acpConfigSyncTokenRef.current || acpConfigRequestKey !== requestKey) return;
+          if (token !== acpConfigSyncTokenRef.current || acpConfigRequestKey !== requestKey) {
+            return;
+          }
           setAcpConfigState(state);
           setAcpConfigLoadedRequestKey(requestKey);
           setAcpConfigError(null);
@@ -227,7 +231,9 @@ export function useChatStatusBarAcpConfig(options: UseChatStatusBarAcpConfigOpti
           loaded = true;
           break;
         } catch {
-          if (token !== acpConfigSyncTokenRef.current || acpConfigRequestKey !== requestKey) return;
+          if (token !== acpConfigSyncTokenRef.current || acpConfigRequestKey !== requestKey) {
+            return;
+          }
         }
       }
       if (!loaded && agentId && options.acpWorkspacePath) {
@@ -237,7 +243,9 @@ export function useChatStatusBarAcpConfig(options: UseChatStatusBarAcpConfigOpti
             agentId,
             options.acpWorkspacePath ?? undefined,
           );
-          if (token !== acpConfigSyncTokenRef.current || acpConfigRequestKey !== requestKey) return;
+          if (token !== acpConfigSyncTokenRef.current || acpConfigRequestKey !== requestKey) {
+            return;
+          }
           if (hasAcpConfigState(state)) {
             setAcpConfigState(state);
             setAcpConfigLoadedRequestKey(requestKey);

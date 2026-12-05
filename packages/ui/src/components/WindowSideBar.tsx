@@ -1,11 +1,13 @@
-import { useCallback, useState, useEffect, useMemo, useRef, type RefObject, type ReactNode } from "react";
+import { useCallback, useState, useEffect, useMemo, useRef } from "react";
+import type { RefObject, ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Icon } from "@iconify/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
 import { Input } from "#shadcn/components/ui/input";
 import { createDeviceClient } from "#api/DeviceClient";
 import { useAgentStore } from "#/stores/ui/agent";
-import { useSessionStore, getHasActiveSession, type SessionGroup, type UISession } from "#/stores/ui/session";
+import { useSessionStore, getHasActiveSession } from "#/stores/ui/session";
+import type { SessionGroup, UISession } from "#/stores/ui/session";
 import { useSpotlightStore } from "#/stores/ui/spotlight";
 import WindowSideBarSessionItem from "./WindowSideBarSessionItem";
 import WorkspaceSelector from "./WorkspaceSelector";
@@ -46,7 +48,9 @@ const getThemeModeLabel = (themeMode: string) => {
 };
 const getShortcutBadgeLabelForSession = (platform: ShortcutPlatform, sessionId: string, sessions: Array<UISession>) => {
   const index = sessions.findIndex((s) => s.id === sessionId);
-  if (index < 0 || index >= 10) return null;
+  if (index < 0 || index >= 10) {
+    return null;
+  }
   const digit = index === 9 ? "0" : String(index + 1);
   return platform === "mac" ? `⌘${digit}` : `Alt+${digit}`;
 };
@@ -74,11 +78,17 @@ function collectVisibleShortcutSessions(input: {
   isGroupCollapsed: (group: SessionGroup) => boolean;
 }): Array<UISession> {
   const { collapsed, pinnedSessions, isPinnedSectionCollapsed, filteredGroups, isGroupCollapsed } = input;
-  if (collapsed) return [];
+  if (collapsed) {
+    return [];
+  }
   const sessionsList: Array<UISession> = [];
-  if (!isPinnedSectionCollapsed) sessionsList.push(...pinnedSessions);
+  if (!isPinnedSectionCollapsed) {
+    sessionsList.push(...pinnedSessions);
+  }
   for (const group of filteredGroups) {
-    if (!isGroupCollapsed(group)) sessionsList.push(...group.sessions);
+    if (!isGroupCollapsed(group)) {
+      sessionsList.push(...group.sessions);
+    }
   }
   return sessionsList.slice(0, 10);
 }
@@ -104,7 +114,9 @@ const createShortcutKeyHandlers = (input: {
     if (event.key === modKey && !event.repeat) {
       shortcutBadgeTimerRef.current = window.setTimeout(() => {
         shortcutBadgeTimerRef.current = null;
-        if (!collapsed && visibleShortcutSessions.length > 0) setShowShortcutBadges(true);
+        if (!collapsed && visibleShortcutSessions.length > 0) {
+          setShowShortcutBadges(true);
+        }
       }, 500);
     }
     if (/^[0-9]$/.test(event.key) && isModPressed && !event.repeat) {
@@ -112,7 +124,9 @@ const createShortcutKeyHandlers = (input: {
       const digit = event.key;
       const shortcutIndex = digit === "0" ? 9 : Number(digit) - 1;
       const targetSession = visibleShortcutSessions[shortcutIndex];
-      if (targetSession) void onSelectSession(targetSession.id);
+      if (targetSession) {
+        void onSelectSession(targetSession.id);
+      }
     }
   };
   const handleKeyup = (event: KeyboardEvent) => {
@@ -181,17 +195,23 @@ export default function WindowSideBar() {
   const sidebarSelectedAgentId = (() => {
     const hasActive = getHasActiveSession();
     const activeAgentId = sessionStore.activeSessionSummary?.agentId?.trim();
-    if (hasActive && activeAgentId) return activeAgentId;
+    if (hasActive && activeAgentId) {
+      return activeAgentId;
+    }
     const explicit = typeof agentStore.selectedAgentId === "string" ? agentStore.selectedAgentId.trim() : "";
     return explicit || null;
   })();
   const selectedAgentName = (() => {
-    if (sidebarSelectedAgentId === null) return "All Agents";
+    if (sidebarSelectedAgentId === null) {
+      return "All Agents";
+    }
     return agentStore.enabledAgents.find((agent) => agent.id === sidebarSelectedAgentId)?.name ?? "All Agents";
   })();
   const normalizedSearchQuery = sessionSearchQuery.trim().toLowerCase();
   const matchesSessionSearch = (session: UISession) => {
-    if (!normalizedSearchQuery) return true;
+    if (!normalizedSearchQuery) {
+      return true;
+    }
     return session.title.toLowerCase().includes(normalizedSearchQuery);
   };
   const pinnedSessions = sessionStore.getPinnedSessions(sidebarSelectedAgentId).filter(matchesSessionSearch);
@@ -227,19 +247,26 @@ export default function WindowSideBar() {
     const groupId = getGroupIdentifier(group);
     setCollapsedGroupIds((prev) => {
       const next = new Set(prev);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
+      if (next.has(groupId)) {
+        next.delete(groupId);
+      } else {
+        next.add(groupId);
+      }
       return next;
     });
   };
   const handleTogglePin = async (session: UISession) => {
     const nextPinned = !session.isPinned;
     await sessionStore.toggleSessionPinned(session.id, nextPinned);
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
     setPinFeedbackSessionId(session.id);
     const mode = getPinFeedbackMode(nextPinned);
     setPinFeedbackMode(mode);
-    if (pinFeedbackTimerRef.current) window.clearTimeout(pinFeedbackTimerRef.current);
+    if (pinFeedbackTimerRef.current) {
+      window.clearTimeout(pinFeedbackTimerRef.current);
+    }
     pinFeedbackTimerRef.current = window.setTimeout(() => {
       setPinFeedbackSessionId(null);
       setPinFeedbackMode(null);
@@ -250,7 +277,9 @@ export default function WindowSideBar() {
     setDeleteTargetSession(session);
   };
   const handleDeleteConfirm = async () => {
-    if (!deleteTargetSession) return;
+    if (!deleteTargetSession) {
+      return;
+    }
     try {
       await sessionStore.deleteSession(deleteTargetSession.id);
       notifySessionDeleted(deleteTargetSession.id);
@@ -258,13 +287,19 @@ export default function WindowSideBar() {
     setDeleteTargetSession(null);
   };
   const handleSessionListScroll = () => {
-    if (sessionListScrollFrameRef.current !== null) return;
+    if (sessionListScrollFrameRef.current !== null) {
+      return;
+    }
     sessionListScrollFrameRef.current = window.requestAnimationFrame(() => {
       sessionListScrollFrameRef.current = null;
       const listElement = sessionListRef.current;
-      if (!listElement || sessionStore.loadingMore || !sessionStore.hasMore) return;
+      if (!listElement || sessionStore.loadingMore || !sessionStore.hasMore) {
+        return;
+      }
       const distanceToBottom = listElement.scrollHeight - listElement.scrollTop - listElement.clientHeight;
-      if (distanceToBottom <= 96) void sessionStore.loadNextPage();
+      if (distanceToBottom <= 96) {
+        void sessionStore.loadNextPage();
+      }
     });
   };
   const handleThreadVisibleRowsChange = useCallback((rows: Array<UISession>) => setThreadVisibleRows(rows), []);
@@ -273,7 +308,9 @@ export default function WindowSideBar() {
       // Experiment mode: shortcut targets come from the rows the list
       // actually renders (published via onVisibleRowsChange) — search-aware,
       // shelf-expanded-only, and always in sync with the live clock.
-      if (collapsed) return [];
+      if (collapsed) {
+        return [];
+      }
       return threadVisibleRows.slice(0, 10);
     }
     return collectVisibleShortcutSessions({
@@ -298,7 +335,7 @@ export default function WindowSideBar() {
       collapsed,
       visibleShortcutSessions,
       onSelectSession: (sessionId) => sessionStore.selectSession(sessionId),
-      setShowShortcutBadges: setShowShortcutBadges,
+      setShowShortcutBadges,
       shortcutBadgeTimerRef,
     });
     window.addEventListener("keydown", handleKeydown);
@@ -324,8 +361,12 @@ export default function WindowSideBar() {
   }, []);
   useEffect(() => {
     return () => {
-      if (sessionListScrollFrameRef.current) window.cancelAnimationFrame(sessionListScrollFrameRef.current);
-      if (pinFeedbackTimerRef.current) window.clearTimeout(pinFeedbackTimerRef.current);
+      if (sessionListScrollFrameRef.current) {
+        window.cancelAnimationFrame(sessionListScrollFrameRef.current);
+      }
+      if (pinFeedbackTimerRef.current) {
+        window.clearTimeout(pinFeedbackTimerRef.current);
+      }
     };
   }, []);
   const getShortcutBadge = useCallback(
@@ -346,22 +387,34 @@ export default function WindowSideBar() {
     let blockedCount = 0;
     let workingCount = 0;
     for (const session of sessionStore.sessions) {
-      if (!isSidebarVisibleSession(session)) continue;
+      if (!isSidebarVisibleSession(session)) {
+        continue;
+      }
       if (session.status === "blocked") {
         blockedCount += 1;
-        if (blocked === null) blocked = session;
+        if (blocked === null) {
+          blocked = session;
+        }
       } else if (session.status === "working") {
         workingCount += 1;
-        if (working === null) working = session;
+        if (working === null) {
+          working = session;
+        }
       }
     }
-    if (blocked) return { kind: "blocked" as const, count: blockedCount, sessionId: blocked.id };
-    if (working) return { kind: "working" as const, count: workingCount, sessionId: working.id };
+    if (blocked) {
+      return { kind: "blocked" as const, count: blockedCount, sessionId: blocked.id };
+    }
+    if (working) {
+      return { kind: "working" as const, count: workingCount, sessionId: working.id };
+    }
     return null;
   }, [sessionStore.sessions]);
   // Plain handler (no memoization needed — the rail is not memoized).
   const handleRailAttentionClick = () => {
-    if (!railAttention) return;
+    if (!railAttention) {
+      return;
+    }
     sidebarStore.setCollapsed(false);
     void sessionStore.selectSession(railAttention.sessionId);
   };

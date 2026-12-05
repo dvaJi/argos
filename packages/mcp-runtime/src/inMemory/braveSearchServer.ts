@@ -72,7 +72,7 @@ interface BraveDescription {
 // Rate limit configuration
 const RATE_LIMIT = {
   perSecond: 1,
-  perMonth: 15000,
+  perMonth: 15_000,
 };
 
 export class BraveSearchServer {
@@ -231,7 +231,7 @@ export class BraveSearchServer {
 
         const blobContent = {
           title: poi.name,
-          address: address,
+          address,
           phone: poi.phone || "N/A",
           rating: `${poi.rating?.ratingValue ?? "N/A"} (${poi.rating?.ratingCount ?? 0} reviews)`,
           priceRange: poi.priceRange || "N/A",

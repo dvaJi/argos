@@ -16,12 +16,8 @@ import {
   normalizeAcpConfigState,
   updateAcpConfigStateValue,
 } from "@argos/acp-runtime";
-import {
-  createAcpRuntime,
-  type AcpRuntime,
-  type AcpCursorEntry,
-  type InMemoryMcpServerFactory,
-} from "@argos/acp-runtime";
+import { createAcpRuntime } from "@argos/acp-runtime";
+import type { AcpRuntime, AcpCursorEntry, InMemoryMcpServerFactory } from "@argos/acp-runtime";
 import { runAcpDebugAction, computeAcpDiagnostics } from "@argos/acp-runtime";
 import { AcpSessionPersistence } from "@argos/acp-runtime/session/acpSessionPersistence";
 import type { AcpSessionRecord } from "@argos/acp-runtime/session/acpSessionManager";
@@ -45,8 +41,12 @@ import type { TurnSnapshotService } from "./turnSnapshotService";
 const ACP_PROVIDER_ID = "acp";
 
 const normalizePlanStatus = (status: unknown): "pending" | "in_progress" | "completed" => {
-  if (status === "completed" || status === "done") return "completed";
-  if (status === "in_progress") return "in_progress";
+  if (status === "completed" || status === "done") {
+    return "completed";
+  }
+  if (status === "in_progress") {
+    return "in_progress";
+  }
   return "pending";
 };
 
@@ -238,7 +238,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
 
   async sendMessage(sessionId: string, content: string | SendMessageInput): Promise<MessageStartResult> {
     const session = await this.sessionRepository.get(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
     // A fresh user-initiated turn clears any stale cancel suppression so later
     // settles drain the queue normally again.
     this.drainSuppressedSessions.delete(sessionId);
@@ -246,7 +248,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     const agentId = session.modelId || "";
     const agents = (await this.configPresenter.getAcpAgents()) as Array<{ id: string; name: string }>;
     const agent = agents.find((entry) => entry.id === agentId);
-    if (!agent) throw new Error(`ACP agent not found for model ${agentId}`);
+    if (!agent) {
+      throw new Error(`ACP agent not found for model ${agentId}`);
+    }
 
     const text = typeof content === "string" ? content : content.text || "";
     const files = typeof content === "string" ? [] : (content.files ?? []);
@@ -399,7 +403,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   async prepareAcpSession(conversationId: string, agentId: string, workdir: string): Promise<void> {
     const runtime = await this.getRuntime();
     const agent = await this.getAgentById(agentId);
-    if (!agent) throw new Error(`ACP agent not found: ${agentId}`);
+    if (!agent) {
+      throw new Error(`ACP agent not found: ${agentId}`);
+    }
 
     const requestedWorkdir = workdir?.trim();
     const persistedWorkdir =
@@ -478,7 +484,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   private forgetSessionCursors(runtime: AcpRuntime, conversationId: string): void {
     this.sessionCursors.delete(conversationId);
     const agentSessionId = runtime.sessionManager.getSession(conversationId)?.sessionId;
-    if (agentSessionId) this.contentMapper.forgetSession(agentSessionId);
+    if (agentSessionId) {
+      this.contentMapper.forgetSession(agentSessionId);
+    }
   }
 
   async getAcpWorkdir(conversationId: string, agentId: string): Promise<string> {
@@ -502,7 +510,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   } | null> {
     const runtime = await this.getRuntime();
     const session = runtime.sessionManager.getSession(conversationId);
-    if (!session) return null;
+    if (!session) {
+      return null;
+    }
 
     const { getLegacyModeState } = await import("@argos/acp-runtime");
     const legacyModeState = getLegacyModeState(session.configState);
@@ -522,7 +532,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   async setAcpSessionMode(conversationId: string, modeId: string): Promise<void> {
     const runtime = await this.getRuntime();
     const session = runtime.sessionManager.getSession(conversationId);
-    if (!session) throw new Error(`ACP session not found: ${conversationId}`);
+    if (!session) {
+      throw new Error(`ACP session not found: ${conversationId}`);
+    }
 
     await session.connection.agent.request(acpMethods.agent.session.setMode, {
       sessionId: session.sessionId,
@@ -552,7 +564,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   async setAcpPreferredProcessMode(agentId: string, modeId: string): Promise<void> {
     const runtime = await this.getRuntime();
     const agent = await this.getAgentById(agentId);
-    if (!agent) return;
+    if (!agent) {
+      return;
+    }
     try {
       await runtime.processManager.setPreferredMode(agent as never, "", modeId);
     } catch (error) {
@@ -562,7 +576,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
 
   async resolveAgentPermission(requestId: string, granted: boolean): Promise<void> {
     const pending = this.pendingPermissions.get(requestId);
-    if (!pending) return;
+    if (!pending) {
+      return;
+    }
 
     this.pendingPermissions.delete(requestId);
     pending.resolve(this.pickPermissionResponse(pending.options, granted));
@@ -597,7 +613,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
         onElicitation: (params) => this.handleElicitationRequest(sessionId, assistantMessageId, requestId, params),
         onElicitationComplete: (elicitationId) => void this.notifyAcpElicitationComplete(elicitationId, sessionId),
       })) {
-        if (controller.signal.aborted) break;
+        if (controller.signal.aborted) {
+          break;
+        }
 
         const mapped = this.contentMapper.map(notification);
         if (mapped.promptSuggestions !== undefined) {
@@ -636,7 +654,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
         const now = Date.now();
         let reasoningAppeared = false;
         for (const block of mapped.blocks) {
-          if (block.type === "plan") continue;
+          if (block.type === "plan") {
+            continue;
+          }
           const last = blocks.at(-1);
           if (block.type === "content" && last?.type === "content") {
             last.content = `${last.content ?? ""}${block.content ?? ""}`;
@@ -989,9 +1009,13 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   /** Resolve a pending URL-mode elicitation as accepted (agent reported completion). */
   async notifyAcpElicitationComplete(elicitationId: string, sessionId?: string): Promise<boolean> {
     for (const [id, pending] of this.pendingElicitations) {
-      if (pending.agentElicitationId !== elicitationId) continue;
+      if (pending.agentElicitationId !== elicitationId) {
+        continue;
+      }
       // Agents pick their own ids: only the issuing session may complete it.
-      if (sessionId !== undefined && pending.sessionId !== sessionId) continue;
+      if (sessionId !== undefined && pending.sessionId !== sessionId) {
+        continue;
+      }
       this.pendingElicitations.delete(id);
       pending.resolve({ action: "accept" });
       return true;
@@ -1022,18 +1046,24 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
    */
   private async interruptActiveTurn(sessionId: string): Promise<void> {
     const active = this.activeTurns.get(sessionId);
-    if (!active) return;
+    if (!active) {
+      return;
+    }
 
     active.controller.abort();
 
     for (const [toolCallId, pending] of this.pendingPermissions) {
-      if (pending.sessionId !== sessionId) continue;
+      if (pending.sessionId !== sessionId) {
+        continue;
+      }
       this.pendingPermissions.delete(toolCallId);
       pending.resolve({ outcome: { outcome: "cancelled" } });
     }
 
     for (const [elicitationRequestId, pending] of this.pendingElicitations) {
-      if (pending.sessionId !== sessionId) continue;
+      if (pending.sessionId !== sessionId) {
+        continue;
+      }
       this.pendingElicitations.delete(elicitationRequestId);
       pending.resolve({ action: "cancel" });
     }
@@ -1065,10 +1095,14 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     try {
       const runtime = await this.getRuntime();
       const handle = runtime.processManager.getBoundProcess(conversationId);
-      if (!handle) return null;
+      if (!handle) {
+        return null;
+      }
       const agentId = handle.agentId;
       const bound = await runtime.sessionPersistence.getSessionData(conversationId, agentId);
-      if (!bound?.sessionId) return null;
+      if (!bound?.sessionId) {
+        return null;
+      }
       return { handle, agentId, acpSessionId: bound.sessionId };
     } catch {
       return null;
@@ -1081,9 +1115,13 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
    */
   async pushAcpSessionTitle(conversationId: string, title: string): Promise<void> {
     const bound = await this.getBoundAcpSession(conversationId);
-    if (!bound) return;
+    if (!bound) {
+      return;
+    }
     // `session/set_title` is capability-gated (`sessionCapabilities.title`).
-    if (!bound.handle.capabilitySnapshot?.supports.sessionTitle) return;
+    if (!bound.handle.capabilitySnapshot?.supports.sessionTitle) {
+      return;
+    }
     try {
       await bound.handle.connection.agent.request(acpMethods.agent.session.setTitle, {
         sessionId: bound.acpSessionId,
@@ -1097,8 +1135,12 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   /** Best-effort agent-side archive/unarchive, gated on the agent's `archive` capability. */
   async archiveAcpSession(conversationId: string, archived: boolean): Promise<void> {
     const bound = await this.getBoundAcpSession(conversationId);
-    if (!bound) return;
-    if (!bound.handle.capabilitySnapshot?.supports.sessionArchive) return;
+    if (!bound) {
+      return;
+    }
+    if (!bound.handle.capabilitySnapshot?.supports.sessionArchive) {
+      return;
+    }
     try {
       await bound.handle.connection.agent.request(
         archived ? acpMethods.agent.session.archive : acpMethods.agent.session.unarchive,
@@ -1112,8 +1154,12 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   /** Query `session/status` (gated on the agent's `status` capability); null when unavailable. */
   async getAcpSessionStatus(conversationId: string): Promise<string | null> {
     const bound = await this.getBoundAcpSession(conversationId);
-    if (!bound) return null;
-    if (!bound.handle.capabilitySnapshot?.supports.sessionStatus) return null;
+    if (!bound) {
+      return null;
+    }
+    if (!bound.handle.capabilitySnapshot?.supports.sessionStatus) {
+      return null;
+    }
     try {
       const response = await bound.handle.connection.agent.request(acpMethods.agent.session.status, {
         sessionId: bound.acpSessionId,
@@ -1133,7 +1179,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
    */
   async forkAcpSessionAtCursor(conversationId: string, cursorId?: string): Promise<SessionWithState> {
     const session = await this.sessionRepository.get(conversationId);
-    if (!session) throw new Error(`Session not found: ${conversationId}`);
+    if (!session) {
+      throw new Error(`Session not found: ${conversationId}`);
+    }
     const agentId = session.modelId;
     const runtime = await this.getRuntime();
     const handle = runtime.processManager.getBoundProcess(conversationId);
@@ -1205,7 +1253,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     // whose initialize-only state is empty and would wipe the composer chips.
     const readBoundState = async (): Promise<AcpConfigState | null> => {
       const session = await this.getSessionRecord(conversationId);
-      if (hasOptions(session?.configState)) return session.configState;
+      if (hasOptions(session?.configState)) {
+        return session.configState;
+      }
       const runtime = await this.getRuntime();
       const bound = runtime.processManager.getBoundProcess(conversationId)?.configState;
       return hasOptions(bound) ? bound : null;
@@ -1233,7 +1283,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     const agentId = sessionRow.modelId || "";
     const workdir = sessionRow.projectDir || undefined;
     console.log(`[acp] getAcpSessionConfigOptions: fallback agent=${agentId} workdir=${workdir}`);
-    if (!agentId) return null;
+    if (!agentId) {
+      return null;
+    }
     try {
       // Ensure the process is warmed up first.
       await this.warmupAcpProcess(agentId, workdir);
@@ -1262,8 +1314,8 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
         `[acp] getAcpSessionConfigOptions: processConfigState=${state ? `${state.options?.length ?? 0} options` : "null"}`,
       );
       return state;
-    } catch (e) {
-      console.warn(`[acp] getAcpSessionConfigOptions: fallback failed:`, e);
+    } catch (error) {
+      console.warn(`[acp] getAcpSessionConfigOptions: fallback failed:`, error);
       return null;
     }
   }
@@ -1406,17 +1458,23 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
 
   async cancelGeneration(sessionId: string): Promise<void> {
     const active = this.activeTurns.get(sessionId);
-    if (active) active.controller.abort();
+    if (active) {
+      active.controller.abort();
+    }
     // STOP must not auto-send queued work: suppress the pending-input drain
     // that the settle hook would otherwise fire for this session.
     this.drainSuppressedSessions.add(sessionId);
     for (const [toolCallId, pending] of this.pendingPermissions) {
-      if (pending.sessionId !== sessionId) continue;
+      if (pending.sessionId !== sessionId) {
+        continue;
+      }
       this.pendingPermissions.delete(toolCallId);
       pending.resolve({ outcome: { outcome: "cancelled" } });
     }
     for (const [elicitationRequestId, pending] of this.pendingElicitations) {
-      if (pending.sessionId !== sessionId) continue;
+      if (pending.sessionId !== sessionId) {
+        continue;
+      }
       this.pendingElicitations.delete(elicitationRequestId);
       pending.resolve({ action: "cancel" });
     }

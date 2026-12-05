@@ -1,7 +1,7 @@
-import { spawn } from "child_process";
+import { spawn } from "node:child_process";
 import { app } from "electron";
 import log from "electron-log";
-import fs from "fs";
+import fs from "node:fs";
 import type { IConfigPresenter } from "@argos/shared/presenter";
 import type {
   HookCommandItem,
@@ -87,7 +87,7 @@ export const truncateText = (value: string, limit: number): string => {
 };
 
 export const expandHookCommandPlaceholders = (command: string, platform: NodeJS.Platform = process.platform): string =>
-  command.replace(/{{\s*([a-zA-Z][a-zA-Z0-9]*)\s*}}/g, (match, key: string) => {
+  command.replaceAll(/{{\s*([a-zA-Z][a-zA-Z0-9]*)\s*}}/g, (match, key: string) => {
     const envName = HOOK_COMMAND_PLACEHOLDER_ENV_MAP[key as keyof typeof HOOK_COMMAND_PLACEHOLDER_ENV_MAP];
     if (!envName) {
       return match;
@@ -140,9 +140,9 @@ const redactSensitiveText = (text: string, secrets: Array<string>): string => {
     output = output.split(secret).join("***REDACTED***");
   }
 
-  output = output.replace(/https?:\/\/(discord(?:app)?\.com)\/api\/webhooks\/\S+/gi, "***REDACTED***");
-  output = output.replace(/https?:\/\/api\.telegram\.org\/bot\S+/gi, "***REDACTED***");
-  output = output.replace(/Authorization:\s*Bearer\s+\S+/gi, "Authorization: ***REDACTED***");
+  output = output.replaceAll(/https?:\/\/(discord(?:app)?\.com)\/api\/webhooks\/\S+/gi, "***REDACTED***");
+  output = output.replaceAll(/https?:\/\/api\.telegram\.org\/bot\S+/gi, "***REDACTED***");
+  output = output.replaceAll(/Authorization:\s*Bearer\s+\S+/gi, "Authorization: ***REDACTED***");
   return output;
 };
 
@@ -212,7 +212,7 @@ export class HooksNotificationsService {
 
   private async buildPayload(event: HookEventName, context: HookDispatchContext): Promise<HookEventPayload> {
     const now = new Date().toISOString();
-    let conversationId = context.conversationId;
+    const conversationId = context.conversationId;
     let providerId = context.providerId;
     let modelId = context.modelId;
     let agentId = context.agentId;

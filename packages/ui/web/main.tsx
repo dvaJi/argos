@@ -116,8 +116,8 @@ async function bootstrap(): Promise<void> {
       root.innerHTML = '<div id="app"></div>';
     }
     await import("../src/main");
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : err instanceof Event ? `${err.type} event` : String(err);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : error instanceof Event ? `${error.type} event` : String(error);
     renderPage("Argos", `Connection failed: ${msg}`, "#e00");
   }
 }
