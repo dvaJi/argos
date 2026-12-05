@@ -1,0 +1,53 @@
+# Tasks — Anti-Slop Lint Guardrails
+
+Order matters: each task maps to one or more commits; `bun run lint` must pass after every commit.
+
+## Phase 0 — Adopt preset
+
+- [x] T0.1 Add `@cloudflare/oxlint-config@0.2.0` (exact) to root devDependencies; `bun install`; confirm lockfile adds no `tsrs`. *(4 packages installed; `tsrs` appears in bun.lock only as optional-peer metadata, not installed.)*
+- [x] T0.2 Replace `.oxlintrc.json` with `oxlint.config.ts` per plan Phase 0 (extends, `typeAware: false`, type-aware rules off, D1/D2/D4 offs, port Argos React rules + ignorePatterns incl. `**/test/**`). *(10 Argos-only React rules ported; plugins union `eslint, import, jsx-a11y, oxc, promise, react, typescript, unicorn, vitest`.)*
+- [x] T0.3 Sweep first run: temp-off remaining failing rules; record each as adoption debt. *(Sweep 2026-12-04: ~6.1k findings across 46 preset rules, all temp-off'd in `oxlint.config.ts` grouped by phase — autofix style (24), small manual (23), quality (12) — plus `reportUnusedDisableDirectives: off` (14 stale directives; some may revive when Phase 1 rules return) and `no-unused-vars: off` (D5 enablement is T1.2).)*
+- [x] T0.4 Verify CI/hooks unaffected. *(`.github/workflows/prcheck.yml` runs `bun run lint` — same script, automatically covered; no husky/lint-staged files exist.)*
+- [x] T0.5 `bun run format` + `bun run lint` + `bun run typecheck` + `bun test`; update AGENTS.md lint section. *(format ✓ no extra files touched; full lint ✓ 3 guards + `oxlint --deny-warnings` exit 0; typecheck ✓ 17/17 turbo tasks; desktop tests ✓ 219 files / 1888 tests (first run had 3 flaky import-timing failures, clean on rerun); daemon tests ✓ 667/667; AGENTS.md updated.)*
+
+## Phase 1 — Mechanical autofixes
+
+- [ ] T1.1 `array-type` → `Array<T>` autofix commit (D3, ~3,613); format after; typecheck + spot build `@argos/ui`.
+- [ ] T1.2 Adopt nkzw `no-unused-vars` variant (D5): import autofix, `^_` renames, reach green.
+- [ ] T1.3 Batched autofix commits for preset style fallout (unicorn/curly/object-shorthand/prefer-node-protocol/…).
+- [ ] T1.4 `ban-ts-comment`: 5 `@ts-ignore` → `@ts-expect-error` + description.
+- [ ] T1.5 Enable `promise/catch-or-return`; triage findings.
+
+## Phase 2 — Debt burn-down (one rule per commit)
+
+- [ ] T2.1 `quality/no-chained-type-assertions`: fix 104.
+- [ ] T2.2 `no-explicit-any`: fix ~600 (`: any` 297, `as any` 304).
+- [ ] T2.3 `no-non-null-assertion` + `no-confusing-non-null-assertion`: fix ~160.
+- [ ] T2.4 `quality/no-unsafe-dictionary-type`: fix ≤646 `Record<string, unknown>` dictionaries.
+- [ ] T2.5 `quality/no-unknown-returns`: fix enforced subset of 1,231 `: unknown`.
+- [ ] T2.6 `quality/no-known-value-widening` + `quality/no-widen-then-assert`: enable, measure, fix.
+- [ ] T2.7 Remainder: `quality/no-object-parameters` (2), `quality/no-reflect-get/apply` (1), `quality/no-conditional-empty-object-spread` (6), `quality/no-reduce-accumulator-copy`, `quality/no-array-filter-map`.
+- [ ] T2.8 Re-enable every Phase 0 temp-off (or document its permanent `off` in this file).
+
+## Phase 3 — @shadcn/lint
+
+- [ ] T3.1 Install + pin `@shadcn/lint`; register in `jsPlugins`; set `settings.shadcn` from actual UI import style (inspect first).
+- [ ] T3.2 Overrides per D8 (`packages/ui/shadcn/**` exempt from `no-restyle`).
+- [ ] T3.3 Enable `no-arbitrary-values`; triage 825 (fix or contracts) to green.
+- [ ] T3.4 Enable `no-raw-colors`; triage 649 / 82 files to green.
+- [ ] T3.5 Enable `no-unknown-classes` + `require-static-classes`; triage 227 template-literal classNames.
+- [ ] T3.6 (Optional) `no-inline-styles` (78) and `no-restyle` contracts.
+
+## Phase 4 — landmines
+
+- [ ] T4.1 Install + pin `@interfere/landmines`; mini-spike plugin load under Bun.
+- [ ] T4.2 Un-ignore `**/test/**` (D9); fix fallout of existing rules across 352 test files (staged: daemon → desktop → packages).
+- [ ] T4.3 Enable landmines `correctness` config (verify MSW usage before `strict-msw`).
+- [ ] T4.4 Enable suspicious subset with allowlists: `no-fixed-sleep` (41), `no-flake-masking` (Playwright CI retries), `no-unsignaled-poll`, `no-imported-mutation`, `no-cold-start-in-test`, `no-cold-import-in-test`.
+- [ ] T4.5 Evaluate remaining suspicious rules cheap to adopt; `no-test-doubles` deferred (D10). `bun run test` + `e2e:smoke` green.
+
+## Phase 5 — Close out
+
+- [ ] T5.1 Re-measure baseline table; record deltas here.
+- [ ] T5.2 Final AGENTS.md/DEVELOPMENT doc pass.
+- [ ] T5.3 Archive this folder to `docs/archives/anti-slop-lint-guardrails/`.

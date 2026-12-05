@@ -23,7 +23,7 @@ The UI is extracted from the desktop shell (CodeNomad-style): the desktop app is
 - Dev: `bun run dev` (HMR). Inspect: `bun run dev:inspect`; Linux: `bun run dev:linux`.
 - Preview: `bun run start`.
 - Type check: `bun run typecheck` (runs every workspace package's `typecheck` script via Turbo; or `typecheck:node` / `typecheck:web` for desktop/UI only). Uses `bun check` (Bun's built-in type checker, same errors as TypeScript 7 `tsc`).
-- Lint: `bun run lint` (runs `agent-cleanup-guard`, `architecture-guard`, then `oxlint`).
+- Lint: `bun run lint` (runs `agent-cleanup-guard`, `architecture-guard`, `route-catalog-drift-guard`, then `oxlint --deny-warnings`). Oxlint reads `oxlint.config.ts`, which extends `@cloudflare/oxlint-config` (type-aware rules are off; type safety is enforced by `bun run typecheck`). Rule policy and the adoption-debt ratchet live in `docs/architecture/anti-slop-lint-guardrails/`.
 - Format: `bun run format` (`bun fmt`, configured by `.oxfmtrc.json`). Check: `bun run format:check`.
 - After completing a feature, always run `bun run format` and `bun run lint`.
 - Test: `bun test`, `test:main`, `test:renderer`, `test:coverage`, `test:watch`, `test:ui`.
