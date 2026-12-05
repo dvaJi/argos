@@ -15,7 +15,7 @@ const BODY_LINE = 24;
 const HEADING_SIZES = [24, 21, 18, 17, 16, 16];
 
 function openLink(url: string) {
-  Linking.openURL(url).catch(() => {});
+  Linking.openURL(url).catch((error: unknown) => console.warn("[markdown] openLink failed", error));
 }
 
 type InlineProps = {

@@ -116,7 +116,7 @@ function useSessionBindingHeal(sessionId: string) {
       return;
     }
     healedSessionBindingRef.current = sessionId;
-    void selectSession(sessionId).catch(() => {});
+    void selectSession(sessionId).catch((error: unknown) => console.error("[ChatPage] session heal failed", error));
   }, [sessionId]);
 }
 /** A session change or a generation boundary must not carry over the previous session's cancelling state. */
@@ -548,8 +548,10 @@ function ChatPage({ sessionId }: ChatPageProps) {
           onDeleteQueue={onPendingInputDelete}
           onSteerQueueItem={onSteerPendingInput}
           onMoveQueueItem={(itemId, toIndex) => {
-            // The store records the error; don't leave an unhandled rejection.
-            onPendingInputMove({ itemId, toIndex }).catch(() => undefined);
+            // The store records the error; this log is a backstop for unhandled rejections.
+            onPendingInputMove({ itemId, toIndex }).catch((error: unknown) =>
+              console.error("[ChatPage] pending input move failed", error),
+            );
           }}
           heroHostRef={chatInputHeroHostRef}
           planFloatLayerRef={planFloatLayerRef}

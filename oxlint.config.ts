@@ -26,8 +26,9 @@ export default defineConfig({
     "**/scripts/**",
     "**/runtime/**",
     "**/docs/**",
-    // Kept until Phase 4 lands (anti-slop-lint-guardrails D9).
+    // Phase 4 D9: re-lands with the landmines enablement once test-dir fallout is triaged.
     "**/test/**",
+
     "**/src/shared/**",
     "**/src/shadcn/**",
     "**/routeTree.gen.ts",
@@ -48,7 +49,10 @@ export default defineConfig({
     reportUnusedDisableDirectives: "off",
   },
   plugins: ["eslint", "import", "jsx-a11y", "oxc", "promise", "react", "typescript", "unicorn", "vitest"],
-  jsPlugins: [{ name: "shadcn", specifier: "@shadcn/lint" }],
+  jsPlugins: [
+    { name: "shadcn", specifier: "@shadcn/lint" },
+    { name: "landmines", specifier: "@interfere/landmines" },
+  ],
   settings: {
     shadcn: {
       ui: "#shadcn/components",
@@ -138,6 +142,28 @@ export default defineConfig({
 
     // === Design-system guardrails (Phase 3; definitions + apps/mobile exempt via overrides) ===
     "shadcn/require-static-classes": "error",
+    // === Phase 4: landmines (test-honesty rules; correctness+suspicious).
+    // Most fire only in test files — dormant while **/test/** is ignored (D9). ===
+    "landmines/no-conditional-expect": "error",
+    "landmines/strict-msw": "error",
+    "landmines/no-stale-render-assertion": "error",
+    "landmines/no-project-max-workers": "error",
+    "landmines/no-self-container-query": "error",
+    "landmines/no-parameter-branch": "error",
+    "landmines/no-imported-mutation": "error",
+    "landmines/no-elapsed-time-bound": "error",
+    "landmines/no-cold-start-in-test": "error",
+    "landmines/no-styling-class-assertion": "error",
+    "landmines/no-clipboard-read-text": "error",
+    "landmines/no-fixed-sleep": "error",
+    "landmines/no-unsignaled-poll": "error",
+    "landmines/no-shared-signal": "error",
+    // === Phase 4 ratchet backlog (counts from the 2026-12-04 sweep; only go down) ===
+    "landmines/no-silent-catch": "off", // 44 (3 sites already fixed)
+    "landmines/no-cold-import-in-test": "off", // 38 (co-located test files)
+    "landmines/no-flake-masking": "off", // 2 (Playwright CI retries)
+    "landmines/no-test-doubles": "off", // 84 — D10: mock policy unchanged
+
     // === Phase 3 ratchet backlog (counts from the 2026-12-04 sweep; only go down) ===
     "shadcn/no-arbitrary-values": "off", // 509
     "shadcn/no-inline-styles": "off", // 141

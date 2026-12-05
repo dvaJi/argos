@@ -334,7 +334,10 @@ export function startEarlyServer(options: { host: string; port: number; webRoot:
     resolveActivation = resolve;
     rejectActivation = reject;
   });
-  activation.catch(() => undefined);
+  // Pre-attach a placeholder so an early rejection can't surface as an
+  // unhandled rejection before the server awaits `activation` below, where
+  // the failure is handled for real.
+  activation.catch(() => undefined); // oxlint-disable-line landmines/no-silent-catch -- handled by the awaiting consumer below
 
   const server = serve({
     hostname: host,

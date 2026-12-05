@@ -41,9 +41,9 @@ export function App() {
         fetch(`${session.connection.origin}/api/v1/sessions/${encodeURIComponent(session.connection.sessionId)}`, {
           method: "DELETE",
           headers: { Authorization: `Bearer ${session.token}` },
-        }).catch(() => {});
+        }).catch((error: unknown) => console.warn("[signOut] revoke request failed", error));
       }
-      await clearConnection().catch(() => {});
+      await clearConnection().catch((error: unknown) => console.warn("[signOut] clearConnection failed", error));
       setSession(null);
     },
     [session],

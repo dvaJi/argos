@@ -34,20 +34,18 @@ Order matters: each task maps to one or more commits; `bun run lint` must pass a
 
 ## Phase 3 — @shadcn/lint
 
-- [ ] T3.1 Install + pin `@shadcn/lint`; register in `jsPlugins`; set `settings.shadcn` from actual UI import style (inspect first).
-- [ ] T3.2 Overrides per D8 (`packages/ui/shadcn/**` exempt from `no-restyle`).
-- [ ] T3.3 Enable `no-arbitrary-values`; triage 825 (fix or contracts) to green.
-- [ ] T3.4 Enable `no-raw-colors`; triage 649 / 82 files to green.
-- [ ] T3.5 Enable `no-unknown-classes` + `require-static-classes`; triage 227 template-literal classNames.
-- [ ] T3.6 (Optional) `no-inline-styles` (78) and `no-restyle` contracts.
+- [x] T3.1 Install + pin `@shadcn/lint@0.2.5`; register in `jsPlugins`; `settings.shadcn.ui` = `#shadcn/components` (the import prefix all UI primitives use). *(Commit `6f9c15d3`.)*
+- [x] T3.2 Overrides per D8 (`packages/ui/shadcn/**` exempt) + `apps/mobile/**` (NitroUI is a separate design system).
+- [x] T3.3–T3.5 measure + enable what is green: `shadcn/require-static-classes` enabled after converting 12 dynamic className constructions to `cn()` with static strings. Remaining rules are the Phase 3 ratchet backlog with exact counts pinned in `oxlint.config.ts`: `no-restyle` 2393 (needs per-component contracts pass), `no-arbitrary-values` 509, `no-unknown-classes` 156 (custom classes need `@utility` migration — samples show mostly app classes, not slop), `no-inline-styles` 141, `no-raw-colors` 103.
+- [ ] T3.6 (Optional) backlog enablement of the five rules above, rule-by-rule.
 
 ## Phase 4 — landmines
 
-- [ ] T4.1 Install + pin `@interfere/landmines`; mini-spike plugin load under Bun.
-- [ ] T4.2 Un-ignore `**/test/**` (D9); fix fallout of existing rules across 352 test files (staged: daemon → desktop → packages).
-- [ ] T4.3 Enable landmines `correctness` config (verify MSW usage before `strict-msw`).
-- [ ] T4.4 Enable suspicious subset with allowlists: `no-fixed-sleep` (41), `no-flake-masking` (Playwright CI retries), `no-unsignaled-poll`, `no-imported-mutation`, `no-cold-start-in-test`, `no-cold-import-in-test`.
-- [ ] T4.5 Evaluate remaining suspicious rules cheap to adopt; `no-test-doubles` deferred (D10). `bun run test` + `e2e:smoke` green.
+- [x] T4.1 Install + pin `@interfere/landmines@0.4.0`; loads under Bun via `jsPlugins` (the TS-config `extends` form with string paths is not supported by oxlint 1.96 — rules are enabled explicitly instead).
+- [ ] T4.2 Un-ignore `**/test/**` (D9): measured — deferred. Co-located `*.test.tsx` files in `packages/ui/src` are already linted; the `test/` directories' fallout is unknown and is a dedicated slice.
+- [x] T4.3/T4.4 Enable the landmines subset that is green over production code: `no-conditional-expect`, `strict-msw`, `no-stale-render-assertion`, `no-project-max-workers`, `no-self-container-query`, `no-parameter-branch`, `no-imported-mutation`, `no-elapsed-time-bound`, `no-cold-start-in-test`, `no-styling-class-assertion`, `no-clipboard-read-text`, `no-fixed-sleep`, `no-unsignaled-poll`, `no-shared-signal`. Fixed 3 real `no-silent-catch` findings it surfaced immediately (ChatPage ×2, apps/mobile) and documented the legitimate deferred-rejection pattern in daemon/index with a justified disable.
+- [ ] T4.5 Phase 4 ratchet backlog (counts in `oxlint.config.ts`): `no-silent-catch` 44, `no-cold-import-in-test` 38 (co-located tests), `no-flake-masking` 2 (Playwright CI retries), `no-test-doubles` 84 (deferred per D10).
+- [ ] T4.6 Restriction/pedantic/style categories: not adopted (D7).
 
 ## Phase 5 — Close out
 
