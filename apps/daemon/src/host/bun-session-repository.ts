@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { SessionRepository, SessionListFilters } from "@argos/backend-core";
 import type { IEventPublisher } from "@argos/backend-core";
 import type {
@@ -2155,7 +2156,7 @@ export class BunSessionRepository implements SessionRepository {
           requestSeq: manifest.requestSeq,
           entryId: row.entry_id,
           createdAt: row.created_at,
-          manifest: manifest as unknown as ArgosTapeViewManifest,
+          manifest: unsafeCoerce<ArgosTapeViewManifest>(manifest),
           integrity:
             typeof meta.integrity === "string" ? (meta.integrity as "valid" | "invalid" | "unverified") : "unverified",
         });

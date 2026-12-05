@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { nanoid } from "nanoid";
 import type {
   AcpAgentConfig,
@@ -440,7 +441,7 @@ export class AcpConfHelper {
         const resolvedId = resolveAcpAgentAlias(agentId);
         registryStates[resolvedId] = normalizeRegistryState(resolvedId, value);
         if (value && typeof value === "object" && !Array.isArray(value)) {
-          pushSelections((value as unknown as Record<string, unknown>).mcpSelections);
+          pushSelections(unsafeCoerce<Record<string, unknown>>(value).mcpSelections);
         }
       });
     }
@@ -455,7 +456,7 @@ export class AcpConfHelper {
           manualAgents.push(normalized);
         }
         if (agent && typeof agent === "object" && !Array.isArray(agent)) {
-          pushSelections((agent as unknown as Record<string, unknown>).mcpSelections);
+          pushSelections(unsafeCoerce<Record<string, unknown>>(agent).mcpSelections);
         }
       });
     }

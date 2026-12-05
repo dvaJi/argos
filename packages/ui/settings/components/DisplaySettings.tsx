@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { useState, useEffect, useRef } from "react";
 import { Icon } from "@iconify/react";
 import { useRouter } from "@tanstack/react-router";
@@ -68,7 +69,7 @@ export default function DisplaySettings() {
   const threadSidebar = useThreadSidebarStore();
   const router = useRouter();
   // The standalone settings window has its own router without /archive.
-  const canOpenArchive = "/archive" in (router.routesByPath as unknown as Record<string, unknown>);
+  const canOpenArchive = "/archive" in unsafeCoerce<Record<string, unknown>>(router.routesByPath);
   const [pendingAutoDeleteDays, setPendingAutoDeleteDays] = useState<number | null>(null);
   const themeStore = useThemeStore();
   const [isUpdatingTheme, setIsUpdatingTheme] = useState(false);

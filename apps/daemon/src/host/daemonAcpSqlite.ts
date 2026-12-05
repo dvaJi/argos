@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { randomUUID } from "node:crypto";
 import type { ISQLitePresenter, AcpSessionEntity } from "@argos/shared/presenter";
 
@@ -140,7 +141,7 @@ export function createDaemonAcpSqlitePresenter(db: BunDatabase): ISQLitePresente
     },
   };
 
-  return presenter as unknown as ISQLitePresenter;
+  return unsafeCoerce<ISQLitePresenter>(presenter);
 }
 
 function mapRow(row: any): AcpSessionEntity {

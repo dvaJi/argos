@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 /**
  * Local API facade — abstracts host capabilities (clipboard, paths, external
  * links, window IDs) so renderer code works in both Electron and browser mode.
@@ -29,7 +30,7 @@ function getPreloadLocalApi(): LocalApi | undefined {
   if (typeof window === "undefined") {
     return undefined;
   }
-  return (window as unknown as { api?: LocalApi }).api;
+  return unsafeCoerce<{ api?: LocalApi }>(window).api;
 }
 
 export const browserLocalApi: LocalApi = {

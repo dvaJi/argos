@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -31,7 +32,7 @@ function setPreference(prefersAnimatedImagesStartPaused: boolean | undefined) {
       : vi.fn<(route: string, input: unknown) => Promise<unknown>>(async () => ({
           prefersAnimatedImagesStartPaused,
         }));
-  (window as unknown as { argos?: unknown }).argos = invoke ? { invoke } : undefined;
+  unsafeCoerce<{ argos?: unknown }>(window).argos = invoke ? { invoke } : undefined;
   return invoke;
 }
 

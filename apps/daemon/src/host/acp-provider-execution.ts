@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { ProviderExecutionPort, IEventPublisher } from "@argos/backend-core";
 import type {
   SendMessageInput,
@@ -139,8 +140,8 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
         const sessionPersistence = new AcpSessionPersistence(createDaemonAcpSqlitePresenter(this.deps.db), () =>
           ports.paths.homeDir(),
         );
-        const acpProvider = (
-          this.configPresenter as unknown as { getProviderById(id: string): unknown }
+        const acpProvider = unsafeCoerce<{ getProviderById(id: string): unknown }>(
+          this.configPresenter,
         ).getProviderById(ACP_PROVIDER_ID) as { id: string; name: string } | undefined;
         return createAcpRuntime({
           provider: (acpProvider ?? { id: ACP_PROVIDER_ID, name: "ACP" }) as never,
@@ -179,23 +180,30 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
           },
           ptyFactory: (options) => {
             const ctor = resolvePtyTerminalCtor();
-            return new ctor({
-              cols: options.cols,
-              rows: options.rows,
-              data: (_terminal, data) =>
-                options.onData(typeof data === "string" ? new TextEncoder().encode(data) : data),
-            }) as unknown as { write: (data: string | Uint8Array) => void; kill: (signal?: string) => void };
+            return unsafeCoerce<{ write: (data: string | Uint8Array) => void; kill: (signal?: string) => void }>(
+              new ctor({
+                cols: options.cols,
+                rows: options.rows,
+                data: (_terminal, data) =>
+                  options.onData(typeof data === "string" ? new TextEncoder().encode(data) : data),
+              }),
+            );
           },
           spawnPty: (argv, options) =>
-            Bun.spawn(argv, {
-              cwd: options.cwd,
-              env: options.env,
-              terminal: options.terminal,
-            } as unknown as Parameters<typeof Bun.spawn>[1]) as unknown as {
+            unsafeCoerce<{
               write: (data: string | Uint8Array) => void;
               kill: (signal?: string) => void;
               exited: Promise<number>;
-            },
+            }>(
+              Bun.spawn(
+                argv,
+                unsafeCoerce<Parameters<typeof Bun.spawn>[1]>({
+                  cwd: options.cwd,
+                  env: options.env,
+                  terminal: options.terminal,
+                }),
+              ),
+            ),
         });
       })();
     }
@@ -376,7 +384,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
 
   async runAcpDebugAction(request: AcpDebugRequest): Promise<AcpDebugRunResult> {
     const runtime = await this.getRuntime();
-    const acpProvider = (this.configPresenter as unknown as { getProviderById(id: string): unknown }).getProviderById(
+    const acpProvider = unsafeCoerce<{ getProviderById(id: string): unknown }>(this.configPresenter).getProviderById(
       ACP_PROVIDER_ID,
     ) as { id: string } | undefined;
     return runAcpDebugAction({

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import fs from "node:fs";
 import path from "node:path";
 import { nanoid } from "nanoid";
@@ -35,7 +36,7 @@ interface BunPtyApi {
 }
 
 function resolveBunPtyApi(): BunPtyApi {
-  const ptyHost = (globalThis as unknown as { Bun?: Partial<BunPtyApi> }).Bun;
+  const ptyHost = unsafeCoerce<{ Bun?: Partial<BunPtyApi> }>(globalThis).Bun;
   if (!ptyHost || typeof ptyHost.Terminal !== "function" || typeof ptyHost.spawn !== "function") {
     throw new Error("ACP terminals require a Bun >= 1.4.0 host runtime (no PTY Terminal API available)");
   }

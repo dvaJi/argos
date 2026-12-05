@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { eventBus, SendTarget } from "#/eventbus";
 import type {
   IConfigPresenter,
@@ -120,10 +121,12 @@ const log = createLogger("Config");
 
 function createElectronStoreFactory(): StoreFactory {
   return <T>(options: { name: string; defaults?: T }) => {
-    return new ElectronStore<Record<string, unknown>>({
-      name: options.name,
-      defaults: options.defaults as Record<string, unknown> | undefined,
-    }) as unknown as StoreLike<T & Record<string, unknown>>;
+    return unsafeCoerce<StoreLike<T & Record<string, unknown>>>(
+      new ElectronStore<Record<string, unknown>>({
+        name: options.name,
+        defaults: options.defaults as Record<string, unknown> | undefined,
+      }),
+    );
   };
 }
 
@@ -463,9 +466,9 @@ export class ConfigPresenter implements IConfigPresenter {
       },
     }),
   );
-  private readonly mcpSettingsMirror = registerMirror(createMcpSettingsMirror()) as unknown as DaemonMirrorStore<
-    Record<string, unknown>
-  >;
+  private readonly mcpSettingsMirror = unsafeCoerce<DaemonMirrorStore<Record<string, unknown>>>(
+    registerMirror(createMcpSettingsMirror()),
+  );
   // Custom prompts cache for high-frequency read operations
   private customPromptsCache: Array<Prompt> | null = null;
 
@@ -533,11 +536,9 @@ export class ConfigPresenter implements IConfigPresenter {
     this.initTheme();
 
     // Initialize custom prompts storage (daemon-backed mirror)
-    this.customPromptsStore = this.promptsCustomMirror as unknown as ElectronStore<{ prompts: Array<Prompt> }>;
+    this.customPromptsStore = unsafeCoerce<ElectronStore<{ prompts: Array<Prompt> }>>(this.promptsCustomMirror);
 
-    this.systemPromptsStore = this.promptsSystemMirror as unknown as ElectronStore<{
-      prompts: Array<SystemPrompt>;
-    }>;
+    this.systemPromptsStore = unsafeCoerce<ElectronStore<{ prompts: Array<SystemPrompt> }>>(this.promptsSystemMirror);
 
     this.systemPromptHelper = new SystemPromptHelper({
       systemPromptsStore: this.systemPromptsStore,
@@ -552,10 +553,9 @@ export class ConfigPresenter implements IConfigPresenter {
 
     // Initialize MCP configuration helper (daemon-backed mirror)
     this.mcpConfHelper = new McpConfHelper(
-      ((options: { name: string }) =>
-        options.name === "mcp" || options.name === "mcp-settings"
-          ? this.mcpSettingsMirror
-          : createMcpSettingsMirror()) as unknown as ReturnType<typeof createElectronStoreFactory>,
+      unsafeCoerce<ReturnType<typeof createElectronStoreFactory>>((options: { name: string }) =>
+        options.name === "mcp" || options.name === "mcp-settings" ? this.mcpSettingsMirror : createMcpSettingsMirror(),
+      ),
       {
         onChange: () => eventBus.send(MCP_EVENTS.CONFIG_CHANGED, SendTarget.ALL_WINDOWS, {}),
       },
@@ -565,8 +565,10 @@ export class ConfigPresenter implements IConfigPresenter {
     // it via invokeDaemonRoute (docs/archives/acp-daemon-state-ownership).
 
     // Initialize model configuration helper (daemon-backed mirror)
-    this.modelConfigHelper = new ModelConfigHelper(this.currentAppVersion, (() =>
-      createModelConfigMirror()) as unknown as ReturnType<typeof createElectronStoreFactory>);
+    this.modelConfigHelper = new ModelConfigHelper(
+      this.currentAppVersion,
+      unsafeCoerce<ReturnType<typeof createElectronStoreFactory>>(() => createModelConfigMirror()),
+    );
 
     // Initialize knowledge configuration helper
     this.knowledgeConfHelper = new KnowledgeConfHelper(createElectronStoreFactory());
@@ -630,11 +632,11 @@ export class ConfigPresenter implements IConfigPresenter {
 
   private getSettingsStoreForKey(key: string): StoreLike<Record<string, unknown>> {
     if (key === "providers" || key.startsWith("model_status_")) {
-      return (key === "providers" ? this.providersMirror : this.modelStatusMirror) as unknown as StoreLike<
-        Record<string, unknown>
-      >;
+      return unsafeCoerce<StoreLike<Record<string, unknown>>>(
+        key === "providers" ? this.providersMirror : this.modelStatusMirror,
+      );
     }
-    return this.store as unknown as StoreLike<Record<string, unknown>>;
+    return unsafeCoerce<StoreLike<Record<string, unknown>>>(this.store);
   }
 
   private getAgentRepositoryOrThrow(): AgentRepository {
@@ -1250,7 +1252,7 @@ export class ConfigPresenter implements IConfigPresenter {
       }
 
       if (key === "providers") {
-        this.providersMirror.set("providers", value as unknown as Array<LLM_PROVIDER>);
+        this.providersMirror.set("providers", unsafeCoerce<Array<LLM_PROVIDER>>(value));
         eventBus.sendToMain(CONFIG_EVENTS.SETTING_CHANGED, key, value);
         return;
       }

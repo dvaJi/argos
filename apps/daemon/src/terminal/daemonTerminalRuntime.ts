@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
@@ -89,7 +90,7 @@ interface TerminalSession {
 }
 
 export function resolvePtyTerminalCtor(): PtyTerminalCtor {
-  const ctor = (Bun as unknown as { Terminal?: PtyTerminalCtor }).Terminal;
+  const ctor = unsafeCoerce<{ Terminal?: PtyTerminalCtor }>(Bun).Terminal;
   if (typeof ctor !== "function") {
     throw new Error("Bun.Terminal is unavailable; the terminal requires Bun >= 1.4.0");
   }
@@ -202,8 +203,8 @@ export class DaemonTerminalRuntime {
     const terminalId = `term_${randomUUID().replaceAll("-", "").slice(0, 20)}`;
     const session: TerminalSession = {
       terminalId,
-      terminal: undefined as unknown as PtyTerminal,
-      proc: undefined as unknown as PtySubprocess,
+      terminal: unsafeCoerce<PtyTerminal>(undefined),
+      proc: unsafeCoerce<PtySubprocess>(undefined),
       shell,
       cwd,
       cols,
@@ -225,12 +226,15 @@ export class DaemonTerminalRuntime {
     });
     session.terminal = terminal;
 
-    const proc = Bun.spawn([shell, ...args], {
-      terminal,
-      cwd,
-      env,
-    } as unknown as Parameters<typeof Bun.spawn>[1]);
-    session.proc = proc as unknown as PtySubprocess;
+    const proc = Bun.spawn(
+      [shell, ...args],
+      unsafeCoerce<Parameters<typeof Bun.spawn>[1]>({
+        terminal,
+        cwd,
+        env,
+      }),
+    );
+    session.proc = unsafeCoerce<PtySubprocess>(proc);
 
     void (proc as { exited: Promise<number> }).exited
       .then((exitCode) => this.handleExit(session, exitCode))

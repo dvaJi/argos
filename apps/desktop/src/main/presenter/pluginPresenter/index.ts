@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { app, BrowserWindow, shell } from "electron";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -208,7 +209,7 @@ export class PluginPresenter {
         case "runtime.getStatus":
           return {
             ok: true,
-            data: (await this.refreshRuntime(pluginId)) as unknown as PluginActionResult["data"],
+            data: unsafeCoerce<PluginActionResult["data"]>(await this.refreshRuntime(pluginId)),
           };
         case "runtime.test": {
           const plugin = this.getInstalledOrOfficialPluginOrThrow(pluginId);
@@ -1537,7 +1538,7 @@ export class PluginPresenter {
     const record = this.getResources().find(
       (resource) => resource.pluginId === pluginId && resource.kind === "settings" && resource.enabled,
     );
-    const stored = record?.payload as unknown as PluginSettingsContribution | undefined;
+    const stored = unsafeCoerce<PluginSettingsContribution | undefined>(record?.payload);
     if (this.isSettingsContributionAvailable(stored)) {
       return stored;
     }

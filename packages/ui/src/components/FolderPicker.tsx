@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
@@ -29,7 +30,7 @@ function useFolderBrowse(initialPath: string | undefined) {
     setLoading(true);
     setError(null);
     try {
-      const res = (await workspaceClient.browseDirectory(path)) as unknown as BrowseResult;
+      const res = unsafeCoerce<BrowseResult>(await workspaceClient.browseDirectory(path));
       setResult(res);
       setDraft(res.path);
       setLoading(false);

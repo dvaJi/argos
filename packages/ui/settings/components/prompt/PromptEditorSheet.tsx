@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { useState } from "react";
 import { Icon } from "@iconify/react";
 import { getRuntimePathForFile } from "#api/runtime";
@@ -164,7 +165,7 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
           Array.from(files).map(async (file) => {
             const path = getRuntimePathForFile(file);
             const mimeType = await fileClient.getMimeType(path);
-            const fileInfo = (await fileClient.prepareFile(path, mimeType)) as unknown as MessageFile;
+            const fileInfo = unsafeCoerce<MessageFile>(await fileClient.prepareFile(path, mimeType));
             newFiles.push({
               id: nanoid(8),
               name: fileInfo.name,

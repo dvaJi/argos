@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { BackgroundExecSessionManager } from "./backgroundExecSessionManager";
 import type { BackgroundExecRpcRequest, BackgroundExecRpcResponse } from "./backgroundExecSessionManager";
 
@@ -66,7 +67,7 @@ async function handleRequest(
   request: BackgroundExecRpcRequest,
 ): Promise<void> {
   try {
-    const target = manager as unknown as Record<string, (...args: Array<unknown>) => unknown>;
+    const target = unsafeCoerce<Record<string, (...args: Array<unknown>) => unknown>>(manager);
     const method = target[request.method];
     if (typeof method !== "function") {
       throw new Error(`Unknown background exec method: ${request.method}`);

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
@@ -131,7 +132,7 @@ export async function installToolchain(tool: "node" | "uv", ctx: InstallContext)
   const digest = createHash("sha256");
   const writer = Bun.file(archivePath).writer();
   try {
-    for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+    for await (const chunk of unsafeCoerce<AsyncIterable<Uint8Array>>(response.body)) {
       digest.update(chunk);
       writer.write(chunk);
       ensureCancel(ctx, "download");

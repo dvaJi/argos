@@ -1,3 +1,5 @@
+import { unsafeCoerce } from "./lib/coerce";
+
 export const SERVER_CONFIG_STORAGE_KEY = "argos-server-config";
 export const SERVER_CONFIG_CHANGED_EVENT = "argos:server-config:changed";
 
@@ -41,10 +43,10 @@ export function writeConfig(config: ServerConfig): void {
 }
 
 export function subscribe(callback: (config: ServerConfig) => void): () => void {
-  const eventTarget = globalThis as unknown as {
+  const eventTarget = unsafeCoerce<{
     addEventListener?: (type: string, listener: EventListenerOrEventListenerObject) => void;
     removeEventListener?: (type: string, listener: EventListenerOrEventListenerObject) => void;
-  };
+  }>(globalThis);
   if (typeof eventTarget.addEventListener !== "function" || typeof eventTarget.removeEventListener !== "function") {
     return () => {};
   }
@@ -66,7 +68,7 @@ export function subscribe(callback: (config: ServerConfig) => void): () => void 
 }
 
 export function notifyChanged(): void {
-  const eventTarget = globalThis as unknown as { dispatchEvent?: (event: Event) => boolean };
+  const eventTarget = unsafeCoerce<{ dispatchEvent: (event: Event) => boolean }>(globalThis);
   if (typeof eventTarget.dispatchEvent !== "function") {
     return;
   }

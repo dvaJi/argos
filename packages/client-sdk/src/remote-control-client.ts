@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type {
   ChannelSettingsMap,
   DiscordRemoteSettings,
@@ -102,7 +103,7 @@ export class RemoteControlRouteClient implements IRemoteControlPresenter {
   }
 
   getTelegramBindings(): Promise<Array<TelegramRemoteBindingSummary>> {
-    return this.getChannelBindings("telegram") as unknown as Promise<Array<TelegramRemoteBindingSummary>>;
+    return unsafeCoerce<Promise<Array<TelegramRemoteBindingSummary>>>(this.getChannelBindings("telegram"));
   }
 
   removeTelegramBinding(endpointKey: string): Promise<void> {

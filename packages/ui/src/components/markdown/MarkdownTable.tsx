@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "@iconify/react";
@@ -55,7 +56,7 @@ export function serializeTable(table: HTMLTableElement): string {
   const pad = (cells: Array<HTMLTableCellElement>): Array<HTMLTableCellElement> => {
     const padded = [...cells];
     while (padded.length < width) {
-      padded.push(undefined as unknown as HTMLTableCellElement);
+      padded.push(unsafeCoerce<HTMLTableCellElement>(undefined));
     }
     return padded;
   };

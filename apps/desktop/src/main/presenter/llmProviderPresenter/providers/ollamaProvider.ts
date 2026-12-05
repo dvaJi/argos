@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type {
   ChatMessage,
   IConfigPresenter,
@@ -231,7 +232,7 @@ export class OllamaProvider extends BaseLLMProvider {
 
   private async listModelsFromSdk(): Promise<Array<OllamaModel>> {
     const response = await this.ollama.list();
-    return response.models as unknown as Array<OllamaModel>;
+    return unsafeCoerce<Array<OllamaModel>>(response.models);
   }
 
   private alignModelsWithCliList(sdkModels: Array<OllamaModel>, cliModels: Array<OllamaModel>): Array<OllamaModel> {
@@ -629,7 +630,7 @@ export class OllamaProvider extends BaseLLMProvider {
   public async listRunningModels(): Promise<Array<OllamaModel>> {
     try {
       const response = await this.ollama.ps();
-      const runningModels = response.models as unknown as Array<OllamaModel>;
+      const runningModels = unsafeCoerce<Array<OllamaModel>>(response.models);
       return await Promise.all(runningModels.map(async (model) => this.attachModelInfo(model)));
     } catch {
       return [];

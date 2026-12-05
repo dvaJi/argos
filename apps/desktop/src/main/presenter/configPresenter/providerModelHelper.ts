@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { eventBus, SendTarget } from "#/eventbus";
 import { CONFIG_EVENTS } from "#/events";
 import type { ModelConfig, MODEL_META } from "@argos/shared/presenter";
@@ -78,7 +79,7 @@ export class ProviderModelHelper {
             custom_models: [],
           },
         });
-        this.stores.set(providerId, store as unknown as ProviderModelStore);
+        this.stores.set(providerId, unsafeCoerce<ProviderModelStore>(store));
       } else {
         // Fallback: create a minimal in-memory store
         const data = { models: [] as Array<MODEL_META>, custom_models: [] as Array<MODEL_META> } as IModelStore &

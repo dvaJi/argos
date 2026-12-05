@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
@@ -7,14 +8,14 @@ import type { Agent } from "@argos/shared/types/agent-interface";
 // Save sends the payload, and an untouched avatar is not sent (so legacy and
 // built-in icons survive).
 
-const agent = {
+const agent = unsafeCoerce<Agent>({
   id: "argos-1",
   name: "Builder",
   type: "argos",
   enabled: true,
   icon: "legacy-logo",
   config: { systemPrompt: "Be terse" },
-} as unknown as Agent;
+});
 
 const updateArgosAgent = vi.fn<(id: string, updates: Record<string, unknown>) => Promise<Agent | null>>(
   async (_id, updates) => ({ ...agent, name: String(updates.name ?? agent.name) }) as Agent,
@@ -97,7 +98,7 @@ describe("ArgosAgentsSettings page", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     // A built-in agent whose logo was hidden by a previously saved custom avatar.
     listedAgents = [
-      {
+      unsafeCoerce<Agent>({
         id: "argos",
         name: "Argos",
         type: "argos",
@@ -105,7 +106,7 @@ describe("ArgosAgentsSettings page", () => {
         protected: true,
         avatar: { kind: "lucide", icon: "bot" },
         config: {},
-      } as unknown as Agent,
+      }),
     ];
     updateArgosAgent.mockClear();
     const { default: ArgosAgentsSettings } = await import("#settings/components/ArgosAgentsSettings");

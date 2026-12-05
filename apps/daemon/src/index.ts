@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { serve } from "bun";
 import { join as pathJoin, resolve } from "node:path";
 import { handleRouteDispatch, dispatchRoute, setRouteDispatcher } from "./transport/http";
@@ -1175,7 +1176,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
           data: { subscriptions: new Set<string>(), authContext: ticketContext },
         });
         return upgraded
-          ? (undefined as unknown as Response)
+          ? unsafeCoerce<Response>(undefined)
           : withCors(
               Response.json(
                 { ok: false, error: { code: "upgrade_failed", message: "WebSocket upgrade failed" } },
@@ -1280,7 +1281,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
             ),
           );
         }
-        return undefined as unknown as Response;
+        return unsafeCoerce<Response>(undefined);
       }
 
       return withCors(

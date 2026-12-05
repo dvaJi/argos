@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type {
   Agent,
   AgentTapeAnchorResult,
@@ -2014,7 +2015,7 @@ export class AgentSessionPresenter {
         `[AgentSessionPresenter] Skipping unavailable session id=${record.id} agent=${record.agentId}:`,
         error,
       );
-      return null as unknown as SessionWithState;
+      return unsafeCoerce<SessionWithState>(null);
     }
   }
 

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { spawn } from "node:child_process";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -247,7 +248,7 @@ export const requestCuaDaemonMetadata = async (
         if (!isRecord(response) || response.ok !== true || !isRecord(response.result)) {
           throw new Error("CUA daemon metadata response has an invalid envelope");
         }
-        settle(undefined, response.result as unknown as CuaDaemonMetadata);
+        settle(undefined, unsafeCoerce<CuaDaemonMetadata>(response.result));
       } catch (error) {
         settle(error instanceof Error ? error : new Error(`Invalid CUA daemon metadata response: ${String(error)}`));
       }

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { invokeDaemonRoute } from "#/routes/daemonRouteProxy";
 import type { StoreLike } from "@argos/backend-core";
 import type { LLM_PROVIDER, MODEL_META } from "@argos/shared/presenter";
@@ -277,7 +278,7 @@ export function createMcpSettingsMirror(): DaemonMirrorStore<Record<string, unkn
 const mirrors: Array<DaemonMirrorStore<Record<string, unknown>>> = [];
 
 export function registerMirror<T extends Record<string, unknown>>(store: DaemonMirrorStore<T>): DaemonMirrorStore<T> {
-  mirrors.push(store as unknown as DaemonMirrorStore<Record<string, unknown>>);
+  mirrors.push(unsafeCoerce<DaemonMirrorStore<Record<string, unknown>>>(store));
   store.refresh().catch(() => {});
   return store;
 }

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useSelector } from "@tanstack/react-store";
@@ -47,14 +48,11 @@ function ChatTabView() {
           activeSessionId: bootstrap.activeSessionId,
         });
 
-        criticalLoadPromises = Promise.allSettled([
-          fetchAgents(),
-          fetchProjects(),
-          initializeModels(),
-          initializeOllama(),
-        ]).then(() => {
-          console.info("[Startup][Renderer] ChatTabView critical loads complete");
-        }) as unknown as Promise<void>;
+        criticalLoadPromises = unsafeCoerce<Promise<void>>(
+          Promise.allSettled([fetchAgents(), fetchProjects(), initializeModels(), initializeOllama()]).then(() => {
+            console.info("[Startup][Renderer] ChatTabView critical loads complete");
+          }),
+        );
         hydrationFailedRef.current = false;
         setHydrationFailed(false);
       } catch (error) {

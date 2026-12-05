@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "./lib/coerce";
 // Web-safe logger. Uses console in the browser/renderer and lazily adopts
 // electron-log in the Electron main process (process.type === "browser") when
 // available. There are intentionally NO top-level electron imports so the web
@@ -10,7 +11,7 @@
 
 function isDev(): boolean {
   try {
-    const meta = import.meta as unknown as { env?: { DEV?: boolean } };
+    const meta = unsafeCoerce<{ env?: { DEV?: boolean } }>(import.meta);
     if (meta.env?.DEV != null) {
       return Boolean(meta.env.DEV);
     }

@@ -1,4 +1,5 @@
 "use no memo";
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { IPresenter, IRemoteControlPresenter } from "@argos/shared/presenter";
 import { getRuntimeWebContentsId } from "./runtime";
 
@@ -10,7 +11,7 @@ function getIpcRenderer(): IpcRenderer | null {
   if (typeof window === "undefined") {
     return null;
   }
-  return (window as unknown as { electron?: { ipcRenderer?: IpcRenderer } }).electron?.ipcRenderer ?? null;
+  return unsafeCoerce<{ electron?: { ipcRenderer?: IpcRenderer } }>(window).electron?.ipcRenderer ?? null;
 }
 
 const proxyCache = new Map<string, unknown>();

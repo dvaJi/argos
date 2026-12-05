@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { DialogPresenter } from "./dialogPresenter/index";
 import type { IpcMainInvokeEvent } from "electron";
 import { BrowserWindow, ipcMain } from "electron";
@@ -674,7 +675,7 @@ export class Presenter implements IPresenter {
     };
     this.agentSessionPresenter = new AgentSessionPresenter(
       agentRuntimePresenter,
-      this.llmproviderPresenter as unknown as ILlmProviderPresenter,
+      unsafeCoerce<ILlmProviderPresenter>(this.llmproviderPresenter),
       this.configPresenter,
       this.skillPresenter,
       undefined,
@@ -968,7 +969,7 @@ export class Presenter implements IPresenter {
     }
 
     const handler = this.#remoteControlBridge[method] as (...args: Array<unknown>) => unknown;
-    return await Reflect.apply(handler, this.#remoteControlBridge, payloads);
+    return await handler.apply(this.#remoteControlBridge, payloads);
   }
 
   getStartupWorkloadCoordinator(): StartupWorkloadCoordinator {

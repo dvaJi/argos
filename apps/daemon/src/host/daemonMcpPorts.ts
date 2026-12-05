@@ -17,6 +17,7 @@ import type { McpHostPorts } from "@argos/mcp-runtime";
 import { BuiltinKnowledgeServer } from "@argos/backend-core";
 import type { IEventPublisher } from "@argos/backend-core";
 import type { McpElicitationDecision, McpElicitationRequestPayload } from "@argos/shared/presenter";
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { DaemonConfigPresenter } from "./daemonConfigPresenter";
 import type { ToolchainService } from "./toolchains/service";
 import type { PluginToolPolicyDecision } from "@argos/shared/types/plugin";
@@ -194,11 +195,11 @@ export function createDaemonMcpPorts(deps: {
     services: {
       getMcpServers: () => deps.configPresenter.getMcpServers() as Promise<Record<string, never>>,
       getProviderModels: (providerId) =>
-        (deps.configPresenter as unknown as { getProviderModels?: (id: string) => Array<unknown> }).getProviderModels?.(
+        unsafeCoerce<{ getProviderModels: (id: string) => Array<unknown> }>(deps.configPresenter).getProviderModels?.(
           providerId,
         ) ?? [],
       getCustomModels: (providerId) =>
-        (deps.configPresenter as unknown as { getCustomModels?: (id: string) => Array<unknown> }).getCustomModels?.(
+        unsafeCoerce<{ getCustomModels: (id: string) => Array<unknown> }>(deps.configPresenter).getCustomModels?.(
           providerId,
         ) ?? [],
       getPluginToolPolicy: (serverId: string, toolName: string) => {
@@ -482,8 +483,8 @@ export function createDaemonMcpPorts(deps: {
       // API key configured.
       handleSamplingRequest: async (payload: unknown) => {
         const req = payload as { requestId: string };
-        const providers = (
-          deps.configPresenter as unknown as { getProviders: () => Array<SamplingProvider> }
+        const providers = unsafeCoerce<{ getProviders: () => Array<SamplingProvider> }>(
+          deps.configPresenter,
         ).getProviders();
         const usable = providers.filter((p) => p.enable && p.apiKey && p.baseUrl && p.apiType !== "anthropic");
         const provider = usable.find((p) => pickSamplingModelId(p) !== null);
@@ -556,11 +557,9 @@ export function createDaemonMcpPorts(deps: {
         const systemPrompt = args[3] as string | undefined;
         const maxTokens = args[4] as number | undefined;
 
-        const providers = (
-          deps.configPresenter as unknown as {
-            getProviders: () => Array<{ id: string; apiKey: string; baseUrl: string; apiType: string }>;
-          }
-        ).getProviders();
+        const providers = unsafeCoerce<{
+          getProviders: () => Array<{ id: string; apiKey: string; baseUrl: string; apiType: string }>;
+        }>(deps.configPresenter).getProviders();
         const provider = providers.find((p) => p.id === providerId);
         if (!provider?.apiKey) {
           throw new Error(`Provider ${providerId} not found or no API key`);

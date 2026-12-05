@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { ArgosBridge } from "@argos/shared-contracts/bridge";
 import {
   configAgentsChangedEvent,
@@ -256,7 +257,7 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
 
   async function getCustomPrompts(): Promise<Array<Prompt>> {
     const result = await bridge.invoke(configListCustomPromptsRoute.name, {});
-    return result.prompts as unknown as Array<Prompt>;
+    return unsafeCoerce<Array<Prompt>>(result.prompts);
   }
 
   async function setCustomPrompts(prompts: Array<Prompt>) {
@@ -284,7 +285,7 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
 
   async function getSystemPrompts(): Promise<Array<SystemPrompt>> {
     const result = await bridge.invoke(configGetSystemPromptsRoute.name, {});
-    return result.prompts as unknown as Array<SystemPrompt>;
+    return unsafeCoerce<Array<SystemPrompt>>(result.prompts);
   }
 
   async function createArgosAgent(input: unknown) {
@@ -369,12 +370,12 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
 
   async function listAcpRegistryAgents(): Promise<Array<AcpRegistryAgent>> {
     const result = await bridge.invoke(configListAcpRegistryAgentsRoute.name, {});
-    return result.agents as unknown as Array<AcpRegistryAgent>;
+    return unsafeCoerce<Array<AcpRegistryAgent>>(result.agents);
   }
 
   async function refreshAcpRegistry(force?: boolean): Promise<Array<AcpRegistryAgent>> {
     const result = await bridge.invoke(configRefreshAcpRegistryRoute.name, { force });
-    return result.agents as unknown as Array<AcpRegistryAgent>;
+    return unsafeCoerce<Array<AcpRegistryAgent>>(result.agents);
   }
 
   async function setAcpAgentEnabled(agentId: string, enabled: boolean) {
@@ -387,17 +388,17 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
 
   async function ensureAcpAgentInstalled(agentId: string): Promise<AcpAgentInstallState> {
     const result = await bridge.invoke(configEnsureAcpAgentInstalledRoute.name, { agentId });
-    return result.installState as unknown as AcpAgentInstallState;
+    return unsafeCoerce<AcpAgentInstallState>(result.installState);
   }
 
   async function repairAcpAgent(agentId: string): Promise<AcpAgentInstallState> {
     const result = await bridge.invoke(configRepairAcpAgentRoute.name, { agentId });
-    return result.installState as unknown as AcpAgentInstallState;
+    return unsafeCoerce<AcpAgentInstallState>(result.installState);
   }
 
   async function updateAcpAgent(agentId: string): Promise<AcpAgentInstallState> {
     const result = await bridge.invoke(configUpdateAcpAgentRoute.name, { agentId });
-    return result.installState as unknown as AcpAgentInstallState;
+    return unsafeCoerce<AcpAgentInstallState>(result.installState);
   }
 
   async function uninstallAcpRegistryAgent(agentId: string) {
@@ -406,7 +407,7 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
 
   async function listManualAcpAgents(): Promise<Array<AcpManualAgent>> {
     const result = await bridge.invoke(configListManualAcpAgentsRoute.name, {});
-    return result.agents as unknown as Array<AcpManualAgent>;
+    return unsafeCoerce<Array<AcpManualAgent>>(result.agents);
   }
 
   async function addManualAcpAgent(agent: {
@@ -476,14 +477,14 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
 
   async function getKnowledgeConfigs(): Promise<Array<BuiltinKnowledgeConfig>> {
     const result = await bridge.invoke(configGetKnowledgeConfigsRoute.name, {});
-    return result.configs as unknown as Array<BuiltinKnowledgeConfig>;
+    return unsafeCoerce<Array<BuiltinKnowledgeConfig>>(result.configs);
   }
 
   async function setKnowledgeConfigs(configs: Array<BuiltinKnowledgeConfig>) {
     const result = await bridge.invoke(configSetKnowledgeConfigsRoute.name, {
       configs: toPlainKnowledgeConfigs(configs),
     });
-    return result.configs as unknown as Array<BuiltinKnowledgeConfig>;
+    return unsafeCoerce<Array<BuiltinKnowledgeConfig>>(result.configs);
   }
 
   async function getAcpRegistryIconMarkup(agentId: string, iconUrl: string) {
@@ -590,7 +591,7 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
 
   async function getHooksNotificationsConfig() {
     const result = await bridge.invoke(configGetHooksNotificationsConfigRoute.name, {});
-    return result.config as unknown as HooksNotificationsSettings;
+    return unsafeCoerce<HooksNotificationsSettings>(result.config);
   }
 
   async function setHooksNotificationsConfig(config: HooksNotificationsSettings) {
@@ -662,7 +663,7 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
     return bridge.on(configCustomPromptsChangedEvent.name, (payload) => {
       listener({
         ...payload,
-        prompts: payload.prompts as unknown as Array<Prompt>,
+        prompts: unsafeCoerce<Array<Prompt>>(payload.prompts),
       });
     });
   }

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { useState, useEffect, useRef } from "react";
 import { Label } from "#shadcn/components/ui/label";
 import { Input } from "#shadcn/components/ui/input";
@@ -624,8 +625,9 @@ export default function OllamaProviderSettingsDetail({
   const runningModels = ollamaStore.getOllamaRunningModels(provider.id);
   const localModels = ollamaStore.getOllamaLocalModels(provider.id);
   const pullingModels = new Map(Object.entries(ollamaStore.getOllamaPullingModels(provider.id)));
-  const providerCatalogModels = (modelStore.allProviderModels.find((p) => p.providerId === provider.id)?.models ??
-    []) as unknown as Array<MODEL_META>;
+  const providerCatalogModels = unsafeCoerce<Array<MODEL_META>>(
+    modelStore.allProviderModels.find((p) => p.providerId === provider.id)?.models ?? [],
+  );
   const providerModelMetas = buildProviderModelMetas(
     modelStore.allProviderModels,
     provider.id,

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import { createSettingsClient } from "#api/SettingsClient";
@@ -334,7 +335,7 @@ function debounce<T extends (...args: Array<unknown>) => unknown>(fn: T, delay: 
 }
 
 const runSearch = debounce(
-  (async (rawQuery: string, seq: number): Promise<void> => {
+  unsafeCoerce<(...args: Array<unknown>) => unknown>(async (rawQuery: string, seq: number): Promise<void> => {
     const normalizedQuery = normalizeQuery(rawQuery);
     if (!normalizedQuery) {
       spotlightStore.setState((prev) => ({ ...prev, loading: false, results: buildDefaultResults() }));
@@ -362,7 +363,7 @@ const runSearch = debounce(
       ]),
     }));
     resetActiveIndex();
-  }) as unknown as (...args: Array<unknown>) => unknown,
+  }),
   SEARCH_DEBOUNCE_DELAY,
 );
 

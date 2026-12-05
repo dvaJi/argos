@@ -54,7 +54,7 @@ export default defineConfig({
     // findings on existing code. Each gets its own enable+fix or stay-off
     // commit per the Cloudflare migration workflow.
     // Phase 1 (mechanical autofix commits): completed in commit series —
-    // array-type (51952d62), no-unused-vars (18a057a1), style autofixes (next).
+    // array-type (51952d62), no-unused-vars (18a057a1), style autofixes (783bd8bc).
     // Phase 1/2 (small manual fixes):
     "@nkzw/require-use-effect-arguments": "off",
     "@typescript-eslint/no-empty-object-type": "off",
@@ -71,8 +71,6 @@ export default defineConfig({
     "import/no-namespace": "off",
     "no-case-declarations": "off",
     "no-empty": "off",
-    "no-explicit-any": "off",
-    "no-non-null-assertion": "off",
     "no-promise-executor-return": "off",
     "no-useless-assignment": "off",
     "oxc/no-accumulating-spread": "off",
@@ -87,19 +85,16 @@ export default defineConfig({
     "unicorn/prefer-dom-node-append": "off",
     "unicorn/prefer-structured-clone": "off",
     "unicorn/prefer-top-level-await": "off",
-    // Phase 2 (quality rules):
-    "quality/no-array-filter-map": "off",
-    "quality/no-chained-type-assertions": "off",
-    "quality/no-conditional-empty-object-spread": "off",
-    "quality/no-known-value-widening": "off",
-    "quality/no-object-parameters": "off",
-    "quality/no-reduce-accumulator-copy": "off",
-    "quality/no-reflect-apply": "off",
-    "quality/no-reflect-get": "off",
-    "quality/no-unknown-returns": "off",
-    "quality/no-unknown-type-aliases": "off",
-    "quality/no-unsafe-dictionary-type": "off",
-    "quality/no-widen-then-assert": "off",
+    // === Phase 2 ratchet backlog (exact counts from the 2026-12-04 sweep).
+    // Enabled rule-by-rule with fixes in dedicated commits; counts only go
+    // down. See docs/architecture/anti-slop-lint-guardrails/tasks.md T2.x. ===
+    "no-explicit-any": "off", // 510 (297 `: any` + 304 `as any` upper bounds)
+    "no-non-null-assertion": "off", // 186
+    "quality/no-array-filter-map": "off", // 48
+    "quality/no-conditional-empty-object-spread": "off", // 192
+    "quality/no-known-value-widening": "off", // 377
+    "quality/no-unknown-returns": "off", // 176
+    "quality/no-unsafe-dictionary-type": "off", // 648 `Record<string, unknown>` dictionaries
 
     // === Argos policy (spec decisions D1, D2, D4) ===
     "@nkzw/no-instanceof": "off",

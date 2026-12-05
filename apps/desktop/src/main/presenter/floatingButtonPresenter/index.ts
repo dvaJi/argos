@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { FloatingButtonWindow } from "./FloatingButtonWindow";
 import type { FloatingButtonConfig, FloatingButtonState } from "./types";
 import { DEFAULT_FLOATING_BUTTON_CONFIG } from "./types";
@@ -618,9 +619,9 @@ export class FloatingButtonPresenter {
 
   private async resolveChatWindow(): Promise<BrowserWindow | null> {
     const windowPresenter = presenter.windowPresenter;
-    const tabPresenter = presenter.tabPresenter as unknown as {
+    const tabPresenter = unsafeCoerce<{
       getWindowType: (windowId: number) => "chat" | "browser";
-    };
+    }>(presenter.tabPresenter);
     const allChatWindows = windowPresenter
       .getAllWindows()
       .filter((window) => tabPresenter.getWindowType(window.id) === "chat");

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { useEffect, useRef } from "react";
 import type { ComponentProps } from "react";
 import { Icon } from "@iconify/react";
@@ -236,7 +237,7 @@ function useAcpConfigOptionsSync(input: {
   }, [handleAcpConfigOptionsReady]);
   useEffect(() => {
     const unsubscribe = sessionClient.onAcpConfigOptionsReady((payload) => {
-      handleAcpConfigOptionsReadyRef.current(payload as unknown as Record<string, unknown>);
+      handleAcpConfigOptionsReadyRef.current(unsafeCoerce<Record<string, unknown>>(payload));
     });
     return () => {
       unsubscribe?.();

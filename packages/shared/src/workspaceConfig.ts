@@ -1,4 +1,5 @@
 import { readConfig } from "./serverConfig";
+import { unsafeCoerce } from "./lib/coerce";
 
 export const WORKSPACE_CONFIG_STORAGE_KEY = "argos-workspace-config";
 export const WORKSPACE_CONFIG_CHANGED_EVENT = "argos:workspace-config:changed";
@@ -151,10 +152,10 @@ export function writeWorkspaceConfig(config: WorkspaceConfig): void {
 }
 
 export function subscribeWorkspaceConfig(callback: (config: WorkspaceConfig) => void): () => void {
-  const eventTarget = globalThis as unknown as {
+  const eventTarget = unsafeCoerce<{
     addEventListener?: (type: string, listener: EventListenerOrEventListenerObject) => void;
     removeEventListener?: (type: string, listener: EventListenerOrEventListenerObject) => void;
-  };
+  }>(globalThis);
   if (typeof eventTarget.addEventListener !== "function" || typeof eventTarget.removeEventListener !== "function") {
     return () => {};
   }
@@ -176,7 +177,7 @@ export function subscribeWorkspaceConfig(callback: (config: WorkspaceConfig) => 
 }
 
 export function notifyWorkspaceConfigChanged(): void {
-  const eventTarget = globalThis as unknown as { dispatchEvent?: (event: Event) => boolean };
+  const eventTarget = unsafeCoerce<{ dispatchEvent?: (event: Event) => boolean }>(globalThis);
   if (typeof eventTarget.dispatchEvent !== "function") {
     return;
   }

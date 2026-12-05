@@ -18,8 +18,10 @@ export type AgentToolResult = {
 
 const DEFAULT_SUMMARY_LIMIT = 240;
 
-const hasOwnOption = <Key extends string>(value: object, key: Key): value is object & Record<Key, unknown> =>
-  Object.prototype.hasOwnProperty.call(value, key);
+const hasOwnOption = <Value extends object, Key extends string>(
+  value: Value,
+  key: Key,
+): value is Value & Record<Key, unknown> => Object.prototype.hasOwnProperty.call(value, key);
 
 export const summarizeAgentToolContent = (
   toolName: string,

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { spawn } from "node:child_process";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { Readable, Writable } from "node:stream";
@@ -1036,7 +1037,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
       console.info(`[ACP] Connection initialization completed successfully for agent ${agent.id}`);
 
       // Log Agent capabilities from initialization
-      const resultData = initResult as unknown as {
+      const resultData = unsafeCoerce<{
         sessionId?: string;
         configOptions?: Array<schema.SessionConfigOption> | null;
         modes?: schema.SessionModeState | null;
@@ -1049,7 +1050,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
           loadSession?: boolean;
         };
         authMethods?: Array<schema.AuthMethod>;
-      };
+      }>(initResult);
       this.debugLog.append(agent.id, {
         kind: "response",
         action: "initialize",
@@ -1502,8 +1503,8 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
       }
     });
 
-    const writable = Writable.toWeb(child.stdin) as unknown as WritableStream<Uint8Array>;
-    const readable = Readable.toWeb(child.stdout) as unknown as ReadableStream<Uint8Array>;
+    const writable = unsafeCoerce<WritableStream<Uint8Array>>(Writable.toWeb(child.stdin));
+    const readable = unsafeCoerce<ReadableStream<Uint8Array>>(Readable.toWeb(child.stdout));
     return this.createTracedNdJsonStream(agentId, writable, readable);
   }
 
@@ -1599,7 +1600,7 @@ export class AcpProcessManager implements AgentProcessManager<AcpProcessHandle, 
       },
     });
 
-    return { readable, writable } as unknown as Stream;
+    return unsafeCoerce<Stream>({ readable, writable });
   }
 
   private getProtocolRequestMap(store: Map<string, Map<JsonRpcId, string>>, agentId: string): Map<JsonRpcId, string> {

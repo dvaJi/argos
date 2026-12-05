@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { ConnectionState } from "@argos/shared-contracts/connection";
 import { CONNECTION_STATE_DEFAULT, ConnectionStateSchema } from "@argos/shared-contracts/connection";
 import { getLocalApi } from "./local-api";
@@ -9,8 +10,9 @@ function getArgosConnection(): {
   if (!window.argos) {
     throw new Error("window.argos is not available");
   }
-  const surface = (window.argos as unknown as { connection?: { getState?: () => unknown; onStateChange?: unknown } })
-    .connection;
+  const surface = unsafeCoerce<{
+    connection?: { getState?: () => unknown; onStateChange?: unknown };
+  }>(window.argos).connection;
   if (!surface || typeof surface.getState !== "function" || typeof surface.onStateChange !== "function") {
     throw new Error("window.argos.connection is not available");
   }
@@ -59,7 +61,7 @@ export function getRuntimePlatform(): string | undefined {
   if (typeof window === "undefined") {
     return undefined;
   }
-  return (window as unknown as { electron?: { process?: { platform?: string } } }).electron?.process?.platform;
+  return unsafeCoerce<{ electron?: { process?: { platform?: string } } }>(window).electron?.process?.platform;
 }
 
 export function toRuntimeRelativePath(filePath: string, baseDir?: string): string {
@@ -94,9 +96,9 @@ export function subscribeRuntimeConnectionState(listener: (state: ConnectionStat
 
 /** Manually re-drive the daemon bridge connection (used by the recovery banner's Retry button). */
 export async function retryRuntimeConnection(): Promise<void> {
-  const surface = window.argos as unknown as {
+  const surface = unsafeCoerce<{
     connection?: { retryConnection?: () => Promise<void> | void };
-  };
+  }>(window.argos);
   const retry = surface?.connection?.retryConnection;
   if (typeof retry !== "function") {
     return;
@@ -120,7 +122,7 @@ function getIpcRenderer(): IpcRendererLike | null {
   if (typeof window === "undefined") {
     return null;
   }
-  return (window as unknown as { electron?: { ipcRenderer?: IpcRendererLike } }).electron?.ipcRenderer ?? null;
+  return unsafeCoerce<{ electron?: { ipcRenderer?: IpcRendererLike } }>(window).electron?.ipcRenderer ?? null;
 }
 
 export function onIpcChannel(channel: string, listener: IpcListener): () => void {

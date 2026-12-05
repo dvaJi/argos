@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { BuiltinKnowledgeConfig, MCPServerConfig } from "@argos/shared/presenter";
 import { compare } from "compare-versions";
 import type { StoreLike, StoreFactory } from "@argos/backend-core";
@@ -356,7 +357,7 @@ export class McpConfHelper {
       Object.entries(DEFAULT_MCP_SERVERS.mcpServers).map(([name, config]) => [
         name,
         {
-          ...this.cloneServerConfig(config as unknown as MCPServerConfig),
+          ...this.cloneServerConfig(unsafeCoerce<MCPServerConfig>(config)),
           enabled: enabledServers.has(name),
         },
       ]),
@@ -867,10 +868,10 @@ export class McpConfHelper {
         };
 
         // Add or update the server
-        const success = await this.addMcpServer(serverName, mcpConfig as unknown as MCPServerConfig);
+        const success = await this.addMcpServer(serverName, unsafeCoerce<MCPServerConfig>(mcpConfig));
         if (success || overwriteExisting) {
           if (existingServer && overwriteExisting) {
-            await this.updateMcpServer(serverName, mcpConfig as unknown as Partial<MCPServerConfig>);
+            await this.updateMcpServer(serverName, unsafeCoerce<Partial<MCPServerConfig>>(mcpConfig));
             console.log(`Updated MCP server: ${serverName}`);
           } else {
             console.log(`Imported MCP server: ${serverName}`);
@@ -934,7 +935,7 @@ export class McpConfHelper {
     const servers = await this.getMcpServers();
 
     for (const [serverName, config] of Object.entries(servers)) {
-      const extendedConfig = config as unknown as ExtendedMCPServerConfig;
+      const extendedConfig = unsafeCoerce<ExtendedMCPServerConfig>(config);
       if (extendedConfig.package === packageName) {
         return serverName;
       }

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { useEffect, useRef } from "react";
 import { useSelector } from "@tanstack/react-store";
 import { agentStore } from "#/stores/ui/agent";
@@ -126,7 +127,7 @@ const AcpComposerControls = ({ acpDraftSessionId = null }: { acpDraftSessionId?:
   }, [acp.handleAcpConfigOptionsReady]);
   useEffect(() => {
     const unsubscribe = sessionClient.onAcpConfigOptionsReady((payload) => {
-      handleAcpConfigOptionsReadyRef.current(payload as unknown as Record<string, unknown>);
+      handleAcpConfigOptionsReadyRef.current(unsafeCoerce<Record<string, unknown>>(payload));
     });
     return () => {
       unsubscribe?.();

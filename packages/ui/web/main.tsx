@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 /**
  * Browser bootstrap — constructs window.argos from WebSocketBridge
  * and installs the browser local-API shim.
@@ -30,8 +31,8 @@ window.__argosRuntimeKind = "browser";
 
 // Install the browser local-API surface and clear any Electron bridge so the
 // LocalApi facade resolves the Web-APIs implementation.
-(window as unknown as { api?: unknown }).api = browserLocalApi;
-(window as unknown as { electron?: unknown }).electron = undefined;
+unsafeCoerce<{ api?: unknown }>(window).api = browserLocalApi;
+unsafeCoerce<{ electron?: unknown }>(window).electron = undefined;
 
 const root = document.getElementById("root");
 

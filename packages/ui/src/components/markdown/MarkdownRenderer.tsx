@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { isValidElement, useEffect, useRef, useState } from "react";
 import type { AnchorHTMLAttributes, HTMLAttributes, ComponentType, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
@@ -247,8 +248,8 @@ export function MarkdownRenderer({
             monacoOptions={{
               fontFamily: codeFontFamily,
             }}
-            onPreviewCode={
-              handlePreviewCode as unknown as (payload: {
+            onPreviewCode={unsafeCoerce<
+              (payload: {
                 id: string;
                 artifactType: string;
                 artifactTitle: string;
@@ -257,7 +258,7 @@ export function MarkdownRenderer({
                   code: string;
                 };
               }) => void
-            }
+            >(handlePreviewCode)}
           />
         );
       }

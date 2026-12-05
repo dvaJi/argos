@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@iconify/react";
 import { useSpotlightStore } from "#/stores/ui/spotlight";
@@ -73,7 +74,7 @@ export default function SpotlightOverlay() {
           },
         ];
   };
-  const handleKeydown = (event: KeyboardEvent) => {
+  const handleKeydown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
       spotlightStore.closeSpotlight();
@@ -206,7 +207,7 @@ export default function SpotlightOverlay() {
             placeholder="Search conversations, settings..."
             aria-label="Search conversations, settings"
             onChange={(e) => spotlightStore.setQuery(e.target.value)}
-            onKeyDown={handleKeydown as unknown as React.KeyboardEventHandler<HTMLInputElement>}
+            onKeyDown={handleKeydown}
           />
         </div>
 

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import type { DaemonUpdateStatus } from "@argos/shared-contracts";
@@ -83,12 +84,12 @@ const updateCenterStore = new Store<UpdateCenterState>({
 async function loadAgentUpdates(machineId: string, force: boolean): Promise<Array<AgentUpdate>> {
   let agents: Array<AcpRegistryAgent>;
   try {
-    agents = (await updateClient.refreshAcpRegistry(machineId, force)).agents as unknown as Array<AcpRegistryAgent>;
+    agents = unsafeCoerce<Array<AcpRegistryAgent>>((await updateClient.refreshAcpRegistry(machineId, force)).agents);
   } catch (error) {
     if (!isUnknownRouteError(error)) {
       throw error;
     }
-    agents = (await updateClient.listAcpRegistryAgents(machineId)).agents as unknown as Array<AcpRegistryAgent>;
+    agents = unsafeCoerce<Array<AcpRegistryAgent>>((await updateClient.listAcpRegistryAgents(machineId)).agents);
   }
   return getAgentsWithUpdates(agents).map((agent) => ({
     id: agent.id,
