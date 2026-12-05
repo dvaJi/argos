@@ -253,10 +253,13 @@ function normalizeDisabledAgentTools(disabledAgentTools?: Array<string>): Array<
 
   return Array.from(
     new Set(
-      disabledAgentTools
-        .filter((item): item is string => typeof item === "string")
-        .map((item) => item.trim())
-        .filter(Boolean),
+      disabledAgentTools.flatMap((item) => {
+        if (typeof item !== "string") {
+          return [];
+        }
+        const trimmed = item.trim();
+        return trimmed ? [trimmed] : [];
+      }),
     ),
   ).sort((left, right) => left.localeCompare(right));
 }
@@ -1186,7 +1189,14 @@ export class BunSessionRepository implements SessionRepository {
   }
 
   async getMany(ids: Array<string>): Promise<Array<SessionWithState>> {
-    const uniqueIds = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)));
+    const uniqueIds = Array.from(
+      new Set(
+        ids.flatMap((id) => {
+          const trimmed = id.trim();
+          return trimmed ? [trimmed] : [];
+        }),
+      ),
+    );
     const sessions = await Promise.all(uniqueIds.map(async (id) => await this.get(id)));
     return sessions.filter((session): session is SessionWithState => session !== null);
   }

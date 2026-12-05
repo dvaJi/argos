@@ -237,7 +237,7 @@ describe("update center", () => {
     await center.refreshUpdates();
     await center.runAllUpdates();
 
-    const mini = calls.filter((call) => call.machine === "ws-mini").map((call) => call.route);
+    const mini = calls.flatMap((call) => (call.machine === "ws-mini" ? [call.route] : []));
     expect(mini.indexOf("config.updateAcpAgent")).toBeLessThan(mini.indexOf("daemon.applyUpdate"));
     expect(calls.some((call) => call.machine === "local" && call.route === "config.updateAcpAgent")).toBe(true);
     expect(restartToUpdate).toHaveBeenCalledTimes(1);
@@ -281,7 +281,7 @@ describe("update center", () => {
 
     await center.refreshUpdates();
     expect(checkUpdate).not.toHaveBeenCalled();
-    expect(calls.filter((call) => call.route === "config.refreshAcpRegistry").map((call) => call.input)).toEqual([
+    expect(calls.flatMap((call) => (call.route === "config.refreshAcpRegistry" ? [call.input] : []))).toEqual([
       { force: false },
       { force: false },
     ]);
@@ -289,7 +289,7 @@ describe("update center", () => {
     await center.refreshUpdates({ force: true });
     expect(checkUpdate).toHaveBeenCalledTimes(1);
     expect(
-      calls.filter((call) => call.route === "config.refreshAcpRegistry").map((call) => [call.machine, call.input]),
+      calls.flatMap((call) => (call.route === "config.refreshAcpRegistry" ? [[call.machine, call.input]] : [])),
     ).toEqual([
       ["local", { force: false }],
       ["ws-mini", { force: false }],

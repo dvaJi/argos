@@ -258,17 +258,18 @@ const collectRemoteImageAssetCandidates = (
 ): Array<RemoteImageAssetCandidate> => {
   const candidates: Array<RemoteImageAssetCandidate> = [];
   const promotedPreviewKeys = new Set(
-    blocks
-      .filter((candidateBlock) => candidateBlock.type === "image")
-      .map((candidateBlock) =>
-        buildPromotedPreviewKey(
-          typeof candidateBlock.extra?.toolCallId === "string" ? candidateBlock.extra.toolCallId : undefined,
-          typeof candidateBlock.extra?.toolImagePreviewId === "string"
-            ? candidateBlock.extra.toolImagePreviewId
-            : undefined,
-        ),
-      )
-      .filter((key): key is string => typeof key === "string" && key.length > 0),
+    blocks.flatMap((candidateBlock) => {
+      if (candidateBlock.type !== "image") {
+        return [];
+      }
+      const key = buildPromotedPreviewKey(
+        typeof candidateBlock.extra?.toolCallId === "string" ? candidateBlock.extra.toolCallId : undefined,
+        typeof candidateBlock.extra?.toolImagePreviewId === "string"
+          ? candidateBlock.extra.toolImagePreviewId
+          : undefined,
+      );
+      return typeof key === "string" && key.length > 0 ? [key] : [];
+    }),
   );
 
   for (const [blockIndex, block] of blocks.entries()) {

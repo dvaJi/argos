@@ -151,10 +151,7 @@ function questionOptions(raw: unknown): Array<string> {
 }
 
 export function replyText(parts: Array<MessagePart>): string {
-  return parts
-    .filter((part): part is MessagePart & { kind: "markdown" } => part.kind === "markdown")
-    .map((part) => part.text)
-    .join("");
+  return parts.flatMap((part) => (part.kind === "markdown" ? [part.text] : [])).join("");
 }
 
 /** A message stored by the daemon (`sessions.restore`). */

@@ -20,16 +20,20 @@ const REFRESH_DEBOUNCE_MS = 400;
 
 /** Threads a person started: no drafts, no subagent sessions, no archived threads. */
 function visible(items: Array<ListItem>): Array<Conversation> {
-  return items
-    .filter((item) => !item.isDraft && item.sessionKind !== "subagent" && !item.archivedAt)
-    .map(({ id, title, agentId, projectDir, status, updatedAt }) => ({
-      id,
-      title,
-      agentId,
-      projectDir,
-      status,
-      updatedAt,
-    }));
+  return items.flatMap((item) =>
+    !item.isDraft && item.sessionKind !== "subagent" && !item.archivedAt
+      ? [
+          {
+            id: item.id,
+            title: item.title,
+            agentId: item.agentId,
+            projectDir: item.projectDir,
+            status: item.status,
+            updatedAt: item.updatedAt,
+          },
+        ]
+      : [],
+  );
 }
 
 async function fetchPage(client: ArgosClient, cursor: Cursor | null): Promise<Page> {

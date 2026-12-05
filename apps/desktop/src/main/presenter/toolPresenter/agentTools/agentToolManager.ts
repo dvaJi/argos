@@ -1089,10 +1089,13 @@ export class AgentToolManager {
     if (Array.isArray(activeSkillNamesOverride)) {
       return Array.from(
         new Set(
-          activeSkillNamesOverride
-            .filter((name): name is string => typeof name === "string")
-            .map((name) => name.trim())
-            .filter((name) => name.length > 0),
+          activeSkillNamesOverride.flatMap((name) => {
+            if (typeof name !== "string") {
+              return [];
+            }
+            const trimmed = name.trim();
+            return trimmed.length > 0 ? [trimmed] : [];
+          }),
         ),
       );
     }

@@ -2946,9 +2946,11 @@ export function createDaemonDispatcher(
       const enabledIds = new Set<string>(provider?.enabledModels ?? []);
       const disabledIds = new Set<string>(provider?.disabledModels ?? []);
       const allModels = [...(provider?.models ?? []), ...(provider?.customModels ?? [])];
-      const models = allModels
-        .filter((m: any) => !disabledIds.has(m.id) && (enabledIds.has(m.id) || m.enabled !== false))
-        .map((m: any) => ({ ...m, providerId: input.providerId }));
+      const models = allModels.flatMap((m: any) =>
+        !disabledIds.has(m.id) && (enabledIds.has(m.id) || m.enabled !== false)
+          ? [{ ...m, providerId: input.providerId }]
+          : [],
+      );
       return modelsListRuntimeRoute.output.parse({ models });
     }
 

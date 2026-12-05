@@ -117,16 +117,15 @@ export class ChannelManager {
   }
 
   listAdapters(channelType?: string): Array<{ channelType: string; channelId: string; adapter: IChannelAdapter }> {
-    return [...this.adapters.entries()]
-      .map(([key, adapter]) => {
-        const [resolvedChannelType, ...channelIdParts] = key.split(":");
-        return {
-          channelType: resolvedChannelType,
-          channelId: channelIdParts.join(":"),
-          adapter,
-        };
-      })
-      .filter((entry) => (channelType ? entry.channelType === channelType : true));
+    return [...this.adapters.entries()].flatMap(([key, adapter]) => {
+      const [resolvedChannelType, ...channelIdParts] = key.split(":");
+      const entry = {
+        channelType: resolvedChannelType,
+        channelId: channelIdParts.join(":"),
+        adapter,
+      };
+      return !channelType || entry.channelType === channelType ? [entry] : [];
+    });
   }
 
   getStatusSnapshot(channelType: string, channelId: string): ChannelStatusSnapshot | null {

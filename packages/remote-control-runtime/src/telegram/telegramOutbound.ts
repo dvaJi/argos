@@ -38,9 +38,13 @@ const collectText = (
   predicate: (block: AssistantMessageBlock) => boolean,
 ): string =>
   blocks
-    .filter(predicate)
-    .map((block) => block.content?.trim() ?? "")
-    .filter(Boolean)
+    .flatMap((block) => {
+      if (!predicate(block)) {
+        return [];
+      }
+      const text = block.content?.trim() ?? "";
+      return text ? [text] : [];
+    })
     .join("\n\n")
     .trim();
 

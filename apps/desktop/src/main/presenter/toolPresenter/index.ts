@@ -109,10 +109,13 @@ const normalizeToolNames = (toolNames?: Array<string>): Array<string> => {
 
   return Array.from(
     new Set(
-      toolNames
-        .filter((item): item is string => typeof item === "string")
-        .map((item) => item.trim())
-        .filter(Boolean),
+      toolNames.flatMap((item) => {
+        if (typeof item !== "string") {
+          return [];
+        }
+        const trimmed = item.trim();
+        return trimmed ? [trimmed] : [];
+      }),
     ),
   );
 };

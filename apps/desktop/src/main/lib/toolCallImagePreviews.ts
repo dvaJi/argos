@@ -225,16 +225,19 @@ function extractStringImagePreviews(content: string): Array<ImagePreviewInput> {
 }
 
 function extractStructuredImagePreviews(content: Array<MCPContentItem>): Array<ImagePreviewInput> {
-  return content
-    .filter((item) => item.type === "image")
-    .map((item) => {
-      const mimeType = item.mimeType || "image/png";
-      return {
+  return content.flatMap((item) => {
+    if (item.type !== "image") {
+      return [];
+    }
+    const mimeType = item.mimeType || "image/png";
+    return [
+      {
         data: normalizeImagePayload(item.data, mimeType),
         mimeType,
         source: "mcp_image" as const,
-      };
-    });
+      },
+    ];
+  });
 }
 
 export async function extractToolCallImagePreviews(

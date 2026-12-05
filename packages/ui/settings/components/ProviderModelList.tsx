@@ -238,19 +238,25 @@ const buildFacetCounts = (allModels: Array<RENDERER_MODEL_META>): ModelFacetCoun
   return counts;
 };
 const buildCapabilityFilterOptions = (facetCounts: ModelFacetCounts): Array<FacetOption<ModelCapabilityKey>> =>
-  CAPABILITY_ORDER.map((capability) => ({
-    value: capability,
-    label: getCapabilityLabel(capability),
-    icon: CAPABILITY_ICONS[capability],
-    count: facetCounts.capabilities[capability],
-  })).filter((option) => option.count > 0);
+  CAPABILITY_ORDER.flatMap((capability) => {
+    const option = {
+      value: capability,
+      label: getCapabilityLabel(capability),
+      icon: CAPABILITY_ICONS[capability],
+      count: facetCounts.capabilities[capability],
+    };
+    return option.count > 0 ? [option] : [];
+  });
 const buildTypeFilterOptions = (facetCounts: ModelFacetCounts): Array<FacetOption<ModelType>> =>
-  TYPE_ORDER.map((type) => ({
-    value: type,
-    label: getModelTypeLabel(type),
-    icon: TYPE_ICONS[type],
-    count: facetCounts.types[type] ?? 0,
-  })).filter((option) => option.count > 0);
+  TYPE_ORDER.flatMap((type) => {
+    const option = {
+      value: type,
+      label: getModelTypeLabel(type),
+      icon: TYPE_ICONS[type],
+      count: facetCounts.types[type] ?? 0,
+    };
+    return option.count > 0 ? [option] : [];
+  });
 const buildActiveFilterTokens = (
   selectedCapabilities: Array<ModelCapabilityKey>,
   selectedTypes: Array<ModelType>,

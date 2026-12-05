@@ -58,9 +58,9 @@ function mergePropertySchemas(existing: unknown, incoming: unknown): unknown {
 }
 
 function mergeVariantProperties(variants: Array<JsonSchema>): Record<string, unknown> | undefined {
-  const propertyMaps = variants
-    .map((variant) => (isObjectSchema(variant.properties) ? variant.properties : undefined))
-    .filter((value): value is Record<string, unknown> => Boolean(value));
+  const propertyMaps = variants.flatMap((variant): Array<Record<string, unknown>> =>
+    isObjectSchema(variant.properties) ? [variant.properties] : [],
+  );
 
   if (!propertyMaps.length) {
     return undefined;

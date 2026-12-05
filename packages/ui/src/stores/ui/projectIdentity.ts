@@ -150,12 +150,20 @@ export function presentPickerProjects<T extends PickerProject>(
   settingsByKey: Readonly<Record<string, ProjectSettings>>,
   keepPaths: ReadonlyArray<string | null | undefined>,
 ): Array<T & { identity: ProjectIdentity }> {
-  const keep = new Set(keepPaths.filter((path): path is string => Boolean(path)).map(normalizeProjectKey));
+  const keep = new Set(
+    keepPaths.flatMap((path) => {
+      if (typeof path !== "string") {
+        return [];
+      }
+      return [normalizeProjectKey(path)];
+    }),
+  );
   return projects
     .map((project) => ({ ...project, identity: presentProject(project.path, settingsByKey) }))
     .map((project) => ({ ...project, name: project.identity.name }))
-    .filter((project) => !project.identity.archived || keep.has(project.identity.key))
-    .map((project, index) => ({ project, index }))
+    .flatMap((project, index) =>
+      !project.identity.archived || keep.has(project.identity.key) ? [{ project, index }] : [],
+    )
     .sort((a, b) => Number(b.project.identity.pinned) - Number(a.project.identity.pinned) || a.index - b.index)
     .map(({ project }) => project);
 }

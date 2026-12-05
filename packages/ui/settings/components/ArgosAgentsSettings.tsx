@@ -684,7 +684,7 @@ export default function ArgosAgentsSettings() {
               </div>
             </Tabs>
 
-            <SaveBar editor={editor} dirtyTabs={TABS.filter((t) => dirtyTabs.has(t.id)).map((t) => t.label)} />
+            <SaveBar editor={editor} dirtyTabs={TABS.flatMap((t) => (dirtyTabs.has(t.id) ? [t.label] : []))} />
           </>
         )}
       </main>

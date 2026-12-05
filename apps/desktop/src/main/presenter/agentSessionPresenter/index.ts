@@ -883,7 +883,14 @@ export class AgentSessionPresenter {
   }
 
   async getLightweightSessionsByIds(sessionIds: Array<string>): Promise<Array<SessionListItem>> {
-    const dedupedIds = Array.from(new Set(sessionIds.map((sessionId) => sessionId.trim()).filter(Boolean)));
+    const dedupedIds = Array.from(
+      new Set(
+        sessionIds.flatMap((sessionId) => {
+          const trimmed = sessionId.trim();
+          return trimmed ? [trimmed] : [];
+        }),
+      ),
+    );
     return this.dedupeAndSortSessionListItems(
       this.sessionManager.getMany(dedupedIds).map((record) => this.mapSessionRecordToListItem(record)),
     );
@@ -2712,11 +2719,14 @@ export class AgentSessionPresenter {
 
     return Array.from(
       new Set(
-        disabledAgentTools
-          .filter((item): item is string => typeof item === "string")
-          .map((item) => item.trim())
-          .map((item) => LEGACY_AGENT_TOOL_NAME_MAP[item] ?? item)
-          .filter((item) => Boolean(item) && !RETIRED_DEFAULT_AGENT_TOOLS.has(item)),
+        disabledAgentTools.flatMap((item) => {
+          if (typeof item !== "string") {
+            return [];
+          }
+          const trimmed = item.trim();
+          const mapped = LEGACY_AGENT_TOOL_NAME_MAP[trimmed] ?? trimmed;
+          return mapped && !RETIRED_DEFAULT_AGENT_TOOLS.has(mapped) ? [mapped] : [];
+        }),
       ),
     ).sort((left, right) => left.localeCompare(right));
   }
@@ -2728,10 +2738,13 @@ export class AgentSessionPresenter {
 
     return Array.from(
       new Set(
-        activeSkills
-          .filter((item): item is string => typeof item === "string")
-          .map((item) => item.trim())
-          .filter(Boolean),
+        activeSkills.flatMap((item) => {
+          if (typeof item !== "string") {
+            return [];
+          }
+          const trimmed = item.trim();
+          return trimmed ? [trimmed] : [];
+        }),
       ),
     );
   }

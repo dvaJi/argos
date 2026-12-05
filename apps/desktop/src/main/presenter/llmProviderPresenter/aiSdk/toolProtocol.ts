@@ -64,61 +64,61 @@ export function parseLegacyFunctionCalls(
     return [];
   }
 
-  return functionCallMatches
-    .map((match, index) => {
-      const content = normalizeLegacyFunctionCallContent(match);
-      if (!content) {
-        return null;
-      }
+  return functionCallMatches.flatMap((match, index): Array<ParsedLegacyToolCall> => {
+    const content = normalizeLegacyFunctionCallContent(match);
+    if (!content) {
+      return [];
+    }
 
-      const parsed = tryParseJson(content);
-      if (!parsed || typeof parsed !== "object") {
-        return null;
-      }
+    const parsed = tryParseJson(content);
+    if (!parsed || typeof parsed !== "object") {
+      return [];
+    }
 
-      const record = parsed as Record<string, unknown>;
-      let functionName: string | undefined;
-      let functionArgs: unknown;
+    const record = parsed as Record<string, unknown>;
+    let functionName: string | undefined;
+    let functionArgs: unknown;
 
-      if (record.function_call && typeof record.function_call === "object") {
-        const call = record.function_call as Record<string, unknown>;
-        functionName = typeof call.name === "string" ? call.name : undefined;
-        functionArgs = call.arguments;
-      } else if (typeof record.name === "string" && record.arguments !== undefined) {
-        functionName = record.name;
-        functionArgs = record.arguments;
-      } else if (record.function && typeof record.function === "object") {
-        const call = record.function as Record<string, unknown>;
-        functionName = typeof call.name === "string" ? call.name : undefined;
-        functionArgs = call.arguments;
-      } else {
-        const keys = Object.keys(record);
-        if (keys.length === 1) {
-          const inner = record[keys[0]];
-          if (inner && typeof inner === "object") {
-            const nested = inner as Record<string, unknown>;
-            if (typeof nested.name === "string" && nested.arguments !== undefined) {
-              functionName = nested.name;
-              functionArgs = nested.arguments;
-            }
+    if (record.function_call && typeof record.function_call === "object") {
+      const call = record.function_call as Record<string, unknown>;
+      functionName = typeof call.name === "string" ? call.name : undefined;
+      functionArgs = call.arguments;
+    } else if (typeof record.name === "string" && record.arguments !== undefined) {
+      functionName = record.name;
+      functionArgs = record.arguments;
+    } else if (record.function && typeof record.function === "object") {
+      const call = record.function as Record<string, unknown>;
+      functionName = typeof call.name === "string" ? call.name : undefined;
+      functionArgs = call.arguments;
+    } else {
+      const keys = Object.keys(record);
+      if (keys.length === 1) {
+        const inner = record[keys[0]];
+        if (inner && typeof inner === "object") {
+          const nested = inner as Record<string, unknown>;
+          if (typeof nested.name === "string" && nested.arguments !== undefined) {
+            functionName = nested.name;
+            functionArgs = nested.arguments;
           }
         }
       }
+    }
 
-      if (!functionName || functionArgs === undefined) {
-        return null;
-      }
+    if (!functionName || functionArgs === undefined) {
+      return [];
+    }
 
-      return {
+    return [
+      {
         id: `${fallbackIdPrefix}-${index}-${generateId()}`,
         type: "function" as const,
         function: {
           name: functionName,
           arguments: typeof functionArgs === "string" ? functionArgs : JSON.stringify(functionArgs ?? {}),
         },
-      };
-    })
-    .filter((call): call is ParsedLegacyToolCall => call !== null);
+      },
+    ];
+  });
 }
 
 function normalizeLegacyFunctionCallContent(content: string): string {

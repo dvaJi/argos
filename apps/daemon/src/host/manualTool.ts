@@ -82,7 +82,7 @@ export function rankSections(sections: Array<ManualSection>, query: string, limi
     return [];
   }
   return sections
-    .map((section) => {
+    .flatMap((section) => {
       const heading = section.heading.toLowerCase();
       const body = section.body.toLowerCase();
       let score = 0;
@@ -93,9 +93,8 @@ export function rankSections(sections: Array<ManualSection>, query: string, limi
         const occurrences = body.split(term).length - 1;
         score += Math.min(occurrences, 12) * 2;
       }
-      return { section, score };
+      return score > 0 ? [{ section, score }] : [];
     })
-    .filter((entry) => entry.score > 0)
     .sort((left, right) => right.score - left.score)
     .slice(0, limit)
     .map((entry) => entry.section);

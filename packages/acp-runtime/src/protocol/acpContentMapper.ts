@@ -450,8 +450,10 @@ export class AcpContentMapper {
 
   private contentBlocksToText(blocks: Array<schema.ContentBlock>): string {
     return blocks
-      .map((block) => (block.type === "text" ? block.text : ""))
-      .filter(Boolean)
+      .flatMap((block) => {
+        const text = block.type === "text" ? block.text : "";
+        return text ? [text] : [];
+      })
       .join("\n")
       .trim();
   }

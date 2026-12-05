@@ -351,10 +351,13 @@ export const getSettingsNavigationItems = (platform?: string, arch?: string): Ar
 export const getSettingsNavigationGroups = (platform?: string, arch?: string): Array<SettingsNavigationGroup> => {
   const items = getSettingsNavigationItems(platform, arch);
 
-  return SETTINGS_NAVIGATION_GROUPS.map((group) => ({
-    ...group,
-    items: items.filter((item) => item.groupKey === group.key).sort((left, right) => left.position - right.position),
-  })).filter((group) => group.items.length > 0);
+  return SETTINGS_NAVIGATION_GROUPS.flatMap((group) => {
+    const navGroup = {
+      ...group,
+      items: items.filter((item) => item.groupKey === group.key).sort((left, right) => left.position - right.position),
+    };
+    return navGroup.items.length > 0 ? [navGroup] : [];
+  });
 };
 
 const TITLE_MAP: Record<string, string> = {

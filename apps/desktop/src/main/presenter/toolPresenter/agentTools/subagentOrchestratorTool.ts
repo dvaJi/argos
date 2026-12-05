@@ -453,9 +453,9 @@ export class SubagentOrchestratorTool {
   ): Promise<AgentToolCallResult> {
     if (args.operation === "list") {
       const content = this.renderRunListMarkdown(conversationId);
-      const runs = [...this.runs.values()]
-        .filter((run) => run.parentSessionId === conversationId)
-        .map((run) => this.serializeRun(run));
+      const runs = [...this.runs.values()].flatMap((run) =>
+        run.parentSessionId === conversationId ? [this.serializeRun(run)] : [],
+      );
 
       return {
         content,
@@ -579,14 +579,16 @@ export class SubagentOrchestratorTool {
 
   private buildSlotIdParameter(slots: Array<ArgosSubagentSlot>) {
     const normalizedSlots = [...slots]
-      .map((slot) => ({
-        ...slot,
-        id: slot.id.trim(),
-        displayName: slot.displayName.trim(),
-        description: slot.description.trim(),
-        targetAgentId: slot.targetAgentId?.trim(),
-      }))
-      .filter((slot) => Boolean(slot.id))
+      .flatMap((slot) => {
+        const normalized = {
+          ...slot,
+          id: slot.id.trim(),
+          displayName: slot.displayName.trim(),
+          description: slot.description.trim(),
+          targetAgentId: slot.targetAgentId?.trim(),
+        };
+        return normalized.id ? [normalized] : [];
+      })
       .sort((left, right) => {
         return (
           left.id.localeCompare(right.id) ||

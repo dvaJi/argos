@@ -87,14 +87,19 @@ export function buildFloatingWidgetSnapshot(
   );
 
   const mappedSessions: Array<FloatingWidgetSessionItem> = sessions
-    .filter((session) => !session.isDraft)
-    .map((session) => ({
-      id: session.id,
-      title: session.title.trim(),
-      status: mapSessionStatus(session.status),
-      updatedAt: session.updatedAt,
-      agent: mapSessionAgent(session, agentsById),
-    }))
+    .flatMap((session) =>
+      session.isDraft
+        ? []
+        : [
+            {
+              id: session.id,
+              title: session.title.trim(),
+              status: mapSessionStatus(session.status),
+              updatedAt: session.updatedAt,
+              agent: mapSessionAgent(session, agentsById),
+            },
+          ],
+    )
     .sort((left, right) => {
       const statusDiff = getStatusPriority(left.status) - getStatusPriority(right.status);
       if (statusDiff !== 0) {

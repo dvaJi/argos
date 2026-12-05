@@ -1469,16 +1469,20 @@ export class ConfigPresenter implements IConfigPresenter {
         const modelStatusMap = this.getBatchModelStatus(providerId, modelIds);
 
         // Filter enabled models based on batch retrieved states
-        const enabledModels = allModels
-          .filter((model) => modelStatusMap[model.id])
-          .map((model) => ({
-            ...model,
-            enabled: true,
-            // Ensure capability properties are copied
-            vision: model.vision || false,
-            functionCall: model.functionCall || false,
-            reasoning: model.reasoning || false,
-          }));
+        const enabledModels = allModels.flatMap((model) =>
+          modelStatusMap[model.id]
+            ? [
+                {
+                  ...model,
+                  enabled: true,
+                  // Ensure capability properties are copied
+                  vision: model.vision || false,
+                  functionCall: model.functionCall || false,
+                  reasoning: model.reasoning || false,
+                },
+              ]
+            : [],
+        );
 
         return {
           providerId,

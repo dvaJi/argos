@@ -317,9 +317,13 @@ export const buildRemoteDraftText = (blocks: Array<AssistantMessageBlock>): stri
 
 export const buildRemoteStreamText = (blocks: Array<AssistantMessageBlock>): string =>
   blocks
-    .filter((block) => block.type === "content")
-    .map((block) => normalizeText(block.content))
-    .filter(Boolean)
+    .flatMap((block) => {
+      if (block.type !== "content") {
+        return [];
+      }
+      const text = normalizeText(block.content);
+      return text ? [text] : [];
+    })
     .join("\n\n")
     .trim();
 
@@ -478,9 +482,13 @@ export const buildRemoteFinalText = (
   }
 
   const answer = blocks
-    .filter((block) => block.type === "content" && block.status !== "pending")
-    .map((block) => normalizeText(block.content))
-    .filter(Boolean)
+    .flatMap((block) => {
+      if (block.type !== "content" || block.status === "pending") {
+        return [];
+      }
+      const text = normalizeText(block.content);
+      return text ? [text] : [];
+    })
     .join("\n\n")
     .trim();
   if (answer) {
@@ -616,7 +624,9 @@ export const buildRemoteRenderableBlocks = async (
 
 export const buildRemoteFullText = (renderBlocks: Array<RemoteRenderableBlock>): string =>
   renderBlocks
-    .map((block) => normalizeText(block.text))
-    .filter(Boolean)
+    .flatMap((block) => {
+      const text = normalizeText(block.text);
+      return text ? [text] : [];
+    })
     .join("\n\n")
     .trim();

@@ -232,8 +232,10 @@ function resolveVideoGenerationRequestOptions(
 
 function extractImagePrompt(messages: Array<ChatMessage>): string {
   return messages
-    .map((message) => (message.role === "user" ? normalizePromptValue(message.content) : ""))
-    .filter((content) => content.trim().length > 0)
+    .flatMap((message) => {
+      const content = message.role === "user" ? normalizePromptValue(message.content) : "";
+      return content.trim().length > 0 ? [content] : [];
+    })
     .join("\n\n");
 }
 

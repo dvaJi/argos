@@ -26,7 +26,14 @@ class DaemonSkillSessionStateStore {
   }
 
   setSkills(conversationId: string, skills: Array<string>): void {
-    const normalized = Array.from(new Set(skills.map((skill) => skill.trim()).filter(Boolean)));
+    const normalized = Array.from(
+      new Set(
+        skills.flatMap((skill) => {
+          const trimmed = skill.trim();
+          return trimmed ? [trimmed] : [];
+        }),
+      ),
+    );
     this.load().set(conversationId, { activeSkills: normalized, updatedAt: Date.now() });
     this.save();
   }

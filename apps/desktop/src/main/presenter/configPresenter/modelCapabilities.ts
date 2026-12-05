@@ -600,9 +600,10 @@ export class ModelCapabilities {
   ): CapabilityModelMatch | undefined {
     const resolvedPreferredProviderIds = Array.from(
       new Set(
-        preferredProviderIds
-          .map((providerId) => this.resolveProviderId(providerId)?.toLowerCase())
-          .filter((providerId): providerId is string => Boolean(providerId && this.index.has(providerId))),
+        preferredProviderIds.flatMap((providerId) => {
+          const resolved = this.resolveProviderId(providerId)?.toLowerCase();
+          return resolved && this.index.has(resolved) ? [resolved] : [];
+        }),
       ),
     );
 

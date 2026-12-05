@@ -116,9 +116,11 @@ try {
   check("/plan", kinds().filter((k) => k === "plan").length === 4);
   r = await prompt(sid, "/subagent");
   const subEvents = mapped.flatMap((m) => m.events);
-  const starts = subEvents
-    .filter((e: any) => e.type === "tool_call_start")
-    .map((e: any) => e.tool_call_name ?? e.toolCallName ?? e.name ?? JSON.stringify(e).slice(0, 60));
+  const starts = subEvents.flatMap((e: any) =>
+    e.type === "tool_call_start"
+      ? [e.tool_call_name ?? e.toolCallName ?? e.name ?? JSON.stringify(e).slice(0, 60)]
+      : [],
+  );
   const chunks = subEvents.filter((e: any) => e.type === "tool_call_chunk");
   check(
     "/subagent: 2 children, chunks attributed",
