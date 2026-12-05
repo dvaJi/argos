@@ -167,7 +167,7 @@ export function startApp(): void {
   }
 
   // Start the lifecycle management system instead of using app.whenReady()
-  app.whenReady().then(async () => {
+  void app.whenReady().then(async () => {
     ensureRegularAppOnMac();
     // Set app user model id for windows
     electronApp.setAppUserModelId("com.wefonk.argos");

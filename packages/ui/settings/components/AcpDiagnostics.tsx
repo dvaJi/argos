@@ -99,7 +99,7 @@ const ACP_ADAPTER_PREREQUISITES: Record<
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Diagnostics timed out")), ms);
-    promise.then(
+    void promise.then(
       (value) => {
         clearTimeout(timer);
         resolve(value);

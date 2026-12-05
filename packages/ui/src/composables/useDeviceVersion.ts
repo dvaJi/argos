@@ -8,7 +8,7 @@ export function useDeviceVersion() {
 
   useEffect(() => {
     const deviceClient = createDeviceClient();
-    deviceClient.getDeviceInfo().then((deviceInfo) => {
+    void deviceClient.getDeviceInfo().then((deviceInfo) => {
       const isMacOSPlatform = deviceInfo.platform === "darwin";
       setIsMacOS(isMacOSPlatform);
 

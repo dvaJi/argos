@@ -872,7 +872,7 @@ export class BrowserTab {
         reject(new Error(`Timed out waiting for page load: ${this.url}`));
       }, timeoutMs);
 
-      promise.then(
+      void promise.then(
         (value) => {
           clearTimeout(timeoutId);
           resolve(value);

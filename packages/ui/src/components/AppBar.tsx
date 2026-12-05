@@ -48,7 +48,7 @@ export default function AppBar() {
     // Let startup settle (ACP registry, remote connections) before the first check.
     const firstCheck = window.setTimeout(() => void refreshUpdates(), 10_000);
     const periodicCheck = window.setInterval(() => void refreshUpdates(), 60 * 60 * 1000);
-    deviceClient.getDeviceInfo().then((deviceInfo) => {
+    void deviceClient.getDeviceInfo().then((deviceInfo) => {
       setIsMacOS(deviceInfo.platform === "darwin");
       setIsWindows(deviceInfo.platform === "win32");
     });

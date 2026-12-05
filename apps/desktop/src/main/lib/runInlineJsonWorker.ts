@@ -76,7 +76,7 @@ ${source}
     };
 
     const handleAbort = () => {
-      worker
+      void worker
         .terminate()
         .catch(() => {})
         .finally(() => {

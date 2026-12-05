@@ -139,7 +139,7 @@ export function MarkdownRenderer({
     };
   }, [content, smoothStreaming]);
   const handleReferenceClick = (nodeId: string, event?: MouseEvent) => {
-    getSearchResults().then((results) => {
+    void getSearchResults().then((results) => {
       const index = Number.parseInt(nodeId, 10) - 1;
       if (index >= 0 && index < results.length) {
         void navigateLink(results[index].url, event);
@@ -148,7 +148,7 @@ export function MarkdownRenderer({
   };
   const handleReferenceHover = (nodeId: string, element: HTMLElement | null) => {
     hideReference();
-    getSearchResults().then((results) => {
+    void getSearchResults().then((results) => {
       const index = Number.parseInt(nodeId, 10) - 1;
       if (index >= 0 && index < results.length && element) {
         showReference(results[index], element.getBoundingClientRect());

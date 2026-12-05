@@ -62,7 +62,7 @@ export default function ArchiveView() {
   const [now] = useState(() => Date.now());
 
   const loadInto = useCallback((isCancelled: () => boolean = () => false) => {
-    loadArchivedSessions().then(
+    void loadArchivedSessions().then(
       (sessions) => {
         if (!isCancelled()) {
           setArchived(sessions);

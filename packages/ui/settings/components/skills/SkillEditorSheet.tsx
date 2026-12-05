@@ -167,7 +167,7 @@ const SkillEditorForm = function SkillEditorForm({ skill, onSaved, onClose }: Sk
         setEditContent(parseSkillContent(content));
       })
       .catch(() => {});
-    loadSkillRuntime(name).then(() => {
+    void loadSkillRuntime(name).then(() => {
       if (loadRequestId.current !== rid) {
         return;
       }

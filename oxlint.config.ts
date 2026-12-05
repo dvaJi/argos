@@ -41,8 +41,10 @@ export default defineConfig({
   ],
   options: {
     typeAware: false,
-    // Phase 1 debt: re-enable when the stale eslint-disable directives are
-    // triaged together with the rule re-enablements that may revive them.
+    // Phase 2 debt: most stale eslint-disable directives here suppress
+    // no-explicit-any / no-require-imports, which return when Phase 2
+    // rules are enabled. Re-enable this option and delete genuinely
+    // stale directives together, at Phase 2 completion (T2.8).
     reportUnusedDisableDirectives: "off",
   },
   plugins: ["eslint", "import", "jsx-a11y", "oxc", "promise", "react", "typescript", "unicorn", "vitest"],
@@ -103,6 +105,9 @@ export default defineConfig({
     "@nkzw/no-instanceof": "off",
     "no-console": "off",
     "react/exhaustive-deps": "off",
+
+    // === D6: partial floating-promise coverage (syntactic; `void fn()` fire-and-forget is allowed) ===
+    "promise/catch-or-return": "error",
 
     // === Argos React rules not covered by the preset ===
     "react/capitalized-calls": "error",

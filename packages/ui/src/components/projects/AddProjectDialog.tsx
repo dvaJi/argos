@@ -353,7 +353,7 @@ function useGithubRepositories(ghReady: boolean, query: string, parsed: ParsedRe
     }
     let cancelled = false;
     const timer = setTimeout(() => {
-      projectClient
+      void projectClient
         .listGithubRepositories(searchQuery)
         .catch(() => [] as Array<GithubRepository>)
         .then((results) => !cancelled && setSearch({ query: searchQuery, results }));

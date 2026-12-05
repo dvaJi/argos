@@ -125,7 +125,7 @@ const normalizeProjectPath = (value: string | null | undefined) => {
   return n || null;
 };
 function nextTick(fn: () => void) {
-  Promise.resolve().then(fn);
+  void Promise.resolve().then(fn);
 }
 async function resolveArgosAgentConfig(agentId: string): Promise<ArgosAgentConfig> {
   const config = await configClient.resolveArgosAgentConfig(agentId);

@@ -215,7 +215,7 @@ function useChatPageLifecycle(input: {
   const anchorRestoreFrameRef = useRef<number | null>(null);
   const planFloatResizeObserverRef = useRef<ResizeObserver | null>(null);
   useEffect(() => {
-    Promise.resolve().then(async () => {
+    void Promise.resolve().then(async () => {
       await playChatInputHeroFlight(resolveChatInputBoxElement());
     });
     return () => {
@@ -964,7 +964,7 @@ function useChatScrollController(input: {
     } else if (!autoScrollEnabled || !shouldAutoFollowRef.current) {
       return;
     }
-    Promise.resolve().then(() => {
+    void Promise.resolve().then(() => {
       scrollDomToBottom();
       if (force) {
         scheduleScrollMetricsRead();
@@ -972,7 +972,7 @@ function useChatScrollController(input: {
     });
   };
   const schedulePostSubmitScrollToBottom = () => {
-    Promise.resolve().then(() => scrollToBottom(true));
+    void Promise.resolve().then(() => scrollToBottom(true));
   };
   const loadOlderMessagesAtTop = async () => {
     if (isProgrammaticScrollActive() || !canLoadOlderMessages()) {
@@ -1197,7 +1197,7 @@ function useChatWindowEventHandlers(input: {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
       event.preventDefault();
       openChatSearch();
-      Promise.resolve().then(() => chatSearchBarRef.current?.selectInput());
+      void Promise.resolve().then(() => chatSearchBarRef.current?.selectInput());
       return;
     }
   };

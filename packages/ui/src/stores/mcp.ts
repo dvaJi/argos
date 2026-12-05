@@ -770,7 +770,7 @@ const initEvents = () => {
   eventCleanups.push(
     mcpClient.onServerStarted(({ serverName }) => {
       console.log(`MCP server started: ${serverName}`);
-      updateServerStatus(serverName).then(() => {
+      void updateServerStatus(serverName).then(() => {
         if (mcpStore.state.config.mcpEnabled) {
           loadTools().catch((error) => {
             console.error("Failed to refresh tools after server started:", error);
@@ -780,7 +780,7 @@ const initEvents = () => {
     }),
     mcpClient.onServerStopped(({ serverName }) => {
       console.log(`MCP server stopped: ${serverName}`);
-      updateServerStatus(serverName).then(() => {
+      void updateServerStatus(serverName).then(() => {
         if (mcpStore.state.config.mcpEnabled) {
           loadTools().catch((error) => {
             console.error("Failed to refresh tools after server stopped:", error);

@@ -8,7 +8,7 @@ export function ArtifactThinking() {
   const [collapse, setCollapse] = useState(false);
 
   useEffect(() => {
-    configClient.getSetting("artifact_think_collapse").then((val) => {
+    void configClient.getSetting("artifact_think_collapse").then((val) => {
       setCollapse(Boolean(val));
     });
   }, []);

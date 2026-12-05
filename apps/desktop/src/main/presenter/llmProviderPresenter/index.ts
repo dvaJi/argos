@@ -339,7 +339,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
       new Promise<never>((_, reject) => {
         const onAbort = () => reject(createAbortError());
         signal.addEventListener("abort", onAbort, { once: true });
-        completionPromise.finally(() => signal.removeEventListener("abort", onAbort));
+        void completionPromise.finally(() => signal.removeEventListener("abort", onAbort));
       });
 
     try {
