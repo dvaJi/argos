@@ -27,7 +27,7 @@ Order matters: each task maps to one or more commits; `bun run lint` must pass a
 - [ ] T2.4 `quality/no-unsafe-dictionary-type`: 648 `Record<string, unknown>` dictionaries — backlog.
 - [ ] T2.5 `quality/no-unknown-returns`: 176 findings — backlog.
 - [ ] T2.6 `quality/no-known-value-widening`: 377 findings — backlog.
-- [x] T2.x backlog also includes: `no-conditional-empty-object-spread` (192), `quality/no-array-filter-map` — **done** (commit `54d461e1`: 35 filter/map chains → single-pass flatMap; rule enforced at zero findings), `typescript/consistent-type-imports` (40).
+- [x] T2.x backlog also includes:  `quality/no-array-filter-map` — **done** (commit `54d461e1`: 35 filter/map chains → single-pass flatMap; rule enforced at zero findings), `typescript/consistent-type-imports` (40).
 - [ ] T2.8 Re-enable every Phase 0 temp-off (or document its permanent `off` in this file). *Style/small-fix rules re-enabled in Phase 1 commits; `reportUnusedDisableDirectives` deferred to the end of T2.2–T2.6 backlog work (most stale directives suppress `no-explicit-any`/`no-require-imports` that return then).*
 
 **Phase 2 backlog policy (recorded 2026-12-04):** the 8 rules above stay `off` with exact counts pinned as comments in `oxlint.config.ts`; counts only go down. Each rule gets its own enable+fix commit — they are domain-by-domain refactors (typed records, real error types, boundary parsing), not mechanical fixes. Lint is green at every commit in between.
