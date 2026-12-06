@@ -190,7 +190,6 @@ export default defineConfig({
     // === Phase 3 ratchet backlog (counts from the 2026-12-04 sweep; only go down) ===
     "shadcn/no-arbitrary-values": "off", // 509
     "shadcn/no-inline-styles": "off", // 141
-    "shadcn/no-raw-colors": "off", // 103
     "shadcn/no-restyle": "off", // 2393 — needs per-component contracts pass
     "shadcn/no-unknown-classes": "off", // 156 — custom classes need @utility migration or allowlist
 
