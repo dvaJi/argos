@@ -1,8 +1,8 @@
 import type { IConfigPresenter, MCPToolDefinition } from "@argos/shared/presenter";
 import type { AgentToolProgressUpdate } from "@argos/shared/types/presenters/tool.presenter";
 import { toJSONSchema, z } from "zod";
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 import { app, nativeImage } from "electron";
 import logger from "@argos/shared/logger";
 import type { ChatMessage } from "@argos/shared/types/core/chat-message";
@@ -32,8 +32,10 @@ import { createAgentToolErrorResult } from "@argos/shared/lib/agentToolResultEnv
 import { isYoBrowserUnavailableError } from "../../browser/YoBrowserErrors";
 
 // Consider moving to a shared handlers location in future refactoring
-import { CommandPermissionRequiredError, CommandPermissionService } from "../../permission/commandPermissionService";
-import { FilePermissionRequiredError, type FilePermissionLevel } from "../../permission/filePermissionService";
+import type { CommandPermissionService } from "../../permission/commandPermissionService";
+import { CommandPermissionRequiredError } from "../../permission/commandPermissionService";
+import { FilePermissionRequiredError } from "../../permission/filePermissionService";
+import type { FilePermissionLevel } from "../../permission/filePermissionService";
 
 export interface AgentToolCallResult {
   content: string;
@@ -44,7 +46,7 @@ export interface AgentToolCallResult {
     rtkApplied?: boolean;
     rtkMode?: "rewrite" | "direct" | "bypass";
     rtkFallbackReason?: string;
-    imagePreviews?: ToolCallImagePreview[];
+    imagePreviews?: Array<ToolCallImagePreview>;
     requiresPermission?: boolean;
     permissionRequest?: {
       toolName: string;
@@ -53,7 +55,7 @@ export interface AgentToolCallResult {
       description: string;
       command?: string;
       commandSignature?: string;
-      paths?: string[];
+      paths?: Array<string>;
       commandInfo?: {
         command: string;
         riskLevel: "low" | "medium" | "high" | "critical";
@@ -79,12 +81,12 @@ interface AgentToolExecutionOptions {
   onProgress?: (update: AgentToolProgressUpdate) => void;
   signal?: AbortSignal;
   allowExternalFileAccess?: boolean;
-  activeSkillNames?: string[];
+  activeSkillNames?: Array<string>;
 }
 
 interface AgentToolPermissionCheckOptions {
   allowExternalFileAccess?: boolean;
-  activeSkillNames?: string[];
+  activeSkillNames?: Array<string>;
 }
 
 const createAbortError = (): Error => {
@@ -151,14 +153,14 @@ export class AgentToolManager {
     }),
     edit: z.object({
       path: z.string(),
-      oldText: z.string().max(10000).describe("The exact text to find and replace (case-sensitive)"),
-      newText: z.string().max(10000).describe("The replacement text"),
+      oldText: z.string().max(10_000).describe("The exact text to find and replace (case-sensitive)"),
+      newText: z.string().max(10_000).describe("The replacement text"),
       replaceAll: z.boolean().default(true),
       base_directory: z.string().optional().describe("Base directory for resolving relative paths."),
     }),
     exec: z.object({
       command: z.string().min(1).describe("The shell command to execute"),
-      timeoutMs: z.number().min(100).max(600000).optional().describe("Optional timeout in milliseconds"),
+      timeoutMs: z.number().min(100).max(600_000).optional().describe("Optional timeout in milliseconds"),
       description: z
         .string()
         .min(5)
@@ -213,7 +215,7 @@ export class AgentToolManager {
       timeoutMs: z
         .number()
         .min(100)
-        .max(600000)
+        .max(600_000)
         .optional()
         .describe("Optional timeout in milliseconds for the script run"),
     }),
@@ -301,9 +303,9 @@ export class AgentToolManager {
     supportsVision: boolean;
     agentWorkspacePath: string | null;
     conversationId?: string;
-    activeSkillNames?: string[];
-  }): Promise<MCPToolDefinition[]> {
-    const defs: MCPToolDefinition[] = [];
+    activeSkillNames?: Array<string>;
+  }): Promise<Array<MCPToolDefinition>> {
+    const defs: Array<MCPToolDefinition> = [];
     const isAgentMode = context.chatMode === "agent";
     this.syncContext(context);
 
@@ -550,13 +552,15 @@ export class AgentToolManager {
   }
 
   private isConversationNotFoundError(error: unknown): boolean {
-    if (!(error instanceof Error)) return false;
+    if (!(error instanceof Error)) {
+      return false;
+    }
     return /Conversation\s+.+\s+not found/i.test(error.message);
   }
 
-  private getFileSystemToolDefinitions(): MCPToolDefinition[] {
+  private getFileSystemToolDefinitions(): Array<MCPToolDefinition> {
     const schemas = this.fileSystemSchemas;
-    const defs: MCPToolDefinition[] = [
+    const defs: Array<MCPToolDefinition> = [
       {
         type: "function",
         function: {
@@ -566,7 +570,7 @@ export class AgentToolManager {
           parameters: toJSONSchema(schemas.read, { unrepresentable: "any" }) as {
             type: string;
             properties: Record<string, unknown>;
-            required?: string[];
+            required?: Array<string>;
           },
         },
         server: {
@@ -584,7 +588,7 @@ export class AgentToolManager {
           parameters: toJSONSchema(schemas.write, { unrepresentable: "any" }) as {
             type: string;
             properties: Record<string, unknown>;
-            required?: string[];
+            required?: Array<string>;
           },
         },
         server: {
@@ -602,7 +606,7 @@ export class AgentToolManager {
           parameters: toJSONSchema(schemas.edit, { unrepresentable: "any" }) as {
             type: string;
             properties: Record<string, unknown>;
-            required?: string[];
+            required?: Array<string>;
           },
         },
         server: {
@@ -620,7 +624,7 @@ export class AgentToolManager {
           parameters: toJSONSchema(schemas.exec, { unrepresentable: "any" }) as {
             type: string;
             properties: Record<string, unknown>;
-            required?: string[];
+            required?: Array<string>;
           },
         },
         server: {
@@ -638,7 +642,7 @@ export class AgentToolManager {
           parameters: toJSONSchema(schemas.process, { unrepresentable: "any" }) as {
             type: string;
             properties: Record<string, unknown>;
-            required?: string[];
+            required?: Array<string>;
           },
         },
         server: {
@@ -651,7 +655,7 @@ export class AgentToolManager {
     return defs;
   }
 
-  private getQuestionToolDefinitions(): MCPToolDefinition[] {
+  private getQuestionToolDefinitions(): Array<MCPToolDefinition> {
     return [
       {
         type: "function",
@@ -662,7 +666,7 @@ export class AgentToolManager {
           parameters: toJSONSchema(questionToolSchema, { unrepresentable: "any" }) as {
             type: string;
             properties: Record<string, unknown>;
-            required?: string[];
+            required?: Array<string>;
           },
         },
         server: {
@@ -684,8 +688,12 @@ export class AgentToolManager {
   }
 
   private getRequiredFilePermission(toolName: string): FilePermissionLevel {
-    if (toolName === "exec") return "all";
-    if (toolName === "write" || toolName === "edit") return "write";
+    if (toolName === "exec") {
+      return "all";
+    }
+    if (toolName === "write" || toolName === "edit") {
+      return "write";
+    }
     return "read";
   }
 
@@ -1027,18 +1035,22 @@ export class AgentToolManager {
       includeSkillRoots?: boolean;
       includeRuntimeRoots?: boolean;
       requiredPermission?: FilePermissionLevel;
-      activeSkillNames?: string[];
+      activeSkillNames?: Array<string>;
     } = {},
-  ): Promise<string[]> {
+  ): Promise<Array<string>> {
     const includeSkillRoots = options.includeSkillRoots !== false;
     const includeRuntimeRoots = options.includeRuntimeRoots !== false;
-    const ordered: string[] = [];
+    const ordered: Array<string> = [];
     const seen = new Set<string>();
     const addPath = (value?: string | null) => {
-      if (!value) return;
+      if (!value) {
+        return;
+      }
       const resolved = path.resolve(value);
       const normalized = process.platform === "win32" ? resolved.toLowerCase() : resolved;
-      if (seen.has(normalized)) return;
+      if (seen.has(normalized)) {
+        return;
+      }
       seen.add(normalized);
       ordered.push(resolved);
     };
@@ -1071,16 +1083,19 @@ export class AgentToolManager {
 
   private async resolveActiveSkillNames(
     conversationId: string,
-    activeSkillNamesOverride?: string[],
-  ): Promise<string[]> {
+    activeSkillNamesOverride?: Array<string>,
+  ): Promise<Array<string>> {
     const skillPresenter = this.getSkillPresenter();
     if (Array.isArray(activeSkillNamesOverride)) {
       return Array.from(
         new Set(
-          activeSkillNamesOverride
-            .filter((name): name is string => typeof name === "string")
-            .map((name) => name.trim())
-            .filter((name) => name.length > 0),
+          activeSkillNamesOverride.flatMap((name) => {
+            if (typeof name !== "string") {
+              return [];
+            }
+            const trimmed = name.trim();
+            return trimmed.length > 0 ? [trimmed] : [];
+          }),
         ),
       );
     }
@@ -1101,14 +1116,14 @@ export class AgentToolManager {
 
   private async resolveActiveSkillRoots(
     conversationId: string,
-    activeSkillNamesOverride?: string[],
-  ): Promise<string[]> {
+    activeSkillNamesOverride?: Array<string>,
+  ): Promise<Array<string>> {
     const skillPresenter = this.getSkillPresenter();
     if (!skillPresenter?.getMetadataList) {
       return [];
     }
 
-    let activeSkillNames: string[];
+    let activeSkillNames: Array<string>;
     let metadataList: Awaited<ReturnType<typeof skillPresenter.getMetadataList>>;
 
     try {
@@ -1127,7 +1142,7 @@ export class AgentToolManager {
     const metadataByName = new Map(
       metadataList.filter((metadata) => metadata?.name?.trim()).map((metadata) => [metadata.name.trim(), metadata]),
     );
-    const roots: string[] = [];
+    const roots: Array<string> = [];
 
     for (const skillName of activeSkillNames) {
       const normalizedSkillName = skillName?.trim();
@@ -1289,7 +1304,7 @@ export class AgentToolManager {
     mimeType: string,
     conversationId?: string,
     signal?: AbortSignal,
-  ): Promise<{ content: string; imagePreviews: ToolCallImagePreview[] }> {
+  ): Promise<{ content: string; imagePreviews: Array<ToolCallImagePreview> }> {
     throwIfAbortRequested(signal);
     const fileBuffer = await fs.promises.readFile(filePath);
     throwIfAbortRequested(signal);
@@ -1306,10 +1321,10 @@ export class AgentToolManager {
         logger.warn("[AgentToolManager] Failed to cache image preview", { filePath, error });
       }
     }
-    const imagePreviews: ToolCallImagePreview[] = [
+    const imagePreviews: Array<ToolCallImagePreview> = [
       {
         id: "file_read-1",
-        ...(previewData ? { data: previewData } : {}),
+        ...(previewData && { data: previewData }),
         mimeType,
         title: path.basename(filePath),
         source: "file_read",
@@ -1337,7 +1352,7 @@ export class AgentToolManager {
 
     try {
       throwIfAbortRequested(signal);
-      const messages: ChatMessage[] = [
+      const messages: Array<ChatMessage> = [
         {
           role: "user",
           content: [
@@ -1441,16 +1456,24 @@ export class AgentToolManager {
     permissionType: "read" | "write",
     allowExternalFileAccess = false,
   ): Promise<void> {
-    if (!conversationId) return;
-    if (allowExternalFileAccess) return;
+    if (!conversationId) {
+      return;
+    }
+    if (allowExternalFileAccess) {
+      return;
+    }
 
     const targets =
       permissionType === "write" ? this.collectWriteTargets(toolName, args) : this.collectReadTargets(toolName, args);
-    if (targets.length === 0) return;
+    if (targets.length === 0) {
+      return;
+    }
 
     const denied = await this.collectDeniedFileTargets(targets, baseDirectory, fileSystemHandler);
 
-    if (denied.length === 0) return;
+    if (denied.length === 0) {
+      return;
+    }
 
     throw new FilePermissionRequiredError(`components.messageBlockPermissionRequest.description.${permissionType}`, {
       toolName,
@@ -1463,11 +1486,11 @@ export class AgentToolManager {
   }
 
   private async collectDeniedFileTargets(
-    targets: string[],
+    targets: Array<string>,
     baseDirectory: string | undefined,
     fileSystemHandler: AgentFileSystemHandler,
-  ): Promise<string[]> {
-    const denied: string[] = [];
+  ): Promise<Array<string>> {
+    const denied: Array<string> = [];
     for (const target of targets) {
       const resolved = fileSystemHandler.resolvePath(target, baseDirectory);
       const permissionTarget = await this.resolvePermissionTarget(resolved);
@@ -1499,7 +1522,7 @@ export class AgentToolManager {
     }
   }
 
-  private collectWriteTargets(toolName: string, args: Record<string, unknown>): string[] {
+  private collectWriteTargets(toolName: string, args: Record<string, unknown>): Array<string> {
     switch (toolName) {
       case "write":
       case "edit": {
@@ -1511,7 +1534,7 @@ export class AgentToolManager {
     }
   }
 
-  private collectReadTargets(toolName: string, args: Record<string, unknown>): string[] {
+  private collectReadTargets(toolName: string, args: Record<string, unknown>): Array<string> {
     switch (toolName) {
       case "read":
       case "ls": {
@@ -1564,7 +1587,7 @@ export class AgentToolManager {
 
   private async isChatSettingsSkillActive(
     conversationId?: string,
-    activeSkillNamesOverride?: string[],
+    activeSkillNamesOverride?: Array<string>,
   ): Promise<boolean> {
     if (!conversationId || !this.isSkillsEnabled()) {
       return false;
@@ -1603,7 +1626,7 @@ export class AgentToolManager {
     return this.skillExecutionService;
   }
 
-  private getSkillToolDefinitions(): MCPToolDefinition[] {
+  private getSkillToolDefinitions(): Array<MCPToolDefinition> {
     const schemas = this.skillSchemas;
     return [
       {
@@ -1615,7 +1638,7 @@ export class AgentToolManager {
           parameters: toJSONSchema(schemas.skill_list, { unrepresentable: "any" }) as {
             type: string;
             properties: Record<string, unknown>;
-            required?: string[];
+            required?: Array<string>;
           },
         },
         server: {
@@ -1633,7 +1656,7 @@ export class AgentToolManager {
           parameters: toJSONSchema(schemas.skill_view, { unrepresentable: "any" }) as {
             type: string;
             properties: Record<string, unknown>;
-            required?: string[];
+            required?: Array<string>;
           },
         },
         server: {
@@ -1651,7 +1674,7 @@ export class AgentToolManager {
           parameters: toJSONSchema(schemas.skill_manage, { unrepresentable: "any" }) as {
             type: string;
             properties: Record<string, unknown>;
-            required?: string[];
+            required?: Array<string>;
           },
         },
         server: {
@@ -1673,7 +1696,7 @@ export class AgentToolManager {
         parameters: toJSONSchema(this.skillSchemas.skill_run, { unrepresentable: "any" }) as {
           type: string;
           properties: Record<string, unknown>;
-          required?: string[];
+          required?: Array<string>;
         },
       },
       server: {
@@ -1692,7 +1715,10 @@ export class AgentToolManager {
     return toolName === "skill_run";
   }
 
-  private async hasRunnableSkillScripts(conversationId: string, activeSkillNamesOverride?: string[]): Promise<boolean> {
+  private async hasRunnableSkillScripts(
+    conversationId: string,
+    activeSkillNamesOverride?: Array<string>,
+  ): Promise<boolean> {
     try {
       const activeSkills = await this.resolveActiveSkillNames(conversationId, activeSkillNamesOverride);
       for (const skillName of activeSkills) {
@@ -1726,7 +1752,7 @@ export class AgentToolManager {
     serverName: string;
     permissionType: "read" | "write" | "all" | "command";
     description: string;
-    paths?: string[];
+    paths?: Array<string>;
     command?: string;
     commandSignature?: string;
     commandInfo?: {
@@ -1933,7 +1959,7 @@ export class AgentToolManager {
           toolResult: {
             activationApplied,
             activationSource,
-            ...(activationApplied ? { activatedSkill: validationResult.data.name } : {}),
+            ...(activationApplied && { activatedSkill: validationResult.data.name }),
           },
         },
       };
@@ -1963,15 +1989,16 @@ export class AgentToolManager {
     return {
       toolName: "skill_manage",
       ...result,
-      ...(result.success === true && result.action === "create" && result.draftId && result.skillName
-        ? {
-            skillDraft: {
-              status: "created",
-              draftId: result.draftId,
-              skillName: result.skillName,
-            },
-          }
-        : {}),
+      ...(result.success === true &&
+        result.action === "create" &&
+        result.draftId &&
+        result.skillName && {
+          skillDraft: {
+            status: "created",
+            draftId: result.draftId,
+            skillName: result.skillName,
+          },
+        }),
     };
   }
 

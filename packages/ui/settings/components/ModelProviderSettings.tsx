@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import type { DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useRouter } from "@tanstack/react-router";
@@ -28,11 +29,11 @@ interface ModelProviderSettingsProps {
   providerId?: string;
 }
 function reorderSubset(
-  fullList: LLM_PROVIDER[],
-  subsetBefore: LLM_PROVIDER[],
-  subsetAfter: LLM_PROVIDER[],
+  fullList: Array<LLM_PROVIDER>,
+  subsetBefore: Array<LLM_PROVIDER>,
+  subsetAfter: Array<LLM_PROVIDER>,
   predicate: (provider: LLM_PROVIDER) => boolean,
-): LLM_PROVIDER[] {
+): Array<LLM_PROVIDER> {
   const nextSubsetMap = new Map(subsetAfter.map((provider, index) => [provider.id, index]));
   const untouchedSubset = subsetBefore.filter((provider) => !nextSubsetMap.has(provider.id));
   const completeSubset = [...subsetAfter, ...untouchedSubset];
@@ -170,8 +171,12 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
   const showProviderApiKeyGuide = providerApiKeyGuide.showGuide && Boolean(providerDetailEl);
   const showProviderModelGuide = providerModelGuide.showGuide && Boolean(providerDetailEl);
   const detailGuideStepId = (() => {
-    if (providerModelGuide.currentStepId === "provider-model") return "provider-model";
-    if (providerApiKeyGuide.currentStepId === "provider-api-key") return "provider-api-key";
+    if (providerModelGuide.currentStepId === "provider-model") {
+      return "provider-model";
+    }
+    if (providerApiKeyGuide.currentStepId === "provider-api-key") {
+      return "provider-api-key";
+    }
     return null;
   })();
   const startupWorkloadStore = useStartupWorkloadStore();
@@ -195,8 +200,10 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
   const clearSearch = () => {
     setSearchQueryBase("");
   };
-  const filterProviders = (providerList: LLM_PROVIDER[]) => {
-    if (!searchQuery.trim()) return providerList;
+  const filterProviders = (providerList: Array<LLM_PROVIDER>) => {
+    if (!searchQuery.trim()) {
+      return providerList;
+    }
     const query = searchQuery.toLowerCase().trim();
     return providerList.filter((provider) => provider.name.toLowerCase().includes(query));
   };
@@ -219,7 +226,9 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
     visibleProviders.length === 0;
   const activeProvider = (() => {
     const provider = providerStore.providers.find((p) => p.id === routeProviderId);
-    if (provider?.id === "acp") return null;
+    if (provider?.id === "acp") {
+      return null;
+    }
     return provider;
   })();
   const navigateToProvider = (id: string) => {
@@ -239,8 +248,12 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
   // Runs once per providerId-less entry; subsequent clicks already call
   // `setActiveProvider` explicitly.
   useEffect(() => {
-    if (routeProviderId || !providerStore.initialized) return;
-    if (visibleProviders.length === 0) return;
+    if (routeProviderId || !providerStore.initialized) {
+      return;
+    }
+    if (visibleProviders.length === 0) {
+      return;
+    }
     const fallback = allEnabledProviders[0] ?? visibleProviders[0];
     if (fallback) {
       navigateToProvider(fallback.id);
@@ -283,7 +296,9 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
   const reorderEnabledProviders = async (activeId: string, overId: string) => {
     const oldIndex = enabledProviders.findIndex((provider) => provider.id === activeId);
     const newIndex = enabledProviders.findIndex((provider) => provider.id === overId);
-    if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
+    if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) {
+      return;
+    }
     const nextEnabled = arrayMove(enabledProviders, oldIndex, newIndex);
     const nextAll = searchQuery.trim()
       ? reorderSubset(visibleProviders, enabledProviders, nextEnabled, (provider) => provider.enable)
@@ -293,7 +308,9 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
   const reorderDisabledProviders = async (activeId: string, overId: string) => {
     const oldIndex = disabledProviders.findIndex((provider) => provider.id === activeId);
     const newIndex = disabledProviders.findIndex((provider) => provider.id === overId);
-    if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
+    if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) {
+      return;
+    }
     const nextDisabled = arrayMove(disabledProviders, oldIndex, newIndex);
     const nextAll = searchQuery.trim()
       ? reorderSubset(visibleProviders, disabledProviders, nextDisabled, (provider) => !provider.enable)
@@ -302,12 +319,16 @@ export default function ModelProviderSettings({ providerId: routeProviderId }: M
   };
   const handleEnabledDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
+    if (!over || active.id === over.id) {
+      return;
+    }
     await reorderEnabledProviders(String(active.id), String(over.id));
   };
   const handleDisabledDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
+    if (!over || active.id === over.id) {
+      return;
+    }
     await reorderDisabledProviders(String(active.id), String(over.id));
   };
   const renderProviderRow = (provider: LLM_PROVIDER, dimmed: boolean = false) => (
@@ -532,7 +553,9 @@ const ProviderSearchBox = ({
         placeholder="Search providers..."
         className="h-9 pr-8 text-sm backdrop-blur-lg border-border"
         onKeyDown={(e) => {
-          if (e.key === "Escape") onClear();
+          if (e.key === "Escape") {
+            onClear();
+          }
         }}
       />
       {!showClearButton ? (
@@ -561,7 +584,7 @@ const ProviderDragSection = ({
 }: {
   label: string;
   count: number;
-  providers: LLM_PROVIDER[];
+  providers: Array<LLM_PROVIDER>;
   sensors: ReturnType<typeof useSensors>;
   dimmed?: boolean;
   renderRow: (provider: LLM_PROVIDER, dimmed?: boolean) => React.ReactNode;
@@ -610,8 +633,8 @@ const ProviderListPanel = ({
   onSearchQueryChange: (value: string) => void;
   showClearButton: boolean;
   onClearSearch: () => void;
-  enabledProviders: LLM_PROVIDER[];
-  disabledProviders: LLM_PROVIDER[];
+  enabledProviders: Array<LLM_PROVIDER>;
+  disabledProviders: Array<LLM_PROVIDER>;
   sensors: ReturnType<typeof useSensors>;
   renderRow: (provider: LLM_PROVIDER, dimmed?: boolean) => React.ReactNode;
   onEnabledDragEnd: (event: DragEndEvent) => void;
@@ -667,7 +690,9 @@ const ProviderDetailPane = ({
   detailGuideStepId: string | null;
   detailRef: (el: HTMLDivElement | null) => void;
 }) => {
-  if (!activeProvider) return null;
+  if (!activeProvider) {
+    return null;
+  }
   return (
     <div ref={detailRef} className="flex min-w-0 flex-1">
       {activeProvider.apiType === "ollama" ? (

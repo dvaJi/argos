@@ -1,17 +1,17 @@
-import { ProviderBatchUpdate, ProviderChange } from "@argos/shared/provider-operations";
-import { LLM_PROVIDER } from "@argos/shared/presenter";
-import { BaseLLMProvider } from "../baseProvider";
+import type { ProviderBatchUpdate, ProviderChange } from "@argos/shared/provider-operations";
+import type { IConfigPresenter, LLM_PROVIDER } from "@argos/shared/presenter";
+import type { BaseLLMProvider } from "../baseProvider";
 import { GithubCopilotProvider } from "../providers/githubCopilotProvider";
 import { OllamaProvider } from "../providers/ollamaProvider";
 import { VoiceAIProvider } from "../providers/voiceAIProvider";
 import { AiSdkProvider } from "../providers/aiSdkProvider";
-import { RateLimitManager } from "./rateLimitManager";
-import { StreamState } from "../types";
+import type { RateLimitManager } from "./rateLimitManager";
+import type { StreamState } from "../types";
 import type { ProviderMcpRuntimePort } from "../runtimePorts";
 import { resolveAiSdkProviderDefinition } from "@argos/backend-core/provider/registry";
 
 interface ProviderInstanceManagerOptions {
-  configPresenter: import("@argos/shared/presenter").IConfigPresenter;
+  configPresenter: IConfigPresenter;
   activeStreams: Map<string, StreamState>;
   rateLimitManager: RateLimitManager;
   getCurrentProviderId: () => string | null;
@@ -29,7 +29,7 @@ export class ProviderInstanceManager {
     this.replaceProviders(this.options.configPresenter.getProviders());
   }
 
-  setProviders(providers: LLM_PROVIDER[]): void {
+  setProviders(providers: Array<LLM_PROVIDER>): void {
     this.replaceProviders(providers);
   }
 
@@ -75,7 +75,7 @@ export class ProviderInstanceManager {
     return this.providerInstances.get(providerId);
   }
 
-  getProviders(): LLM_PROVIDER[] {
+  getProviders(): Array<LLM_PROVIDER> {
     return Array.from(this.providers.values());
   }
 
@@ -101,7 +101,9 @@ export class ProviderInstanceManager {
   }
 
   private handleProviderAdd(change: ProviderChange): void {
-    if (!change.provider) return;
+    if (!change.provider) {
+      return;
+    }
 
     this.providers.set(change.providerId, change.provider);
 
@@ -124,10 +126,14 @@ export class ProviderInstanceManager {
   }
 
   private handleProviderUpdate(change: ProviderChange): void {
-    if (!change.updates) return;
+    if (!change.updates) {
+      return;
+    }
 
     const currentProvider = this.providers.get(change.providerId);
-    if (!currentProvider) return;
+    if (!currentProvider) {
+      return;
+    }
 
     const updatedProvider = { ...currentProvider, ...change.updates };
     this.providers.set(change.providerId, updatedProvider);
@@ -228,11 +234,11 @@ export class ProviderInstanceManager {
     }
   }
 
-  private onProvidersUpdated(providers: LLM_PROVIDER[]): void {
+  private onProvidersUpdated(providers: Array<LLM_PROVIDER>): void {
     this.options.rateLimitManager.syncProviders(providers);
   }
 
-  private replaceProviders(providers: LLM_PROVIDER[]): void {
+  private replaceProviders(providers: Array<LLM_PROVIDER>): void {
     const nextProviders = new Map(providers.map((provider) => [provider.id, provider]));
 
     for (const providerId of Array.from(this.providerInstances.keys())) {

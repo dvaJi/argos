@@ -9,12 +9,12 @@ import type {
 import { DISCORD_REMOTE_COMMANDS, buildDiscordBindingMeta, buildDiscordEndpointKey } from "../types";
 import type { RemoteConversationExecution } from "./remoteConversationRunner";
 import { buildPendingInteractionText } from "./pendingInteractionPrompt";
-import { DiscordAuthGuard } from "./discordAuthGuard";
-import { RemoteBindingStore } from "./remoteBindingStore";
-import { RemoteConversationRunner } from "./remoteConversationRunner";
+import type { DiscordAuthGuard } from "./discordAuthGuard";
+import type { RemoteBindingStore } from "./remoteBindingStore";
+import type { RemoteConversationRunner } from "./remoteConversationRunner";
 
 export interface DiscordCommandRouteResult {
-  replies: string[];
+  replies: Array<string>;
   conversation?: RemoteConversationExecution;
 }
 
@@ -357,7 +357,7 @@ export class DiscordCommandRouter {
           ? "Reply with your answer in your next message."
           : this.describeInteractionResponse(interaction, response),
       ],
-      ...(result.execution ? { conversation: result.execution } : {}),
+      ...(result.execution && { conversation: result.execution }),
     };
   }
 
@@ -437,7 +437,7 @@ export class DiscordCommandRouter {
     return "Reply with your answer in a new message.";
   }
 
-  private formatModelOverview(session: SessionWithState, providers: TelegramModelProviderOption[]): string {
+  private formatModelOverview(session: SessionWithState, providers: Array<TelegramModelProviderOption>): string {
     return [
       `Session: ${this.formatSessionLabel(session)}`,
       `Current model: ${session.modelId ?? "none"}`,
@@ -451,7 +451,7 @@ export class DiscordCommandRouter {
     ].join("\n");
   }
 
-  private formatAgentOverview(session: SessionWithState, agents: TelegramAgentOption[]): string {
+  private formatAgentOverview(session: SessionWithState, agents: Array<TelegramAgentOption>): string {
     return [
       `Session: ${this.formatSessionLabel(session)}`,
       `Current agent: ${session.agentId || "none"}`,

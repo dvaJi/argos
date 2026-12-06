@@ -12,8 +12,12 @@ export class ElectronCredentialStore implements ICredentialStore {
 
   async get(key: string): Promise<string | undefined> {
     const encrypted = this.store.get(key);
-    if (!encrypted) return undefined;
-    if (!(await safeStorage.isAsyncEncryptionAvailable())) return encrypted;
+    if (!encrypted) {
+      return undefined;
+    }
+    if (!(await safeStorage.isAsyncEncryptionAvailable())) {
+      return encrypted;
+    }
     let decrypted: string;
     let shouldReEncrypt: boolean;
     try {
@@ -27,7 +31,9 @@ export class ElectronCredentialStore implements ICredentialStore {
       try {
         const rewrapped = (await safeStorage.encryptStringAsync(decrypted)).toString("base64");
         // Compare-and-set with no await in between, so a concurrent set()/delete() is not undone.
-        if (this.store.get(key) === encrypted) this.store.set(key, rewrapped);
+        if (this.store.get(key) === encrypted) {
+          this.store.set(key, rewrapped);
+        }
       } catch {
         // ignore
       }

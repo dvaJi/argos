@@ -1,6 +1,6 @@
 import { publishArgosEvent } from "#/routes/publishArgosEvent";
 import type { z } from "zod";
-import {
+import type {
   StartupWorkloadChangedPayloadSchema,
   StartupWorkloadPhaseSchema,
   StartupWorkloadStateSchema,
@@ -76,7 +76,7 @@ const MAX_CONCURRENCY: Record<StartupWorkloadResource, number> = {
 
 export class StartupWorkloadCoordinator {
   private readonly runs = new Map<StartupWorkloadTarget, StartupWorkloadRunState>();
-  private readonly pendingTasks: StartupTaskRecord<unknown>[] = [];
+  private readonly pendingTasks: Array<StartupTaskRecord<unknown>> = [];
   private readonly runningCounts: Record<StartupWorkloadResource, number> = {
     cpu: 0,
     io: 0,

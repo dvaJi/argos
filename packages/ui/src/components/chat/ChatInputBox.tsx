@@ -1,14 +1,5 @@
-import {
-  type ReactNode,
-  type KeyboardEvent,
-  type ClipboardEvent,
-  type DragEvent,
-  useEffect,
-  useRef,
-  useState,
-  useImperativeHandle,
-  forwardRef,
-} from "react";
+import { useEffect, useRef, useState, useImperativeHandle, forwardRef } from "react";
+import type { ReactNode, KeyboardEvent, ClipboardEvent, DragEvent } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import Mention from "@tiptap/extension-mention";
@@ -42,7 +33,7 @@ const HardBreakWithShiftEnter = HardBreak.extend({
   },
 });
 const toEditorDoc = (text: string) => {
-  const lines = text.replace(/\r/g, "").split("\n");
+  const lines = text.replaceAll("\r", "").split("\n");
   return {
     type: "doc" as const,
     content: lines.map((line) => ({
@@ -67,12 +58,20 @@ const setCaretToEnd = (ed: Editor) => {
   const end = TextSelection.atEnd(ed.state.doc);
   ed.view.dispatch(ed.state.tr.setSelection(end));
 };
-const sameFiles = (a: MessageFile[], b: MessageFile[]) => {
-  if (a.length !== b.length) return false;
+const sameFiles = (a: Array<MessageFile>, b: Array<MessageFile>) => {
+  if (a.length !== b.length) {
+    return false;
+  }
   for (let i = 0; i < a.length; i += 1) {
-    if (a[i].name !== b[i].name) return false;
-    if ((a[i].path || "") !== (b[i].path || "")) return false;
-    if ((a[i].mimeType || "") !== (b[i].mimeType || "")) return false;
+    if (a[i].name !== b[i].name) {
+      return false;
+    }
+    if ((a[i].path || "") !== (b[i].path || "")) {
+      return false;
+    }
+    if ((a[i].mimeType || "") !== (b[i].mimeType || "")) {
+      return false;
+    }
   }
   return true;
 };
@@ -82,7 +81,9 @@ const insertWorkspaceReferenceText = (ed: Editor, targetPath: string, workspaceP
     workspacePath,
     targetPath.split(/[/\\]/).pop(),
   );
-  if (!referenceText) return false;
+  if (!referenceText) {
+    return false;
+  }
   const { from, to } = ed.state.selection;
   const docSize = ed.state.doc.content.size;
   const before = from > 0 ? ed.state.doc.textBetween(Math.max(0, from - 1), from, "\n", "\n") : "";
@@ -103,13 +104,13 @@ interface ChatInputBoxProps {
   queueSubmitEnabled?: boolean;
   queueSubmitDisabled?: boolean;
   maxWidthClass?: string;
-  files?: MessageFile[];
+  files?: Array<MessageFile>;
   onUpdateModelValue?: (value: string) => void;
   onSubmit?: () => void;
   onQueueSubmit?: () => void;
-  onUpdateFiles?: (files: MessageFile[]) => void;
+  onUpdateFiles?: (files: Array<MessageFile>) => void;
   onCommandSubmit?: (command: string) => void;
-  onPendingSkillsChange?: (skills: string[]) => void;
+  onPendingSkillsChange?: (skills: Array<string>) => void;
   toolbar?: ReactNode;
   footerLeft?: ReactNode;
 }
@@ -117,7 +118,7 @@ const ChatInputBox = forwardRef<
   {
     triggerAttach: () => void;
     insertWorkspaceReference: (targetPath: string) => boolean;
-    getPendingSkillsSnapshot: () => string[];
+    getPendingSkillsSnapshot: () => Array<string>;
     focusInput: () => void;
     clearInput: () => void;
   },
@@ -176,7 +177,7 @@ const ChatInputBox = forwardRef<
     useEffect(() => {
       fileInputProxy.current = fileInputRef.current;
     });
-    const filesHelper = useChatInputFiles(fileInputProxy as any, (_event: any, nextFiles: MessageFile[]) => {
+    const filesHelper = useChatInputFiles(fileInputProxy as any, (_event: any, nextFiles: Array<MessageFile>) => {
       onUpdateFiles?.([...nextFiles]);
     });
     const filesHelperRef = useRef(filesHelper);
@@ -216,17 +217,23 @@ const ChatInputBox = forwardRef<
       }
     }, [editor]);
     useEffect(() => {
-      if (!editor) return;
+      if (!editor) {
+        return;
+      }
       const next = modelValue || "";
       const current = getEditorText(editor);
-      if (next === current) return;
+      if (next === current) {
+        return;
+      }
       editor.commands.setContent(toEditorDoc(next), {
         emitUpdate: false,
       });
       setCaretToEnd(editor);
     }, [modelValue, editor]);
     useEffect(() => {
-      if (!editor) return;
+      if (!editor) {
+        return;
+      }
       // Re-apply the editor state so the placeholder extension picks up the new text.
       if (resolvedPlaceholder) {
         editor.view.updateState(editor.state);
@@ -234,7 +241,9 @@ const ChatInputBox = forwardRef<
     }, [resolvedPlaceholder, editor]);
     useEffect(() => {
       const helper = filesHelperRef.current;
-      if (sameFiles(externalFiles, helper.selectedFiles)) return;
+      if (sameFiles(externalFiles, helper.selectedFiles)) {
+        return;
+      }
       helper.syncExternalFiles(externalFiles);
     }, [externalFiles]);
     useEffect(() => {
@@ -258,31 +267,45 @@ const ChatInputBox = forwardRef<
     function handleKeydown(e: KeyboardEvent) {
       const isPlainTab = e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
       if (isPlainTab && queueSubmitEnabled && !queueSubmitDisabled) {
-        if (mentions.isSuggestionMenuOpen || mentions.shouldSuppressSubmit()) return;
+        if (mentions.isSuggestionMenuOpen || mentions.shouldSuppressSubmit()) {
+          return;
+        }
         e.preventDefault();
         onQueueSubmit?.();
         return;
       }
-      if (e.key !== "Enter" || e.shiftKey) return;
-      if (mentions.isSuggestionMenuOpen || mentions.shouldSuppressSubmit()) return;
+      if (e.key !== "Enter" || e.shiftKey) {
+        return;
+      }
+      if (mentions.isSuggestionMenuOpen || mentions.shouldSuppressSubmit()) {
+        return;
+      }
       if (submitDisabled) {
         e.preventDefault();
         return;
       }
       const isImeComposing = isComposing || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229;
-      if (isImeComposing) return;
+      if (isImeComposing) {
+        return;
+      }
       e.preventDefault();
       onSubmit?.();
     }
     function onDialogOpenChange(open: boolean) {
-      if (!open) mentions.closeDialog();
+      if (!open) {
+        mentions.closeDialog();
+      }
     }
     function onPaste(event: ClipboardEvent) {
       void filesHelper.handlePaste(event.nativeEvent as any, true);
       const clipboardData = event.nativeEvent.clipboardData;
-      if (clipboardData?.files && clipboardData.files.length > 0) return;
+      if (clipboardData?.files && clipboardData.files.length > 0) {
+        return;
+      }
       const pastedUrl = extractPlainUrlFromClipboard(clipboardData);
-      if (!pastedUrl) return;
+      if (!pastedUrl) {
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       editor?.chain().focus().insertContent(pastedUrl).run();
@@ -294,29 +317,39 @@ const ChatInputBox = forwardRef<
       }
     }
     function insertWorkspaceReference(targetPath: string): boolean {
-      if (!editor) return false;
+      if (!editor) {
+        return false;
+      }
       return insertWorkspaceReferenceText(editor, targetPath, workspacePath);
     }
     function onDrop(event: DragEvent) {
       event.preventDefault();
       const workspaceItem = getChatInputWorkspaceItemDragData(event.dataTransfer);
-      if (workspaceItem && insertWorkspaceReference(workspaceItem.path)) return;
-      if (!event.dataTransfer?.files || event.dataTransfer.files.length === 0) return;
+      if (workspaceItem && insertWorkspaceReference(workspaceItem.path)) {
+        return;
+      }
+      if (!event.dataTransfer?.files || event.dataTransfer.files.length === 0) {
+        return;
+      }
       void filesHelper.handleDrop(event.dataTransfer.files);
     }
     function triggerAttach() {
       filesHelper.openFilePicker();
     }
-    function getPendingSkillsSnapshot(): string[] {
+    function getPendingSkillsSnapshot(): Array<string> {
       return Array.from(new Set(skillsData.pendingSkills));
     }
     function focusInput() {
       editor?.chain().focus().scrollIntoView().run();
-      if (editor) setCaretToEnd(editor);
+      if (editor) {
+        setCaretToEnd(editor);
+      }
     }
     function clearInput() {
       const ed = editorRef.current;
-      if (!ed) return;
+      if (!ed) {
+        return;
+      }
       ed.commands.setContent(toEditorDoc(""), {
         emitUpdate: false,
       });
@@ -397,7 +430,7 @@ const ChatInputBox = forwardRef<
 ChatInputBox.displayName = "ChatInputBox";
 export default ChatInputBox;
 interface ActiveSkillChipsProps {
-  skills: string[];
+  skills: Array<string>;
   onRemove: (skillName: string) => void;
 }
 
@@ -426,7 +459,7 @@ function ActiveSkillChips({ skills, onRemove }: ActiveSkillChipsProps) {
   );
 }
 interface PendingFileListProps {
-  files: MessageFile[];
+  files: Array<MessageFile>;
   paddingClass: string;
   onRemove: (index: number) => void;
 }

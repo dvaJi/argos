@@ -36,10 +36,10 @@ export abstract class BaseDocumentTransformer {
    * Transform an array of documents.
    * Must be implemented by subclasses.
    */
-  abstract transformDocuments(documents: Document[], options?: any): Promise<Document[]>;
+  abstract transformDocuments(documents: Array<Document>, options?: any): Promise<Array<Document>>;
 
   /**
    * Optional invoke alias for transformDocuments.
    */
-  invoke?(input: Document[], options?: any): Promise<Document[]>;
+  invoke?(input: Array<Document>, options?: any): Promise<Array<Document>>;
 }

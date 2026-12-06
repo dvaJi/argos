@@ -48,7 +48,7 @@ describe("inline markdown", () => {
   });
 
   test("backslash escapes", () => {
-    expect(parseInline("\\*literal\\*")).toEqual([{ text: "*literal*" }]);
+    expect(parseInline(String.raw`\*literal\*`)).toEqual([{ text: "*literal*" }]);
   });
 });
 

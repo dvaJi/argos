@@ -33,21 +33,21 @@ import {
   buildTelegramPendingInteractionPrompt,
 } from "../telegram/telegramInteractionPrompt";
 import type { RemoteConversationExecution } from "./remoteConversationRunner";
-import { RemoteAuthGuard } from "./remoteAuthGuard";
-import { RemoteBindingStore } from "./remoteBindingStore";
-import { RemoteConversationRunner } from "./remoteConversationRunner";
+import type { RemoteAuthGuard } from "./remoteAuthGuard";
+import type { RemoteBindingStore } from "./remoteBindingStore";
+import type { RemoteConversationRunner } from "./remoteConversationRunner";
 
 export interface RemoteCommandRouteResult {
-  replies: string[];
-  outboundActions?: TelegramOutboundAction[];
+  replies: Array<string>;
+  outboundActions?: Array<TelegramOutboundAction>;
   conversation?: RemoteConversationExecution;
   callbackAnswer?: TelegramCallbackAnswer;
   deferred?: Promise<RemoteCommandRouteContinuation>;
 }
 
 export interface RemoteCommandRouteContinuation {
-  replies?: string[];
-  outboundActions?: TelegramOutboundAction[];
+  replies?: Array<string>;
+  outboundActions?: Array<TelegramOutboundAction>;
   conversation?: RemoteConversationExecution;
 }
 
@@ -524,7 +524,7 @@ export class RemoteCommandRouter {
           ? "Reply with your answer in your next message."
           : this.describeInteractionResponse(interaction, response),
       ],
-      ...(result.execution ? { conversation: result.execution } : {}),
+      ...(result.execution && { conversation: result.execution }),
     };
   }
 
@@ -668,7 +668,7 @@ export class RemoteCommandRouter {
 
   private buildProviderMenuKeyboard(
     token: string,
-    providers: TelegramModelProviderOption[],
+    providers: Array<TelegramModelProviderOption>,
   ): TelegramInlineKeyboardMarkup {
     return {
       inline_keyboard: [
@@ -715,7 +715,7 @@ export class RemoteCommandRouter {
     };
   }
 
-  private buildAgentMenuKeyboard(token: string, agents: TelegramAgentOption[]): TelegramInlineKeyboardMarkup {
+  private buildAgentMenuKeyboard(token: string, agents: Array<TelegramAgentOption>): TelegramInlineKeyboardMarkup {
     return {
       inline_keyboard: [
         ...agents.map((agent, index) => [
@@ -764,7 +764,7 @@ export class RemoteCommandRouter {
     return {
       type: "sendMessage",
       text: prompt.text,
-      ...(prompt.replyMarkup ? { replyMarkup: prompt.replyMarkup } : {}),
+      ...(prompt.replyMarkup && { replyMarkup: prompt.replyMarkup }),
     };
   }
 
@@ -986,7 +986,7 @@ export class RemoteCommandRouter {
 
   private formatAgentMenuText(
     session: { title: string; id: string; agentId: string },
-    agents: TelegramAgentOption[],
+    agents: Array<TelegramAgentOption>,
   ): string {
     const current = agents.find((agent) => agent.agentId === session.agentId);
     const currentLabel = current ? `${current.agentName} [${current.agentId}]` : session.agentId || "none";

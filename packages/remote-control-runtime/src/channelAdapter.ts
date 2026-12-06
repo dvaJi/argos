@@ -1,23 +1,23 @@
 import path from "node:path";
 import { EventEmitter } from "node:events";
 import logger from "./logger";
-import {
-  CHANNEL_MAX_FILE_SIZE_BYTES,
-  type ChannelAdapterConfig,
-  type ChannelLogEntry,
-  type ChannelLogLevel,
-  type ChannelStatusSnapshot,
-  type FileAttachment,
-  type IChannelAdapter,
-  type ImageAttachment,
-  type SendMessageOptions,
+import { CHANNEL_MAX_FILE_SIZE_BYTES } from "./types/channel";
+import type {
+  ChannelAdapterConfig,
+  ChannelLogEntry,
+  ChannelLogLevel,
+  ChannelStatusSnapshot,
+  FileAttachment,
+  IChannelAdapter,
+  ImageAttachment,
+  SendMessageOptions,
 } from "./types/channel";
 
 type ChannelAdapterLogger = {
-  debug?: (...params: unknown[]) => void;
-  info?: (...params: unknown[]) => void;
-  warn?: (...params: unknown[]) => void;
-  error?: (...params: unknown[]) => void;
+  debug?: (...params: Array<unknown>) => void;
+  info?: (...params: Array<unknown>) => void;
+  warn?: (...params: Array<unknown>) => void;
+  error?: (...params: Array<unknown>) => void;
 };
 
 const noopAsync = async (): Promise<void> => {};
@@ -27,7 +27,7 @@ export abstract class ChannelAdapter extends EventEmitter implements IChannelAda
   readonly channelType: string;
   readonly agentId: string;
   readonly configSignature?: string;
-  notifyChatIds: string[] = [];
+  notifyChatIds: Array<string> = [];
 
   private readonly logger: ChannelAdapterLogger;
   private connectPromise: Promise<void> | null = null;
@@ -178,7 +178,7 @@ export abstract class ChannelAdapter extends EventEmitter implements IChannelAda
     const entry: ChannelLogEntry = {
       level,
       message,
-      ...(context ? { context } : {}),
+      ...(context && { context }),
     };
 
     const writer = this.logger[level] ?? this.logger.info;

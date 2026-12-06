@@ -1,4 +1,4 @@
-import { type FC } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import type {
   DisplayUserMessageCodeBlock,
@@ -21,19 +21,25 @@ const MENTION_ICON_MAP: Record<string, string> = {
 };
 type ContentBlock = DisplayUserMessageTextBlock | DisplayUserMessageMentionBlock | DisplayUserMessageCodeBlock;
 interface MessageContentProps {
-  content: ContentBlock[];
+  content: Array<ContentBlock>;
   onMentionClick?: (block: DisplayUserMessageMentionBlock) => void;
 }
 const getMentionIcon = (category: string) => {
   return MENTION_ICON_MAP[category] || MENTION_ICON_MAP.default;
 };
 const getMentionLabel = (block: DisplayUserMessageMentionBlock) => {
-  if (block.category === "prompts") return block.id || block.content;
-  if (block.category === "context") return block.id || block.category;
+  if (block.category === "prompts") {
+    return block.id || block.content;
+  }
+  if (block.category === "context") {
+    return block.id || block.category;
+  }
   return block.content;
 };
 const getMentionTitle = (block: DisplayUserMessageMentionBlock) => {
-  if (block.category === "context") return block.id || "";
+  if (block.category === "context") {
+    return block.id || "";
+  }
   return block.content;
 };
 export const MessageContent: FC<MessageContentProps> = ({ content, onMentionClick }) => {

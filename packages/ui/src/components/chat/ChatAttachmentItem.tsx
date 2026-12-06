@@ -1,4 +1,4 @@
-import { type FC, type KeyboardEvent } from "react";
+import type { FC, KeyboardEvent } from "react";
 import { Icon } from "@iconify/react";
 import type { MessageFile } from "@argos/shared/types/agent-interface";
 import { getMimeTypeIcon } from "#/lib/utils";

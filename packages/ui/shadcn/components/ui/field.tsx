@@ -1,6 +1,7 @@
 "use client";
 
-import { cva, type VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
 import { cn } from "#shadcn/lib/utils";
 import { Label } from "#shadcn/components/ui/label";
 import { Separator } from "#shadcn/components/ui/separator";

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { spawn } from "node:child_process";
+import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
@@ -29,7 +30,7 @@ import {
 } from "./readOnlyCommand";
 import type { TurnSnapshotService } from "./turnSnapshotService";
 import { resolveModelCost as sharedResolveModelCost } from "./modelCost";
-import { PiAgentProfileManager } from "./piAgentProfileManager";
+import type { PiAgentProfileManager } from "./piAgentProfileManager";
 import type { PiWorkerCommand, PiWorkerEvent, PiWorkerInit, PiWorkerProvider } from "./piWorkerProtocol";
 import {
   buildPermissionGateRequest,
@@ -50,7 +51,7 @@ interface ActiveTurn {
   requestId: string;
   messageId: string;
   userMessageId?: string;
-  blocks: AssistantMessageBlock[];
+  blocks: Array<AssistantMessageBlock>;
   resolve: () => void;
   reject: (error: Error) => void;
   /** Timestamp (ms) when thinking/reasoning started, if any. */
@@ -82,16 +83,16 @@ interface PiWorkerHandle {
  * long turn and can wedge the daemon behind SQLite + JSON serialization
  * (docs/issues/stream-stall-recovery), so persist at most once per second.
  */
-const SNAPSHOT_PERSIST_MIN_INTERVAL_MS = 1_000;
+const SNAPSHOT_PERSIST_MIN_INTERVAL_MS = 1000;
 
 /**
  * Permission auto-approval gate latency budget (docs/features/decision-models,
  * Phase 2). Waiting on the decision model is still far faster than a human
  * prompt, but it must not hang the worker's tool batch indefinitely.
  */
-const PERMISSION_GATE_TIMEOUT_MS = 8_000;
+const PERMISSION_GATE_TIMEOUT_MS = 8000;
 
-function resolveWorkerCommand(): { command: string; args: string[] } {
+function resolveWorkerCommand(): { command: string; args: Array<string> } {
   const embeddedWorker = process.env.ARGOS_PI_WORKER_PATH;
   if (embeddedWorker) {
     return { command: embeddedWorker, args: [] };
@@ -142,9 +143,9 @@ function workerProvider(
       reasoning: Boolean(model.reasoning),
       input: model.vision ? ["text", "image"] : ["text"],
       contextWindow: model.contextLength || 128_000,
-      maxTokens: model.maxTokens || 8_192,
-      ...(samplingParams ? { samplingParams } : {}),
-      ...(cost ? { cost } : {}),
+      maxTokens: model.maxTokens || 8192,
+      ...(samplingParams && { samplingParams }),
+      ...(cost && { cost }),
     },
   };
 }
@@ -164,7 +165,9 @@ const CODEMODE_MODEL_PROVIDER_IDS = new Set([
 
 /** Codemode config when the user turned it on: enabled providers' keys for its `models` API. */
 export function codemodeConfig(configPresenter: DaemonConfigPresenter): PiWorkerInit["codemode"] {
-  if (configPresenter.getSetting<boolean>("pi_enable_codemode") !== true) return undefined;
+  if (configPresenter.getSetting<boolean>("pi_enable_codemode") !== true) {
+    return undefined;
+  }
   const providers = configPresenter
     .getProviders()
     .filter((provider) => provider.enable && CODEMODE_MODEL_PROVIDER_IDS.has(provider.id))
@@ -174,8 +177,12 @@ export function codemodeConfig(configPresenter: DaemonConfigPresenter): PiWorker
 }
 
 function stringifyResult(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (!value) return "";
+  if (typeof value === "string") {
+    return value;
+  }
+  if (!value) {
+    return "";
+  }
   const record = value as { content?: unknown };
   if (Array.isArray(record.content)) {
     return record.content
@@ -212,7 +219,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     private readonly profiles: PiAgentProfileManager,
     private readonly eventPublisher: IEventPublisher,
     private readonly mcp: {
-      listTools(sessionId: string): Promise<MCPToolDefinition[]>;
+      listTools(sessionId: string): Promise<Array<MCPToolDefinition>>;
       callTool(request: MCPToolCall, options?: { signal?: AbortSignal }): Promise<MCPToolResponse>;
     },
     /** Argos-owned scratch workspace used when a session has no project dir. */
@@ -224,9 +231,13 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
 
   async sendMessage(sessionId: string, content: string | SendMessageInput): Promise<MessageStartResult> {
     const session = await this.sessionRepository.get(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
     const text = textFromInput(content).trim();
-    if (!text) throw new Error("Message text is required.");
+    if (!text) {
+      throw new Error("Message text is required.");
+    }
 
     const requestId = randomUUID();
     const userMessageId = await this.sessionRepository.addMessage(
@@ -236,7 +247,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     );
     const messageId = await this.sessionRepository.addMessage(sessionId, "assistant", JSON.stringify([]));
     const worker = await this.getWorker(sessionId);
-    if (worker.turn) throw new Error(`Session ${sessionId} already has an active Pi turn.`);
+    if (worker.turn) {
+      throw new Error(`Session ${sessionId} already has an active Pi turn.`);
+    }
     // A fresh user-initiated turn clears any stale cancel suppression so later
     // settles drain the queue normally again.
     this.drainSuppressedSessions.delete(sessionId);
@@ -295,7 +308,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
         if (this.turnSnapshots && activeTurn.userMessageId) {
           await this.turnSnapshots
             .endTurn({ sessionId, userMessageId: activeTurn.userMessageId })
-            .catch(() => undefined);
+            .catch((error: unknown) => console.error("[background]", error));
         }
         this.eventPublisher.publish("chat.stream.failed", {
           requestId,
@@ -304,7 +317,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
           failedAt: Date.now(),
           error: message,
         });
-        await this.markError(sessionId).catch(() => {});
+        await this.markError(sessionId).catch((error: unknown) => console.error("[background]", error));
       }
     })();
 
@@ -353,7 +366,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   async steerActiveTurn(sessionId: string, content: string | SendMessageInput): Promise<void> {
     const worker = await this.getWorker(sessionId);
     const text = textFromInput(content).trim();
-    if (!text) return;
+    if (!text) {
+      return;
+    }
     await this.sessionRepository.addMessage(sessionId, "user", JSON.stringify({ text, files: [] }));
     this.send(worker.process, { type: "steer", id: randomUUID(), text });
   }
@@ -361,22 +376,30 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   async followUp(sessionId: string, content: string | SendMessageInput): Promise<void> {
     const worker = await this.getWorker(sessionId);
     const text = textFromInput(content).trim();
-    if (!text) return;
+    if (!text) {
+      return;
+    }
     this.send(worker.process, { type: "followUp", id: randomUUID(), text });
   }
 
   /** Abort every MCP tool call still running for a session. */
   private abortInflightMcpCalls(sessionId: string): void {
     const inflight = this.inflightMcpCalls.get(sessionId);
-    if (!inflight) return;
+    if (!inflight) {
+      return;
+    }
     this.inflightMcpCalls.delete(sessionId);
-    for (const controller of inflight) controller.abort();
+    for (const controller of inflight) {
+      controller.abort();
+    }
   }
 
   async cancelGeneration(sessionId: string): Promise<void> {
     this.abortInflightMcpCalls(sessionId);
     const worker = this.workers.get(sessionId);
-    if (!worker?.turn) return;
+    if (!worker?.turn) {
+      return;
+    }
     // STOP must not auto-send queued work: suppress the pending-input drain
     // that the settle hook would otherwise fire for this session.
     this.drainSuppressedSessions.add(sessionId);
@@ -386,7 +409,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
 
   async compactSession(sessionId: string, instructions?: string): Promise<void> {
     const worker = await this.getWorker(sessionId);
-    if (worker.turn) throw new Error("Cannot compact while a Pi turn is active.");
+    if (worker.turn) {
+      throw new Error("Cannot compact while a Pi turn is active.");
+    }
     const id = randomUUID();
     const completed = new Promise<void>((resolve, reject) => this.controlWaiters.set(id, { resolve, reject }));
     this.send(worker.process, { type: "compact", id, instructions });
@@ -402,7 +427,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     const pending = this.interactions.get(toolCallId);
     const worker = this.workers.get(sessionId);
     if (!pending || !worker?.turn || pending.worker !== worker.process) {
-      if (pending) this.interactions.delete(toolCallId);
+      if (pending) {
+        this.interactions.delete(toolCallId);
+      }
       await this.expireStaleInteraction(sessionId, messageId, toolCallId);
       return { handledInline: true };
     }
@@ -411,7 +438,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     const block = findInteractionBlock(turn.blocks, pending.blockId);
     if (pending.kind === "permission") {
       const granted = response.kind === "permission" && response.granted;
-      if (block) block.status = granted ? "granted" : "denied";
+      if (block) {
+        block.status = granted ? "granted" : "denied";
+      }
       this.send(pending.worker, { type: "permissionResponse", id: pending.workerRequestId, granted });
     } else {
       const value =
@@ -423,7 +452,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
               ? response.granted
               : undefined;
       this.send(pending.worker, { type: "uiResponse", id: pending.workerRequestId, value });
-      if (block) block.status = value === undefined ? "denied" : "success";
+      if (block) {
+        block.status = value === undefined ? "denied" : "success";
+      }
     }
     this.publishSnapshot(sessionId, turn);
     return { resumed: true, handledInline: true };
@@ -456,11 +487,15 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       return;
     }
     const message = messages.find((item) => item.id === messageId);
-    if (!message) return;
-    let blocks: AssistantMessageBlock[];
+    if (!message) {
+      return;
+    }
+    let blocks: Array<AssistantMessageBlock>;
     try {
-      const parsed = JSON.parse(message.content) as AssistantMessageBlock[];
-      if (!Array.isArray(parsed)) return;
+      const parsed = JSON.parse(message.content) as Array<AssistantMessageBlock>;
+      if (!Array.isArray(parsed)) {
+        return;
+      }
       blocks = parsed;
     } catch {
       return;
@@ -468,7 +503,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     const block = blocks.find(
       (item) => item.type === "action" && (item.id ?? item.tool_call?.id) === toolCallId && item.status === "pending",
     );
-    if (!block) return;
+    if (!block) {
+      return;
+    }
     block.status = "denied";
     block.content = `${block.content ?? ""}\nThis request expired before it was answered.`.trim();
     await this.sessionRepository.updateAssistantContent(messageId, blocks);
@@ -512,7 +549,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     const turn = worker.turn;
     let changed = false;
     for (const [id, pending] of this.interactions) {
-      if (pending.worker !== worker.process) continue;
+      if (pending.worker !== worker.process) {
+        continue;
+      }
       this.interactions.delete(id);
       const block = turn ? findInteractionBlock(turn.blocks, pending.blockId) : undefined;
       if (block) {
@@ -521,7 +560,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
         changed = true;
       }
     }
-    if (changed && turn) this.publishSnapshot(sessionId, turn);
+    if (changed && turn) {
+      this.publishSnapshot(sessionId, turn);
+    }
   }
 
   private async getWorker(sessionId: string): Promise<PiWorkerHandle> {
@@ -624,11 +665,15 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
 
   private async buildInit(sessionId: string): Promise<PiWorkerInit> {
     const session = await this.sessionRepository.get(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
-    const provider = (this.configPresenter.getProviders() as LLM_PROVIDER[]).find(
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
+    const provider = (this.configPresenter.getProviders() as Array<LLM_PROVIDER>).find(
       (item) => item.id === session.providerId,
     );
-    if (!provider) throw new Error(`Provider not found: ${session.providerId}`);
+    if (!provider) {
+      throw new Error(`Provider not found: ${session.providerId}`);
+    }
     const agent = await this.configPresenter.resolveArgosAgentConfig(session.agentId);
     const profileDir = this.profiles.ensureProfile(session.agentId);
     const settings = this.profiles.readSettings(session.agentId);
@@ -712,15 +757,20 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   ): Promise<void> {
     if (event.type === "ready") {
       worker.sessionFile = event.sessionFile;
-      if (event.sessionFile) this.sessionRepository.setPiSessionFile(sessionId, event.sessionFile);
-      for (const item of event.diagnostics)
+      if (event.sessionFile) {
+        this.sessionRepository.setPiSessionFile(sessionId, event.sessionFile);
+      }
+      for (const item of event.diagnostics) {
         console[item.severity === "error" ? "error" : "warn"](`[pi:${item.source}] ${item.message}`);
+      }
       resolveReady();
       return;
     }
     if (event.type === "error") {
       const error = new Error(event.message);
-      if (!worker.sessionFile) rejectReady(error);
+      if (!worker.sessionFile) {
+        rejectReady(error);
+      }
       if (event.id) {
         this.controlWaiters.get(event.id)?.reject(error);
         this.controlWaiters.delete(event.id);
@@ -849,21 +899,29 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     if (event.type === "settled" && event.id && this.controlWaiters.has(event.id)) {
       this.controlWaiters.get(event.id)!.resolve();
       this.controlWaiters.delete(event.id);
-      if (event.sessionFile) this.sessionRepository.setPiSessionFile(sessionId, event.sessionFile);
+      if (event.sessionFile) {
+        this.sessionRepository.setPiSessionFile(sessionId, event.sessionFile);
+      }
       return;
     }
 
     const turn = worker.turn;
-    if (!turn) return;
+    if (!turn) {
+      return;
+    }
     if (event.type === "delta") {
       const type = event.kind === "thinking" ? "reasoning_content" : "content";
       const previous = turn.blocks.at(-1);
-      if (previous?.type === type && previous.status === "loading")
+      if (previous?.type === type && previous.status === "loading") {
         previous.content = `${previous.content ?? ""}${event.text}`;
-      else turn.blocks.push({ type, content: event.text, status: "loading", timestamp: Date.now() });
+      } else {
+        turn.blocks.push({ type, content: event.text, status: "loading", timestamp: Date.now() });
+      }
       this.publishSnapshot(sessionId, turn);
     } else if (event.type === "thinkingStart") {
-      if (turn.thinkingStart === undefined) turn.thinkingStart = Date.now();
+      if (turn.thinkingStart === undefined) {
+        turn.thinkingStart = Date.now();
+      }
     } else if (event.type === "thinkingEnd") {
       const start = turn.thinkingStart ?? Date.now();
       const end = Date.now();
@@ -890,7 +948,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
         // Surface long-running tools: silence during a slow tool otherwise looks
         // identical to a wedged turn in the UI.
         const toolMs = Date.now() - (block.timestamp ?? turn.startedAt);
-        if (toolMs > 5_000) {
+        if (toolMs > 5000) {
           console.log(
             `[pi:${sessionId.slice(0, 8)}] tool ${event.toolName ?? "?"} took ${(toolMs / 1000).toFixed(1)}s ` +
               `request=${turn.requestId.slice(0, 8)}`,
@@ -910,7 +968,11 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
         this.publishSnapshot(sessionId, turn);
       }
     } else if (event.type === "settled") {
-      for (const block of turn.blocks) if (block.status === "loading") block.status = "success";
+      for (const block of turn.blocks) {
+        if (block.status === "loading") {
+          block.status = "success";
+        }
+      }
       // A prompt still pending when the turn ends can never be answered; never
       // persist it as pending or the overlay (and composer) stays locked.
       for (const block of turn.blocks) {
@@ -920,7 +982,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
         }
       }
       for (const [id, pending] of this.interactions) {
-        if (pending.worker === worker.process) this.interactions.delete(id);
+        if (pending.worker === worker.process) {
+          this.interactions.delete(id);
+        }
       }
       // If thinking never emitted thinkingEnd (e.g. the run ended mid-thought),
       // close the window with the assistant message timestamp from the worker.
@@ -957,7 +1021,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
             `blocks=${turn.blocks.length} duration=${((Date.now() - turn.startedAt) / 1000).toFixed(1)}s`,
         );
         turn.resolve();
-        if (event.sessionFile) this.sessionRepository.setPiSessionFile(sessionId, event.sessionFile);
+        if (event.sessionFile) {
+          this.sessionRepository.setPiSessionFile(sessionId, event.sessionFile);
+        }
       } catch (error) {
         turn.reject(error instanceof Error ? error : new Error(String(error)));
       }
@@ -978,9 +1044,13 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     event: Extract<PiWorkerEvent, { type: "permissionRequest" }>,
   ): Promise<boolean> {
     const turn = worker.turn;
-    if (!turn) return false;
+    if (!turn) {
+      return false;
+    }
     const gate = await this.resolvePermissionGateConfig(sessionId);
-    if (!gate) return false;
+    if (!gate) {
+      return false;
+    }
 
     try {
       const client = createOpenRouterDecisionsClient({
@@ -1056,13 +1126,21 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   ): Promise<{ apiKey: string; modelId: string; agentId: string; workspace?: string } | null> {
     try {
       const session = await this.sessionRepository.get(sessionId);
-      if (!session) return null;
+      if (!session) {
+        return null;
+      }
       const agent = await this.configPresenter.resolveArgosAgentConfig(session.agentId);
-      if (agent?.permissionAutoApproval !== true) return null;
+      if (agent?.permissionAutoApproval !== true) {
+        return null;
+      }
       const providerId = agent?.decisionModel?.providerId?.trim();
       const modelId = agent?.decisionModel?.modelId?.trim();
-      if (!providerId || !modelId) return null;
-      const provider = (this.configPresenter.getProviders() as LLM_PROVIDER[]).find((item) => item.id === providerId);
+      if (!providerId || !modelId) {
+        return null;
+      }
+      const provider = (this.configPresenter.getProviders() as Array<LLM_PROVIDER>).find(
+        (item) => item.id === providerId,
+      );
       if (!provider?.apiKey || provider.enable === false || !isOpenRouterDecisionsBaseUrl(provider.baseUrl)) {
         return null;
       }
@@ -1083,7 +1161,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     event: Extract<PiWorkerEvent, { type: "permissionRequest" | "uiRequest" }>,
   ): void {
     const turn = worker.turn;
-    if (!turn) return;
+    if (!turn) {
+      return;
+    }
     const blockId = event.type === "permissionRequest" ? event.toolCallId : event.id;
     const toolName = event.type === "permissionRequest" ? event.toolName : event.method;
     const params = event.type === "permissionRequest" ? event.input : event.message;
@@ -1163,12 +1243,16 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   }
 
   private persistSnapshotBlocks(turn: ActiveTurn): void {
-    void this.sessionRepository.updateAssistantContent(turn.messageId, turn.blocks).catch(() => {});
+    void this.sessionRepository
+      .updateAssistantContent(turn.messageId, turn.blocks)
+      .catch((error: unknown) => console.error("[background]", error));
   }
 
   private send(worker: ChildProcessWithoutNullStreams, command: PiWorkerCommand): void {
     // A crashed/exited worker has a destroyed stdin; writing would emit EPIPE.
-    if (worker.stdin.destroyed || worker.stdin.writableEnded) return;
+    if (worker.stdin.destroyed || worker.stdin.writableEnded) {
+      return;
+    }
     worker.stdin.write(`${JSON.stringify(command)}\n`);
   }
 }
@@ -1178,6 +1262,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
  * block and its permission/question action share one toolCallId. Interaction
  * lookups must target the action block, not the tool_call sibling.
  */
-function findInteractionBlock(blocks: AssistantMessageBlock[], blockId: string): AssistantMessageBlock | undefined {
+function findInteractionBlock(
+  blocks: Array<AssistantMessageBlock>,
+  blockId: string,
+): AssistantMessageBlock | undefined {
   return blocks.find((item) => item.type === "action" && item.id === blockId);
 }

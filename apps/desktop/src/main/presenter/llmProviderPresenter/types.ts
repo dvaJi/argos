@@ -1,4 +1,4 @@
-import { BaseLLMProvider } from "./baseProvider";
+import type { BaseLLMProvider } from "./baseProvider";
 
 export interface RateLimitConfig {
   qpsLimit: number;
@@ -27,7 +27,7 @@ export interface QueueItem {
 
 export interface ProviderRateLimitState {
   config: RateLimitConfig;
-  queue: QueueItem[];
+  queue: Array<QueueItem>;
   lastRequestTime: number;
   isProcessing: boolean;
 }

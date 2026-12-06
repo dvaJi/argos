@@ -45,7 +45,9 @@ export function formatRemoteMachinePairingCode(pairingUrl: string): string | nul
   try {
     const parsed = new URL(pairingUrl);
     const token = parsed.searchParams.get("token");
-    if (!token || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) return null;
+    if (!token || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) {
+      return null;
+    }
     return `${PAIRING_CODE_PREFIX} ${parsed.protocol === "https:" ? "S" : "P"} ${parsed.host} ${token}`;
   } catch {
     return null;
@@ -54,9 +56,13 @@ export function formatRemoteMachinePairingCode(pairingUrl: string): string | nul
 
 function expandRemoteMachinePairingCode(value: string): string {
   const parts = value.split(/\s+/);
-  if (parts.length !== 4 || parts[0].toUpperCase() !== PAIRING_CODE_PREFIX) return value;
+  if (parts.length !== 4 || parts[0].toUpperCase() !== PAIRING_CODE_PREFIX) {
+    return value;
+  }
   const protocol = parts[1].toUpperCase() === "S" ? "https:" : parts[1].toUpperCase() === "P" ? "http:" : null;
-  if (!protocol) return value;
+  if (!protocol) {
+    return value;
+  }
   return `${protocol}//${parts[2]}/pair?token=${encodeURIComponent(parts[3])}`;
 }
 
@@ -66,7 +72,9 @@ export function parseRemoteMachinePairingLink(
   | { ok: true; value: ParsedRemoteMachinePairing }
   | { ok: false; error: { code: "pairing_invalid" | "endpoint_loopback_remote"; message: string } } {
   const value = expandRemoteMachinePairingCode(input.trim());
-  if (!value) return { ok: false, error: { code: "pairing_invalid", message: "Enter a pairing link." } };
+  if (!value) {
+    return { ok: false, error: { code: "pairing_invalid", message: "Enter a pairing link." } };
+  }
 
   let parsed: URL;
   try {
@@ -95,7 +103,9 @@ export function parseRemoteMachinePairingLink(
   }
 
   const token = parsed.searchParams.get("token");
-  if (!token) return { ok: false, error: { code: "pairing_invalid", message: "That pairing link is invalid." } };
+  if (!token) {
+    return { ok: false, error: { code: "pairing_invalid", message: "That pairing link is invalid." } };
+  }
 
   parsed.pathname = "/";
   parsed.search = "";
@@ -105,6 +115,8 @@ export function parseRemoteMachinePairingLink(
 
 export function classifyRemoteMachineTransportError(error: unknown): RemoteMachinePairingErrorCode {
   const message = error instanceof Error ? error.message.toLowerCase() : "";
-  if (message.includes("certificate") || message.includes("tls") || message.includes("ssl")) return "tls_untrusted";
+  if (message.includes("certificate") || message.includes("tls") || message.includes("ssl")) {
+    return "tls_untrusted";
+  }
   return "endpoint_unreachable";
 }

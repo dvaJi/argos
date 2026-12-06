@@ -12,15 +12,21 @@ export function createConfigProviderResolver(getProviders: () => unknown): Provi
   return (providerId: string): ProviderRecord => {
     const providers = getProviders() as Array<ProviderRecord>;
     const provider = providers.find((p) => p.id === providerId);
-    if (!provider?.apiKey) throw new Error(`Provider ${providerId} not found or no API key`);
-    if (!provider.baseUrl) throw new Error(`Provider ${providerId} has no baseUrl`);
+    if (!provider?.apiKey) {
+      throw new Error(`Provider ${providerId} not found or no API key`);
+    }
+    if (!provider.baseUrl) {
+      throw new Error(`Provider ${providerId} has no baseUrl`);
+    }
     return provider;
   };
 }
 
 function embeddingsUrl(baseUrl: string): string {
   let base = baseUrl.replace(/\/+$/, "");
-  if (!base.endsWith("/v1")) base += "/v1";
+  if (!base.endsWith("/v1")) {
+    base += "/v1";
+  }
   return `${base}/embeddings`;
 }
 
@@ -29,8 +35,8 @@ export async function fetchProviderEmbeddings(
   resolveProvider: ProviderResolver,
   providerId: string,
   modelId: string,
-  texts: string[],
-): Promise<number[][]> {
+  texts: Array<string>,
+): Promise<Array<Array<number>>> {
   const provider = resolveProvider(providerId);
   const response = await fetch(embeddingsUrl(provider.baseUrl), {
     method: "POST",
@@ -41,6 +47,6 @@ export async function fetchProviderEmbeddings(
     const body = await response.text().catch(() => "");
     throw new Error(`Embeddings API error (${response.status}): ${body.slice(0, 300)}`);
   }
-  const data = (await response.json()) as { data: Array<{ embedding: number[] }> };
+  const data = (await response.json()) as { data: Array<{ embedding: Array<number> }> };
   return data.data.map((d) => d.embedding);
 }

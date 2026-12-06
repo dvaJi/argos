@@ -72,7 +72,7 @@ export class ArgosAgentRuntime {
     private readonly sessions: AgentSessionLookupPort,
   ) {}
 
-  listAgents(filters?: { enabled?: boolean }): Agent[] {
+  listAgents(filters?: { enabled?: boolean }): Array<Agent> {
     return this.store.list(filters).map((row) => toAgent(row));
   }
 

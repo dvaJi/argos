@@ -16,7 +16,7 @@ const compactTokens = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 interface DailyUsageChartProps {
-  points: UsageDailySeriesPoint[];
+  points: Array<UsageDailySeriesPoint>;
   mode: "cost" | "tokens";
 }
 const monotone = d3Curve(curveMonotoneX);
@@ -35,7 +35,7 @@ interface ChartRow {
 }
 export function DailyUsageChart({ points, mode }: DailyUsageChartProps) {
   const definition = (() => {
-    const rows: ChartRow[] = points.map((point, index) => ({
+    const rows: Array<ChartRow> = points.map((point, index) => ({
       id: `${mode}-${index}-${point.date}`,
       date: point.date,
       value: mode === "cost" ? (point.costUsd ?? 0) : point.totalTokens,

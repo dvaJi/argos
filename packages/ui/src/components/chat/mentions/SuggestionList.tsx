@@ -9,7 +9,7 @@ interface SuggestionListItem {
   payload: unknown;
 }
 interface SuggestionListProps {
-  items: SuggestionListItem[];
+  items: Array<SuggestionListItem>;
   command: (item: SuggestionListItem) => void;
 }
 const categoryTag = (category: SuggestionCategory): string => {
@@ -35,7 +35,7 @@ const SuggestionList = forwardRef<
   SuggestionListProps
 >(({ items, command }, ref) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const itemElements = useRef<(HTMLButtonElement | null)[]>([]);
+  const itemElements = useRef<Array<HTMLButtonElement | null>>([]);
   const filteredItems = items;
 
   // Clamp the selection to the current item count during render (React's
@@ -55,19 +55,25 @@ const SuggestionList = forwardRef<
   }, [selectedIndex]);
   const selectIndex = (index: number) => {
     const item = filteredItems[index];
-    if (!item) return;
+    if (!item) {
+      return;
+    }
     command(item);
   };
   const onKeyDown = ({ event }: { event: KeyboardEvent }): boolean => {
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      if (!filteredItems.length) return true;
+      if (!filteredItems.length) {
+        return true;
+      }
       setSelectedIndex((prev) => (prev + filteredItems.length - 1) % filteredItems.length);
       return true;
     }
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      if (!filteredItems.length) return true;
+      if (!filteredItems.length) {
+        return true;
+      }
       setSelectedIndex((prev) => (prev + 1) % filteredItems.length);
       return true;
     }

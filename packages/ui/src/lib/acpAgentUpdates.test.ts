@@ -47,8 +47,12 @@ describe("updateAgentsSequentially", () => {
       maxConcurrent = Math.max(maxConcurrent, running);
       await Promise.resolve();
       running -= 1;
-      if (id === "b") return { status: "error", error: "download failed" };
-      if (id === "c") throw new Error("boom");
+      if (id === "b") {
+        return { status: "error", error: "download failed" };
+      }
+      if (id === "c") {
+        throw new Error("boom");
+      }
       return { status: "installed" };
     });
 

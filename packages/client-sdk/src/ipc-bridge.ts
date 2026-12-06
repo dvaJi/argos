@@ -1,24 +1,15 @@
 import type { IpcRendererEvent } from "electron";
 import type { ArgosBridge } from "@argos/shared-contracts/bridge";
 import { ARGOS_EVENT_CHANNEL, ARGOS_ROUTE_INVOKE_CHANNEL } from "@argos/shared-contracts/channels";
-import {
-  getArgosEventContract,
-  hasArgosEventContract,
-  type ArgosEventEnvelope,
-  type ArgosEventName,
-} from "@argos/shared-contracts/events";
-import {
-  getArgosRouteContract,
-  hasArgosRouteContract,
-  type ArgosRouteInput,
-  type ArgosRouteName,
-  type ArgosRouteOutput,
-} from "@argos/shared-contracts/routes";
+import { getArgosEventContract, hasArgosEventContract } from "@argos/shared-contracts/events";
+import type { ArgosEventEnvelope, ArgosEventName } from "@argos/shared-contracts/events";
+import { getArgosRouteContract, hasArgosRouteContract } from "@argos/shared-contracts/routes";
+import type { ArgosRouteInput, ArgosRouteName, ArgosRouteOutput } from "@argos/shared-contracts/routes";
 
 export type IpcRendererLike = {
-  invoke(channel: string, ...args: unknown[]): Promise<unknown>;
-  on(channel: string, listener: (event: IpcRendererEvent, ...args: unknown[]) => void): void;
-  removeListener(channel: string, listener: (event: IpcRendererEvent, ...args: unknown[]) => void): void;
+  invoke(channel: string, ...args: Array<unknown>): Promise<unknown>;
+  on(channel: string, listener: (event: IpcRendererEvent, ...args: Array<unknown>) => void): void;
+  removeListener(channel: string, listener: (event: IpcRendererEvent, ...args: Array<unknown>) => void): void;
 };
 
 function isArgosEventEnvelope(value: unknown): value is ArgosEventEnvelope {

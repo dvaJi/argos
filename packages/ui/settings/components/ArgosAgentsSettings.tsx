@@ -40,7 +40,8 @@ import ModelSelect from "#/components/ModelSelect";
 import ModelIcon from "#/components/icons/ModelIcon";
 import FolderPicker from "#/components/FolderPicker";
 import AgentAvatar from "#/components/icons/AgentAvatar";
-import AgentTransferDialog, { type TransferDialogAgent } from "#/components/agent/AgentTransferDialog";
+import AgentTransferDialog from "#/components/agent/AgentTransferDialog";
+import type { TransferDialogAgent } from "#/components/agent/AgentTransferDialog";
 import { MemoryManagerDialog } from "./MemoryManagerDialog";
 import AgentExtensionPolicyPanel from "./AgentExtensionPolicyPanel";
 import PiPackagesPanel from "./PiPackagesPanel";
@@ -53,8 +54,6 @@ import { ARGOS_SUBAGENT_SLOT_LIMIT } from "@argos/shared/lib/argosSubagents";
 import {
   AUTO_COMPACTION_PAIRS_RANGE,
   AUTO_COMPACTION_THRESHOLD_RANGE,
-  type AgentConfigForm,
-  type ModelFieldKey,
   buildAgentUpdatePayload,
   buildAvatarFromForm,
   buildFormFromAgent,
@@ -63,6 +62,7 @@ import {
   normalizeNumericInput,
   setModelField,
 } from "#/lib/argosAgentForm";
+import type { AgentConfigForm, ModelFieldKey } from "#/lib/argosAgentForm";
 
 const configClient = createConfigClient();
 const sessionClient = createSessionClient();
@@ -113,7 +113,7 @@ const GROUP_LABELS: Record<string, string> = {
   yobrowser: "Browser",
 };
 
-type ToolGroup = { name: string; label: string; tools: MCPToolDefinition[] };
+type ToolGroup = { name: string; label: string; tools: Array<MCPToolDefinition> };
 
 type TabId = "general" | "models" | "behavior" | "tools" | "memory" | "subagents";
 
@@ -127,7 +127,7 @@ const TABS: Array<{ id: TabId; label: string; icon: string }> = [
 ];
 
 /** Which tab owns each form key — used to mark tabs that contain unsaved edits. */
-const FIELD_TABS: Partial<Record<keyof AgentConfigForm, TabId[]>> = {
+const FIELD_TABS: Partial<Record<keyof AgentConfigForm, Array<TabId>>> = {
   name: ["general"],
   description: ["general"],
   avatarKind: ["general"],
@@ -167,12 +167,16 @@ const FIELD_TABS: Partial<Record<keyof AgentConfigForm, TabId[]>> = {
 
 /** updateArgosAgent returns null for agents this page may not edit. */
 const requireUpdated = <T,>(agent: T | null | undefined): T => {
-  if (!agent) throw new Error("Only custom Argos agents can be edited here.");
+  if (!agent) {
+    throw new Error("Only custom Argos agents can be edited here.");
+  }
   return agent;
 };
 
 const requireRemoved = (removed: boolean) => {
-  if (!removed) throw new Error("Agent deletion blocked — conversations may still exist.");
+  if (!removed) {
+    throw new Error("Agent deletion blocked — conversations may still exist.");
+  }
 };
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -183,14 +187,18 @@ const showError = (title: string, error: unknown) => {
 };
 
 const getModelIconId = (providerId: string, modelId: string) => {
-  if (!providerId) return "";
+  if (!providerId) {
+    return "";
+  }
   return providerId === "acp" ? modelId : providerId;
 };
 
 const useModelLabel = () => {
   const modelStore = useModelStore();
   return (providerId: string, modelId: string) => {
-    if (!providerId || !modelId) return "";
+    if (!providerId || !modelId) {
+      return "";
+    }
     const providers = Array.isArray(modelStore.enabledModels)
       ? modelStore.enabledModels
       : Array.isArray(modelStore.allProviderModels)
@@ -199,7 +207,9 @@ const useModelLabel = () => {
     const model = providers
       .find((entry) => entry.providerId === providerId)
       ?.models?.find((entry) => entry.id === modelId);
-    if (model?.name) return model.name;
+    if (model?.name) {
+      return model.name;
+    }
     const lookup =
       typeof modelStore.findModelByIdOrName === "function" ? modelStore.findModelByIdOrName(modelId) : null;
     return lookup?.model?.name ?? modelId;
@@ -218,7 +228,7 @@ const editorFromAgent = (agent: Agent | null): EditorState => {
 };
 
 const useAgentEditor = () => {
-  const [allAgents, setAllAgents] = useState<Agent[]>([]);
+  const [allAgents, setAllAgents] = useState<Array<Agent>>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editor, setEditor] = useState<EditorState>(() => editorFromAgent(null));
@@ -243,7 +253,9 @@ const useAgentEditor = () => {
       setEditor((prev) => {
         const wanted = options.selectId !== undefined ? options.selectId : prev.agentId;
         const target = argos.find((agent) => agent.id === wanted) ?? argos[0] ?? null;
-        if (options.selectId === undefined && target?.id === prev.agentId) return prev;
+        if (options.selectId === undefined && target?.id === prev.agentId) {
+          return prev;
+        }
         return editorFromAgent(target);
       });
     } catch (error) {
@@ -271,7 +283,9 @@ const useAgentEditor = () => {
     setAllAgents((list) => list.map((agent) => (agent.id === updated.id ? updated : agent)));
 
   const save = async () => {
-    if (!selectedAgent || saving || !editor.form.name.trim()) return;
+    if (!selectedAgent || saving || !editor.form.name.trim()) {
+      return;
+    }
     // Snapshot what is being saved: the fields stay usable during the request,
     // so the response must not clobber edits made in flight nor land on an
     // agent other than the one that was saved.
@@ -287,8 +301,12 @@ const useAgentEditor = () => {
       // — but only for the editor it belongs to, and only when the user has
       // not kept typing: otherwise keep the edits and swap in the new baseline.
       setEditor((current) => {
-        if (current.agentId !== savedAgentId) return current;
-        if (getDirtyKeys(current.form, submitted).length === 0) return editorFromAgent(updated);
+        if (current.agentId !== savedAgentId) {
+          return current;
+        }
+        if (getDirtyKeys(current.form, submitted).length === 0) {
+          return editorFromAgent(updated);
+        }
         return { ...current, baseline: buildFormFromAgent(updated) };
       });
       toast({ title: `${updated.name} saved` });
@@ -300,7 +318,9 @@ const useAgentEditor = () => {
 
   /** Enabled is applied immediately (it is not part of the unsaved draft). */
   const setEnabled = async (enabled: boolean) => {
-    if (!selectedAgent) return;
+    if (!selectedAgent) {
+      return;
+    }
     const agentId = selectedAgent.id;
     // Scoped to this agent's editor: the user can switch agents while the
     // request is in flight, and neither the optimistic write nor the failure
@@ -326,7 +346,9 @@ const useAgentEditor = () => {
 
   /** Clears a stored custom avatar so a built-in agent shows its own logo again. */
   const restoreBuiltinAvatar = async () => {
-    if (!selectedAgent) return;
+    if (!selectedAgent) {
+      return;
+    }
     try {
       const updated = requireUpdated(await configClient.updateArgosAgent(selectedAgent.id, { avatar: null }));
       replaceAgent(updated);
@@ -364,14 +386,16 @@ type Editor = ReturnType<typeof useAgentEditor>;
 // ---------------------------------------------------------------------------
 
 const useAgentToolGroups = () => {
-  const [groups, setGroups] = useState<ToolGroup[]>([]);
+  const [groups, setGroups] = useState<Array<ToolGroup>>([]);
   useEffect(() => {
     void toolClient
       .getAllToolDefinitions({ chatMode: "agent" })
       .then((definitions) => {
         const tools = Array.isArray(definitions) ? definitions.filter((tool) => tool.source === "agent") : [];
-        const byServer = new Map<string, MCPToolDefinition[]>();
-        for (const tool of tools) byServer.set(tool.server.name, [...(byServer.get(tool.server.name) ?? []), tool]);
+        const byServer = new Map<string, Array<MCPToolDefinition>>();
+        for (const tool of tools) {
+          byServer.set(tool.server.name, [...(byServer.get(tool.server.name) ?? []), tool]);
+        }
         const rank = (name: string) => {
           const index = GROUP_ORDER.indexOf(name as (typeof GROUP_ORDER)[number]);
           return index === -1 ? GROUP_ORDER.length : index;
@@ -405,7 +429,9 @@ const useGlobalToggleSetting = (key: "pi_enable_powershell_tool" | "pi_enable_co
       .catch(() => setEnabled(false));
   }, [key]);
   const change = async (value: boolean) => {
-    if (pending) return;
+    if (pending) {
+      return;
+    }
     setPending(true);
     setEnabled(value);
     try {
@@ -442,14 +468,16 @@ const useDeleteFlow = (editor: Editor) => {
     setImpact(null);
     try {
       setImpact(await sessionClient.getAgentTransferImpact(agent.id));
-    } catch (cause) {
-      setError(errorMessage(cause));
+    } catch (error_) {
+      setError(errorMessage(error_));
     }
     setLoading(false);
   };
 
   const finish = async (settle: (agentId: string) => Promise<unknown>) => {
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -459,8 +487,8 @@ const useDeleteFlow = (editor: Editor) => {
       toast({ title: `${target.name} deleted` });
       await editor.loadAgents({ selectId: null });
       setTarget(null);
-    } catch (cause) {
-      setError(errorMessage(cause));
+    } catch (error_) {
+      setError(errorMessage(error_));
     }
     setBusy(false);
   };
@@ -501,8 +529,11 @@ export default function ArgosAgentsSettings() {
 
   /** Runs `action` now, or after the user confirms discarding unsaved edits. */
   const guardUnsaved = (action: () => void) => {
-    if (editor.dirty) setPendingNavigation(() => action);
-    else action();
+    if (editor.dirty) {
+      setPendingNavigation(() => action);
+    } else {
+      action();
+    }
   };
 
   // Ctrl/Cmd+S saves. The handler is read through a ref so the listener is
@@ -542,9 +573,15 @@ export default function ArgosAgentsSettings() {
     { value: CURRENT_SUBAGENT_TARGET, label: "This agent (self)" },
     ...editor.allAgents
       .filter((agent) => {
-        if (agent.id === selectedAgent?.id) return false;
-        if (agent.type === "argos") return true;
-        if (agent.type !== "acp") return false;
+        if (agent.id === selectedAgent?.id) {
+          return false;
+        }
+        if (agent.type === "argos") {
+          return true;
+        }
+        if (agent.type !== "acp") {
+          return false;
+        }
         return agent.source !== "registry" || agent.installState?.status === "installed";
       })
       .sort((a, b) => (a.type !== b.type ? (a.type === "argos" ? -1 : 1) : a.name.localeCompare(b.name)))
@@ -647,7 +684,7 @@ export default function ArgosAgentsSettings() {
               </div>
             </Tabs>
 
-            <SaveBar editor={editor} dirtyTabs={TABS.filter((t) => dirtyTabs.has(t.id)).map((t) => t.label)} />
+            <SaveBar editor={editor} dirtyTabs={TABS.flatMap((t) => (dirtyTabs.has(t.id) ? [t.label] : []))} />
           </>
         )}
       </main>
@@ -732,7 +769,7 @@ const AgentSidebar = ({
   onCreate,
   onRetry,
 }: {
-  agents: Agent[];
+  agents: Array<Agent>;
   totalCount: number;
   selectedId: string | null;
   dirty: boolean;
@@ -924,8 +961,10 @@ const EditorHeader = ({
   );
 };
 
-const SaveBar = ({ editor, dirtyTabs }: { editor: Editor; dirtyTabs: string[] }) => {
-  if (!editor.dirty && !editor.saving) return null;
+const SaveBar = ({ editor, dirtyTabs }: { editor: Editor; dirtyTabs: Array<string> }) => {
+  if (!editor.dirty && !editor.saving) {
+    return null;
+  }
   const nameMissing = !editor.form.name.trim();
   // Same detection as ShortcutSettings; the hint is display-only.
   const isMac = navigator.platform.toLowerCase().includes("mac");
@@ -1157,7 +1196,9 @@ const NumberField = ({
 }) => {
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
-    if (draft === null) return;
+    if (draft === null) {
+      return;
+    }
     activeNumberDraftCommit.current = null;
     const parsed = draft.trim() === "" ? Number.NaN : Number(draft);
     onChange(normalizeNumericInput(parsed, range));
@@ -1166,10 +1207,14 @@ const NumberField = ({
   // Publish the pending commit while a draft exists; cleared on commit,
   // unmount, or once the draft resolves.
   useEffect(() => {
-    if (draft === null) return;
+    if (draft === null) {
+      return;
+    }
     activeNumberDraftCommit.current = commit;
     return () => {
-      if (activeNumberDraftCommit.current === commit) activeNumberDraftCommit.current = null;
+      if (activeNumberDraftCommit.current === commit) {
+        activeNumberDraftCommit.current = null;
+      }
     };
   });
   return (
@@ -1229,7 +1274,7 @@ const GeneralTab = ({
   onRestoreLogo: () => void;
 }) => {
   const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [templates, setTemplates] = useState<SystemPrompt[] | null>(null);
+  const [templates, setTemplates] = useState<Array<SystemPrompt> | null>(null);
   const openTemplates = async () => {
     setTemplatesOpen(true);
     setTemplates(null);
@@ -1664,7 +1709,7 @@ const ToolsTab = ({
   agentId,
 }: {
   editor: Editor;
-  groups: ToolGroup[];
+  groups: Array<ToolGroup>;
   powershell: GlobalToggleSetting;
   codemode: GlobalToggleSetting;
   agentId: string;
@@ -1673,12 +1718,15 @@ const ToolsTab = ({
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const disabledTools = new Set(form.disabledAgentTools);
 
-  const setToolsEnabled = (names: string[], enabled: boolean) =>
+  const setToolsEnabled = (names: Array<string>, enabled: boolean) =>
     patchForm((current) => {
       const next = new Set(current.disabledAgentTools);
       for (const name of names) {
-        if (enabled) next.delete(name);
-        else next.add(name);
+        if (enabled) {
+          next.delete(name);
+        } else {
+          next.add(name);
+        }
       }
       return { ...current, disabledAgentTools: Array.from(next).sort((a, b) => a.localeCompare(b)) };
     });
@@ -1717,8 +1765,11 @@ const ToolsTab = ({
                       onClick={() =>
                         setExpanded((prev) => {
                           const next = new Set(prev);
-                          if (next.has(group.name)) next.delete(group.name);
-                          else next.add(group.name);
+                          if (next.has(group.name)) {
+                            next.delete(group.name);
+                          } else {
+                            next.add(group.name);
+                          }
                           return next;
                         })
                       }
@@ -1966,7 +2017,9 @@ const SubagentsTab = ({
                       : (slot.targetAgentId ?? CURRENT_SUBAGENT_TARGET)
                   }
                   onValueChange={(value) => {
-                    if (!value) return;
+                    if (!value) {
+                      return;
+                    }
                     updateSlot(
                       index,
                       value === CURRENT_SUBAGENT_TARGET
@@ -2050,16 +2103,20 @@ const CreateAgentDialog = ({
     setDescription("");
   };
   const create = async () => {
-    if (!name.trim() || creating) return;
+    if (!name.trim() || creating) {
+      return;
+    }
     setCreating(true);
     try {
       const created = await configClient.createArgosAgent({
         name: name.trim(),
-        ...(description.trim() ? { description: description.trim() } : {}),
+        ...(description.trim() && { description: description.trim() }),
       });
       toast({ title: `${created?.name ?? name.trim()} created` });
       close();
-      if (created) await onCreated(created);
+      if (created) {
+        await onCreated(created);
+      }
     } catch (error) {
       showError("Agent could not be created", error);
     }
@@ -2122,7 +2179,7 @@ const SystemPromptTemplatesDialog = ({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  templates: SystemPrompt[] | null;
+  templates: Array<SystemPrompt> | null;
   hasCurrentPrompt: boolean;
   onSelect: (prompt: SystemPrompt) => void;
 }) => (

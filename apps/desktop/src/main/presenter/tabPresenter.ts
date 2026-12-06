@@ -2,8 +2,9 @@
 import { eventBus } from "#/eventbus";
 import { WINDOW_EVENTS, CONFIG_EVENTS, SYSTEM_EVENTS, TAB_EVENTS } from "#/events";
 import { is } from "@electron-toolkit/utils";
-import { ITabPresenter, TabCreateOptions, IWindowPresenter, TabData } from "@argos/shared/presenter";
-import { BrowserWindow, WebContentsView, webContents as electronWebContents, type WebPreferences } from "electron";
+import type { ITabPresenter, TabCreateOptions, IWindowPresenter, TabData } from "@argos/shared/presenter";
+import { BrowserWindow, WebContentsView, webContents as electronWebContents } from "electron";
+import type { WebPreferences } from "electron";
 import contextMenu from "#/contextMenuHelper";
 import { openExternalUrl } from "#/lib/externalUrl";
 import { resolveUiUrl } from "#/lib/daemonUi";
@@ -35,7 +36,7 @@ export class TabPresenter implements ITabPresenter {
   private tabState: Map<number, TabData> = new Map();
 
   // Map of window ID to its list of tab IDs
-  private windowTabs: Map<number, number[]> = new Map();
+  private windowTabs: Map<number, Array<number>> = new Map();
 
   // Map of tab ID to its owning window ID
   private tabWindowMap: Map<number, number> = new Map();
@@ -70,7 +71,9 @@ export class TabPresenter implements ITabPresenter {
     const safeHeight = Math.max(0, Math.floor(height));
     this.chromeHeights.set(windowId, safeHeight);
     const window = BrowserWindow.fromId(windowId);
-    if (!window || window.isDestroyed()) return;
+    if (!window || window.isDestroyed()) {
+      return;
+    }
     const tabs = this.windowTabs.get(windowId) || [];
     tabs.forEach((tabId) => {
       const view = this.tabs.get(tabId);
@@ -155,7 +158,9 @@ export class TabPresenter implements ITabPresenter {
   async createTab(windowId: number, url: string, options: TabCreateOptions = {}): Promise<number | null> {
     log.info("createTab", windowId, url, options);
     const window = BrowserWindow.fromId(windowId);
-    if (!window) return null;
+    if (!window) {
+      return null;
+    }
     if (!this.windowTypes.has(windowId)) {
       this.windowTypes.set(windowId, TabPresenter.DEFAULT_WINDOW_TYPE);
     }
@@ -219,7 +224,7 @@ export class TabPresenter implements ITabPresenter {
       id: tabId,
       title: url,
       isActive: options.active ?? true,
-      url: url,
+      url,
       closable: true,
       position: options?.position ?? 0,
     });
@@ -295,10 +300,14 @@ export class TabPresenter implements ITabPresenter {
     this.cleanupTabContextMenu(tabId);
 
     const view = this.tabs.get(tabId);
-    if (!view) return false;
+    if (!view) {
+      return false;
+    }
 
     const windowId = this.tabWindowMap.get(tabId);
-    if (!windowId) return false;
+    if (!windowId) {
+      return false;
+    }
 
     const window = BrowserWindow.fromId(windowId);
     if (window) {
@@ -350,13 +359,19 @@ export class TabPresenter implements ITabPresenter {
    */
   private async activateTab(tabId: number): Promise<boolean> {
     const view = this.tabs.get(tabId);
-    if (!view) return false;
+    if (!view) {
+      return false;
+    }
 
     const windowId = this.tabWindowMap.get(tabId);
-    if (!windowId) return false;
+    if (!windowId) {
+      return false;
+    }
 
     const window = BrowserWindow.fromId(windowId);
-    if (!window) return false;
+    if (!window) {
+      return false;
+    }
 
     // Get all tabs in the window
     const tabs = this.windowTabs.get(windowId) || [];
@@ -388,10 +403,14 @@ export class TabPresenter implements ITabPresenter {
    */
   async detachTab(tabId: number): Promise<boolean> {
     const view = this.tabs.get(tabId);
-    if (!view) return false;
+    if (!view) {
+      return false;
+    }
 
     const windowId = this.tabWindowMap.get(tabId);
-    if (!windowId) return false;
+    if (!windowId) {
+      return false;
+    }
 
     const window = BrowserWindow.fromId(windowId);
     if (window) {
@@ -427,10 +446,14 @@ export class TabPresenter implements ITabPresenter {
    */
   async attachTab(tabId: number, targetWindowId: number, index?: number): Promise<boolean> {
     const view = this.tabs.get(tabId);
-    if (!view) return false;
+    if (!view) {
+      return false;
+    }
 
     const window = BrowserWindow.fromId(targetWindowId);
-    if (!window || window.isDestroyed()) return false;
+    if (!window || window.isDestroyed()) {
+      return false;
+    }
     const state = this.tabState.get(tabId);
     if (!state) {
       log.warn(`attachTab: Tab ${tabId} state not found.`);
@@ -522,7 +545,9 @@ export class TabPresenter implements ITabPresenter {
 
     // Detach from the source window
     const detached = await this.detachTab(tabId);
-    if (!detached) return false;
+    if (!detached) {
+      return false;
+    }
 
     // Attach to the target window
     return await this.attachTab(tabId, targetWindowId, index);
@@ -559,7 +584,7 @@ export class TabPresenter implements ITabPresenter {
   /**
    * Get all tab data for the window.
    */
-  async getWindowTabsData(windowId: number): Promise<TabData[]> {
+  async getWindowTabsData(windowId: number): Promise<Array<TabData>> {
     const tabsInWindow = this.windowTabs.get(windowId) || [];
     return tabsInWindow.map((tabId) => {
       const state = this.tabState.get(tabId) || ({} as TabData);
@@ -595,7 +620,9 @@ export class TabPresenter implements ITabPresenter {
    */
   async notifyWindowTabsUpdate(windowId: number): Promise<void> {
     const window = BrowserWindow.fromId(windowId);
-    if (!window || window.isDestroyed()) return;
+    if (!window || window.isDestroyed()) {
+      return;
+    }
 
     // Await the internal async call
     const tabListData = await this.getWindowTabsData(windowId);
@@ -750,7 +777,9 @@ export class TabPresenter implements ITabPresenter {
    * Resize the view to fit the window.
    */
   private updateViewBounds(window: BrowserWindow, view: WebContentsView): void {
-    if (window.isDestroyed()) return;
+    if (window.isDestroyed()) {
+      return;
+    }
     // Get the window size
     const { width, height } = window.getContentBounds();
 
@@ -765,7 +794,7 @@ export class TabPresenter implements ITabPresenter {
     view.setBounds({
       x: 0,
       y: topOffset,
-      width: width,
+      width,
       height: viewHeight,
     });
   }
@@ -775,7 +804,9 @@ export class TabPresenter implements ITabPresenter {
    */
   private async setupTabContextMenu(tabId: number): Promise<void> {
     const view = this.tabs.get(tabId);
-    if (!view || view.webContents.isDestroyed()) return;
+    if (!view || view.webContents.isDestroyed()) {
+      return;
+    }
 
     // If a handler already exists, dispose it first
     if (this.tabContextMenuDisposers.has(tabId)) {
@@ -832,11 +863,13 @@ export class TabPresenter implements ITabPresenter {
   /**
    * Reorder tabs within a window.
    */
-  async reorderTabs(windowId: number, tabIds: number[]): Promise<boolean> {
+  async reorderTabs(windowId: number, tabIds: Array<number>): Promise<boolean> {
     log.info("reorderTabs", windowId, tabIds);
 
     const windowTabs = this.windowTabs.get(windowId);
-    if (!windowTabs) return false;
+    if (!windowTabs) {
+      return false;
+    }
 
     for (const tabId of tabIds) {
       if (!windowTabs.includes(tabId)) {
@@ -1022,7 +1055,9 @@ export class TabPresenter implements ITabPresenter {
    */
   async isLastTabInWindow(tabId: number): Promise<boolean> {
     const windowId = this.tabWindowMap.get(tabId);
-    if (windowId === undefined) return false;
+    if (windowId === undefined) {
+      return false;
+    }
     const tabsInWindow = this.windowTabs.get(windowId) || [];
     return tabsInWindow.length === 1;
   }
@@ -1056,7 +1091,7 @@ export class TabPresenter implements ITabPresenter {
         return;
       }
       const virtualView = {
-        webContents: webContents,
+        webContents,
         setVisible: () => {},
         setBounds: () => {},
         getBounds: () => ({ x: 0, y: 0, width: 400, height: 600 }),

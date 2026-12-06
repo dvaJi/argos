@@ -36,11 +36,13 @@ export type SlashActionDecision =
 const MANUAL_COMPACTION_COMMAND_NAME = "compact";
 const MANUAL_COMPACTION_COMMAND_TEXT = `/${MANUAL_COMPACTION_COMMAND_NAME}`;
 
-const uniq = (values: string[]) => {
+const uniq = (values: Array<string>) => {
   const seen = new Set<string>();
-  const result: string[] = [];
+  const result: Array<string> = [];
   for (const value of values) {
-    if (seen.has(value)) continue;
+    if (seen.has(value)) {
+      continue;
+    }
     seen.add(value);
     result.push(value);
   }
@@ -78,7 +80,7 @@ export const createManualCompactionSuggestion = (description: string): SlashSugg
   },
 });
 
-const collectPromptSegments = (value: unknown, segments: string[], visited: Set<object>): void => {
+const collectPromptSegments = (value: unknown, segments: Array<string>, visited: Set<object>): void => {
   if (typeof value === "string") {
     const text = value.trim();
     if (text) {
@@ -107,7 +109,9 @@ const collectPromptSegments = (value: unknown, segments: string[], visited: Set<
 
   if (Array.isArray(record.messages)) {
     for (const message of record.messages) {
-      if (!message || typeof message !== "object") continue;
+      if (!message || typeof message !== "object") {
+        continue;
+      }
       const messageRecord = message as Record<string, unknown>;
       collectPromptSegments(messageRecord.content, segments, visited);
     }
@@ -125,8 +129,8 @@ const collectPromptSegments = (value: unknown, segments: string[], visited: Set<
   }
 };
 
-const extractPromptTextSegments = (value: unknown): string[] => {
-  const segments: string[] = [];
+const extractPromptTextSegments = (value: unknown): Array<string> => {
+  const segments: Array<string> = [];
   collectPromptSegments(value, segments, new Set());
   return uniq(segments);
 };
@@ -135,7 +139,7 @@ export const flattenPromptResultToText = (value: unknown): string => {
   return extractPromptTextSegments(value).join("\n\n").trim();
 };
 
-export const sortSlashSuggestionItems = (items: SlashSuggestionItem[]): SlashSuggestionItem[] => {
+export const sortSlashSuggestionItems = (items: Array<SlashSuggestionItem>): Array<SlashSuggestionItem> => {
   return items.toSorted((a, b) => {
     if (SLASH_CATEGORY_RANK[a.category] !== SLASH_CATEGORY_RANK[b.category]) {
       return SLASH_CATEGORY_RANK[a.category] - SLASH_CATEGORY_RANK[b.category];
@@ -145,10 +149,10 @@ export const sortSlashSuggestionItems = (items: SlashSuggestionItem[]): SlashSug
 };
 
 export const filterSlashSuggestionItems = (
-  items: SlashSuggestionItem[],
+  items: Array<SlashSuggestionItem>,
   query: string,
   limit = MAX_FILTERED_SLASH_SUGGESTIONS,
-): SlashSuggestionItem[] => {
+): Array<SlashSuggestionItem> => {
   const normalized = query.trim().toLowerCase();
   if (!normalized) {
     return items;
@@ -156,7 +160,9 @@ export const filterSlashSuggestionItems = (
 
   return items
     .filter((item) => {
-      if (item.label.toLowerCase().includes(normalized)) return true;
+      if (item.label.toLowerCase().includes(normalized)) {
+        return true;
+      }
       return item.description?.toLowerCase().includes(normalized);
     })
     .slice(0, limit);

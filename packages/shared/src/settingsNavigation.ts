@@ -28,9 +28,9 @@ export interface SettingsNavigationItem {
   icon: string;
   position: number;
   groupKey: SettingsNavigationGroupKey;
-  keywords: string[];
-  supportedPlatforms?: string[];
-  supportedTargets?: string[];
+  keywords: Array<string>;
+  supportedPlatforms?: Array<string>;
+  supportedTargets?: Array<string>;
   hiddenInSidebar?: boolean;
 }
 
@@ -40,7 +40,7 @@ export interface SettingsNavigationGroup {
   key: SettingsNavigationGroupKey;
   titleKey: string;
   position: number;
-  items: SettingsNavigationItem[];
+  items: Array<SettingsNavigationItem>;
 }
 
 export interface SettingsNavigationPayload {
@@ -82,7 +82,7 @@ export const SETTINGS_NAVIGATION_GROUPS: Array<Omit<SettingsNavigationGroup, "it
   },
 ];
 
-export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
+export const SETTINGS_NAVIGATION_ITEMS: Array<SettingsNavigationItem> = [
   {
     routeName: "settings-overview",
     path: "/overview",
@@ -342,19 +342,22 @@ export const isSettingsNavigationItemSupported = (
   return item.supportedPlatforms.some((supportedPlatform) => aliases.has(supportedPlatform.trim().toLowerCase()));
 };
 
-export const getSettingsRouteItems = (platform?: string, arch?: string): SettingsNavigationItem[] =>
+export const getSettingsRouteItems = (platform?: string, arch?: string): Array<SettingsNavigationItem> =>
   SETTINGS_NAVIGATION_ITEMS.filter((item) => isSettingsNavigationItemSupported(item, platform, arch));
 
-export const getSettingsNavigationItems = (platform?: string, arch?: string): SettingsNavigationItem[] =>
+export const getSettingsNavigationItems = (platform?: string, arch?: string): Array<SettingsNavigationItem> =>
   getSettingsRouteItems(platform, arch).filter((item) => !item.hiddenInSidebar);
 
-export const getSettingsNavigationGroups = (platform?: string, arch?: string): SettingsNavigationGroup[] => {
+export const getSettingsNavigationGroups = (platform?: string, arch?: string): Array<SettingsNavigationGroup> => {
   const items = getSettingsNavigationItems(platform, arch);
 
-  return SETTINGS_NAVIGATION_GROUPS.map((group) => ({
-    ...group,
-    items: items.filter((item) => item.groupKey === group.key).sort((left, right) => left.position - right.position),
-  })).filter((group) => group.items.length > 0);
+  return SETTINGS_NAVIGATION_GROUPS.flatMap((group) => {
+    const navGroup = {
+      ...group,
+      items: items.filter((item) => item.groupKey === group.key).sort((left, right) => left.position - right.position),
+    };
+    return navGroup.items.length > 0 ? [navGroup] : [];
+  });
 };
 
 const TITLE_MAP: Record<string, string> = {

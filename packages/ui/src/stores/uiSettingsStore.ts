@@ -23,7 +23,7 @@ export const uiSettingsStore = new Store({
     typeof cachedFontSizeLevel === "number" ? clampFontSizeLevel(cachedFontSizeLevel) : DEFAULT_FONT_SIZE_LEVEL,
   fontFamily: "",
   codeFontFamily: "",
-  systemFonts: [] as string[],
+  systemFonts: [] as Array<string>,
   isLoadingFonts: false,
   artifactsEffectEnabled: false,
   autoScrollEnabled: true,
@@ -46,7 +46,9 @@ export const uiSettingsStore = new Store({
 // RootComponent, so font-size changes made there would otherwise go unsaved.
 let lastCachedFontSizeLevel = uiSettingsStore.state.fontSizeLevel;
 uiSettingsStore.subscribe((state) => {
-  if (state.fontSizeLevel === lastCachedFontSizeLevel) return;
+  if (state.fontSizeLevel === lastCachedFontSizeLevel) {
+    return;
+  }
   lastCachedFontSizeLevel = state.fontSizeLevel;
   writeAppearanceCache({ fontSizeLevel: state.fontSizeLevel });
 });
@@ -117,7 +119,7 @@ const applySettingsValues = (values: Partial<SettingsSnapshotValues>) => {
   }
 };
 
-const updateSettings = async (changes: SettingsChange[]) => {
+const updateSettings = async (changes: Array<SettingsChange>) => {
   if (settingsLoadPromise) {
     await settingsLoadPromise;
   }
@@ -172,7 +174,9 @@ export const resetFontSettings = async () => {
 
 export const fetchSystemFonts = async () => {
   const { isLoadingFonts, systemFonts } = uiSettingsStore.state;
-  if (isLoadingFonts || systemFonts.length > 0) return;
+  if (isLoadingFonts || systemFonts.length > 0) {
+    return;
+  }
   uiSettingsStore.setState((s) => ({ ...s, isLoadingFonts: true }));
   try {
     const fonts = (await settingsClient.getSystemFonts()) || [];

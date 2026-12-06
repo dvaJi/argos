@@ -18,8 +18,8 @@ export const OPENAI_IMAGE_GENERATION_SIZE_PRESETS = [
 ] as const;
 
 export const OPENAI_IMAGE_GENERATION_EXPERIMENTAL_PIXEL_THRESHOLD = 2560 * 1440;
-export const OPENAI_IMAGE_GENERATION_MIN_PIXELS = 655360;
-export const OPENAI_IMAGE_GENERATION_MAX_PIXELS = 8294400;
+export const OPENAI_IMAGE_GENERATION_MIN_PIXELS = 655_360;
+export const OPENAI_IMAGE_GENERATION_MAX_PIXELS = 8_294_400;
 export const OPENAI_IMAGE_GENERATION_MAX_SIDE = 3840;
 export const OPENAI_IMAGE_GENERATION_MAX_ASPECT_RATIO = 3;
 export const OPENAI_IMAGE_GENERATION_SIZE_MULTIPLE = 16;
@@ -37,7 +37,7 @@ export interface OpenAIImageGenerationSettingsTarget {
   modelId?: unknown;
   apiEndpoint?: unknown;
   endpointType?: unknown;
-  supportedEndpointTypes?: readonly unknown[];
+  supportedEndpointTypes?: ReadonlyArray<unknown>;
   type?: unknown;
 }
 
@@ -64,7 +64,7 @@ export interface OpenAIImageGenerationSizeValidationResult {
   height?: number;
 }
 
-const hasOwn = <T extends string>(values: readonly T[], value: unknown): value is T =>
+const hasOwn = <T extends string>(values: ReadonlyArray<T>, value: unknown): value is T =>
   typeof value === "string" && values.includes(value as T);
 
 const normalizeText = (value: unknown): string => (typeof value === "string" ? value.trim().toLowerCase() : "");

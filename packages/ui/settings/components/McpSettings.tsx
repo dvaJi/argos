@@ -14,7 +14,8 @@ import { Separator } from "#shadcn/components/ui/separator";
 import { Switch } from "#shadcn/components/ui/switch";
 import McpBuiltinMarket from "./McpBuiltinMarket";
 import GuidedOnboardingOverlay from "#/components/onboarding/GuidedOnboardingOverlay";
-import { McpServers, type McpServersRef } from "#/components/mcp-config/components/McpServers";
+import { McpServers } from "#/components/mcp-config/components/McpServers";
+import type { McpServersRef } from "#/components/mcp-config/components/McpServers";
 import { useGuidedOnboardingStep } from "#/composables/useGuidedOnboardingStep";
 import { createWindowClient } from "#api/WindowClient";
 import { createMcpClient } from "#api/McpClient";
@@ -59,7 +60,9 @@ const useNpmRegistrySettings = (deps: {
     void (async () => {
       try {
         const status = await npmRegistryClient.getNpmRegistryStatus();
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setNpmRegistryStatus(status);
         setCustomRegistryInput(status.customRegistry || "");
       } catch (error) {
@@ -132,7 +135,7 @@ const useNpmRegistrySettings = (deps: {
       });
       const response = await fetch(testUrl, {
         method: "HEAD",
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(10_000),
       });
       if (!response.ok) {
         reportRegistryTestFailure(new Error(`HTTP ${response.status}`));
@@ -147,9 +150,13 @@ const useNpmRegistrySettings = (deps: {
   const saveCustomNpmRegistry = async () => {
     try {
       const registry = customRegistryInput.trim();
-      if (!registry) return;
+      if (!registry) {
+        return;
+      }
       const isValid = await validateCustomRegistry(registry);
-      if (!isValid) return;
+      if (!isValid) {
+        return;
+      }
       await mcpStore.setCustomNpmRegistry(registry);
       await loadNpmRegistryStatus();
       const normalizedRegistry = mcpStore.getNpmRegistryStatus
@@ -260,9 +267,13 @@ export default function McpSettings() {
     mcpServersRef.current?.openAddServerDialog();
   };
   const handleMcpGuidePrimary = async () => {
-    if (mcpGuide.currentStepId !== "mcp") return;
+    if (mcpGuide.currentStepId !== "mcp") {
+      return;
+    }
     const stepStatus = mcpGuide.stepState?.status;
-    if (stepStatus === "completed" || stepStatus === "skipped") return;
+    if (stepStatus === "completed" || stepStatus === "skipped") {
+      return;
+    }
     const state = await mcpGuide.completeStep();
     await continueMcpGuide(state);
   };

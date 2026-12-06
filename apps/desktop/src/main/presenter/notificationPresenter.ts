@@ -1,4 +1,5 @@
-import { nativeImage, Notification, NotificationConstructorOptions } from "electron";
+import type { NotificationConstructorOptions } from "electron";
+import { nativeImage, Notification } from "electron";
 import icon from "../../../resources/icon.png?asset";
 import { eventBus, SendTarget } from "#/eventbus";
 import { NOTIFICATION_EVENTS } from "#/events";

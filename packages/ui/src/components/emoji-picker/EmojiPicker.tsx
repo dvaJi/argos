@@ -49,7 +49,7 @@ const categories = [
     icon: "❤️",
   },
 ];
-const emojiData: Record<string, string[]> = {
+const emojiData: Record<string, Array<string>> = {
   smileys: [
     "😀",
     "😃",

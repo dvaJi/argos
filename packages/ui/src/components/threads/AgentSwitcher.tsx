@@ -51,17 +51,27 @@ export default function AgentSwitcher({ variant = "topbar", className }: AgentSw
     })?.agent;
   })();
   const canSwitchTo = (targetAgentId: string): boolean => {
-    if (!activeSessionId) return true;
+    if (!activeSessionId) {
+      return true;
+    }
     const active = sessions.find((s) => s.id === activeSessionId);
-    if (!active) return true;
-    if (active.agentId === targetAgentId) return true;
+    if (!active) {
+      return true;
+    }
+    if (active.agentId === targetAgentId) {
+      return true;
+    }
     return activeSessionSettled;
   };
   const handleSelect = (targetAgentId: string) => {
-    if (!canSwitchTo(targetAgentId)) return;
+    if (!canSwitchTo(targetAgentId)) {
+      return;
+    }
     // With nothing selected the effective agent is only a fallback; picking it
     // still commits the selection (the onboarding "switch agent" step waits for it).
-    if (currentAgent?.id === targetAgentId && selectedAgentId === targetAgentId) return;
+    if (currentAgent?.id === targetAgentId && selectedAgentId === targetAgentId) {
+      return;
+    }
     setSelectedAgent(targetAgentId);
   };
   const isWelcome = variant === "welcome";

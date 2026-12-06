@@ -14,13 +14,13 @@ interface SplashActivityItem {
 }
 
 interface SplashUpdatePayload {
-  activities?: SplashActivityItem[];
+  activities?: Array<SplashActivityItem>;
   progress?: number;
   stage?: SplashStage;
 }
 
 interface SplashState {
-  activities: SplashActivityItem[];
+  activities: Array<SplashActivityItem>;
   progress: number;
   stage: SplashStage;
 }

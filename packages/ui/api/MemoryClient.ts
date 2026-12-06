@@ -6,11 +6,8 @@ import {
   memoryGetStatusRoute,
   memoryListRoute,
   memorySearchRoute,
-  type MemoryAddResult,
-  type MemoryItem,
-  type MemorySearchResult,
-  type MemoryStatusDto,
 } from "@argos/shared-contracts/routes";
+import type { MemoryAddResult, MemoryItem, MemorySearchResult, MemoryStatusDto } from "@argos/shared-contracts/routes";
 import type { AgentMemoryCategory } from "@argos/shared/types/agent-memory";
 import { getArgosBridge } from "./core";
 
@@ -42,7 +39,7 @@ type MemoryAddPayload = {
 };
 
 export function createMemoryClient(bridge: ArgosBridge = getArgosBridge()) {
-  async function list(agentId: string): Promise<MemoryItem[]> {
+  async function list(agentId: string): Promise<Array<MemoryItem>> {
     const result = await bridge.invoke(memoryListRoute.name, { agentId });
     return result.memories;
   }
@@ -52,7 +49,11 @@ export function createMemoryClient(bridge: ArgosBridge = getArgosBridge()) {
     return result.status;
   }
 
-  async function search(agentId: string, query: string, options?: { limit?: number }): Promise<MemorySearchResult[]> {
+  async function search(
+    agentId: string,
+    query: string,
+    options?: { limit?: number },
+  ): Promise<Array<MemorySearchResult>> {
     const result = await bridge.invoke(memorySearchRoute.name, {
       agentId,
       query,

@@ -7,8 +7,8 @@ import {
   scheduledTasksUpsertRoute,
   scheduledTasksSettingsSchema,
   scheduledTaskSchema,
-  type scheduledTasksUpsertInputSchema,
 } from "@argos/shared-contracts/routes/scheduledTasks.routes";
+import type { scheduledTasksUpsertInputSchema } from "@argos/shared-contracts/routes/scheduledTasks.routes";
 import type { z } from "zod";
 import { getArgosBridge } from "./core";
 

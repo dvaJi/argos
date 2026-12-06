@@ -94,8 +94,8 @@ interface TaskTriggerSectionProps {
   task: ScheduledTask;
   index: number;
   settings: ScheduledTasksSettings;
-  onceInputValues: string[];
-  recurringTimeValues: string[];
+  onceInputValues: Array<string>;
+  recurringTimeValues: Array<string>;
   setSettings: (next: ScheduledTasksSettings) => void;
   commitTask: (index: number, override?: ScheduledTask) => Promise<void>;
 }
@@ -127,7 +127,7 @@ function TaskTriggerSection({
                 case "once":
                   trigger = {
                     kind: "once",
-                    firesAt: Date.now() + 3600000,
+                    firesAt: Date.now() + 3_600_000,
                   };
                   break;
                 case "daily":
@@ -301,7 +301,7 @@ function TaskTriggerSection({
                   const minute = Number(m);
                   if (Number.isFinite(hour) && Number.isFinite(minute)) {
                     const next = updateTaskField(settings, index, (t) => {
-                      if (t.trigger.kind === "daily")
+                      if (t.trigger.kind === "daily") {
                         return {
                           ...t,
                           trigger: {
@@ -310,7 +310,8 @@ function TaskTriggerSection({
                             minute,
                           },
                         };
-                      if (t.trigger.kind === "weekly")
+                      }
+                      if (t.trigger.kind === "weekly") {
                         return {
                           ...t,
                           trigger: {
@@ -319,6 +320,7 @@ function TaskTriggerSection({
                             minute,
                           },
                         };
+                      }
                       return t;
                     });
                     setSettings(next);
@@ -337,7 +339,7 @@ interface PromptActionFieldsProps {
   task: ScheduledTask;
   index: number;
   settings: ScheduledTasksSettings;
-  enabledAgents: Agent[];
+  enabledAgents: Array<Agent>;
   modelPickerOpen: boolean;
   onModelPickerOpenChange: (open: boolean) => void;
   getModelLabel: (action: PromptAction) => string;
@@ -460,12 +462,7 @@ function PromptActionFields({
                     action: {
                       ...t.action,
                       agentId: value,
-                      ...(preset
-                        ? {
-                            providerId: preset.providerId,
-                            modelId: preset.modelId,
-                          }
-                        : {}),
+                      ...(preset && { providerId: preset.providerId, modelId: preset.modelId }),
                     },
                   }) as ScheduledTask,
               );
@@ -565,7 +562,7 @@ interface TaskActionSectionProps {
   task: ScheduledTask;
   index: number;
   settings: ScheduledTasksSettings;
-  enabledAgents: Agent[];
+  enabledAgents: Array<Agent>;
   modelPickerOpen: boolean;
   onModelPickerOpenChange: (open: boolean) => void;
   getModelLabel: (action: PromptAction) => string;
@@ -696,9 +693,9 @@ interface TaskEditorPanelProps {
   task: ScheduledTask;
   index: number;
   settings: ScheduledTasksSettings;
-  enabledAgents: Agent[];
-  onceInputValues: string[];
-  recurringTimeValues: string[];
+  enabledAgents: Array<Agent>;
+  onceInputValues: Array<string>;
+  recurringTimeValues: Array<string>;
   /** Whether the model picker popover is open for this task. */
   modelPickerOpen: boolean;
   onModelPickerOpenChange: (open: boolean) => void;
@@ -858,7 +855,7 @@ export default function ScheduledTasksSettings() {
   const { toast } = useToast();
   const modelStore = useModelStore();
   const [settings, setSettings] = useState<ScheduledTasksSettings | null>(null);
-  const [agents, setAgents] = useState<Agent[]>([]);
+  const [agents, setAgents] = useState<Array<Agent>>([]);
   const [isLoading, setIsLoading] = useState(true);
   // Counter of in-flight mutations. A single boolean races when two operations
   // (e.g. toggling one task while saving another) overlap — the first to finish
@@ -866,9 +863,9 @@ export default function ScheduledTasksSettings() {
   const [pendingMutations, setPendingMutations] = useState(0);
   const [firingId, setFiringId] = useState<string | null>(null);
   const [modelPickerOpen, setModelPickerOpen] = useState<Record<string, boolean>>({});
-  const [openTaskIds, setOpenTaskIds] = useState<string[]>([]);
-  const [onceInputValues, setOnceInputValues] = useState<string[]>([]);
-  const [recurringTimeValues, setRecurringTimeValues] = useState<string[]>([]);
+  const [openTaskIds, setOpenTaskIds] = useState<Array<string>>([]);
+  const [onceInputValues, setOnceInputValues] = useState<Array<string>>([]);
+  const [recurringTimeValues, setRecurringTimeValues] = useState<Array<string>>([]);
   const tasks = settings?.tasks ?? [];
   const settingsRef = useRef(settings);
   // Single ordered queue for EVERY settings-mutating operation (upsert, toggle,
@@ -881,7 +878,9 @@ export default function ScheduledTasksSettings() {
   }, [settings]);
   const enabledAgents = agents.filter((a) => a.enabled);
   const getModelLabel = (action: PromptAction): string => {
-    if (!action.modelId) return "Select model";
+    if (!action.modelId) {
+      return "Select model";
+    }
     const provider = modelStore.enabledModels.find((e) => e.providerId === action.providerId);
     const model = provider?.models.find((e) => e.id === action.modelId);
     return model?.name ?? action.modelId;
@@ -895,8 +894,9 @@ export default function ScheduledTasksSettings() {
     setOnceInputValues(tasks.map((t) => (t.trigger.kind === "once" ? formatDateTimeLocal(t.trigger.firesAt) : "")));
     setRecurringTimeValues(
       tasks.map((t) => {
-        if (t.trigger.kind === "daily" || t.trigger.kind === "weekly")
+        if (t.trigger.kind === "daily" || t.trigger.kind === "weekly") {
           return `${padTwo(t.trigger.hour)}:${padTwo(t.trigger.minute)}`;
+        }
         return "09:00";
       }),
     );
@@ -945,7 +945,9 @@ export default function ScheduledTasksSettings() {
     });
   const commitTask = (index: number, override?: ScheduledTask) => {
     const task = override ?? settingsRef.current?.tasks[index];
-    if (!task) return Promise.resolve();
+    if (!task) {
+      return Promise.resolve();
+    }
     return persistTask(task);
   };
   useEffect(() => {
@@ -953,7 +955,9 @@ export default function ScheduledTasksSettings() {
     (async () => {
       try {
         const [nextSettings, nextAgents] = await Promise.all([client.list(), configClient.listAgents()]);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setSettings(nextSettings);
         setAgents(nextAgents);
       } catch (error: unknown) {
@@ -964,7 +968,9 @@ export default function ScheduledTasksSettings() {
           variant: "destructive",
         });
       }
-      if (!cancelled) setIsLoading(false);
+      if (!cancelled) {
+        setIsLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -990,7 +996,9 @@ export default function ScheduledTasksSettings() {
                 void runMutation("create task", async () => {
                   const response = await client.upsert(newTaskPayload());
                   setSettings(response.settings);
-                  if (response.task) setOpenTaskIds((prev) => [...prev, response.task!.id]);
+                  if (response.task) {
+                    setOpenTaskIds((prev) => [...prev, response.task!.id]);
+                  }
                 });
               }}
             >

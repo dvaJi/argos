@@ -34,7 +34,7 @@ export type NewApiCapabilityProviderId = "openai" | "anthropic" | "gemini";
 
 export type NewApiRouteMeta = {
   endpointType?: NewApiEndpointType;
-  supportedEndpointTypes?: NewApiEndpointType[];
+  supportedEndpointTypes?: Array<NewApiEndpointType>;
   type?: ModelType;
   providerApiType?: string;
   ownedBy?: string;
@@ -55,7 +55,7 @@ function normalizeProviderValue(value: string | undefined): string {
 }
 
 function normalizeRouteHintValue(value: string | undefined): string {
-  return normalizeProviderValue(value).replace(/[./_-]+/g, " ");
+  return normalizeProviderValue(value).replaceAll(/[./_-]+/g, " ");
 }
 
 function hasNewApiRouteHints(route: NewApiRouteMeta | null | undefined): boolean {
@@ -240,5 +240,5 @@ export const isChatSelectableModelType = (type: ModelType | undefined): boolean 
   resolveModelType(type) === ModelType.Chat;
 
 /** True when the model's type is one of `types`; untyped models count as chat. */
-export const matchesModelTypes = (type: ModelType | undefined, types: readonly ModelType[]): boolean =>
+export const matchesModelTypes = (type: ModelType | undefined, types: ReadonlyArray<ModelType>): boolean =>
   types.includes(resolveModelType(type));

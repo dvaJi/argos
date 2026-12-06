@@ -1,7 +1,8 @@
 import logger from "@argos/shared/logger";
 import { getYoBrowserToolDefinitions } from "./YoBrowserToolDefinitions";
 import type { YoBrowserPresenter } from "./YoBrowserPresenter";
-import { BrowserPageStatus, type YoBrowserStatus } from "@argos/shared/types/browser";
+import { BrowserPageStatus } from "@argos/shared/types/browser";
+import type { YoBrowserStatus } from "@argos/shared/types/browser";
 import {
   YoBrowserUnavailableError,
   buildYoBrowserUnavailablePayload,
@@ -15,7 +16,7 @@ export class YoBrowserToolHandler {
     this.presenter = presenter;
   }
 
-  getToolDefinitions(): any[] {
+  getToolDefinitions(): Array<any> {
     return getYoBrowserToolDefinitions();
   }
 

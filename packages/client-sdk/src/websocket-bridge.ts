@@ -3,17 +3,11 @@ import {
   daemonApplyUpdateRoute,
   projectCloneRepositoryRoute,
   getArgosRouteContract,
-  type ArgosRouteName,
-  type ArgosRouteInput,
-  type ArgosRouteOutput,
   hasArgosRouteContract,
 } from "@argos/shared-contracts/routes";
-import {
-  getArgosEventContract,
-  type ArgosEventName,
-  type ArgosEventPayload,
-  hasArgosEventContract,
-} from "@argos/shared-contracts/events";
+import type { ArgosRouteName, ArgosRouteInput, ArgosRouteOutput } from "@argos/shared-contracts/routes";
+import { getArgosEventContract, hasArgosEventContract } from "@argos/shared-contracts/events";
+import type { ArgosEventName, ArgosEventPayload } from "@argos/shared-contracts/events";
 import type { ArgosBridge } from "@argos/shared-contracts/bridge";
 import { RECONNECT_EXHAUSTED_ERROR } from "@argos/shared-contracts/connection";
 
@@ -96,10 +90,10 @@ export class WebSocketBridge implements ArgosBridge {
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 10;
   private reconnectDelayMs = 1000;
-  private maxReconnectDelayMs = 30000;
+  private maxReconnectDelayMs = 30_000;
   private probing = false;
   private closed = false;
-  private pendingMessages: string[] = [];
+  private pendingMessages: Array<string> = [];
   private connected = false;
   private lastError: string | null = null;
   private welcome: EventTransportWelcome | null = null;
@@ -157,7 +151,9 @@ export class WebSocketBridge implements ArgosBridge {
   }
 
   async connect(): Promise<void> {
-    if (this.ws?.readyState === WebSocket.OPEN) return;
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      return;
+    }
 
     // Tear down any stale socket (e.g. one still CONNECTING after a manual
     // retry) before installing a replacement, so its callbacks can never fire
@@ -231,7 +227,9 @@ export class WebSocketBridge implements ArgosBridge {
   }
 
   waitForWelcome(timeoutMs = 10_000): Promise<EventTransportWelcome> {
-    if (this.welcome) return Promise.resolve(this.welcome);
+    if (this.welcome) {
+      return Promise.resolve(this.welcome);
+    }
 
     return new Promise((resolve, reject) => {
       const waiter: WelcomeWaiter = {
@@ -362,7 +360,9 @@ export class WebSocketBridge implements ArgosBridge {
 
     if (parsed.type === "route:response" && parsed.requestId) {
       const pending = this.requestCallbacks.get(parsed.requestId);
-      if (!pending) return;
+      if (!pending) {
+        return;
+      }
 
       clearTimeout(pending.timeout);
       this.requestCallbacks.delete(parsed.requestId);
@@ -379,7 +379,9 @@ export class WebSocketBridge implements ArgosBridge {
 
     if (parsed.type === "welcome") {
       const welcome = this.parseWelcome(parsed);
-      if (!welcome) return;
+      if (!welcome) {
+        return;
+      }
       this.welcome = welcome;
       for (const waiter of this.welcomeWaiters) {
         waiter.resolve(welcome);
@@ -394,7 +396,9 @@ export class WebSocketBridge implements ArgosBridge {
   }
 
   private parseWelcome(value: unknown): EventTransportWelcome | null {
-    if (!value || typeof value !== "object") return null;
+    if (!value || typeof value !== "object") {
+      return null;
+    }
     const parsed = value as Partial<EventTransportWelcome>;
     if (
       typeof parsed.environmentId !== "string" ||
@@ -415,7 +419,9 @@ export class WebSocketBridge implements ArgosBridge {
   }
 
   private dispatchEvent(eventName: string, payload: unknown): void {
-    if (!hasArgosEventContract(eventName)) return;
+    if (!hasArgosEventContract(eventName)) {
+      return;
+    }
 
     const contract = getArgosEventContract(eventName as ArgosEventName);
     const validatedPayload = contract.payload.parse(payload);
@@ -443,7 +449,7 @@ export class WebSocketBridge implements ArgosBridge {
     }
   }
 
-  private sendSubscribe(events: string[]): void {
+  private sendSubscribe(events: Array<string>): void {
     const message = JSON.stringify({
       v: 1,
       type: "subscribe",
@@ -474,7 +480,9 @@ export class WebSocketBridge implements ArgosBridge {
   }
 
   private scheduleReconnect(): void {
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
       this.scheduleProbe();
       return;
@@ -488,7 +496,8 @@ export class WebSocketBridge implements ArgosBridge {
     );
 
     this.reconnectTimer = setTimeout(() => {
-      this.connect().catch(() => {
+      this.connect().catch((error: unknown) => {
+        console.warn("[websocket-bridge] reconnect attempt failed; will retry via onclose", error);
         // will retry via onclose
       });
     }, delay);
@@ -496,7 +505,9 @@ export class WebSocketBridge implements ArgosBridge {
 
   /** Slow, unbounded probe loop so a bridge that exhausted fast backoff never permanently gives up. */
   private scheduleProbe(): void {
-    if (this.closed || this.probing) return;
+    if (this.closed || this.probing) {
+      return;
+    }
     this.probing = true;
     this.emitConnectionState({ connected: false, lastError: RECONNECT_EXHAUSTED_ERROR });
     console.warn(
@@ -506,7 +517,8 @@ export class WebSocketBridge implements ArgosBridge {
     this.probeTimer = setTimeout(() => {
       this.probeTimer = null;
       this.probing = false;
-      this.connect().catch(() => {
+      this.connect().catch((error: unknown) => {
+        console.warn("[websocket-bridge] reconnect attempt failed; will retry via onclose", error);
         // will retry via onclose
       });
     }, this.maxReconnectDelayMs);
@@ -514,7 +526,9 @@ export class WebSocketBridge implements ArgosBridge {
 
   /** Manual retry: cancel any pending timers and attempt a fresh connection immediately. */
   async forceReconnect(): Promise<void> {
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;

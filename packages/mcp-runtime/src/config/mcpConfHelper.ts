@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { BuiltinKnowledgeConfig, MCPServerConfig } from "@argos/shared/presenter";
 import { compare } from "compare-versions";
 import type { StoreLike, StoreFactory } from "@argos/backend-core";
@@ -13,12 +14,12 @@ export interface INpmRegistryCache {
 interface IMcpSettings {
   mcpServers: Record<string, MCPServerConfig>;
   defaultServer?: string;
-  defaultServers?: string[];
+  defaultServers?: Array<string>;
   mcpEnabled: boolean; // Add MCP enabled status field
   npmRegistryCache?: INpmRegistryCache; // NPM registry cache
   customNpmRegistry?: string; // User custom NPM registry
   autoDetectNpmRegistry?: boolean; // Whether to enable auto detection
-  removedBuiltInServers?: string[]; // Track built-in servers removed by user
+  removedBuiltInServers?: Array<string>; // Track built-in servers removed by user
   [key: string]: unknown; // Allow arbitrary keys
 }
 export type MCPServerType = "stdio" | "sse" | "inmemory" | "http";
@@ -27,7 +28,7 @@ export type MCPServerType = "stdio" | "sse" | "inmemory" | "http";
 export interface ExtendedMCPServerConfig {
   name: string;
   description: string;
-  args: string[];
+  args: Array<string>;
   env: Record<string, string>;
   enabled: boolean;
   type: MCPServerType;
@@ -36,7 +37,7 @@ export interface ExtendedMCPServerConfig {
   source?: string;
   logo_url?: string;
   publisher?: string;
-  tags?: string[];
+  tags?: Array<string>;
   view_count?: number;
 }
 
@@ -56,52 +57,48 @@ function isLinux(): boolean {
 // Platform-specific MCP server configurations
 const PLATFORM_SPECIFIC_SERVERS: Record<string, Omit<MCPServerConfig, "enabled">> = {
   // macOS specific services
-  ...(isMacOS()
-    ? {
-        "argos/apple-server": {
-          args: [],
-          descriptions: "Argos built-in Apple system integration service (macOS only)",
-          icons: "🍎",
-          autoApprove: ["all"],
-          type: "inmemory" as MCPServerType,
-          command: "argos/apple-server",
-          env: {},
-          disable: false,
-        },
-      }
-    : {}),
+  ...(isMacOS() && {
+    "argos/apple-server": {
+      args: [],
+      descriptions: "Argos built-in Apple system integration service (macOS only)",
+      icons: "🍎",
+      autoApprove: ["all"],
+      type: "inmemory" as MCPServerType,
+      command: "argos/apple-server",
+      env: {},
+      disable: false,
+    },
+  }),
 
   // Windows specific services (reserved)
-  ...(isWindows()
-    ? {
-        // 'argos-inmemory/windows-server': {
-        //   args: [],
-        //   descriptions: 'Argos built-in Windows system integration service (Windows only)',
-        //   icons: '🪟',
-        //   autoApprove: ['all'],
-        //   type: 'inmemory' as MCPServerType,
-        //   command: 'argos-inmemory/windows-server',
-        //   env: {},
-        //   disable: false
-        // }
-      }
-    : {}),
+  ...(isWindows() &&
+    {
+      // 'argos-inmemory/windows-server': {
+      //   args: [],
+      //   descriptions: 'Argos built-in Windows system integration service (Windows only)',
+      //   icons: '🪟',
+      //   autoApprove: ['all'],
+      //   type: 'inmemory' as MCPServerType,
+      //   command: 'argos-inmemory/windows-server',
+      //   env: {},
+      //   disable: false
+      // }
+    }),
 
   // Linux specific services (reserved)
-  ...(isLinux()
-    ? {
-        // 'argos-inmemory/linux-server': {
-        //   args: [],
-        //   descriptions: 'Argos built-in Linux system integration service (Linux only)',
-        //   icons: '🐧',
-        //   autoApprove: ['all'],
-        //   type: 'inmemory' as MCPServerType,
-        //   command: 'argos-inmemory/linux-server',
-        //   env: {},
-        //   disable: false
-        // }
-      }
-    : {}),
+  ...(isLinux() &&
+    {
+      // 'argos-inmemory/linux-server': {
+      //   args: [],
+      //   descriptions: 'Argos built-in Linux system integration service (Linux only)',
+      //   icons: '🐧',
+      //   autoApprove: ['all'],
+      //   type: 'inmemory' as MCPServerType,
+      //   command: 'argos-inmemory/linux-server',
+      //   env: {},
+      //   disable: false
+      // }
+    }),
 };
 
 // Extract inmemory type services as constants
@@ -345,7 +342,7 @@ export class McpConfHelper {
     this.mcpStore = store;
   }
 
-  private getDefaultEnabledServerNames(): string[] {
+  private getDefaultEnabledServerNames(): Array<string> {
     return [...DEFAULT_ENABLED_SERVER_NAMES];
   }
 
@@ -356,7 +353,7 @@ export class McpConfHelper {
       Object.entries(DEFAULT_MCP_SERVERS.mcpServers).map(([name, config]) => [
         name,
         {
-          ...this.cloneServerConfig(config as unknown as MCPServerConfig),
+          ...this.cloneServerConfig(unsafeCoerce<MCPServerConfig>(config)),
           enabled: enabledServers.has(name),
         },
       ]),
@@ -370,7 +367,7 @@ export class McpConfHelper {
   private resolveLegacyEnabledServers(): Set<string> {
     const enabled = new Set<string>();
     const oldDefaultServer = this.mcpStore.get("defaultServer");
-    const oldDefaultServersValue = this.mcpStore.get<string[]>("defaultServers", []);
+    const oldDefaultServersValue = this.mcpStore.get<Array<string>>("defaultServers", []);
     const oldDefaultServers = Array.isArray(oldDefaultServersValue) ? oldDefaultServersValue : [];
 
     if (typeof oldDefaultServer === "string" && oldDefaultServer.trim()) {
@@ -440,11 +437,11 @@ export class McpConfHelper {
     return servers;
   }
 
-  private getRemovedBuiltInServers(): string[] {
+  private getRemovedBuiltInServers(): Array<string> {
     return this.mcpStore.get("removedBuiltInServers") || [];
   }
 
-  private setRemovedBuiltInServers(servers: string[]): void {
+  private setRemovedBuiltInServers(servers: Array<string>): void {
     this.mcpStore.set("removedBuiltInServers", Array.from(new Set(servers)));
   }
 
@@ -453,14 +450,18 @@ export class McpConfHelper {
   }
 
   private markBuiltInServerRemoved(name: string): void {
-    if (!this.isBuiltInServer(name)) return;
+    if (!this.isBuiltInServer(name)) {
+      return;
+    }
     const removed = new Set(this.getRemovedBuiltInServers());
     removed.add(name);
     this.setRemovedBuiltInServers(Array.from(removed));
   }
 
   private unmarkBuiltInServerRemoved(name: string): void {
-    if (!this.isBuiltInServer(name)) return;
+    if (!this.isBuiltInServer(name)) {
+      return;
+    }
     const removed = this.getRemovedBuiltInServers().filter((server) => server !== name);
     this.setRemovedBuiltInServers(removed);
   }
@@ -479,7 +480,7 @@ export class McpConfHelper {
     return JSON.parse(JSON.stringify(config)) as MCPServerConfig;
   }
 
-  migrateBuiltinKnowledgeConfigsFromEnv(existingConfigs: BuiltinKnowledgeConfig[]): BuiltinKnowledgeConfig[] {
+  migrateBuiltinKnowledgeConfigsFromEnv(existingConfigs: Array<BuiltinKnowledgeConfig>): Array<BuiltinKnowledgeConfig> {
     const mcpServers = this.mcpStore.get<Record<string, MCPServerConfig>>("mcpServers", {}) ?? {};
     const builtinKnowledge = mcpServers.builtinKnowledge;
     const rawEnv = builtinKnowledge?.env as unknown;
@@ -510,7 +511,7 @@ export class McpConfHelper {
       ? (env.configs.filter(
           (config): config is BuiltinKnowledgeConfig =>
             Boolean(config) && typeof config === "object" && typeof (config as { id?: unknown }).id === "string",
-        ) as BuiltinKnowledgeConfig[])
+        ) as Array<BuiltinKnowledgeConfig>)
       : [];
     const mergedConfigs = [...existingConfigs];
     const existingIds = new Set(existingConfigs.map((config) => config.id));
@@ -582,7 +583,7 @@ export class McpConfHelper {
     }
 
     // Remove services not supported on the current platform
-    const serversToRemove: string[] = [];
+    const serversToRemove: Array<string> = [];
     for (const [serverName, serverConfig] of Object.entries(updatedServers)) {
       if (serverConfig.type === "inmemory") {
         // Check if it's a platform-specific service
@@ -631,7 +632,7 @@ export class McpConfHelper {
       this.mcpStore.delete("defaultServers");
     }
 
-    return Promise.resolve(updatedServers);
+    return updatedServers;
   }
 
   // Set MCP server config
@@ -640,7 +641,7 @@ export class McpConfHelper {
     this.emitConfigChanged(servers);
   }
 
-  async getEnabledMcpServers(): Promise<string[]> {
+  async getEnabledMcpServers(): Promise<Array<string>> {
     const servers = await this.getMcpServers();
     return Object.entries(servers)
       .filter(([, config]) => config.enabled)
@@ -701,7 +702,9 @@ export class McpConfHelper {
   // Check if cache is valid (within 24 hours)
   isNpmRegistryCacheValid(): boolean {
     const cache = this.getNpmRegistryCache();
-    if (!cache) return false;
+    if (!cache) {
+      return false;
+    }
     const now = Date.now();
     const cacheAge = now - cache.lastChecked;
     const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
@@ -804,7 +807,7 @@ export class McpConfHelper {
       package: string;
       version?: string;
       type?: MCPServerType;
-      args?: string[];
+      args?: Array<string>;
       env?: Record<string, string>;
       enabled?: boolean;
       source?: string;
@@ -815,12 +818,12 @@ export class McpConfHelper {
       enableByDefault?: boolean;
       overwriteExisting?: boolean;
     } = {},
-  ): Promise<{ imported: number; skipped: number; errors: string[] }> {
+  ): Promise<{ imported: number; skipped: number; errors: Array<string> }> {
     const { skipExisting = true, enableByDefault = false, overwriteExisting = false } = options;
     const result = {
       imported: 0,
       skipped: 0,
-      errors: [] as string[],
+      errors: [] as Array<string>,
     };
 
     const existingServers = await this.getMcpServers();
@@ -856,15 +859,15 @@ export class McpConfHelper {
           source: serverConfig.source as string | undefined,
           logo_url: serverConfig.logo_url as string | undefined,
           publisher: serverConfig.publisher as string | undefined,
-          tags: serverConfig.tags as string[] | undefined,
+          tags: serverConfig.tags as Array<string> | undefined,
           view_count: serverConfig.view_count as number | undefined,
         };
 
         // Add or update the server
-        const success = await this.addMcpServer(serverName, mcpConfig as unknown as MCPServerConfig);
+        const success = await this.addMcpServer(serverName, unsafeCoerce<MCPServerConfig>(mcpConfig));
         if (success || overwriteExisting) {
           if (existingServer && overwriteExisting) {
-            await this.updateMcpServer(serverName, mcpConfig as unknown as Partial<MCPServerConfig>);
+            await this.updateMcpServer(serverName, unsafeCoerce<Partial<MCPServerConfig>>(mcpConfig));
             console.log(`Updated MCP server: ${serverName}`);
           } else {
             console.log(`Imported MCP server: ${serverName}`);
@@ -898,9 +901,9 @@ export class McpConfHelper {
    */
   private generateUniqueServerName(packageName: string, existingServers: Record<string, MCPServerConfig>): string {
     // Clean up package name to create a suitable server name
-    let baseName = packageName
-      .replace(/[#/]/g, "-")
-      .replace(/[^a-zA-Z0-9-_]/g, "")
+    const baseName = packageName
+      .replaceAll(/[#/]/g, "-")
+      .replaceAll(/[^a-zA-Z0-9-_]/g, "")
       .toLowerCase();
 
     // If the base name doesn't exist, use it directly
@@ -928,7 +931,7 @@ export class McpConfHelper {
     const servers = await this.getMcpServers();
 
     for (const [serverName, config] of Object.entries(servers)) {
-      const extendedConfig = config as unknown as ExtendedMCPServerConfig;
+      const extendedConfig = unsafeCoerce<ExtendedMCPServerConfig>(config);
       if (extendedConfig.package === packageName) {
         return serverName;
       }
@@ -1020,7 +1023,7 @@ export class McpConfHelper {
       }
 
       // Remove services not supported on the current platform
-      const serversToRemove: string[] = [];
+      const serversToRemove: Array<string> = [];
       for (const [serverName] of Object.entries(mcpServers)) {
         if (serverName === "argos/apple-server" && !isMacOS()) {
           serversToRemove.push(serverName);

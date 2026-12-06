@@ -1,4 +1,5 @@
-import { type FC, useState, useRef } from "react";
+import { useState, useRef } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { PausableImage } from "./PausableImage";
 import { Button } from "#shadcn/components/ui/button";
@@ -8,7 +9,7 @@ import type { ToolCallImagePreview } from "@argos/shared/types/core/mcp";
 import { ImageActionContextMenu } from "./ImageActionContextMenu";
 import { useImageActions } from "#/composables/useImageActions";
 interface MessageBlockToolCallImagePreviewProps {
-  previews: ToolCallImagePreview[];
+  previews: Array<ToolCallImagePreview>;
 }
 const resolveImageSrc = (preview: ToolCallImagePreview): string => {
   const data = preview.data?.trim() ?? "";
@@ -17,8 +18,12 @@ const resolveImageSrc = (preview: ToolCallImagePreview): string => {
     data.startsWith("imgcache://") ||
     data.startsWith("http://") ||
     data.startsWith("https://");
-  if (hasSafeScheme) return data;
-  if (preview.mimeType === "argos/image-url") return "";
+  if (hasSafeScheme) {
+    return data;
+  }
+  if (preview.mimeType === "argos/image-url") {
+    return "";
+  }
   return `data:${preview.mimeType || "image/png"};base64,${data}`;
 };
 export const MessageBlockToolCallImagePreview: FC<MessageBlockToolCallImagePreviewProps> = ({ previews }) => {
@@ -33,17 +38,23 @@ export const MessageBlockToolCallImagePreview: FC<MessageBlockToolCallImagePrevi
   })();
   const openPreview = (index: number) => {
     const preview = previews[index];
-    if (!preview || failedImagesRef.current.has(preview.id || String(index))) return;
+    if (!preview || failedImagesRef.current.has(preview.id || String(index))) {
+      return;
+    }
     setSelectedIndex(index);
   };
   const handleDialogOpenChange = (open: boolean) => {
-    if (!open) setSelectedIndex(null);
+    if (!open) {
+      setSelectedIndex(null);
+    }
   };
   const handleImageError = (id: string) => {
     failedImagesRef.current.add(id);
   };
   const handleSaveSelectedPreview = () => {
-    if (!selectedPreview || !selectedPreviewSrc) return;
+    if (!selectedPreview || !selectedPreviewSrc) {
+      return;
+    }
     void saveImage({
       source: selectedPreviewSrc,
       mimeType: selectedPreviewMimeType,

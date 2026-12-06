@@ -4,7 +4,7 @@
  * Only one message dialog can exist within a single active window. Repeated calls will trigger the callback of the previous dialog with null.
  * @see {@link SendTarget.DEFAULT_WINDOW}
  */
-import { DialogRequest, DialogRequestParams, DialogResponse, IDialogPresenter } from "@argos/shared/presenter";
+import type { DialogRequest, DialogRequestParams, DialogResponse, IDialogPresenter } from "@argos/shared/presenter";
 import { eventBus, SendTarget } from "#/eventbus";
 import { DIALOG_EVENTS } from "#/events";
 import { publishArgosEvent } from "#/routes/publishArgosEvent";
@@ -54,9 +54,9 @@ export class DialogPresenter implements IDialogPresenter {
           this.pendingDialogs.delete(finalRequest.id);
           reject(error);
         }
-      } catch (err) {
-        console.error("[Dialog] Error in showDialog:", err);
-        reject(err);
+      } catch (error) {
+        console.error("[Dialog] Error in showDialog:", error);
+        reject(error);
       }
     });
   }

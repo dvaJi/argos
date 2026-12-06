@@ -9,7 +9,9 @@ export default function DaemonConnectionBanner({ placement = "inline" }: { place
   const state = useRuntimeConnectionState();
   const [retrying, setRetrying] = useState(false);
 
-  if (state.connected) return null;
+  if (state.connected) {
+    return null;
+  }
 
   const retryStopped = state.lastError === RECONNECT_EXHAUSTED_ERROR;
   const noBridge = !state.url;

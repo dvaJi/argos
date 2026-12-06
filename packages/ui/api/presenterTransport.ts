@@ -1,14 +1,17 @@
 "use no memo";
-import { type IPresenter, type IRemoteControlPresenter } from "@argos/shared/presenter";
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
+import type { IPresenter, IRemoteControlPresenter } from "@argos/shared/presenter";
 import { getRuntimeWebContentsId } from "./runtime";
 
 type IpcRenderer = {
-  invoke(channel: string, ...args: unknown[]): Promise<unknown>;
+  invoke(channel: string, ...args: Array<unknown>): Promise<unknown>;
 };
 
 function getIpcRenderer(): IpcRenderer | null {
-  if (typeof window === "undefined") return null;
-  return (window as unknown as { electron?: { ipcRenderer?: IpcRenderer } }).electron?.ipcRenderer ?? null;
+  if (typeof window === "undefined") {
+    return null;
+  }
+  return unsafeCoerce<{ electron?: { ipcRenderer?: IpcRenderer } }>(window).electron?.ipcRenderer ?? null;
 }
 
 const proxyCache = new Map<string, unknown>();
@@ -44,7 +47,7 @@ function safeSerialize(value: unknown): unknown {
   return serialized;
 }
 
-function toSerializablePayloads(payloads: unknown[]) {
+function toSerializablePayloads(payloads: Array<unknown>) {
   try {
     return payloads.map(safeSerialize);
   } catch (error) {
@@ -58,7 +61,7 @@ function createLegacyProxy(channel: string, safeCall: boolean, presenterName?: s
     {},
     {
       get(_, functionName) {
-        return async (...payloads: unknown[]) => {
+        return async (...payloads: Array<unknown>) => {
           const callTarget = presenterName
             ? `${presenterName}.${String(functionName)}`
             : `remoteControlPresenter.${String(functionName)}`;

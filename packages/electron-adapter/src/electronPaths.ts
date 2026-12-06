@@ -19,6 +19,8 @@ export class ElectronPathResolver implements IPathResolver {
   }
 
   getDatabasePath(): string {
+    // oxlint-disable-next-line typescript/consistent-type-imports -- types the lazy require; node:path namespace typing
+    // oxlint-disable-next-line typescript/consistent-type-imports -- types the lazy require; node:path namespace typing
     const { join } = require("node:path") as typeof import("node:path");
     return join(app.getPath("userData"), "argos.db");
   }

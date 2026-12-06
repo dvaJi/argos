@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { useState } from "react";
 import { useSelector } from "@tanstack/react-store";
 import { Icon } from "@iconify/react";
@@ -16,7 +17,7 @@ import type { RENDERER_MODEL_META } from "@argos/shared/presenter";
 import { useChatMode } from "#/components/chat-input/composables/useChatMode";
 interface ModelChooserProps {
   /** Model types to offer. Defaults to chat models only. */
-  type?: ModelType[];
+  type?: Array<ModelType>;
   requiresVision?: boolean;
   selectedProviderId?: string;
   selectedModelId?: string;
@@ -47,14 +48,24 @@ export default function ModelChooser({
     const allowedTypes = type && type.length > 0 ? type : [ModelType.Chat];
     return sortedProviders
       .map((provider) => {
-        if (!provider.enable) return null;
-        if (currentMode === "acp agent" && provider.id !== "acp") return null;
-        if (currentMode !== "acp agent" && provider.id === "acp") return null;
+        if (!provider.enable) {
+          return null;
+        }
+        if (currentMode === "acp agent" && provider.id !== "acp") {
+          return null;
+        }
+        if (currentMode !== "acp agent" && provider.id === "acp") {
+          return null;
+        }
         const enabledProvider = enabledModels.find((entry) => entry.providerId === provider.id);
-        if (!enabledProvider || enabledProvider.models.length === 0) return null;
+        if (!enabledProvider || enabledProvider.models.length === 0) {
+          return null;
+        }
         const models = enabledProvider.models.filter((model) => matchesModelTypes(model.type, allowedTypes));
         const eligibleModels = requiresVision ? models.filter((model) => model.vision) : models;
-        if (!eligibleModels || eligibleModels.length === 0) return null;
+        if (!eligibleModels || eligibleModels.length === 0) {
+          return null;
+        }
         return {
           id: provider.id,
           name: provider.name,
@@ -67,12 +78,14 @@ export default function ModelChooser({
         ): provider is {
           id: string;
           name: string;
-          models: RENDERER_MODEL_META[];
+          models: Array<RENDERER_MODEL_META>;
         } => provider !== null,
       );
   })();
   const filteredProviders = (() => {
-    if (!keyword) return providers;
+    if (!keyword) {
+      return providers;
+    }
     return providers.flatMap((provider) => {
       const models = provider.models.filter((model) => model.name.toLowerCase().includes(keyword.toLowerCase()));
       return models.length > 0
@@ -115,7 +128,11 @@ export default function ModelChooser({
                       key={`${provider.id}-${model.id}`}
                       type="button"
                       variant="outline"
-                      className={`group w-full justify-start gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition${isSelected(provider.id, model.id) ? " border-primary bg-primary/10 text-foreground/90 dark:bg-primary/15" : ""}`}
+                      className={cn(
+                        "group w-full justify-start gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition",
+                        isSelected(provider.id, model.id) &&
+                          "border-primary bg-primary/10 text-foreground/90 dark:bg-primary/15",
+                      )}
                       role="option"
                       aria-selected={isSelected(provider.id, model.id)}
                       data-selected={isSelected(provider.id, model.id)}

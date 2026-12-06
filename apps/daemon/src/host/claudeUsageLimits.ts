@@ -10,7 +10,7 @@ import type { UsageLimitProvider, UsageLimitWindow } from "@argos/shared-contrac
  */
 
 const USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
-const REQUEST_TIMEOUT_MS = 8_000;
+const REQUEST_TIMEOUT_MS = 8000;
 /** The endpoint rate-limits aggressively; one fetch per minute is plenty. */
 const CACHE_TTL_MS = 60_000;
 const SESSION_MINUTES = 5 * 60;
@@ -35,7 +35,9 @@ function parseCredentials(raw: string): ClaudeCredentials | null {
   try {
     const oauth = (JSON.parse(raw) as Record<string, unknown>)["claudeAiOauth"] as Record<string, unknown> | undefined;
     const accessToken = typeof oauth?.["accessToken"] === "string" ? oauth["accessToken"].trim() : "";
-    if (!accessToken) return null;
+    if (!accessToken) {
+      return null;
+    }
     const expiresAt = Number(oauth?.["expiresAt"]);
     return {
       accessToken,
@@ -52,7 +54,7 @@ function readMacKeychain(): Promise<string | null> {
     execFile(
       "security",
       ["find-generic-password", "-s", "Claude Code-credentials", "-w"],
-      { timeout: 3_000 },
+      { timeout: 3000 },
       (error, stdout) => resolve(error ? null : stdout),
     );
   });
@@ -62,11 +64,15 @@ async function readCredentials(home: string): Promise<ClaudeCredentials | null> 
   const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(home, ".claude");
   try {
     const fromFile = parseCredentials(await Bun.file(path.join(configDir, ".credentials.json")).text());
-    if (fromFile) return fromFile;
+    if (fromFile) {
+      return fromFile;
+    }
   } catch {
     // no credentials file; macOS keeps them in the keychain
   }
-  if (process.platform !== "darwin") return null;
+  if (process.platform !== "darwin") {
+    return null;
+  }
   const fromKeychain = await readMacKeychain();
   return fromKeychain ? parseCredentials(fromKeychain) : null;
 }
@@ -79,17 +85,21 @@ function toWindow(
   percentKey: "utilization" | "percent",
   now: number,
 ): UsageLimitWindow | null {
-  if (!raw || typeof raw !== "object") return null;
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
   const value = raw as Record<string, unknown>;
   const used = Number(value[percentKey]);
-  if (value[percentKey] === null || !Number.isFinite(used)) return null;
+  if (value[percentKey] === null || !Number.isFinite(used)) {
+    return null;
+  }
   const resetsAt = Date.parse(String(value["resets_at"] ?? ""));
   const reset = Number.isFinite(resetsAt) && resetsAt > now ? resetsAt : null;
   return { id, label, usedPercent: Math.max(0, Math.min(100, used)), windowMinutes, resetsAt: reset };
 }
 
 /** Maps the `/api/oauth/usage` body (percentages are 0-100) to quota windows. */
-export function claudeUsageToWindows(body: Record<string, unknown>, now: number): UsageLimitWindow[] {
+export function claudeUsageToWindows(body: Record<string, unknown>, now: number): Array<UsageLimitWindow> {
   const windows: Array<UsageLimitWindow | null> = [
     toWindow("five_hour", "Session", SESSION_MINUTES, body["five_hour"], "utilization", now),
     toWindow("seven_day", "Weekly", WEEK_MINUTES, body["seven_day"], "utilization", now),
@@ -100,14 +110,18 @@ export function claudeUsageToWindows(body: Record<string, unknown>, now: number)
   for (const limit of limits) {
     const scope = limit["scope"] as { model?: { display_name?: unknown } } | undefined;
     const model = typeof scope?.model?.display_name === "string" ? scope.model.display_name : null;
-    if (limit["kind"] !== "weekly_scoped" || !model) continue;
-    const id = `seven_day_${model.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+    if (limit["kind"] !== "weekly_scoped" || !model) {
+      continue;
+    }
+    const id = `seven_day_${model.toLowerCase().replaceAll(/[^a-z0-9]+/g, "_")}`;
     windows.push(toWindow(id, `Weekly · ${model}`, WEEK_MINUTES, limit, "percent", now));
   }
   // Older and newer response shapes can describe the same model window twice.
   const seen = new Set<string>();
   return windows.filter((window): window is UsageLimitWindow => {
-    if (!window || seen.has(window.label)) return false;
+    if (!window || seen.has(window.label)) {
+      return false;
+    }
     seen.add(window.label);
     return true;
   });
@@ -119,11 +133,15 @@ export async function readClaudeLimits(options: {
   fetchImpl?: typeof fetch;
 }): Promise<UsageLimitProvider | null> {
   const { home, now } = options;
-  if (cache && cache.key === home && cache.expiresAt > now) return cache.provider;
+  if (cache && cache.key === home && cache.expiresAt > now) {
+    return cache.provider;
+  }
 
   const credentials = await readCredentials(home);
   // Not signed in with a Claude subscription (or API-key only): nothing to show.
-  if (!credentials) return null;
+  if (!credentials) {
+    return null;
+  }
 
   const base: UsageLimitProvider = {
     id: "claude-code",

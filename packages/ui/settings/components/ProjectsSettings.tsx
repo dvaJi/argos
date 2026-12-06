@@ -22,12 +22,8 @@ import {
   projectSettingsStore,
   updateProjectSettings,
 } from "#/stores/ui/projectSettings";
-import {
-  PROJECT_ICON_CHOICES,
-  presentProject,
-  resolveProjectPath,
-  type ProjectIconValue,
-} from "#/stores/ui/projectIdentity";
+import { PROJECT_ICON_CHOICES, presentProject, resolveProjectPath } from "#/stores/ui/projectIdentity";
+import type { ProjectIconValue } from "#/stores/ui/projectIdentity";
 import { getChatSelectableModelGroups, initialize as initializeModels, modelStore } from "#/stores/modelStore";
 import ProjectIcon from "#/components/projects/ProjectIcon";
 import SettingsPageShell from "./control-center/SettingsPageShell";
@@ -54,14 +50,18 @@ async function fileToIconDataUrl(file: File): Promise<string> {
   canvas.width = ICON_SIZE_PX;
   canvas.height = ICON_SIZE_PX;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas unavailable");
+  if (!context) {
+    throw new Error("Canvas unavailable");
+  }
   // Cover-crop to a square.
   const side = Math.min(image.naturalWidth || ICON_SIZE_PX, image.naturalHeight || ICON_SIZE_PX);
   const sx = ((image.naturalWidth || side) - side) / 2;
   const sy = ((image.naturalHeight || side) - side) / 2;
   context.drawImage(image, sx, sy, side, side, 0, 0, ICON_SIZE_PX, ICON_SIZE_PX);
   const dataUrl = canvas.toDataURL("image/png");
-  if (dataUrl.length > MAX_ICON_BYTES) throw new Error("Icon is too large after resizing");
+  if (dataUrl.length > MAX_ICON_BYTES) {
+    throw new Error("Icon is too large after resizing");
+  }
   return dataUrl;
 }
 
@@ -110,7 +110,9 @@ export default function ProjectsSettings() {
   );
   const environmentKey = environmentPaths.join("\n");
   useEffect(() => {
-    if (environmentKey) void ensureCheckouts(environmentKey.split("\n"));
+    if (environmentKey) {
+      void ensureCheckouts(environmentKey.split("\n"));
+    }
   }, [environmentKey]);
 
   // Every known project: session dirs resolved to their repository (worktrees
@@ -120,10 +122,14 @@ export default function ProjectsSettings() {
     for (const path of environmentPaths) {
       const projectPath = resolveProjectPath(path, checkoutByKey[normalizeProjectKey(path)]);
       const identity = presentProject(projectPath, byKey);
-      if (!byProjectKey.has(identity.key)) byProjectKey.set(identity.key, identity);
+      if (!byProjectKey.has(identity.key)) {
+        byProjectKey.set(identity.key, identity);
+      }
     }
     for (const settings of Object.values(byKey)) {
-      if (!byProjectKey.has(settings.key)) byProjectKey.set(settings.key, presentProject(settings.path, byKey));
+      if (!byProjectKey.has(settings.key)) {
+        byProjectKey.set(settings.key, presentProject(settings.path, byKey));
+      }
     }
     return Array.from(byProjectKey.values()).sort(
       (a, b) =>
@@ -151,7 +157,9 @@ export default function ProjectsSettings() {
   }
 
   const save = async (patch: Parameters<typeof updateProjectSettings>[1]) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     setError(null);
     try {
       await updateProjectSettings(selected.path, patch);
@@ -161,16 +169,22 @@ export default function ProjectsSettings() {
   };
 
   const commitName = () => {
-    if (!settingsLoaded) return;
+    if (!settingsLoaded) {
+      return;
+    }
     const next = nameDraft.trim();
-    if (next === (settings?.name ?? "")) return;
+    if (next === (settings?.name ?? "")) {
+      return;
+    }
     void save({ name: next || null });
   };
 
   const chooseIcon = (icon: ProjectIconValue | null) => void save({ icon });
 
   const handleFile = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     try {
       chooseIcon({ kind: "image", value: await fileToIconDataUrl(file) });
     } catch (fileError) {
@@ -202,7 +216,9 @@ export default function ProjectsSettings() {
             <Select
               value={selected.key}
               onValueChange={(next) => {
-                if (next) setSelectedKey(next);
+                if (next) {
+                  setSelectedKey(next);
+                }
               }}
             >
               <SelectTrigger className="h-8 w-auto min-w-48" data-testid="projects-picker">
@@ -245,7 +261,9 @@ export default function ProjectsSettings() {
                 onChange={(event) => setNameDraft(event.target.value)}
                 onBlur={commitName}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter") commitName();
+                  if (event.key === "Enter") {
+                    commitName();
+                  }
                 }}
                 className="h-8 w-60"
               />
@@ -319,7 +337,9 @@ export default function ProjectsSettings() {
               <Select
                 value={modelValue}
                 onValueChange={(next) => {
-                  if (!next) return;
+                  if (!next) {
+                    return;
+                  }
                   if (next === AGENT_DEFAULT) {
                     void save({ defaultModel: null });
                     return;
@@ -354,7 +374,9 @@ export default function ProjectsSettings() {
               <Select
                 value={settings?.defaultWorkspace ?? "current"}
                 onValueChange={(next) => {
-                  if (next === "current" || next === "worktree") void save({ defaultWorkspace: next });
+                  if (next === "current" || next === "worktree") {
+                    void save({ defaultWorkspace: next });
+                  }
                 }}
               >
                 <SelectTrigger className="h-8 w-60" data-testid="project-workspace-select">

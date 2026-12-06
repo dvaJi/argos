@@ -1,7 +1,7 @@
-import fs from "fs";
-import os from "os";
-import path from "path";
-import { execFileSync } from "child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { unzipSync } from "fflate";
 import logger from "@argos/shared/logger";
 import type {
@@ -23,7 +23,7 @@ type RegistryDistributionSelection =
       type: "npx" | "uvx";
       runner: {
         package: string;
-        args?: string[];
+        args?: Array<string>;
         env?: Record<string, string>;
       };
     };
@@ -32,7 +32,7 @@ const SAFE_INSTALL_SEGMENT_PATTERN = /^[A-Za-z0-9._-]+$/;
 
 const sanitizeRelativePath = (input: string): string => {
   const trimmed = input.replace(/^\.\/+/, "").trim();
-  const normalized = path.posix.normalize(trimmed.replace(/\\/g, "/"));
+  const normalized = path.posix.normalize(trimmed.replaceAll("\\", "/"));
   if (!normalized || normalized.startsWith("..") || path.posix.isAbsolute(normalized)) {
     throw new Error(`Unsafe archive path: ${input}`);
   }
@@ -62,13 +62,13 @@ const isPathWithinRoot = (candidatePath: string, rootPath: string, allowEqual = 
   return !relative.startsWith("..") && !path.isAbsolute(relative);
 };
 
-const listFilesRecursive = (root: string): string[] => {
+const listFilesRecursive = (root: string): Array<string> => {
   if (!fs.existsSync(root)) {
     return [];
   }
 
   const entries = fs.readdirSync(root, { withFileTypes: true });
-  const files: string[] = [];
+  const files: Array<string> = [];
   for (const entry of entries) {
     const fullPath = path.join(root, entry.name);
     if (entry.isDirectory()) {
@@ -460,7 +460,7 @@ export class AcpLaunchSpecService {
       return;
     }
 
-    let entries: string[];
+    let entries: Array<string>;
     try {
       entries = fs.readdirSync(agentRoot);
     } catch {
@@ -568,10 +568,10 @@ export class AcpLaunchSpecService {
 
   private validateTarEntries(archivePath: string): void {
     const listed = execFileSync("tar", ["-tf", archivePath], {
-      encoding: "utf-8",
+      encoding: "utf8",
     });
     const verboseListed = execFileSync("tar", ["-tvf", archivePath], {
-      encoding: "utf-8",
+      encoding: "utf8",
     });
 
     const entries = listed.split(/\r?\n/).filter((entry) => entry.trim().length > 0);

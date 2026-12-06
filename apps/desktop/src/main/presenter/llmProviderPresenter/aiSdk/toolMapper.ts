@@ -1,5 +1,6 @@
 import type { MCPToolDefinition } from "@argos/shared/presenter";
-import { jsonSchema, tool, type ToolSet } from "ai";
+import { jsonSchema, tool } from "ai";
+import type { ToolSet } from "ai";
 
 type JsonSchema = Record<string, unknown>;
 const UNSAFE_TOOL_NAMES = new Set(["__proto__", "constructor", "prototype"]);
@@ -8,7 +9,7 @@ function isObjectSchema(value: unknown): value is JsonSchema {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function intersectRequiredKeys(variants: JsonSchema[]): string[] | undefined {
+function intersectRequiredKeys(variants: Array<JsonSchema>): Array<string> | undefined {
   if (!variants.length) {
     return undefined;
   }
@@ -23,7 +24,7 @@ function intersectRequiredKeys(variants: JsonSchema[]): string[] | undefined {
   return intersection.length > 0 ? intersection : undefined;
 }
 
-function unionRequiredKeys(variants: JsonSchema[]): string[] | undefined {
+function unionRequiredKeys(variants: Array<JsonSchema>): Array<string> | undefined {
   const union = Array.from(
     new Set(
       variants.flatMap((variant) =>
@@ -56,10 +57,10 @@ function mergePropertySchemas(existing: unknown, incoming: unknown): unknown {
   };
 }
 
-function mergeVariantProperties(variants: JsonSchema[]): Record<string, unknown> | undefined {
-  const propertyMaps = variants
-    .map((variant) => (isObjectSchema(variant.properties) ? variant.properties : undefined))
-    .filter((value): value is Record<string, unknown> => Boolean(value));
+function mergeVariantProperties(variants: Array<JsonSchema>): Record<string, unknown> | undefined {
+  const propertyMaps = variants.flatMap((variant): Array<Record<string, unknown>> =>
+    isObjectSchema(variant.properties) ? [variant.properties] : [],
+  );
 
   if (!propertyMaps.length) {
     return undefined;
@@ -115,7 +116,7 @@ export function normalizeToolInputSchema(schema: Record<string, unknown>): Recor
 
   const branchKey = ["anyOf", "oneOf", "allOf"].find((key) => Array.isArray(normalized[key]));
   const variants = branchKey
-    ? (normalized[branchKey] as unknown[]).filter(isObjectSchema).filter((item) => item.type === "object")
+    ? (normalized[branchKey] as Array<unknown>).filter(isObjectSchema).filter((item) => item.type === "object")
     : [];
 
   if (!variants.length) {
@@ -130,8 +131,8 @@ export function normalizeToolInputSchema(schema: Record<string, unknown>): Recor
     return {
       type: "object",
       properties: isObjectSchema(normalized.properties) ? normalized.properties : {},
-      ...(required?.length ? { required } : {}),
-      ...(additionalProperties !== undefined ? { additionalProperties } : {}),
+      ...(required?.length && { required }),
+      ...(additionalProperties !== undefined && { additionalProperties }),
     };
   }
 
@@ -145,12 +146,12 @@ export function normalizeToolInputSchema(schema: Record<string, unknown>): Recor
     ...sanitizedRest,
     type: "object",
     properties: mergeVariantProperties(variants) ?? {},
-    ...(required ? { required } : {}),
-    ...(variants.every((variant) => variant.additionalProperties === false) ? { additionalProperties: false } : {}),
+    ...(required && { required }),
+    ...(variants.every((variant) => variant.additionalProperties === false) && { additionalProperties: false }),
   };
 }
 
-export function mcpToolsToAISDKTools(tools: MCPToolDefinition[]): ToolSet {
+export function mcpToolsToAISDKTools(tools: Array<MCPToolDefinition>): ToolSet {
   return tools.reduce<ToolSet>(
     (acc, toolDef) => {
       const name = toolDef.function.name;

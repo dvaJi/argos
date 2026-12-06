@@ -22,7 +22,7 @@ export const ADD_DECISION: MemoryDecision = {
   mergedContent: null,
 };
 
-export function buildDecisionPrompt(candidate: NormalizedMemoryCandidate, neighbors: DecisionNeighbor[]): string {
+export function buildDecisionPrompt(candidate: NormalizedMemoryCandidate, neighbors: Array<DecisionNeighbor>): string {
   const neighborList = neighbors.map((neighbor, index) => `[${index}] ${truncate(neighbor.content)}`).join("\n");
   return [
     "You decide how a newly extracted memory relates to what is already known about the user.",
@@ -48,7 +48,9 @@ export function buildDecisionPrompt(candidate: NormalizedMemoryCandidate, neighb
 
 export function parseDecision(raw: string, neighborCount: number): MemoryDecision {
   const jsonText = extractJsonObject(raw);
-  if (!jsonText) return ADD_DECISION;
+  if (!jsonText) {
+    return ADD_DECISION;
+  }
 
   let parsed: unknown;
   try {
@@ -56,13 +58,19 @@ export function parseDecision(raw: string, neighborCount: number): MemoryDecisio
   } catch {
     return ADD_DECISION;
   }
-  if (!parsed || typeof parsed !== "object") return ADD_DECISION;
+  if (!parsed || typeof parsed !== "object") {
+    return ADD_DECISION;
+  }
 
   const obj = parsed as Record<string, unknown>;
   const decision = typeof obj.decision === "string" ? obj.decision.toUpperCase() : "";
-  if (!DECISION_KINDS.has(decision)) return ADD_DECISION;
+  if (!DECISION_KINDS.has(decision)) {
+    return ADD_DECISION;
+  }
   const kind = decision as MemoryDecisionKind;
-  if (kind === "ADD") return ADD_DECISION;
+  if (kind === "ADD") {
+    return ADD_DECISION;
+  }
 
   const targetIndex = toIndex(obj.targetIndex);
   if (TARGETED_KINDS.has(kind)) {
@@ -78,7 +86,9 @@ export function parseDecision(raw: string, neighborCount: number): MemoryDecisio
 }
 
 function toIndex(value: unknown): number | null {
-  if (typeof value !== "number" || !Number.isInteger(value)) return null;
+  if (typeof value !== "number" || !Number.isInteger(value)) {
+    return null;
+  }
   return value;
 }
 
@@ -87,11 +97,15 @@ function truncate(content: string): string {
 }
 
 function extractJsonObject(raw: string): string | null {
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
   const fenceMatch = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const body = fenceMatch ? fenceMatch[1] : raw;
   const start = body.indexOf("{");
   const end = body.lastIndexOf("}");
-  if (start === -1 || end === -1 || end <= start) return null;
+  if (start === -1 || end === -1 || end <= start) {
+    return null;
+  }
   return body.slice(start, end + 1);
 }

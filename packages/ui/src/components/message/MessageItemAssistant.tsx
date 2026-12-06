@@ -1,4 +1,5 @@
-import { type MouseEvent, useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
+import { useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
+import type { MouseEvent } from "react";
 import type { DisplayAssistantMessage, DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
 import { MessageBlockContent } from "./MessageBlockContent";
 import { MessageBlockThink } from "./MessageBlockThink";
@@ -19,7 +20,8 @@ import { MessageBlockVideo } from "./MessageBlockVideo";
 import { MessageBlockPlan } from "./MessageBlockPlan";
 import { MessageTurnFold } from "./MessageTurnFold";
 import { MessageBlockFileChanges } from "./MessageBlockFileChanges";
-import { buildAssistantRenderItems, type AssistantRenderItem } from "./messageActivityGroups";
+import { buildAssistantRenderItems } from "./messageActivityGroups";
+import type { AssistantRenderItem } from "./messageActivityGroups";
 import {
   Dialog,
   DialogContent,
@@ -41,12 +43,20 @@ import { useThemeStore } from "#/stores/theme";
 const AUDIO_EXTENSIONS = [".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus"];
 const VIDEO_EXTENSIONS = [".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv"];
 const isAudioBlock = (block: DisplayAssistantMessageBlock): boolean => {
-  if (block.type === "audio") return true;
-  if (block.type !== "image") return false;
+  if (block.type === "audio") {
+    return true;
+  }
+  if (block.type !== "image") {
+    return false;
+  }
   const mimeType = block.image_data?.mimeType?.toLowerCase() || "";
-  if (mimeType.startsWith("audio/")) return true;
+  if (mimeType.startsWith("audio/")) {
+    return true;
+  }
   const data = block.image_data?.data || "";
-  if (data.startsWith("data:audio/")) return true;
+  if (data.startsWith("data:audio/")) {
+    return true;
+  }
   if (data.startsWith("imgcache://") || data.startsWith("http://") || data.startsWith("https://")) {
     const lower = data.toLowerCase();
     return AUDIO_EXTENSIONS.some((ext) => lower.includes(ext));
@@ -56,7 +66,9 @@ const isAudioBlock = (block: DisplayAssistantMessageBlock): boolean => {
 const isInternalToolCall = (block: DisplayAssistantMessageBlock): boolean =>
   block.tool_call?.name === "update_plan" && block.extra?.internalTool === true;
 const isVideoUrl = (value: string): boolean => {
-  if (!value) return false;
+  if (!value) {
+    return false;
+  }
   try {
     const normalizedUrl = value.startsWith("imgcache://")
       ? new URL(value.replace("imgcache://", "https://imgcache.local/"))
@@ -72,7 +84,7 @@ const isVideoUrl = (value: string): boolean => {
 };
 const getLegacyBlockData = (block: DisplayAssistantMessageBlock): string => {
   const content = block.content;
-  if (content && typeof content === "object" && "data" in content)
+  if (content && typeof content === "object" && "data" in content) {
     return String(
       (
         content as {
@@ -80,17 +92,27 @@ const getLegacyBlockData = (block: DisplayAssistantMessageBlock): string => {
         }
       ).data ?? "",
     );
+  }
   return typeof content === "string" ? content : "";
 };
 const isVideoBlock = (block: DisplayAssistantMessageBlock): boolean => {
-  if (block.type === "video") return true;
-  if (block.type !== "image") return false;
+  if (block.type === "video") {
+    return true;
+  }
+  if (block.type !== "image") {
+    return false;
+  }
   const mimeType = block.image_data?.mimeType?.toLowerCase() || "";
-  if (mimeType.startsWith("video/")) return true;
+  if (mimeType.startsWith("video/")) {
+    return true;
+  }
   const data = block.image_data?.data || getLegacyBlockData(block);
-  if (data.startsWith("data:video/")) return true;
-  if (data.startsWith("imgcache://") || data.startsWith("http://") || data.startsWith("https://"))
+  if (data.startsWith("data:video/")) {
+    return true;
+  }
+  if (data.startsWith("imgcache://") || data.startsWith("http://") || data.startsWith("https://")) {
     return isVideoUrl(data);
+  }
   return false;
 };
 type HandleActionType =
@@ -154,7 +176,9 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
     const messageVariants = message.variants || [];
     const variantsById = new Map<string, DisplayAssistantMessage>();
     messageVariants.forEach((variant) => {
-      if (variant.role === "assistant" && variant.is_variant !== 0) variantsById.set(variant.id, variant);
+      if (variant.role === "assistant" && variant.is_variant !== 0) {
+        variantsById.set(variant.id, variant);
+      }
     });
     return Array.from(variantsById.values());
   })();
@@ -164,19 +188,27 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
   const effectiveSelectedVariantId =
     selectedVariantId && allVariants.some((variant) => variant.id === selectedVariantId) ? selectedVariantId : null;
   const currentVariantIndex = (() => {
-    if (!useLegacyActions) return 0;
-    if (!effectiveSelectedVariantId) return 0;
+    if (!useLegacyActions) {
+      return 0;
+    }
+    if (!effectiveSelectedVariantId) {
+      return 0;
+    }
     const variantIndex = allVariants.findIndex((v) => v.id === effectiveSelectedVariantId);
     return variantIndex !== -1 ? variantIndex + 1 : 0;
   })();
   const currentMessage = (() => {
-    if (currentVariantIndex === 0) return message;
+    if (currentVariantIndex === 0) {
+      return message;
+    }
     return allVariants[currentVariantIndex - 1] || message;
   })();
   const currentContent = (() => {
-    if (currentVariantIndex === 0) return message.content as DisplayAssistantMessageBlock[];
+    if (currentVariantIndex === 0) {
+      return message.content as Array<DisplayAssistantMessageBlock>;
+    }
     const variant = allVariants[currentVariantIndex - 1];
-    return (variant?.content || message.content) as DisplayAssistantMessageBlock[];
+    return (variant?.content || message.content) as Array<DisplayAssistantMessageBlock>;
   })();
   const shouldGroupActivity = !resolvedIsInGeneratingThread && currentMessage.status !== "pending";
   const currentRenderItems = buildAssistantRenderItems({
@@ -189,16 +221,24 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
   const getSelectionInCurrentMessage = () => {
     const selection = window.getSelection();
     const root = rootRef.current;
-    if (!selection || !root || selection.rangeCount === 0 || selection.isCollapsed) return "";
+    if (!selection || !root || selection.rangeCount === 0 || selection.isCollapsed) {
+      return "";
+    }
     const text = selection.toString().trim();
-    if (!text) return "";
+    if (!text) {
+      return "";
+    }
     const range = selection.getRangeAt(0);
-    if (!root.contains(range.startContainer) || !root.contains(range.endContainer)) return "";
+    if (!root.contains(range.startContainer) || !root.contains(range.endContainer)) {
+      return "";
+    }
     return text;
   };
   const resolveSelectionText = () => getSelectionInCurrentMessage() || lastSelectionText;
   const handleContextMenuOpen = (event: MouseEvent) => {
-    if (useLegacyActions) return;
+    if (useLegacyActions) {
+      return;
+    }
     setContextMenuPosition({
       x: event.clientX,
       y: event.clientY,
@@ -209,12 +249,16 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
   };
   const handleSelectionCopy = () => {
     const text = resolveSelectionText();
-    if (!text) return;
+    if (!text) {
+      return;
+    }
     deviceClient.copyText(text);
   };
   const handleSelectionTranslate = () => {
     const text = resolveSelectionText();
-    if (!text) return;
+    if (!text) {
+      return;
+    }
     window.dispatchEvent(
       new CustomEvent("context-menu-translate-text", {
         detail: {
@@ -226,9 +270,13 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
     );
   };
   const handleSelectionAskAI = () => {
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      return;
+    }
     const text = resolveSelectionText();
-    if (!text) return;
+    if (!text) {
+      return;
+    }
     window.dispatchEvent(
       new CustomEvent("context-menu-ask-ai", {
         detail: text,
@@ -236,14 +284,18 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
     );
   };
   const handleBlockContinue = (conversationId: string, messageId: string) => {
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      return;
+    }
     onContinue?.(conversationId, messageId);
   };
   const handleCollapseToggle = () => {
     onVariantChanged?.(message.id);
   };
   const handleAction = (action: HandleActionType) => {
-    if (isReadOnly && (action === "retry" || action === "delete" || action === "fork")) return;
+    if (isReadOnly && (action === "retry" || action === "delete" || action === "fork")) {
+      return;
+    }
     if (action === "retry") {
       props.onRetry?.(currentMessage.id);
     } else if (action === "delete") {
@@ -255,25 +307,34 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
             if (
               (block.type === "reasoning_content" || block.type === "artifact-thinking") &&
               !uiSettingsStore.copyWithCotEnabled
-            )
+            ) {
               return [];
+            }
             const trimmedContent = (block.content ?? "").trim();
             if (
               (block.type === "reasoning_content" || block.type === "artifact-thinking") &&
               uiSettingsStore.copyWithCotEnabled
-            )
+            ) {
               return [`<think">\n${trimmedContent}\n</think">`];
+            }
             return [trimmedContent];
           })
           .join("\n")
           .trim(),
       );
     } else if (action === "prev" || action === "next") {
-      if (!useLegacyActions) return;
+      if (!useLegacyActions) {
+        return;
+      }
       let newIndex = currentVariantIndex;
-      if (action === "prev" && newIndex > 0) newIndex--;
-      else if (action === "next" && newIndex < totalVariants - 1) newIndex++;
-      if (newIndex === currentVariantIndex) return;
+      if (action === "prev" && newIndex > 0) {
+        newIndex--;
+      } else if (action === "next" && newIndex < totalVariants - 1) {
+        newIndex++;
+      }
+      if (newIndex === currentVariantIndex) {
+        return;
+      }
       setSelectedVariantId(newIndex > 0 ? (allVariants[newIndex - 1]?.id ?? null) : null);
       props.onVariantChanged?.(message.id);
     } else if (action === "copyImage") {
@@ -281,8 +342,11 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
     } else if (action === "copyImageFromTop") {
       props.onCopyImage?.(message.id, currentMessage.parentId, true);
     } else if (action === "fork") {
-      if (useLegacyActions) setIsForkDialogOpen(true);
-      else props.onFork?.(currentMessage.id);
+      if (useLegacyActions) {
+        setIsForkDialogOpen(true);
+      } else {
+        props.onFork?.(currentMessage.id);
+      }
     } else if (action === "trace") {
       props.onTrace?.(currentMessage.id);
     }
@@ -421,7 +485,7 @@ const AssistantMessageBlocks = ({
   onContinue,
   onToggleCollapse,
 }: {
-  items: AssistantRenderItem[];
+  items: Array<AssistantRenderItem>;
   message: DisplayAssistantMessage;
   threadId: string;
   isReadOnly: boolean;
@@ -449,7 +513,9 @@ const AssistantMessageBlocks = ({
       if ((block.type === "reasoning_content" || block.type === "artifact-thinking") && block.content) {
         return <MessageBlockThink key={item.key} block={block} />;
       }
-      if (block.type === "plan") return <MessageBlockPlan key={item.key} block={block} />;
+      if (block.type === "plan") {
+        return <MessageBlockPlan key={item.key} block={block} />;
+      }
       if (block.type === "tool_call" && !isInternalToolCall(block)) {
         return <MessageBlockToolCall key={item.key} block={block} messageId={message.id} threadId={threadId} />;
       }
@@ -468,15 +534,21 @@ const AssistantMessageBlocks = ({
           />
         );
       }
-      if (isAudioBlock(block))
+      if (isAudioBlock(block)) {
         return <MessageBlockAudio key={item.key} block={block} messageId={message.id} threadId={threadId} />;
-      if (isVideoBlock(block))
+      }
+      if (isVideoBlock(block)) {
         return <MessageBlockVideo key={item.key} block={block} messageId={message.id} threadId={threadId} />;
-      if (block.type === "image")
+      }
+      if (block.type === "image") {
         return <MessageBlockImage key={item.key} block={block} messageId={message.id} threadId={threadId} />;
-      if (block.type === "file_changes")
+      }
+      if (block.type === "file_changes") {
         return <MessageBlockFileChanges key={item.key} block={block} messageId={message.id} threadId={threadId} />;
-      if (block.type === "error") return <MessageBlockError key={item.key} block={block} />;
+      }
+      if (block.type === "error") {
+        return <MessageBlockError key={item.key} block={block} />;
+      }
       return null;
     })}
   </div>

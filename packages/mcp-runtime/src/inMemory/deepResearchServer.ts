@@ -99,9 +99,9 @@ Follow the guidelines below when creating documentation:
 // ReflectionResult: Structure of reflection results submitted by the LLM to the server.
 interface ReflectionResult {
   needs_more_research: boolean; // Whether more research is needed
-  missing_information: string[]; // List of missing information
+  missing_information: Array<string>; // List of missing information
   quality_assessment: string; // Research quality assessment
-  suggested_queries: string[]; // Suggested follow-up queries
+  suggested_queries: Array<string>; // Suggested follow-up queries
   confidence_score: number; // Confidence score (0-1)
 }
 
@@ -116,7 +116,7 @@ interface SearchResult {
 // QuerySearchResult: Multiple search results for a single query.
 interface QuerySearchResult {
   query: string;
-  results: SearchResult[];
+  results: Array<SearchResult>;
 }
 
 // ResearchSession: Data structure for a research session.
@@ -124,9 +124,9 @@ interface ResearchSession {
   session_id: string;
   question: string;
   iteration: number; // Session iteration count, maintained by the LLM and updated on reflection submission
-  search_results: QuerySearchResult[]; // Stores all search queries and their results
-  reflections: ReflectionResult[]; // Stores all reflection results submitted by the LLM
-  suggested_queries: string[]; // Queries suggested by the LLM after the last reflection
+  search_results: Array<QuerySearchResult>; // Stores all search queries and their results
+  reflections: Array<ReflectionResult>; // Stores all reflection results submitted by the LLM
+  suggested_queries: Array<string>; // Queries suggested by the LLM after the last reflection
 
   // last_reflected_search_index: Index into search_results that the LLM last processed during reflection.
   // Enables incremental data delivery; new data is provided starting after this index on the next request.
@@ -222,7 +222,9 @@ export class DeepResearchServer {
     // A per-request instance (shared sessions) is released right after its
     // request, so it would never fire; expired sessions are swept when a new
     // one is created instead.
-    if (this.ownsSessions) this.startCleanupTimer(); // Start session cleanup timer
+    if (this.ownsSessions) {
+      this.startCleanupTimer();
+    } // Start session cleanup timer
   }
 
   // Start the server and connect the transport layer
@@ -243,7 +245,7 @@ export class DeepResearchServer {
   // Clean up expired research sessions
   private cleanupExpiredSessions(): void {
     const now = new Date();
-    const expiredSessions: string[] = [];
+    const expiredSessions: Array<string> = [];
 
     for (const [sessionId, session] of this.researchSessions.entries()) {
       if (now.getTime() - session.last_accessed_at.getTime() > this.SESSION_TIMEOUT) {
@@ -282,7 +284,9 @@ export class DeepResearchServer {
 
   // Create a new research session
   private createSession(question: string): ResearchSession {
-    if (!this.ownsSessions) this.cleanupExpiredSessions();
+    if (!this.ownsSessions) {
+      this.cleanupExpiredSessions();
+    }
     const sessionId = nanoid(); // Generate a unique session ID
     const session: ResearchSession = {
       session_id: sessionId,
@@ -554,8 +558,7 @@ Output strictly as JSON. Do not include any additional explanation.
       total_results: session.search_results.reduce((sum, sr) => sum + sr.results.length, 0),
       reflections: session.reflections, // All previous LLM reflection results
       // Final confidence is taken from the last reflection
-      final_confidence:
-        session.reflections.length > 0 ? session.reflections[session.reflections.length - 1].confidence_score : 0.5, // Defaults to 0.5 if no reflections
+      final_confidence: session.reflections.at(-1)?.confidence_score ?? 0.5,
     };
 
     const locale = this.deps?.getLanguage?.() || "zh-CN"; // Get user language setting
@@ -651,7 +654,7 @@ Please ensure:
             Authorization: `Bearer ${this.bochaApiKey}`,
             "Content-Type": "application/json",
           },
-          timeout: 30000, // 30-second timeout
+          timeout: 30_000, // 30-second timeout
         },
       );
 

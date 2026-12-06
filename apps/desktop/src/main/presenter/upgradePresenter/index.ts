@@ -1,5 +1,5 @@
 import { app, shell } from "electron";
-import { IUpgradePresenter, UpdateStatus, UpdateProgress, IConfigPresenter } from "@argos/shared/presenter";
+import type { IUpgradePresenter, UpdateStatus, UpdateProgress, IConfigPresenter } from "@argos/shared/presenter";
 import { eventBus, SendTarget } from "#/eventbus";
 import { UPDATE_EVENTS, WINDOW_EVENTS } from "#/events";
 import { presenter } from "#/presenter";
@@ -7,8 +7,8 @@ import { publishArgosEvent } from "#/routes/publishArgosEvent";
 import electronUpdater from "electron-updater";
 import type { UpdateInfo } from "electron-updater";
 import { compare } from "compare-versions";
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 import { createLogger } from "@argos/shared/logger";
 
 const log = createLogger("Upgrade");
@@ -53,10 +53,16 @@ const buildReleaseUrl = (version: string): string => {
   return `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/tag/${formatTagVersion(version)}`;
 };
 
-const formatReleaseNotes = (notes?: string | ReleaseNoteItem[] | null): string => {
-  if (!notes) return "";
-  if (typeof notes === "string") return notes;
-  if (!Array.isArray(notes)) return String(notes);
+const formatReleaseNotes = (notes?: string | Array<ReleaseNoteItem> | null): string => {
+  if (!notes) {
+    return "";
+  }
+  if (typeof notes === "string") {
+    return notes;
+  }
+  if (!Array.isArray(notes)) {
+    return String(notes);
+  }
   const blocks = notes
     .map((note) => {
       const title = note.version ? `## ${note.version}` : "";
@@ -192,8 +198,8 @@ export class UpgradePresenter implements IUpgradePresenter {
         } else if (compare(remoteVersion, currentVersion, "<=")) {
           isDowngradeOrSame = true;
         }
-      } catch (e) {
-        log.warn("Version comparison failed; skipping this update prompt", currentVersion, remoteVersion, e);
+      } catch (error) {
+        log.warn("Version comparison failed; skipping this update prompt", currentVersion, remoteVersion, error);
         isDowngradeOrSame = true;
       }
 
@@ -332,8 +338,8 @@ export class UpgradePresenter implements IUpgradePresenter {
         if (fs.existsSync(this._updateMarkerPath)) {
           fs.unlinkSync(this._updateMarkerPath);
         }
-      } catch (e) {
-        log.error("Failed to delete update marker file", e);
+      } catch (error_) {
+        log.error("Failed to delete update marker file", error_);
       }
     }
   }
@@ -543,15 +549,15 @@ export class UpgradePresenter implements IUpgradePresenter {
       setTimeout(() => {
         log.info("Update installation timeout, force quit");
         app.quit(); // Exit trigger: upgrade
-      }, 30000);
-    } catch (e) {
-      log.error("Failed to start update installation flow", e);
+      }, 30_000);
+    } catch (error) {
+      log.error("Failed to start update installation flow", error);
       this.setUpdatingFlag(false);
 
       log.info("Resetting application quitting flag after update error");
       eventBus.sendToMain(WINDOW_EVENTS.SET_APPLICATION_QUITTING, { isQuitting: false });
 
-      this.emitError(e instanceof Error ? e.message : String(e));
+      this.emitError(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -636,9 +642,9 @@ export class UpgradePresenter implements IUpgradePresenter {
 
       this._doQuitAndInstall();
       return true;
-    } catch (e) {
-      log.error("Restart for update failed", e);
-      this.emitError(e instanceof Error ? e.message : String(e));
+    } catch (error) {
+      log.error("Restart for update failed", error);
+      this.emitError(error instanceof Error ? error.message : String(error));
       return false;
     }
   }
@@ -653,9 +659,9 @@ export class UpgradePresenter implements IUpgradePresenter {
         app.relaunch();
         app.exit();
       }, 1000);
-    } catch (e) {
-      log.error("Restart failed", e);
-      this.emitError(e instanceof Error ? e.message : String(e));
+    } catch (error) {
+      log.error("Restart failed", error);
+      this.emitError(error instanceof Error ? error.message : String(error));
     }
   }
 

@@ -2,8 +2,8 @@ import type { ChannelAdapterConfig, SendMessageOptions } from "../../types/chann
 import { ChannelAdapter } from "../../channelAdapter";
 import type { TelegramPollerStatusSnapshot, TelegramTransportTarget } from "../../types";
 import { RemoteAuthGuard } from "../../services/remoteAuthGuard";
-import { RemoteBindingStore } from "../../services/remoteBindingStore";
-import { RemoteConversationRunner } from "../../services/remoteConversationRunner";
+import type { RemoteBindingStore } from "../../services/remoteBindingStore";
+import type { RemoteConversationRunner } from "../../services/remoteConversationRunner";
 import { RemoteCommandRouter } from "../../services/remoteCommandRouter";
 import { TelegramClient } from "../../telegram/telegramClient";
 import { TelegramParser } from "../../telegram/telegramParser";

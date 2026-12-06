@@ -1,11 +1,13 @@
-import { type FC } from "react";
+import type { FC } from "react";
 interface MessageInfoProps {
   name: string;
   timestamp: number;
 }
 export const MessageInfo: FC<MessageInfoProps> = ({ name, timestamp }) => {
   const formattedTime = (() => {
-    if (!timestamp) return "";
+    if (!timestamp) {
+      return "";
+    }
     const date = new Date(timestamp);
     return date.toLocaleTimeString("zh-CN", {
       hour: "2-digit",

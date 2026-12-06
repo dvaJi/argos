@@ -56,7 +56,7 @@ export default function GuidedOnboardingOverlay({
 }: GuidedOnboardingOverlayProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const { spotlightRect, viewportWidth, viewportHeight, pathD, cutoutPathD } = useOnBoarding(targetEl, {
-    visible: visible,
+    visible,
   });
   const [panelActualHeight, setPanelActualHeight] = useState(0);
   useLayoutEffect(() => {
@@ -81,8 +81,12 @@ export default function GuidedOnboardingOverlay({
     const aboveTop = Math.max(16, rect.y - panelHeightEstimate - 18);
     const belowTop = Math.min(maxPanelTop, desiredTop);
     const panelTop = (() => {
-      if (preferredPanelPlacement === "above") return aboveTop;
-      if (preferredPanelPlacement === "below") return belowTop;
+      if (preferredPanelPlacement === "above") {
+        return aboveTop;
+      }
+      if (preferredPanelPlacement === "below") {
+        return belowTop;
+      }
       const placeAbove = desiredTop + panelHeightEstimate > viewportHeight - 16;
       return placeAbove ? aboveTop : belowTop;
     })();
@@ -93,7 +97,9 @@ export default function GuidedOnboardingOverlay({
       width: `${panelWidth}px`,
     };
   })();
-  if (!visible) return null;
+  if (!visible) {
+    return null;
+  }
   // z-40: below popups (z-50), so menus a step asks the user to open render
   // above the backdrop and panel; still above page chrome.
   // window-no-drag-region: hosts render this inside a desktop drag region, and

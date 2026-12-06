@@ -1,4 +1,4 @@
-import { LifecycleHook } from "@argos/shared/presenter";
+import type { LifecycleHook } from "@argos/shared/presenter";
 import { LifecyclePhase } from "@argos/shared/lifecycle";
 import { getSidecarHandle } from "../init/daemonSidecarHook";
 

@@ -79,7 +79,7 @@ export class ArgosClient {
   private socket: WebSocket | null = null;
   private eventListeners = new Set<EventListener>();
   private statusListeners = new Set<StatusListener>();
-  private subscribedEvents: string[] = [];
+  private subscribedEvents: Array<string> = [];
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempt = 0;
   private closed = false;
@@ -123,7 +123,7 @@ export class ArgosClient {
   readonly getStatus = (): ConnectionStatus => this.status;
 
   /** Open the event socket and keep it open (with backoff) until close(). */
-  connect(events: string[]): void {
+  connect(events: Array<string>): void {
     this.subscribedEvents = events;
     this.closed = false;
     void this.openSocket();
@@ -131,20 +131,28 @@ export class ArgosClient {
 
   close(): void {
     this.closed = true;
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+    }
     this.socket?.close();
     this.socket = null;
     this.setStatus("offline");
   }
 
   private setStatus(status: ConnectionStatus) {
-    if (this.status === status) return;
+    if (this.status === status) {
+      return;
+    }
     this.status = status;
-    for (const listener of this.statusListeners) listener(status);
+    for (const listener of this.statusListeners) {
+      listener(status);
+    }
   }
 
   private async openSocket(): Promise<void> {
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
     this.setStatus("connecting");
     let ticket: string;
     try {
@@ -156,19 +164,25 @@ export class ArgosClient {
         this.setStatus("revoked");
         return;
       }
-      if (!body?.ok || !body.ticket) throw new Error("ticket");
+      if (!body?.ok || !body.ticket) {
+        throw new Error("ticket");
+      }
       ticket = body.ticket;
     } catch {
       this.scheduleReconnect();
       return;
     }
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
 
     const socketUrl = `${this.origin.replace(/^http/, "ws")}/api/v1/events?ticket=${encodeURIComponent(ticket)}`;
     const socket = new WebSocket(socketUrl);
     this.socket = socket;
     socket.addOnMessageReceivedListener((data) => {
-      if (typeof data !== "string") return;
+      if (typeof data !== "string") {
+        return;
+      }
       let message: any;
       try {
         message = JSON.parse(data);
@@ -179,25 +193,37 @@ export class ArgosClient {
         this.reconnectAttempt = 0;
         this.setStatus("online");
       } else if (message.type === "event" && typeof message.name === "string") {
-        for (const listener of this.eventListeners) listener(message.name, message.payload);
+        for (const listener of this.eventListeners) {
+          listener(message.name, message.payload);
+        }
       }
     });
     socket.addOnOpenedListener(() => {
-      socket.send(JSON.stringify({ type: "subscribe", events: this.subscribedEvents })).catch(() => {});
+      socket
+        .send(JSON.stringify({ type: "subscribe", events: this.subscribedEvents }))
+        .catch((error: unknown) => console.error("[background]", error));
     });
     socket.addOnClosedListener(() => {
-      if (this.socket !== socket) return;
+      if (this.socket !== socket) {
+        return;
+      }
       this.socket = null;
-      if (this.status !== "revoked") this.scheduleReconnect();
+      if (this.status !== "revoked") {
+        this.scheduleReconnect();
+      }
     });
   }
 
   private scheduleReconnect() {
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
     this.setStatus("offline");
     const delay = Math.min(1000 * 2 ** this.reconnectAttempt, 15_000);
     this.reconnectAttempt += 1;
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+    }
     this.reconnectTimer = setTimeout(() => void this.openSocket(), delay);
   }
 }

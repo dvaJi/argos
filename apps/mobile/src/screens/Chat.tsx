@@ -8,13 +8,14 @@ import {
   View,
   useKeyboardInset,
   useSafeAreaInsets,
-  type ListRenderers,
-  type TextInputRef,
 } from "nitro-ui-renderer";
-import { DEFAULT_AGENT_ID, type AgentSummary } from "../lib/agents";
+import type { ListRenderers, TextInputRef } from "nitro-ui-renderer";
+import { DEFAULT_AGENT_ID } from "../lib/agents";
+import type { AgentSummary } from "../lib/agents";
 import type { ChatMessage, Interaction } from "../lib/chatModel";
 import { useServer } from "../lib/server";
-import { useArgosChat, type InteractionResponse, type NewChatOptions } from "../lib/useArgosChat";
+import { useArgosChat } from "../lib/useArgosChat";
+import type { InteractionResponse, NewChatOptions } from "../lib/useArgosChat";
 import { InteractionCard } from "../ui/InteractionCard";
 import { Markdown } from "../ui/Markdown";
 import { Pressable } from "../ui/Pressable";
@@ -67,10 +68,12 @@ export function ChatScreen() {
     }),
     [respond],
   );
-  const last = messages[messages.length - 1];
+  const last = messages.at(-1);
 
   function submit(text: string) {
-    if (!text.trim() || busy) return;
+    if (!text.trim() || busy) {
+      return;
+    }
     inputRef.current?.setText("");
     setDraft("");
     void send(text);
@@ -187,7 +190,7 @@ function NewChatPanel({
   onToggleAsk,
   onPick,
 }: {
-  agents: AgentSummary[];
+  agents: Array<AgentSummary>;
   agentId: string;
   onSelectAgent: (id: string) => void;
   askBeforeChanges: boolean;

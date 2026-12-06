@@ -20,7 +20,7 @@ export type WorkspaceFileNode = {
   /** Whether it's a directory */
   isDirectory: boolean;
   /** Child nodes (directories only) */
-  children?: WorkspaceFileNode[];
+  children?: Array<WorkspaceFileNode>;
   /** Whether expanded (frontend state) */
   expanded?: boolean;
 };
@@ -72,7 +72,7 @@ export type WorkspaceGitState = {
   branch: string | null;
   ahead: number;
   behind: number;
-  changes: WorkspaceGitFileChange[];
+  changes: Array<WorkspaceGitFileChange>;
 };
 
 export type WorkspaceGitDiff = {
@@ -188,14 +188,14 @@ export interface IWorkspacePresenter {
    * @param dirPath Directory path
    * @returns Array of file tree nodes (directories have children = undefined)
    */
-  readDirectory(dirPath: string): Promise<WorkspaceFileNode[]>;
+  readDirectory(dirPath: string): Promise<Array<WorkspaceFileNode>>;
 
   /**
    * Expand a directory to load its children (lazy loading)
    * @param dirPath Directory path to expand
    * @returns Array of child file tree nodes
    */
-  expandDirectory(dirPath: string): Promise<WorkspaceFileNode[]>;
+  expandDirectory(dirPath: string): Promise<Array<WorkspaceFileNode>>;
 
   /**
    * Reveal a file or directory in the system file manager
@@ -243,11 +243,11 @@ export interface IWorkspacePresenter {
   listGitBranches(workspacePath: string): Promise<{
     isRepo: boolean;
     defaultBranch: string | null;
-    branches: WorkspaceGitBranch[];
+    branches: Array<WorkspaceGitBranch>;
   }>;
 
   /** List the git worktrees registered for the repo containing `workspacePath`. */
-  listGitWorktrees(workspacePath: string): Promise<WorkspaceGitWorktree[]>;
+  listGitWorktrees(workspacePath: string): Promise<Array<WorkspaceGitWorktree>>;
 
   /**
    * Create an isolated git worktree based on an explicit branch ref (`baseBranch`,
@@ -278,7 +278,7 @@ export interface IWorkspacePresenter {
    * @param workspacePath Workspace directory path
    * @param query Search query (plain string)
    */
-  searchFiles(workspacePath: string, query: string): Promise<WorkspaceFileNode[]>;
+  searchFiles(workspacePath: string, query: string): Promise<Array<WorkspaceFileNode>>;
 
   /**
    * Read raw UTF-8 text of a file for editing. Returns null content for binary,

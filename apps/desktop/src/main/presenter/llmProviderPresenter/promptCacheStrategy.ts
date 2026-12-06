@@ -1,6 +1,7 @@
-import { createHash } from "crypto";
+import { createHash } from "node:crypto";
 import type { MCPToolDefinition } from "@argos/shared/presenter";
-import { resolvePromptCacheMode, type PromptCacheMode } from "@argos/backend-core";
+import { resolvePromptCacheMode } from "@argos/backend-core";
+import type { PromptCacheMode } from "@argos/backend-core";
 
 type PromptCacheApiType = "openai_chat" | "openai_responses" | "anthropic";
 type PromptCacheTtl = "5m";
@@ -21,8 +22,8 @@ export interface ResolvePromptCachePlanParams {
   providerId: string;
   apiType: PromptCacheApiType;
   modelId: string;
-  messages: unknown[];
-  tools?: MCPToolDefinition[];
+  messages: Array<unknown>;
+  tools?: Array<MCPToolDefinition>;
   conversationId?: string;
 }
 
@@ -68,7 +69,7 @@ function buildPromptCacheKey(providerId: string, modelId: string, conversationId
   return `argos:${normalizeId(providerId)}:${normalizeId(modelId)}:${digest}`;
 }
 
-function findOpenAIChatBreakpoint(messages: PromptCacheOpenAIMessage[]): PromptCacheBreakpointPlan | undefined {
+function findOpenAIChatBreakpoint(messages: Array<PromptCacheOpenAIMessage>): PromptCacheBreakpointPlan | undefined {
   let prefixEnd = messages.length;
 
   while (prefixEnd > 0) {
@@ -109,7 +110,7 @@ function findOpenAIChatBreakpoint(messages: PromptCacheOpenAIMessage[]): PromptC
   return undefined;
 }
 
-function findAnthropicBreakpoint(messages: PromptCacheAnthropicMessage[]): PromptCacheBreakpointPlan | undefined {
+function findAnthropicBreakpoint(messages: Array<PromptCacheAnthropicMessage>): PromptCacheBreakpointPlan | undefined {
   let prefixEnd = messages.length;
 
   while (prefixEnd > 0) {
@@ -174,8 +175,8 @@ export function resolvePromptCachePlan(params: ResolvePromptCachePlanParams): Pr
 
   const breakpointPlan =
     params.apiType === "anthropic"
-      ? findAnthropicBreakpoint(params.messages as PromptCacheAnthropicMessage[])
-      : findOpenAIChatBreakpoint(params.messages as PromptCacheOpenAIMessage[]);
+      ? findAnthropicBreakpoint(params.messages as Array<PromptCacheAnthropicMessage>)
+      : findOpenAIChatBreakpoint(params.messages as Array<PromptCacheOpenAIMessage>);
 
   return {
     mode,
@@ -185,9 +186,9 @@ export function resolvePromptCachePlan(params: ResolvePromptCachePlanParams): Pr
 }
 
 export function applyOpenAIChatExplicitCacheBreakpoint(
-  messages: PromptCacheOpenAIMessage[],
+  messages: Array<PromptCacheOpenAIMessage>,
   plan: PromptCachePlan,
-): PromptCacheOpenAIMessage[] {
+): Array<PromptCacheOpenAIMessage> {
   if (plan.mode !== "anthropic_explicit" || !plan.breakpointPlan) {
     return messages;
   }
@@ -241,9 +242,9 @@ export function applyOpenAIChatExplicitCacheBreakpoint(
 }
 
 export function applyAnthropicExplicitCacheBreakpoint(
-  messages: PromptCacheAnthropicMessage[],
+  messages: Array<PromptCacheAnthropicMessage>,
   plan: PromptCachePlan,
-): PromptCacheAnthropicMessage[] {
+): Array<PromptCacheAnthropicMessage> {
   if (plan.mode !== "anthropic_explicit" || !plan.breakpointPlan) {
     return messages;
   }

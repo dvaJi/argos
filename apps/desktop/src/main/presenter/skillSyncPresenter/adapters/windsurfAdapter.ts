@@ -108,7 +108,7 @@ export class WindsurfAdapter implements IFormatAdapter {
   /**
    * Extract name from title (removing " Workflow" suffix)
    */
-  private extractName(lines: string[], context: ParseContext): string {
+  private extractName(lines: Array<string>, context: ParseContext): string {
     const titleLine = lines.find((line) => line.startsWith("# "));
 
     if (titleLine) {
@@ -128,7 +128,7 @@ export class WindsurfAdapter implements IFormatAdapter {
   /**
    * Extract description from text between title and ## Steps
    */
-  private extractDescription(lines: string[]): string {
+  private extractDescription(lines: Array<string>): string {
     const titleIndex = lines.findIndex((line) => line.startsWith("# "));
     const stepsIndex = lines.findIndex((line) => line.trim() === "## Steps");
 
@@ -156,7 +156,7 @@ export class WindsurfAdapter implements IFormatAdapter {
   /**
    * Extract steps section as instructions
    */
-  private extractStepsSection(lines: string[], fullContent: string): string {
+  private extractStepsSection(lines: Array<string>, fullContent: string): string {
     const stepsIndex = lines.findIndex((line) => line.trim() === "## Steps");
 
     if (stepsIndex >= 0) {
@@ -182,10 +182,10 @@ export class WindsurfAdapter implements IFormatAdapter {
   private titleToName(title: string): string {
     return title
       .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "");
+      .replaceAll(/[^a-z0-9\s-]/g, "")
+      .replaceAll(/\s+/g, "-")
+      .replaceAll(/-+/g, "-")
+      .replaceAll(/^-|-$/g, "");
   }
 
   /**

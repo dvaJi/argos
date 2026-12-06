@@ -9,12 +9,13 @@ import type {
 import { QQBOT_REMOTE_COMMANDS, buildQQBotBindingMeta, buildQQBotEndpointKey } from "../types";
 import type { RemoteConversationExecution } from "./remoteConversationRunner";
 import { buildPendingInteractionText } from "./pendingInteractionPrompt";
-import { QQBotAuthGuard, type QQBotAuthResult } from "./qqbotAuthGuard";
-import { RemoteBindingStore } from "./remoteBindingStore";
-import { RemoteConversationRunner } from "./remoteConversationRunner";
+import type { QQBotAuthGuard } from "./qqbotAuthGuard";
+import type { QQBotAuthResult } from "./qqbotAuthGuard";
+import type { RemoteBindingStore } from "./remoteBindingStore";
+import type { RemoteConversationRunner } from "./remoteConversationRunner";
 
 export interface QQBotCommandRouteResult {
-  replies: string[];
+  replies: Array<string>;
   conversation?: RemoteConversationExecution;
 }
 
@@ -340,7 +341,7 @@ export class QQBotCommandRouter {
           ? "Reply with your answer in your next message."
           : this.describeInteractionResponse(interaction, response),
       ],
-      ...(result.execution ? { conversation: result.execution } : {}),
+      ...(result.execution && { conversation: result.execution }),
     };
   }
 
@@ -420,7 +421,7 @@ export class QQBotCommandRouter {
     return "Reply with your answer in a new message.";
   }
 
-  private formatModelOverview(session: SessionWithState, providers: TelegramModelProviderOption[]): string {
+  private formatModelOverview(session: SessionWithState, providers: Array<TelegramModelProviderOption>): string {
     return [
       `Session: ${this.formatSessionLabel(session)}`,
       `Current model: ${session.modelId ?? "none"}`,
@@ -434,7 +435,7 @@ export class QQBotCommandRouter {
     ].join("\n");
   }
 
-  private formatAgentOverview(session: SessionWithState, agents: TelegramAgentOption[]): string {
+  private formatAgentOverview(session: SessionWithState, agents: Array<TelegramAgentOption>): string {
     return [
       `Session: ${this.formatSessionLabel(session)}`,
       `Current agent: ${session.agentId || "none"}`,

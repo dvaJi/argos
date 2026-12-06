@@ -1,21 +1,20 @@
-import {
-  REMOTE_CONVERSATION_POLL_TIMEOUT_MS,
-  TELEGRAM_STREAM_POLL_INTERVAL_MS,
-  buildQQBotEndpointKey,
-  type RemoteDeliverySegment,
-  type QQBotInboundMessage,
-  type QQBotRuntimeStatusSnapshot,
-  type QQBotTransportTarget,
+import { REMOTE_CONVERSATION_POLL_TIMEOUT_MS, TELEGRAM_STREAM_POLL_INTERVAL_MS, buildQQBotEndpointKey } from "../types";
+import type {
+  RemoteDeliverySegment,
+  QQBotInboundMessage,
+  QQBotRuntimeStatusSnapshot,
+  QQBotTransportTarget,
 } from "../types";
-import { RemoteBindingStore } from "../services/remoteBindingStore";
+import type { RemoteBindingStore } from "../services/remoteBindingStore";
 import { REMOTE_NO_RESPONSE_TEXT } from "../services/remoteBlockRenderer";
 import type { QQBotCommandRouteResult } from "../services/qqbotCommandRouter";
-import { QQBotCommandRouter } from "../services/qqbotCommandRouter";
+import type { QQBotCommandRouter } from "../services/qqbotCommandRouter";
 import type { RemoteConversationExecution } from "../services/remoteConversationRunner";
 import { buildPendingInteractionText } from "../services/pendingInteractionPrompt";
-import { QQBotClient } from "./qqbotClient";
-import { QQBotGatewaySession, type QQBotGatewayBotUser } from "./qqbotGatewaySession";
-import { QQBotParser } from "./qqbotParser";
+import type { QQBotClient } from "./qqbotClient";
+import { QQBotGatewaySession } from "./qqbotGatewaySession";
+import type { QQBotGatewayBotUser } from "./qqbotGatewaySession";
+import type { QQBotParser } from "./qqbotParser";
 
 const QQBOT_INBOUND_DEDUP_LIMIT = 500;
 const QQBOT_INBOUND_DEDUP_TTL_MS = 10 * 60 * 1000;
@@ -33,7 +32,7 @@ type QQBotRuntimeDeps = {
   router: QQBotCommandRouter;
   bindingStore: RemoteBindingStore;
   logger?: {
-    error: (...params: unknown[]) => void;
+    error: (...params: Array<unknown>) => void;
   };
   onStatusChange?: (snapshot: QQBotRuntimeStatusSnapshot) => void;
   onFatalError?: (message: string) => void;
@@ -44,13 +43,13 @@ type QQBotProcessedInboundEntry = {
 };
 
 type QQBotPendingProcessBatch = {
-  keys: string[];
+  keys: Array<string>;
   ready: boolean;
 };
 
 type QQBotToolBufferState = {
   sourceMessageId: string | null;
-  pendingProcessSegments: QQBotPendingProcessBatch[];
+  pendingProcessSegments: Array<QQBotPendingProcessBatch>;
   lastProcessTextByKey: Map<string, string>;
   flushedProcessKeys: Set<string>;
 };
@@ -392,7 +391,7 @@ export class QQBotRuntime {
   private getSnapshotDeliverySegments(
     snapshot: Awaited<ReturnType<RemoteConversationExecution["getSnapshot"]>>,
     sourceMessageId: string | null,
-  ): RemoteDeliverySegment[] {
+  ): Array<RemoteDeliverySegment> {
     if (snapshot.deliverySegments !== undefined) {
       return snapshot.deliverySegments.filter((segment) => segment.text.trim().length > 0);
     }
@@ -401,7 +400,7 @@ export class QQBotRuntime {
       return [];
     }
 
-    const segments: RemoteDeliverySegment[] = [];
+    const segments: Array<RemoteDeliverySegment> = [];
     const traceText = snapshot.traceText?.trim() || "";
     const answerText = snapshot.text?.trim() || "";
 
@@ -429,7 +428,7 @@ export class QQBotRuntime {
   private syncToolBuffer(
     endpointKey: string,
     sourceMessageId: string | null,
-    segments: RemoteDeliverySegment[],
+    segments: Array<RemoteDeliverySegment>,
     options: {
       flushTrailingBatch: boolean;
     },
@@ -439,8 +438,8 @@ export class QQBotRuntime {
       return null;
     }
 
-    const pendingProcessSegments: QQBotPendingProcessBatch[] = [];
-    let currentBatchKeys: string[] = [];
+    const pendingProcessSegments: Array<QQBotPendingProcessBatch> = [];
+    let currentBatchKeys: Array<string> = [];
 
     for (const segment of segments) {
       if (segment.sourceMessageId !== state.sourceMessageId) {
@@ -553,9 +552,9 @@ export class QQBotRuntime {
     return `${nextSourceMessageId}:${key.slice(previousPrefix.length)}`;
   }
 
-  private dedupeKeysInOrder(keys: string[]): string[] {
+  private dedupeKeysInOrder(keys: Array<string>): Array<string> {
     const seenKeys = new Set<string>();
-    const dedupedKeys: string[] = [];
+    const dedupedKeys: Array<string> = [];
 
     for (const key of keys) {
       if (seenKeys.has(key)) {
@@ -593,7 +592,7 @@ export class QQBotRuntime {
       return false;
     }
 
-    const retainedBatches: QQBotPendingProcessBatch[] = [];
+    const retainedBatches: Array<QQBotPendingProcessBatch> = [];
     let didFlushProcessOutput = false;
 
     for (let index = 0; index < state.pendingProcessSegments.length; index += 1) {

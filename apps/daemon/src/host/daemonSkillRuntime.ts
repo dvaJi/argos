@@ -2,7 +2,8 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import matter from "gray-matter";
-import { SkillPresenter, type SkillHostPorts } from "@argos/skills-runtime";
+import { SkillPresenter } from "@argos/skills-runtime";
+import type { SkillHostPorts } from "@argos/skills-runtime";
 import type { SkillMetadata } from "@argos/shared/types/skill";
 import type { IEventPublisher } from "@argos/backend-core";
 
@@ -11,7 +12,7 @@ type SessionRepositoryPort = {
 };
 
 type StoredSkillSessionState = {
-  activeSkills: string[];
+  activeSkills: Array<string>;
   updatedAt: number;
 };
 
@@ -20,12 +21,19 @@ class DaemonSkillSessionStateStore {
 
   constructor(private readonly filePath: string) {}
 
-  getSkills(conversationId: string): string[] {
+  getSkills(conversationId: string): Array<string> {
     return [...(this.load().get(conversationId)?.activeSkills ?? [])];
   }
 
-  setSkills(conversationId: string, skills: string[]): void {
-    const normalized = Array.from(new Set(skills.map((skill) => skill.trim()).filter(Boolean)));
+  setSkills(conversationId: string, skills: Array<string>): void {
+    const normalized = Array.from(
+      new Set(
+        skills.flatMap((skill) => {
+          const trimmed = skill.trim();
+          return trimmed ? [trimmed] : [];
+        }),
+      ),
+    );
     this.load().set(conversationId, { activeSkills: normalized, updatedAt: Date.now() });
     this.save();
   }
@@ -42,9 +50,9 @@ class DaemonSkillSessionStateStore {
 
     try {
       // bun-file-io-exception: sync StoreLike-style port consumed synchronously by SkillPresenter.
-      const parsed = JSON.parse(fs.readFileSync(this.filePath, "utf-8")) as Record<
+      const parsed = JSON.parse(fs.readFileSync(this.filePath, "utf8")) as Record<
         string,
-        StoredSkillSessionState | string[]
+        StoredSkillSessionState | Array<string>
       >;
       for (const [conversationId, value] of Object.entries(parsed)) {
         if (Array.isArray(value)) {
@@ -86,14 +94,18 @@ async function discoverSkillsInline(input: {
   skillsDir: string;
   sidecarDirName: string;
   maxDepth: number;
-}): Promise<{ skills: SkillMetadata[]; warnings: unknown[] }> {
-  const skills: SkillMetadata[] = [];
-  const warnings: unknown[] = [];
-  if (!fs.existsSync(input.skillsDir)) return { skills, warnings };
+}): Promise<{ skills: Array<SkillMetadata>; warnings: Array<unknown> }> {
+  const skills: Array<SkillMetadata> = [];
+  const warnings: Array<unknown> = [];
+  if (!fs.existsSync(input.skillsDir)) {
+    return { skills, warnings };
+  }
 
   const walk = async (dir: string, depth: number) => {
-    if (depth > input.maxDepth) return;
-    let entries: string[];
+    if (depth > input.maxDepth) {
+      return;
+    }
+    let entries: Array<string>;
     try {
       entries = fs.readdirSync(dir);
     } catch {
@@ -171,7 +183,7 @@ export class DaemonSkillRuntime {
       {
         hasNewSession: async (conversationId: string) => Boolean(await deps.sessionRepository.get(conversationId)),
         getPersistedNewSessionSkills: (conversationId: string) => stateStore.getSkills(conversationId),
-        setPersistedNewSessionSkills: (conversationId: string, skills: string[]) =>
+        setPersistedNewSessionSkills: (conversationId: string, skills: Array<string>) =>
           stateStore.setSkills(conversationId, skills),
         repairImportedLegacySessionSkills: async (conversationId: string) =>
           (await deps.sessionRepository.get(conversationId)) ? stateStore.getSkills(conversationId) : [],

@@ -1,5 +1,4 @@
 import { Worker } from "node:worker_threads";
-import { fileURLToPath } from "node:url";
 
 type InlineJsonWorkerResponse<T> =
   | {
@@ -41,7 +40,7 @@ export async function runInlineJsonWorker<TInput, TOutput>({
     let settled = false;
     const wrappedSource = `
 const { createRequire } = require('node:module')
-globalThis.__inlineWorkerRequire = createRequire(${JSON.stringify(fileURLToPath(import.meta.url))})
+globalThis.__inlineWorkerRequire = createRequire(${JSON.stringify(import.meta.filename)})
 ${source}
 `;
 
@@ -77,9 +76,9 @@ ${source}
     };
 
     const handleAbort = () => {
-      worker
+      void worker
         .terminate()
-        .catch(() => {})
+        .catch((error: unknown) => console.error("[background] worker terminate failed", error))
         .finally(() => {
           settleReject(createAbortError(name));
         });

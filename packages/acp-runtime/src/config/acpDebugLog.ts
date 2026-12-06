@@ -4,7 +4,7 @@ import type { AcpDebugEventEntry, AcpDebugEventKind } from "@argos/shared/presen
 const MAX_DEBUG_EVENTS_PER_AGENT = 300;
 
 export class AcpDebugLog {
-  private readonly eventsByAgent = new Map<string, AcpDebugEventEntry[]>();
+  private readonly eventsByAgent = new Map<string, Array<AcpDebugEventEntry>>();
 
   append(agentId: string, entry: Omit<AcpDebugEventEntry, "id" | "timestamp" | "agentId">): AcpDebugEventEntry {
     const event: AcpDebugEventEntry = {
@@ -26,7 +26,7 @@ export class AcpDebugLog {
     return this.append(agentId, { kind: "lifecycle" as AcpDebugEventKind, action, payload });
   }
 
-  list(agentId: string): AcpDebugEventEntry[] {
+  list(agentId: string): Array<AcpDebugEventEntry> {
     return [...(this.eventsByAgent.get(agentId) ?? [])];
   }
 

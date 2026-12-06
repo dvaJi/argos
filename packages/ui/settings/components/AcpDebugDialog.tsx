@@ -17,10 +17,10 @@ interface AcpDebugDialogProps {
 function createDebugSessionId() {
   return `debug-${nanoid(6)}`;
 }
-const methodOptions: {
+const methodOptions: Array<{
   value: AcpDebugRequest["action"];
   label: string;
-}[] = [
+}> = [
   {
     value: "initialize",
     label: "Initialize",
@@ -88,17 +88,19 @@ export default function AcpDebugDialog({ open, onOpenChange, agentId, agentName 
   const configClient = createConfigClient();
   const [selectedMethod, setSelectedMethod] = useState<AcpDebugRequest["action"]>("newSession");
   const [loading, setLoading] = useState(false);
-  const [events, setEvents] = useState<AcpDebugEventEntry[]>([]);
+  const [events, setEvents] = useState<Array<AcpDebugEventEntry>>([]);
   const [processReady, setProcessReady] = useState(false);
   const [customMethod, setCustomMethod] = useState("");
   const [debugSessionId, setDebugSessionId] = useState(() => createDebugSessionId());
   const seenIds = useRef(new Set<string>());
   const requiresCustomMethod = ["extMethod", "extNotification"].includes(selectedMethod);
   const sortedEvents = events.toSorted((a, b) => b.timestamp - a.timestamp);
-  const appendEvents = (items: AcpDebugEventEntry[]) => {
+  const appendEvents = (items: Array<AcpDebugEventEntry>) => {
     const newItems = items.filter((e) => !seenIds.current.has(e.id));
     newItems.forEach((e) => seenIds.current.add(e.id));
-    if (newItems.length) setEvents((prev) => [...prev, ...newItems]);
+    if (newItems.length) {
+      setEvents((prev) => [...prev, ...newItems]);
+    }
   };
   const stringify = (payload: unknown) => {
     try {
@@ -108,11 +110,21 @@ export default function AcpDebugDialog({ open, onOpenChange, agentId, agentName 
     }
   };
   const eventTone = (kind: AcpDebugEventEntry["kind"]) => {
-    if (kind === "request") return "bg-primary/5 border-primary/30";
-    if (kind === "lifecycle") return "bg-sky-50 dark:bg-sky-950/30 border-sky-200/60";
-    if (kind === "stderr") return "bg-amber-50 dark:bg-amber-950/30 border-amber-200/60";
-    if (kind === "response") return "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200/60";
-    if (kind === "error") return "bg-destructive/10 border-destructive/30";
+    if (kind === "request") {
+      return "bg-primary/5 border-primary/30";
+    }
+    if (kind === "lifecycle") {
+      return "bg-sky-50 dark:bg-sky-950/30 border-sky-200/60";
+    }
+    if (kind === "stderr") {
+      return "bg-amber-50 dark:bg-amber-950/30 border-amber-200/60";
+    }
+    if (kind === "response") {
+      return "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200/60";
+    }
+    if (kind === "error") {
+      return "bg-destructive/10 border-destructive/30";
+    }
     return "bg-muted/40 border-border";
   };
   const eventLabel = (kind: AcpDebugEventEntry["kind"]) => kind;
@@ -145,14 +157,21 @@ export default function AcpDebugDialog({ open, onOpenChange, agentId, agentName 
         sessionId: debugSessionId,
       })
       .then((result) => {
-        if (result?.events?.length) appendEvents(result.events);
-        if (result?.sessionId) setDebugSessionId(result.sessionId);
-        if (result?.status === "ok") setProcessReady(true);
-        if (result?.status === "error" && result.error)
+        if (result?.events?.length) {
+          appendEvents(result.events);
+        }
+        if (result?.sessionId) {
+          setDebugSessionId(result.sessionId);
+        }
+        if (result?.status === "ok") {
+          setProcessReady(true);
+        }
+        if (result?.status === "error" && result.error) {
           toast({
             title: result.error,
             variant: "destructive",
           });
+        }
       })
       .catch((error) =>
         toast({
@@ -178,7 +197,9 @@ export default function AcpDebugDialog({ open, onOpenChange, agentId, agentName 
       )
       .then((initResult) => {
         appendEvents(initResult.events ?? []);
-        if (initResult.status === "error") throw new Error(initResult.error || "Failed");
+        if (initResult.status === "error") {
+          throw new Error(initResult.error || "Failed");
+        }
         setProcessReady(true);
         setSelectedMethod("newSession");
       })
@@ -192,7 +213,9 @@ export default function AcpDebugDialog({ open, onOpenChange, agentId, agentName 
       })
       .finally(() => setLoading(false));
   };
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
   return (
     <div className="fixed inset-0 z-[200] bg-background text-foreground flex flex-col pt-8 min-h-0">
       <header className="flex items-center justify-between px-6 py-4 border-b gap-3">
@@ -228,7 +251,9 @@ export default function AcpDebugDialog({ open, onOpenChange, agentId, agentName 
               disabled={!processReady && method.value !== "initialize"}
               onClick={() => {
                 setSelectedMethod(method.value);
-                if (!["extMethod", "extNotification"].includes(method.value)) setCustomMethod("");
+                if (!["extMethod", "extNotification"].includes(method.value)) {
+                  setCustomMethod("");
+                }
               }}
             >
               <div className="text-sm font-medium leading-tight">{method.label}</div>

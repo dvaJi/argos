@@ -11,9 +11,9 @@ export class SkillTools {
 
   async handleSkillList(
     conversationId?: string,
-    activeSkillNamesOverride?: string[],
+    activeSkillNamesOverride?: Array<string>,
   ): Promise<{
-    skills: SkillListItem[];
+    skills: Array<SkillListItem>;
     pinnedCount: number;
     activeCount: number;
     totalCount: number;

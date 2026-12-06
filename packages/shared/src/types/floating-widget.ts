@@ -21,7 +21,7 @@ export interface FloatingWidgetSessionItem {
 export interface FloatingWidgetSnapshot {
   expanded: boolean;
   activeCount: number;
-  sessions: FloatingWidgetSessionItem[];
+  sessions: Array<FloatingWidgetSessionItem>;
 }
 
 /** Edge the floating widget is docked to. */

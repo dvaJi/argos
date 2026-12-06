@@ -9,7 +9,7 @@ import { modelsChangedEvent, sessionsStatusChangedEvent } from "@argos/shared-co
 import type { ProviderAggregate } from "@argos/shared/types/model-db";
 import { dispatchConfigRoute } from "@argos/backend-core/dispatch/config/configRouteHandler";
 import { processImageOperations } from "./imageProcess";
-import { ProviderImportService } from "@argos/backend-core";
+import type { ProviderImportService } from "@argos/backend-core";
 import { SettingsRouteHandler } from "@argos/backend-core/dispatch/settings/settingsHandler";
 import { createSettingsRouteAdapter } from "@argos/backend-core/dispatch/settings/settingsAdapter";
 import {
@@ -28,7 +28,8 @@ import type { IConfigPresenter } from "@argos/shared/presenter";
 import { resolveDaemonVersion } from "../version";
 import type { DaemonTerminalRuntime } from "../terminal/daemonTerminalRuntime";
 import { diagnoseDaemonSchema, repairDaemonSchema } from "../host/daemonSchemaDiagnostics";
-import { settleSessionForOwnershipChange, type SettleSessionHost } from "../host/sessionSettlement";
+import { settleSessionForOwnershipChange } from "../host/sessionSettlement";
+import type { SettleSessionHost } from "../host/sessionSettlement";
 import type { ToolchainService } from "../host/toolchains/service";
 import { getPiToolDefinitions } from "../host/piToolCatalog";
 import { formatPlanForPrompt, planInputSchema } from "../host/planTool";
@@ -400,7 +401,7 @@ type DaemonAcpSessionExecutionPort = {
   respondAcpAuthElicitation?(
     requestId: string,
     action: "accept" | "decline" | "cancel",
-    content?: Record<string, string | number | boolean | string[]>,
+    content?: Record<string, string | number | boolean | Array<string>>,
   ): Promise<boolean>;
 };
 
@@ -464,21 +465,21 @@ type DaemonMcpConfigPort = {
 };
 
 type DaemonProviderConfigPort = {
-  getDefaultProviders(): unknown[];
+  getDefaultProviders(): Array<unknown>;
   setProviderById(id: string, provider: unknown): void;
   updateProviderAtomic(id: string, updates: unknown): boolean;
   addProviderAtomic(provider: unknown): void;
   removeProviderAtomic(providerId: string): void;
-  reorderProvidersAtomic(providers: unknown[]): void;
-  refreshProviderModels(providerId: string): Promise<unknown[]>;
-  getProviderModelsWithAutoRefresh(providerId: string): Promise<unknown[]>;
-  listOllamaModels(providerId: string): Promise<unknown[]>;
-  listOllamaRunningModels(providerId: string): Promise<unknown[]>;
+  reorderProvidersAtomic(providers: Array<unknown>): void;
+  refreshProviderModels(providerId: string): Promise<Array<unknown>>;
+  getProviderModelsWithAutoRefresh(providerId: string): Promise<Array<unknown>>;
+  listOllamaModels(providerId: string): Promise<Array<unknown>>;
+  listOllamaRunningModels(providerId: string): Promise<Array<unknown>>;
   pullOllamaModel(providerId: string, modelName: string): Promise<boolean>;
   getModelConfig(modelId: string, providerId?: string): unknown;
   setModelConfig(modelId: string, providerId: string, config: unknown): void;
   resetModelConfig(modelId: string, providerId: string): void;
-  getProviderModelConfigs(providerId: string): unknown[];
+  getProviderModelConfigs(providerId: string): Array<unknown>;
   hasUserModelConfig(modelId: string, providerId: string): boolean;
   exportModelConfigs(): Record<string, unknown>;
   importModelConfigs(configs: Record<string, unknown>, overwrite?: boolean): void;
@@ -500,11 +501,11 @@ type DaemonProviderConfigPort = {
 
 /** Map with a bounded number of in-flight tasks (git subprocesses on Windows are expensive). */
 async function mapWithConcurrency<T, R>(
-  items: readonly T[],
+  items: ReadonlyArray<T>,
   limit: number,
   task: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = Array.from({ length: items.length });
+): Promise<Array<R>> {
+  const results: Array<R> = Array.from({ length: items.length });
   let cursor = 0;
   const worker = async () => {
     while (cursor < items.length) {
@@ -533,17 +534,17 @@ type DaemonSessionRepositoryPort = BaseSessionRepository & {
     parentSessionId?: string;
     archived?: "exclude" | "only";
   }): Promise<{
-    records: SessionWithState[];
+    records: Array<SessionWithState>;
     nextCursor: {
       updatedAt: number;
       id: string;
     } | null;
     hasMore: boolean;
   }>;
-  getMany(ids: string[]): Promise<SessionWithState[]>;
+  getMany(ids: Array<string>): Promise<Array<SessionWithState>>;
   listRecentProjectDirs(limit?: number): Promise<Array<{ path: string; lastAccessedAt: number }>>;
   listEnvironmentDirs(): Promise<Array<{ path: string; sessionCount: number; lastUsedAt: number }>>;
-  listProjectSettings(): Promise<unknown[]>;
+  listProjectSettings(): Promise<Array<unknown>>;
   updateProjectSettings(path: string, patch: unknown): Promise<unknown>;
   listMessagesPage(
     sessionId: string,
@@ -560,13 +561,13 @@ type DaemonSessionRepositoryPort = BaseSessionRepository & {
     projectDir: string;
     permissionMode?: "default" | "full_access";
   }): Promise<SessionWithState>;
-  listPendingInputs(sessionId: string): Promise<PendingSessionInputRecord[]>;
+  listPendingInputs(sessionId: string): Promise<Array<PendingSessionInputRecord>>;
   resumePendingQueue(sessionId: string): Promise<void>;
-  getSearchResults(messageId: string, searchId?: string): Promise<unknown[]>;
-  listMessageTraces(messageId: string): Promise<unknown[]>;
-  getViewManifests(sessionId: string): Promise<unknown[]>;
-  getViewLineage(sessionId: string): Promise<unknown[]>;
-  getUsageStatsRows(window: UsageWindow): UsageStatRecord[];
+  getSearchResults(messageId: string, searchId?: string): Promise<Array<unknown>>;
+  listMessageTraces(messageId: string): Promise<Array<unknown>>;
+  getViewManifests(sessionId: string): Promise<Array<unknown>>;
+  getViewLineage(sessionId: string): Promise<Array<unknown>>;
+  getUsageStatsRows(window: UsageWindow): Array<UsageStatRecord>;
 };
 
 function readHeadlessWindowState() {
@@ -640,11 +641,11 @@ function isDesktopOnlyRoute(route: string): boolean {
  */
 async function dispatchRemoteRoute(
   runtime: {
-    listRemoteChannels(): Promise<unknown[]>;
+    listRemoteChannels(): Promise<Array<unknown>>;
     getChannelSettings(channel: string): Promise<unknown>;
     saveChannelSettings(channel: string, settings: unknown): Promise<unknown>;
     getChannelStatus(channel: string): Promise<unknown>;
-    getChannelBindings(channel: string): Promise<unknown[]>;
+    getChannelBindings(channel: string): Promise<Array<unknown>>;
     removeChannelBinding(channel: string, endpointKey: string): Promise<void>;
     removeChannelPrincipal(channel: string, principalId: string): Promise<void>;
     getChannelPairingSnapshot(channel: string): Promise<unknown>;
@@ -780,7 +781,7 @@ function inferMimeType(filePath: string): string {
 }
 
 function buildSearchSnippet(content: string, query: string): string {
-  const normalizedContent = content.replace(/\s+/g, " ").trim();
+  const normalizedContent = content.replaceAll(/\s+/g, " ").trim();
   if (!normalizedContent) {
     return "";
   }
@@ -801,8 +802,8 @@ function buildExportFilename(title: string, format: "markdown" | "html" | "txt" 
   const safeTitle = title
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "")
     .slice(0, 60);
   const extension = format === "markdown" ? "md" : format === "nowledge-mem" ? "txt" : format;
   return `${safeTitle || "session"}.${extension}`;
@@ -823,9 +824,13 @@ function buildExportContent(
   });
   const plainText = [`# ${title}`, "", ...lines].join("\n");
   if (format === "html") {
-    return `<html><body><pre>${plainText.replace(/[&<>]/g, (char) => {
-      if (char === "&") return "&amp;";
-      if (char === "<") return "&lt;";
+    return `<html><body><pre>${plainText.replaceAll(/[&<>]/g, (char) => {
+      if (char === "&") {
+        return "&amp;";
+      }
+      if (char === "<") {
+        return "&lt;";
+      }
       return "&gt;";
     })}</pre></body></html>`;
   }
@@ -840,10 +845,10 @@ type DaemonKnowledgeRuntimePort = {
   addFile(id: string, filePath: string): Promise<unknown>;
   deleteFile(id: string, fileId: string): Promise<void>;
   reAddFile(id: string, fileId: string): Promise<unknown>;
-  listFiles(id: string): Promise<unknown[]>;
-  similarityQuery(id: string, key: string): Promise<unknown[]>;
+  listFiles(id: string): Promise<Array<unknown>>;
+  similarityQuery(id: string, key: string): Promise<Array<unknown>>;
   validateFile(filePath: string): Promise<unknown>;
-  getSupportedFileExtensions(): Promise<string[]>;
+  getSupportedFileExtensions(): Promise<Array<string>>;
   pauseAllRunningTasks(id: string): Promise<void>;
   resumeAllPausedTasks(id: string): Promise<void>;
   getTaskQueueStatus(): Promise<{ totalTasks: number; runningTasks: number; queuedTasks: number }>;
@@ -862,14 +867,14 @@ export function createDaemonDispatcher(
     stopServer(n: string): Promise<void>;
     isServerRunning(n: string): boolean;
     refreshNpmRegistry(): Promise<string>;
-    listToolDefinitions(e?: string[]): Promise<unknown[]>;
-    getClients(): Promise<unknown[]>;
+    listToolDefinitions(e?: Array<string>): Promise<Array<unknown>>;
+    getClients(): Promise<Array<unknown>>;
     callTool(r: unknown): Promise<unknown>;
-    listPrompts(): Promise<unknown[]>;
+    listPrompts(): Promise<Array<unknown>>;
     getPrompt(p: unknown, a?: Record<string, unknown>): Promise<unknown>;
-    listResources(): Promise<unknown[]>;
+    listResources(): Promise<Array<unknown>>;
     readResource(r: unknown): Promise<unknown>;
-    listResourceTemplates(): Promise<unknown[]>;
+    listResourceTemplates(): Promise<Array<unknown>>;
     completeArgument(serverName: string, params: unknown): Promise<unknown>;
     invalidateOAuthCredentials(
       serverName: string,
@@ -880,7 +885,7 @@ export function createDaemonDispatcher(
   },
   skillRuntime: {
     presenter: {
-      getMetadataList(): Promise<unknown[]>;
+      getMetadataList(): Promise<Array<unknown>>;
       getSkillsDir(): Promise<string>;
       installFromFolder(folderPath: string, options?: unknown): Promise<unknown>;
       installFromZip(zipPath: string, options?: unknown): Promise<unknown>;
@@ -888,29 +893,29 @@ export function createDaemonDispatcher(
       uninstallSkill(name: string): Promise<unknown>;
       updateSkillFile(name: string, content: string): Promise<unknown>;
       saveSkillWithExtension(name: string, content: string, config: unknown): Promise<unknown>;
-      getSkillFolderTree(name: string): Promise<unknown[]>;
+      getSkillFolderTree(name: string): Promise<Array<unknown>>;
       openSkillsFolder(): Promise<void>;
       getSkillExtension(name: string): Promise<unknown>;
       saveSkillExtension(name: string, config: unknown): Promise<void>;
-      listSkillScripts(name: string): Promise<unknown[]>;
-      getActiveSkills(conversationId: string): Promise<string[]>;
-      setActiveSkills(conversationId: string, skills: string[]): Promise<string[]>;
+      listSkillScripts(name: string): Promise<Array<unknown>>;
+      getActiveSkills(conversationId: string): Promise<Array<string>>;
+      setActiveSkills(conversationId: string, skills: Array<string>): Promise<Array<string>>;
     };
     piProfiles?: {
-      listPackages(agentId: string): unknown[];
-      searchPackages(query: string): Promise<unknown[]>;
-      installPackage(agentId: string, entry: any): unknown[];
-      removePackage(agentId: string, source: string): unknown[];
+      listPackages(agentId: string): Array<unknown>;
+      searchPackages(query: string): Promise<Array<unknown>>;
+      installPackage(agentId: string, entry: any): Array<unknown>;
+      removePackage(agentId: string, source: string): Array<unknown>;
       isProjectTrusted(agentId: string, projectDir: string): boolean;
       setProjectTrusted(agentId: string, projectDir: string, trusted: boolean): boolean;
     };
   },
   scheduledTasks: {
-    list(): { version: 2; tasks: unknown[] };
-    upsert(input: unknown): { task: unknown; settings: { version: 2; tasks: unknown[] } };
-    delete(id: string): { settings: { version: 2; tasks: unknown[] } };
-    toggle(id: string, enabled: boolean): { task: unknown; settings: { version: 2; tasks: unknown[] } };
-    fireNow(id: string): Promise<{ task: unknown; settings: { version: 2; tasks: unknown[] } }>;
+    list(): { version: 2; tasks: Array<unknown> };
+    upsert(input: unknown): { task: unknown; settings: { version: 2; tasks: Array<unknown> } };
+    delete(id: string): { settings: { version: 2; tasks: Array<unknown> } };
+    toggle(id: string, enabled: boolean): { task: unknown; settings: { version: 2; tasks: Array<unknown> } };
+    fireNow(id: string): Promise<{ task: unknown; settings: { version: 2; tasks: Array<unknown> } }>;
   },
   syncRuntime: {
     getBackupStatus(): Promise<{ autoSyncEnabled: boolean; lastBackupTimestamp: number | null }>;
@@ -945,9 +950,9 @@ export function createDaemonDispatcher(
   },
   memoryRuntime: {
     presenter: {
-      listMemories(agentId: string): unknown[];
+      listMemories(agentId: string): Array<unknown>;
       getStatus(agentId: string): { total: number; pendingEmbedding: number; hasPersona: boolean };
-      recall(agentId: string, query: string): Promise<unknown[]>;
+      recall(agentId: string, query: string): Promise<Array<unknown>>;
       deleteMemory(agentId: string, memoryId: string): Promise<boolean>;
       clearMemories(agentId: string): Promise<number>;
     };
@@ -961,11 +966,11 @@ export function createDaemonDispatcher(
   },
   remoteControl: {
     runtime: {
-      listRemoteChannels(): Promise<unknown[]>;
+      listRemoteChannels(): Promise<Array<unknown>>;
       getChannelSettings(channel: string): Promise<unknown>;
       saveChannelSettings(channel: string, settings: unknown): Promise<unknown>;
       getChannelStatus(channel: string): Promise<unknown>;
-      getChannelBindings(channel: string): Promise<unknown[]>;
+      getChannelBindings(channel: string): Promise<Array<unknown>>;
       removeChannelBinding(channel: string, endpointKey: string): Promise<void>;
       removeChannelPrincipal(channel: string, principalId: string): Promise<void>;
       getChannelPairingSnapshot(channel: string): Promise<unknown>;
@@ -979,7 +984,7 @@ export function createDaemonDispatcher(
     };
   },
   pluginRuntime: {
-    listPlugins(): Promise<unknown[]>;
+    listPlugins(): Promise<Array<unknown>>;
     getPlugin(pluginId: string): Promise<unknown>;
     enablePlugin(pluginId: string): Promise<unknown>;
     disablePlugin(pluginId: string): Promise<unknown>;
@@ -988,13 +993,13 @@ export function createDaemonDispatcher(
   providerImportService: ProviderImportService,
   settingsActivityDb: {
     prepare(sql: string): {
-      all(...p: unknown[]): unknown[];
-      run(...p: unknown[]): { changes: number };
+      all(...p: Array<unknown>): Array<unknown>;
+      run(...p: Array<unknown>): { changes: number };
     };
   },
   environmentId = "unknown",
   orchestrationRuntime?: {
-    definitions(): unknown[];
+    definitions(): Array<unknown>;
   },
   workspacePresenter?: {
     registerWorkspace(workspacePath: string): Promise<void>;
@@ -1003,8 +1008,8 @@ export function createDaemonDispatcher(
     unregisterWorkdir(workdir: string): Promise<void>;
     watchWorkspace(workspacePath: string): Promise<void>;
     unwatchWorkspace(workspacePath: string): Promise<void>;
-    readDirectory(dirPath: string): Promise<unknown[]>;
-    expandDirectory(dirPath: string): Promise<unknown[]>;
+    readDirectory(dirPath: string): Promise<Array<unknown>>;
+    expandDirectory(dirPath: string): Promise<Array<unknown>>;
     readFilePreview(filePath: string): Promise<unknown>;
     readFileText(filePath: string): Promise<{ content: string | null; exists: boolean }>;
     writeFile(filePath: string, content: string): Promise<void>;
@@ -1018,7 +1023,7 @@ export function createDaemonDispatcher(
     ): Promise<{ repoRoot: string | null; isLinkedWorktree: boolean; branch: string | null }>;
     getGitDiff(workspacePath: string, filePath?: string): Promise<unknown>;
     listGitBranches(workspacePath: string): Promise<unknown>;
-    listGitWorktrees(workspacePath: string): Promise<unknown[]>;
+    listGitWorktrees(workspacePath: string): Promise<Array<unknown>>;
     createGitWorktree(input: {
       workspacePath: string;
       baseBranch: string;
@@ -1031,13 +1036,13 @@ export function createDaemonDispatcher(
       force: boolean;
       deleteBranch: boolean;
     }): Promise<void>;
-    searchFiles(workspacePath: string, query: string): Promise<unknown[]>;
+    searchFiles(workspacePath: string, query: string): Promise<Array<unknown>>;
   },
   knowledgeRuntime?: DaemonKnowledgeRuntimePort,
   terminalRuntime?: DaemonTerminalRuntime,
   toolchains?: ToolchainService,
   triggerRuntime?: {
-    list(): TriggerRecord[];
+    list(): Array<TriggerRecord>;
     upsert(input: TriggerUpsertInput): TriggerRecord;
     remove(id: string): boolean;
     toggle(id: string, enabled: boolean): TriggerRecord;
@@ -1055,9 +1060,9 @@ export function createDaemonDispatcher(
     ): Promise<{
       userMessageId: string;
       inputText: string;
-      restored: string[];
-      deleted: string[];
-      skipped: string[];
+      restored: Array<string>;
+      deleted: Array<string>;
+      skipped: Array<string>;
       note: string | null;
     }>;
     redo(
@@ -1066,13 +1071,13 @@ export function createDaemonDispatcher(
     ): Promise<{
       userMessageId: string;
       inputText: string;
-      restored: string[];
-      deleted: string[];
-      skipped: string[];
+      restored: Array<string>;
+      deleted: Array<string>;
+      skipped: Array<string>;
       note: string | null;
     }>;
-    recordUndo(sessionId: string, userMessageId: string, messages: unknown[]): void;
-    getUndoMessages(sessionId: string, userMessageId: string): unknown[] | null;
+    recordUndo(sessionId: string, userMessageId: string, messages: Array<unknown>): void;
+    getUndoMessages(sessionId: string, userMessageId: string): Array<unknown> | null;
     clearUndo(sessionId: string, userMessageId: string): void;
   },
 ): RouteDispatcher {
@@ -1537,38 +1542,50 @@ export function createDaemonDispatcher(
     // === Pi package/profile routes ===
     const piProfiles = skillRuntime?.piProfiles;
     if (route === piPackagesListRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesListRoute.input.parse(rawInput);
       return piPackagesListRoute.output.parse({ packages: piProfiles.listPackages(input.agentId) });
     }
     if (route === piPackagesSearchRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesSearchRoute.input.parse(rawInput);
       return piPackagesSearchRoute.output.parse({ packages: await piProfiles.searchPackages(input.query) });
     }
     if (route === piPackagesInstallRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesInstallRoute.input.parse(rawInput);
       return piPackagesInstallRoute.output.parse({
         packages: piProfiles.installPackage(input.agentId, input.package),
       });
     }
     if (route === piPackagesRemoveRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesRemoveRoute.input.parse(rawInput);
       return piPackagesRemoveRoute.output.parse({
         packages: piProfiles.removePackage(input.agentId, input.source),
       });
     }
     if (route === piPackagesGetProjectTrustRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesGetProjectTrustRoute.input.parse(rawInput);
       return piPackagesGetProjectTrustRoute.output.parse({
         trusted: piProfiles.isProjectTrusted(input.agentId, input.projectDir),
       });
     }
     if (route === piPackagesSetProjectTrustRoute.name) {
-      if (!piProfiles) throw new Error("Pi profiles are unavailable");
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
       const input = piPackagesSetProjectTrustRoute.input.parse(rawInput);
       return piPackagesSetProjectTrustRoute.output.parse({
         trusted: piProfiles.setProjectTrusted(input.agentId, input.projectDir, input.trusted),
@@ -1628,7 +1645,9 @@ export function createDaemonDispatcher(
       route === triggersRemoveRoute.name ||
       route === triggersToggleRoute.name
     ) {
-      if (!triggerRuntime) throw new Error("Triggers are not available in this runtime.");
+      if (!triggerRuntime) {
+        throw new Error("Triggers are not available in this runtime.");
+      }
     }
     if (route === triggersListRoute.name) {
       triggersListRoute.input.parse(rawInput);
@@ -1694,13 +1713,13 @@ export function createDaemonDispatcher(
       createdAt: number;
       lastFiredAt: number | null;
     };
-    type ScheduledTasksSettings = { version: 2; tasks: ScheduledTask[] };
+    type ScheduledTasksSettings = { version: 2; tasks: Array<ScheduledTask> };
     const readScheduledTasks = (): ScheduledTasksSettings => {
       if (scheduledTasks) {
         return scheduledTasks.list() as ScheduledTasksSettings;
       }
       const stored = daemonSettings.getSetting("scheduledTasks") as
-        | { version?: number; tasks?: ScheduledTask[] }
+        | { version?: number; tasks?: Array<ScheduledTask> }
         | undefined;
       return { version: 2 as const, tasks: Array.isArray(stored?.tasks) ? stored.tasks : [] };
     };
@@ -1750,7 +1769,9 @@ export function createDaemonDispatcher(
       }
       const settings = readScheduledTasks();
       const task = settings.tasks.find((t) => t.id === input.id);
-      if (task) task.enabled = input.enabled;
+      if (task) {
+        task.enabled = input.enabled;
+      }
       writeScheduledTasks(settings);
       return scheduledTasksToggleRoute.output.parse({ task: task as never, settings });
     }
@@ -1761,7 +1782,9 @@ export function createDaemonDispatcher(
       }
       const settings = readScheduledTasks();
       const task = settings.tasks.find((t) => t.id === input.id);
-      if (task) task.lastFiredAt = Date.now();
+      if (task) {
+        task.lastFiredAt = Date.now();
+      }
       writeScheduledTasks(settings);
       return scheduledTasksFireNowRoute.output.parse({ task: task as never, settings });
     }
@@ -1786,7 +1809,7 @@ export function createDaemonDispatcher(
 
     if (route === memoryListRoute.name) {
       const input = memoryListRoute.input.parse(rawInput);
-      const rows = memoryRuntime.presenter.listMemories(input.agentId) as any[];
+      const rows = memoryRuntime.presenter.listMemories(input.agentId) as Array<any>;
       return memoryListRoute.output.parse({ memories: rows.map(mapMemoryRow) });
     }
     if (route === memoryGetStatusRoute.name) {
@@ -1795,8 +1818,8 @@ export function createDaemonDispatcher(
     }
     if (route === memorySearchRoute.name) {
       const input = memorySearchRoute.input.parse(rawInput);
-      const recallItems = (await memoryRuntime.presenter.recall(input.agentId, input.query)) as any[];
-      const rows = memoryRuntime.presenter.listMemories(input.agentId) as any[];
+      const recallItems = (await memoryRuntime.presenter.recall(input.agentId, input.query)) as Array<any>;
+      const rows = memoryRuntime.presenter.listMemories(input.agentId) as Array<any>;
       const rowMap = new Map(rows.map((r) => [r.id, r]));
       const results = recallItems.map((item) => {
         const row = rowMap.get(item.memoryId ?? item.id) ?? {};
@@ -1835,39 +1858,51 @@ export function createDaemonDispatcher(
     }
     if (route === knowledgeAddFileRoute.name) {
       const input = knowledgeAddFileRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       return knowledgeAddFileRoute.output.parse({
         result: await knowledgeRuntime.addFile(input.id, input.filePath),
       });
     }
     if (route === knowledgeDeleteFileRoute.name) {
       const input = knowledgeDeleteFileRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       await knowledgeRuntime.deleteFile(input.id, input.fileId);
       return knowledgeDeleteFileRoute.output.parse({ deleted: true });
     }
     if (route === knowledgeReAddFileRoute.name) {
       const input = knowledgeReAddFileRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       return knowledgeReAddFileRoute.output.parse({
         result: await knowledgeRuntime.reAddFile(input.id, input.fileId),
       });
     }
     if (route === knowledgeListFilesRoute.name) {
       const input = knowledgeListFilesRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       return knowledgeListFilesRoute.output.parse({ files: await knowledgeRuntime.listFiles(input.id) });
     }
     if (route === knowledgeSimilarityQueryRoute.name) {
       const input = knowledgeSimilarityQueryRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       return knowledgeSimilarityQueryRoute.output.parse({
         results: await knowledgeRuntime.similarityQuery(input.id, input.query),
       });
     }
     if (route === knowledgeValidateFileRoute.name) {
       const input = knowledgeValidateFileRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       return knowledgeValidateFileRoute.output.parse({ result: await knowledgeRuntime.validateFile(input.filePath) });
     }
     if (route === knowledgeGetSupportedFileExtensionsRoute.name) {
@@ -1881,13 +1916,17 @@ export function createDaemonDispatcher(
     }
     if (route === knowledgePauseAllRunningTasksRoute.name) {
       const input = knowledgePauseAllRunningTasksRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       await knowledgeRuntime.pauseAllRunningTasks(input.id);
       return knowledgePauseAllRunningTasksRoute.output.parse({ paused: true });
     }
     if (route === knowledgeResumeAllPausedTasksRoute.name) {
       const input = knowledgeResumeAllPausedTasksRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       await knowledgeRuntime.resumeAllPausedTasks(input.id);
       return knowledgeResumeAllPausedTasksRoute.output.parse({ resumed: true });
     }
@@ -1902,7 +1941,9 @@ export function createDaemonDispatcher(
     }
     if (route === knowledgeResetRoute.name) {
       knowledgeResetRoute.input.parse(rawInput);
-      if (!knowledgeRuntime) throw new Error("Knowledge runtime is not available");
+      if (!knowledgeRuntime) {
+        throw new Error("Knowledge runtime is not available");
+      }
       // Closes DuckDB stores first so their files can be removed safely.
       await knowledgeRuntime.resetAll();
       return knowledgeResetRoute.output.parse({ reset: true });
@@ -1961,26 +2002,33 @@ export function createDaemonDispatcher(
       // `~` expanded. Anything that doesn't resolve to a real directory falls back
       // to home so the picker never dead-ends on an unreadable path.
       let target = (input.path ?? "").trim();
-      if (!target || target === "~") target = home;
-      else if (target.startsWith("~/")) target = join(home, target.slice(2));
+      if (!target || target === "~") {
+        target = home;
+      } else if (target.startsWith("~/")) {
+        target = join(home, target.slice(2));
+      }
       try {
         target = isAbsolute(target) ? resolve(target) : resolve(home, target);
         const stat = statSync(target);
-        if (!stat.isDirectory()) target = home;
+        if (!stat.isDirectory()) {
+          target = home;
+        }
       } catch {
         target = home;
       }
 
       const entries: Array<{ name: string; path: string; isDirectory: boolean }> = [];
-      let children: string[] = [];
+      let children: Array<string> = [];
       try {
-        children = readdirSync(target) as string[];
+        children = readdirSync(target) as Array<string>;
       } catch {
         children = [];
       }
       for (const name of children) {
         // Skip hidden entries for a cleaner navigation surface.
-        if (name.startsWith(".")) continue;
+        if (name.startsWith(".")) {
+          continue;
+        }
         const childPath = join(target, name);
         try {
           if (statSync(childPath).isDirectory()) {
@@ -2005,15 +2053,21 @@ export function createDaemonDispatcher(
 
     if (workspacePresenter && route === workspaceRegisterRoute.name) {
       const input = workspaceRegisterRoute.input.parse(rawInput);
-      if (input.mode === "workdir") await workspacePresenter.registerWorkdir(input.workspacePath);
-      else await workspacePresenter.registerWorkspace(input.workspacePath);
+      if (input.mode === "workdir") {
+        await workspacePresenter.registerWorkdir(input.workspacePath);
+      } else {
+        await workspacePresenter.registerWorkspace(input.workspacePath);
+      }
       return workspaceRegisterRoute.output.parse({ registered: true });
     }
 
     if (workspacePresenter && route === workspaceUnregisterRoute.name) {
       const input = workspaceUnregisterRoute.input.parse(rawInput);
-      if (input.mode === "workdir") await workspacePresenter.unregisterWorkdir(input.workspacePath);
-      else await workspacePresenter.unregisterWorkspace(input.workspacePath);
+      if (input.mode === "workdir") {
+        await workspacePresenter.unregisterWorkdir(input.workspacePath);
+      } else {
+        await workspacePresenter.unregisterWorkspace(input.workspacePath);
+      }
       return workspaceUnregisterRoute.output.parse({ unregistered: true });
     }
 
@@ -2189,7 +2243,9 @@ export function createDaemonDispatcher(
       const unique = Array.from(new Set(input.paths));
       const checkouts = await mapWithConcurrency(unique, 4, async (checkoutPath) => {
         const none = { path: checkoutPath, repoRoot: null, isLinkedWorktree: false, branch: null };
-        if (!known.has(normalizeProjectKey(checkoutPath)) || !workspacePresenter?.describeCheckout) return none;
+        if (!known.has(normalizeProjectKey(checkoutPath)) || !workspacePresenter?.describeCheckout) {
+          return none;
+        }
         return { path: checkoutPath, ...(await workspacePresenter.describeCheckout(checkoutPath)) };
       });
       return projectDescribeCheckoutsRoute.output.parse({ checkouts });
@@ -2305,13 +2361,17 @@ export function createDaemonDispatcher(
     }
 
     if (route === toolchainsListRoute.name) {
-      if (!toolchains) throw new Error("Toolchain service is not available in this runtime.");
+      if (!toolchains) {
+        throw new Error("Toolchain service is not available in this runtime.");
+      }
       toolchainsListRoute.input.parse(rawInput);
       return toolchainsListRoute.output.parse({ tools: await toolchains.list() });
     }
 
     if (route === toolchainsSetSourceRoute.name) {
-      if (!toolchains) throw new Error("Toolchain service is not available in this runtime.");
+      if (!toolchains) {
+        throw new Error("Toolchain service is not available in this runtime.");
+      }
       const input = toolchainsSetSourceRoute.input.parse(rawInput);
       return toolchainsSetSourceRoute.output.parse({
         status: await toolchains.setSource(input.tool, input.source, input.path),
@@ -2319,13 +2379,17 @@ export function createDaemonDispatcher(
     }
 
     if (route === toolchainsRemoveSourceRoute.name) {
-      if (!toolchains) throw new Error("Toolchain service is not available in this runtime.");
+      if (!toolchains) {
+        throw new Error("Toolchain service is not available in this runtime.");
+      }
       const input = toolchainsRemoveSourceRoute.input.parse(rawInput);
       return toolchainsRemoveSourceRoute.output.parse({ status: await toolchains.removeSource(input.tool) });
     }
 
     if (route === toolchainsInstallRoute.name) {
-      if (!toolchains) throw new Error("Toolchain service is not available in this runtime.");
+      if (!toolchains) {
+        throw new Error("Toolchain service is not available in this runtime.");
+      }
       const input = toolchainsInstallRoute.input.parse(rawInput);
       const started = toolchains.install(input.tool);
       return toolchainsInstallRoute.output.parse({
@@ -2335,7 +2399,9 @@ export function createDaemonDispatcher(
     }
 
     if (route === toolchainsCancelInstallRoute.name) {
-      if (!toolchains) throw new Error("Toolchain service is not available in this runtime.");
+      if (!toolchains) {
+        throw new Error("Toolchain service is not available in this runtime.");
+      }
       const input = toolchainsCancelInstallRoute.input.parse(rawInput);
       toolchains.cancelInstall(input.tool);
       return toolchainsCancelInstallRoute.output.parse({
@@ -2667,7 +2733,7 @@ export function createDaemonDispatcher(
       const input = providersListModelsRoute.input.parse(rawInput);
       // Re-fetches first when the stored list is empty, stale, or from an older
       // list schema (and credentials exist); otherwise returns the stored list.
-      const providerModels = (await daemonConfig.getProviderModelsWithAutoRefresh(input.providerId)) as any[];
+      const providerModels = (await daemonConfig.getProviderModelsWithAutoRefresh(input.providerId)) as Array<any>;
       const customModels = configPresenter.getCustomModels(input.providerId) ?? [];
       return providersListModelsRoute.output.parse({
         providerModels: providerModels.map((m: any) => ({ ...m, providerId: input.providerId })),
@@ -2753,7 +2819,7 @@ export function createDaemonDispatcher(
       const input = modelsGetProviderCatalogRoute.input.parse(rawInput);
       // Re-fetches first when the stored list is empty, stale, or from an older
       // list schema (and credentials exist); otherwise returns the stored list.
-      const providerModels = (await daemonConfig.getProviderModelsWithAutoRefresh(input.providerId)) as any[];
+      const providerModels = (await daemonConfig.getProviderModelsWithAutoRefresh(input.providerId)) as Array<any>;
       const customModels = configPresenter.getCustomModels(input.providerId) ?? [];
       return modelsGetProviderCatalogRoute.output.parse({
         catalog: {
@@ -2880,9 +2946,11 @@ export function createDaemonDispatcher(
       const enabledIds = new Set<string>(provider?.enabledModels ?? []);
       const disabledIds = new Set<string>(provider?.disabledModels ?? []);
       const allModels = [...(provider?.models ?? []), ...(provider?.customModels ?? [])];
-      const models = allModels
-        .filter((m: any) => !disabledIds.has(m.id) && (enabledIds.has(m.id) || m.enabled !== false))
-        .map((m: any) => ({ ...m, providerId: input.providerId }));
+      const models = allModels.flatMap((m: any) =>
+        !disabledIds.has(m.id) && (enabledIds.has(m.id) || m.enabled !== false)
+          ? [{ ...m, providerId: input.providerId }]
+          : [],
+      );
       return modelsListRuntimeRoute.output.parse({ models });
     }
 
@@ -3407,8 +3475,8 @@ export function createDaemonDispatcher(
       // cancelling the source sessions.
       await resolveMoveTargetContext(input.toAgentId);
       const sessions = await repo.list({ agentId: input.fromAgentId, includeSubagents: true });
-      const movedSessionIds: string[] = [];
-      const deletedSessionIds: string[] = [];
+      const movedSessionIds: Array<string> = [];
+      const deletedSessionIds: Array<string> = [];
 
       for (const session of sessions) {
         // Settle before the ownership change: discard queued inputs, cancel a
@@ -3444,7 +3512,7 @@ export function createDaemonDispatcher(
       const input = sessionsDeleteAgentSessionsRoute.input.parse(rawInput);
       const repo = runtime.sessionRepository as any;
       const sessions = await repo.list({ agentId: input.agentId, includeSubagents: true });
-      const deletedSessionIds: string[] = [];
+      const deletedSessionIds: Array<string> = [];
       for (const session of sessions) {
         // Settle first: cancel a running turn (bounded wait) and discard
         // queued inputs so deletion cannot race the runtime.
@@ -3488,7 +3556,9 @@ export function createDaemonDispatcher(
       await (runtime as any).sessionRepository.rename(input.sessionId, input.title);
       // Best-effort: mirror the title into the agent's own transcript.
       // Fire-and-forget so a slow or unresponsive agent never delays the rename.
-      void acpSessionExecutionPort?.pushAcpSessionTitle?.(input.sessionId, input.title)?.catch(() => undefined);
+      void acpSessionExecutionPort
+        ?.pushAcpSessionTitle?.(input.sessionId, input.title)
+        ?.catch((error: unknown) => console.error("[background]", error));
       return sessionsRenameRoute.output.parse({ updated: true });
     }
 
@@ -3502,7 +3572,9 @@ export function createDaemonDispatcher(
       const input = sessionsSetArchivedRoute.input.parse(rawInput);
       await (runtime as any).sessionRepository.setArchived(input.sessionId, input.archived);
       // Best-effort: mirror the archive state into the agent (capability-gated).
-      await acpSessionExecutionPort?.archiveAcpSession?.(input.sessionId, input.archived).catch(() => undefined);
+      await acpSessionExecutionPort
+        ?.archiveAcpSession?.(input.sessionId, input.archived)
+        .catch((error: unknown) => console.error("[background]", error));
       return sessionsSetArchivedRoute.output.parse({ updated: true });
     }
 
@@ -3610,20 +3682,30 @@ export function createDaemonDispatcher(
         throw new Error("Stop the current turn before changing mode. The running turn keeps its original tools.");
       }
       const repo = (runtime as any).sessionRepository;
-      if (input.planMode !== undefined) await repo.setPlanMode(input.sessionId, input.planMode);
-      if (input.manualApproval !== undefined) await repo.setManualApproval(input.sessionId, input.manualApproval);
-      if (input.permissionMode !== undefined) await repo.setPermissionMode(input.sessionId, input.permissionMode);
+      if (input.planMode !== undefined) {
+        await repo.setPlanMode(input.sessionId, input.planMode);
+      }
+      if (input.manualApproval !== undefined) {
+        await repo.setManualApproval(input.sessionId, input.manualApproval);
+      }
+      if (input.permissionMode !== undefined) {
+        await repo.setPermissionMode(input.sessionId, input.permissionMode);
+      }
       return sessionsSetAgentModeRoute.output.parse({ updated: true });
     }
 
     if (route === sessionsUndoStateRoute.name) {
-      if (!turnSnapshots) throw new Error("Undo is not available in this runtime.");
+      if (!turnSnapshots) {
+        throw new Error("Undo is not available in this runtime.");
+      }
       const input = sessionsUndoStateRoute.input.parse(rawInput);
       return sessionsUndoStateRoute.output.parse(turnSnapshots.state(input.sessionId));
     }
 
     if (route === sessionsUndoRoute.name) {
-      if (!turnSnapshots) throw new Error("Undo is not available in this runtime.");
+      if (!turnSnapshots) {
+        throw new Error("Undo is not available in this runtime.");
+      }
       const input = sessionsUndoRoute.input.parse(rawInput);
       const repo = (runtime as any).sessionRepository;
       try {
@@ -3638,11 +3720,15 @@ export function createDaemonDispatcher(
     }
 
     if (route === sessionsRedoRoute.name) {
-      if (!turnSnapshots) throw new Error("Redo is not available in this runtime.");
+      if (!turnSnapshots) {
+        throw new Error("Redo is not available in this runtime.");
+      }
       const input = sessionsRedoRoute.input.parse(rawInput);
       const repo = (runtime as any).sessionRepository;
       const messages = turnSnapshots.getUndoMessages(input.sessionId, input.userMessageId);
-      if (!messages) throw new Error("There is nothing to redo for this message.");
+      if (!messages) {
+        throw new Error("There is nothing to redo for this message.");
+      }
       const result = await turnSnapshots.redo(input.sessionId, input.userMessageId);
       await repo.restoreMessages(input.sessionId, messages);
       turnSnapshots.clearUndo(input.sessionId, input.userMessageId);
@@ -3667,7 +3753,9 @@ export function createDaemonDispatcher(
       const input = sessionsApprovePlanRoute.input.parse(rawInput);
       const repo = (runtime as any).sessionRepository;
       const raw = await repo.getPlanJson(input.sessionId);
-      if (!raw) throw new Error("There is no plan to approve for this session.");
+      if (!raw) {
+        throw new Error("There is no plan to approve for this session.");
+      }
       const stored = JSON.parse(raw) as Record<string, unknown>;
       const plan = planInputSchema.parse(stored);
       // Keep the plan visible after approval (the UI shows it as "Approved").
@@ -3675,7 +3763,9 @@ export function createDaemonDispatcher(
       await repo.setPlanMode(input.sessionId, false);
       await repo.setPermissionMode(input.sessionId, input.mode === "bypass" ? "full_access" : "default");
       await repo.setManualApproval(input.sessionId, input.mode === "manual");
-      if (!runtime.providerExecutionPort) throw new Error("Chat runtime is not available.");
+      if (!runtime.providerExecutionPort) {
+        throw new Error("Chat runtime is not available.");
+      }
       await runtime.providerExecutionPort.sendMessage(input.sessionId, {
         text: `Execute the approved plan. Ask before deviating. Make file changes with the edit and write tools.\n\n${formatPlanForPrompt(plan)}`,
         provenance: { trust: "owner", runKind: "user" },
@@ -3834,9 +3924,9 @@ export function createDaemonDispatcher(
           requestId: result.requestId ?? null,
           messageId: result.messageId ?? null,
         });
-      } catch (e) {
-        console.error(`[chat] sendMessage ✗`, e);
-        throw e;
+      } catch (error) {
+        console.error(`[chat] sendMessage ✗`, error);
+        throw error;
       }
     }
 
@@ -3901,40 +3991,52 @@ export function createDaemonDispatcher(
     }
 
     if (route === terminalCreateRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       const input = terminalCreateRoute.input.parse(rawInput);
       return terminalCreateRoute.output.parse(await terminalRuntime.create(input));
     }
 
     if (route === terminalInputRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       const input = terminalInputRoute.input.parse(rawInput);
       terminalRuntime.sendInput(input.terminalId, input.data);
       return terminalInputRoute.output.parse({});
     }
 
     if (route === terminalResizeRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       const input = terminalResizeRoute.input.parse(rawInput);
       terminalRuntime.resize(input.terminalId, input.cols, input.rows);
       return terminalResizeRoute.output.parse({});
     }
 
     if (route === terminalKillRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       const input = terminalKillRoute.input.parse(rawInput);
       terminalRuntime.kill(input.terminalId);
       return terminalKillRoute.output.parse({});
     }
 
     if (route === terminalListRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       terminalListRoute.input.parse(rawInput);
       return terminalListRoute.output.parse({ terminals: terminalRuntime.list() });
     }
 
     if (route === terminalAttachRoute.name) {
-      if (!terminalRuntime) throw new Error("Terminal sessions are not available in this daemon runtime");
+      if (!terminalRuntime) {
+        throw new Error("Terminal sessions are not available in this daemon runtime");
+      }
       const input = terminalAttachRoute.input.parse(rawInput);
       return terminalAttachRoute.output.parse(terminalRuntime.attach(input.terminalId));
     }

@@ -20,7 +20,9 @@ let refreshInFlight: Promise<void> | null = null;
  * share one request.
  */
 function refreshAnimationSettings(): Promise<void> {
-  if (typeof window === "undefined" || !window.argos) return Promise.resolve();
+  if (typeof window === "undefined" || !window.argos) {
+    return Promise.resolve();
+  }
   refreshInFlight ??= createSystemClient()
     .getAnimationSettings()
     .then((settings) => {
@@ -52,7 +54,9 @@ export function usePrefersPausedAnimatedImages(): boolean {
     }
     return () => {
       hookUsers -= 1;
-      if (hookUsers === 0) window.removeEventListener("focus", refreshAnimationSettings);
+      if (hookUsers === 0) {
+        window.removeEventListener("focus", refreshAnimationSettings);
+      }
     };
   }, []);
   return useSelector(animationSettingsStore, (state) => state.prefersAnimatedImagesStartPaused);

@@ -7,8 +7,9 @@ import type {
   PermissionResolver,
   SessionNotificationHandler,
 } from "../process/acpProcessManager";
-import { methods as acpMethods, type ClientConnection } from "@agentclientprotocol/sdk/unstable";
-import { AcpSessionPersistence } from "./acpSessionPersistence";
+import { methods as acpMethods } from "@agentclientprotocol/sdk/unstable";
+import type { ClientConnection } from "@agentclientprotocol/sdk/unstable";
+import type { AcpSessionPersistence } from "./acpSessionPersistence";
 import { convertMcpConfigToAcpFormat } from "../protocol/mcpConfigConverter";
 import { filterMcpServersByTransportSupport } from "../protocol/mcpTransportFilter";
 import type * as schema from "@agentclientprotocol/sdk/unstable";
@@ -40,7 +41,7 @@ interface SessionHooks {
 
 type AcpConnectionWithUnstableSessionLifecycle = ClientConnection;
 
-const summarizeMcpServers = (mcpServers: schema.McpServer[]) =>
+const summarizeMcpServers = (mcpServers: Array<schema.McpServer>) =>
   mcpServers.map((server) => {
     const record = server as Record<string, unknown>;
     return {
@@ -149,7 +150,7 @@ export class AcpSessionManager {
     return this.sessionsById.get(sessionId) ?? null;
   }
 
-  listSessions(): AcpSessionRecord[] {
+  listSessions(): Array<AcpSessionRecord> {
     return Array.from(this.sessionsByConversation.values());
   }
 
@@ -162,7 +163,9 @@ export class AcpSessionManager {
 
   async clearSession(conversationId: string): Promise<void> {
     const session = this.sessionsByConversation.get(conversationId);
-    if (!session) return;
+    if (!session) {
+      return;
+    }
 
     this.sessionsByConversation.delete(conversationId);
     this.sessionsById.delete(session.sessionId);
@@ -311,21 +314,25 @@ export class AcpSessionManager {
 
   private readRememberedConfigOptions(
     persistedSession: { metadata?: Record<string, unknown> | null } | null,
-  ): schema.SessionConfigOption[] {
+  ): Array<schema.SessionConfigOption> {
     const raw = persistedSession?.metadata?.["configOptions"];
-    if (!Array.isArray(raw)) return [];
+    if (!Array.isArray(raw)) {
+      return [];
+    }
     return raw.filter(
       (entry): entry is schema.SessionConfigOption =>
         Boolean(entry) &&
         typeof entry === "object" &&
         typeof (entry as { id?: unknown }).id === "string" &&
-        typeof (entry as { currentValue?: unknown }).currentValue !== "undefined",
+        (entry as { currentValue?: unknown }).currentValue !== undefined,
     );
   }
 
   private isInvalidParamsError(error: unknown): boolean {
     const code = (error as { code?: unknown } | null)?.code;
-    if (code === -32602) return true;
+    if (code === -32_602) {
+      return true;
+    }
     const message = error instanceof Error ? error.message : String(error);
     return message.includes("-32602") || message.toLowerCase().includes("invalid params");
   }
@@ -542,7 +549,7 @@ export class AcpSessionManager {
         const newSessionRequest: Record<string, unknown> = {
           cwd: workdir,
           mcpServers,
-          ...(rememberedConfigOptions.length > 0 ? { configOptions: rememberedConfigOptions } : {}),
+          ...(rememberedConfigOptions.length > 0 && { configOptions: rememberedConfigOptions }),
         };
         let response: schema.NewSessionResponse;
         try {
@@ -664,7 +671,7 @@ export class AcpSessionManager {
     agentId: string,
     mcpCapabilities?: schema.McpCapabilities,
     handle?: AcpProcessHandle,
-  ): Promise<schema.McpServer[]> {
+  ): Promise<Array<schema.McpServer>> {
     try {
       const selections = await this.configPresenter.getAgentMcpSelections(agentId);
       if (selections.length === 0) {
@@ -676,7 +683,9 @@ export class AcpSessionManager {
       const converted = selections
         .map((name) => {
           const cfg = serverConfigs[name];
-          if (!cfg) return null;
+          if (!cfg) {
+            return null;
+          }
           if (cfg.type === "inmemory") {
             // Served over MCP-over-ACP when the agent supports it; dropped otherwise.
             // The env is passed as configured: in-memory servers read structured

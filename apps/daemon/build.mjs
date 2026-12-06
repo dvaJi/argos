@@ -24,9 +24,9 @@ const duckDbBindings = [
   { os: "win32", arch: "arm64", module: "@duckdb/node-bindings-win32-arm64/duckdb.node" },
 ];
 
-const unsupportedDuckDbBindings = duckDbBindings
-  .filter((binding) => binding.os !== targetOS || binding.arch !== targetArch)
-  .flatMap((binding) => ["--external", binding.module]);
+const unsupportedDuckDbBindings = duckDbBindings.flatMap((binding) =>
+  binding.os !== targetOS || binding.arch !== targetArch ? ["--external", binding.module] : [],
+);
 
 const outfile = isWin ? "dist/argos-daemon.exe" : "dist/argos-daemon";
 const workerOutfile = isWin ? "dist/argos-pi-worker.exe" : "dist/argos-pi-worker";
@@ -190,7 +190,9 @@ const worker = spawnSync(
   ],
   { stdio: "inherit" },
 );
-if (worker.error) throw worker.error;
+if (worker.error) {
+  throw worker.error;
+}
 if (worker.status !== 0) {
   throw new Error("Failed to build the isolated Pi worker");
 }
@@ -198,7 +200,7 @@ cpSync(workerOutfile, generatedWorker);
 
 // Bundle the provider catalog (single source: the desktop built-in) next to the
 // binary so the daemon can resolve provider-db models offline (e.g. DeepSeek).
-const daemonDir = dirname(fileURLToPath(import.meta.url));
+const daemonDir = import.meta.dirname;
 const modelDbSrc = join(daemonDir, "..", "desktop", "resources", "model-db", "providers.json");
 if (existsSync(modelDbSrc)) {
   const modelDbDestDir = join(distDir, "model-db");
@@ -227,7 +229,9 @@ rmSync(generatedDuckDbGlibc, { force: true });
 rmSync(generatedDuckDbMusl, { force: true });
 rmSync(generatedDuckDbDylib, { force: true });
 rmSync(generatedWorker, { force: true });
-if (result.error) throw result.error;
+if (result.error) {
+  throw result.error;
+}
 
 if (result.status !== 0) {
   throw new Error(`Failed to build the self-contained Argos Server for ${targetOS}-${targetArch}`);
@@ -238,7 +242,9 @@ if (isNativeTarget) {
     stdio: "inherit",
     windowsHide: true,
   });
-  if (workerSmoke.error) throw workerSmoke.error;
+  if (workerSmoke.error) {
+    throw workerSmoke.error;
+  }
   if (workerSmoke.status !== 0) {
     throw new Error("Built embedded Pi worker failed its startup smoke check");
   }
@@ -246,7 +252,9 @@ if (isNativeTarget) {
     stdio: "inherit",
     windowsHide: true,
   });
-  if (smoke.error) throw smoke.error;
+  if (smoke.error) {
+    throw smoke.error;
+  }
   if (smoke.status !== 0) {
     throw new Error("Built Argos Server failed its startup smoke check");
   }

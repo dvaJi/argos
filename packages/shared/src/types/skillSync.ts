@@ -62,17 +62,17 @@ export interface CanonicalSkill {
 
   // Optional metadata
   /** Tool restrictions */
-  allowedTools?: string[];
+  allowedTools?: Array<string>;
   /** Specified model */
   model?: string;
   /** Tags/categories */
-  tags?: string[];
+  tags?: Array<string>;
 
   // Attached resources
   /** Reference documents */
-  references?: SkillReference[];
+  references?: Array<SkillReference>;
   /** Script files */
-  scripts?: SkillScript[];
+  scripts?: Array<SkillScript>;
 
   // Source information
   /** Original source info (for imported skills) */
@@ -159,7 +159,7 @@ export interface ScanResult {
   /** Full path to skills directory */
   skillsDir: string;
   /** Discovered skills */
-  skills: ExternalSkillInfo[];
+  skills: Array<ExternalSkillInfo>;
   /** Scan error (if any) */
   error?: string;
 }
@@ -194,7 +194,7 @@ export interface ImportPreview {
     strategy: ConflictStrategy;
   };
   /** Conversion warnings (e.g., lost features) */
-  warnings: string[];
+  warnings: Array<string>;
 }
 
 /**
@@ -210,7 +210,7 @@ export interface ExportPreview {
   /** Converted content preview */
   convertedContent: string;
   /** Conversion warnings */
-  warnings: string[];
+  warnings: Array<string>;
   /** Conflict information (if any) */
   conflict?: {
     /** Existing file path */
@@ -257,7 +257,7 @@ export interface KiroExportOptions {
   /** Inclusion mode */
   inclusion?: KiroInclusionMode;
   /** File patterns for conditional inclusion */
-  filePatterns?: string[];
+  filePatterns?: Array<string>;
 }
 
 // ============================================================================
@@ -329,7 +329,7 @@ export interface CachedToolScan {
   /** Whether the directory existed */
   available: boolean;
   /** List of skills found */
-  skills: CachedSkillInfo[];
+  skills: Array<CachedSkillInfo>;
 }
 
 /**
@@ -339,7 +339,7 @@ export interface ScanCache {
   /** When this cache was created (ISO string) */
   timestamp: string;
   /** Cached results per tool */
-  tools: CachedToolScan[];
+  tools: Array<CachedToolScan>;
 }
 
 /**
@@ -351,7 +351,7 @@ export interface NewDiscovery {
   /** Tool display name */
   toolName: string;
   /** Newly discovered skills (not in cache and not in Argos) */
-  newSkills: ExternalSkillInfo[];
+  newSkills: Array<ExternalSkillInfo>;
 }
 
 // ============================================================================
@@ -373,7 +373,7 @@ export interface ISkillSyncPresenter {
   /**
    * Scan all registered external tools
    */
-  scanExternalTools(): Promise<ScanResult[]>;
+  scanExternalTools(): Promise<Array<ScanResult>>;
 
   /**
    * Scan a specific external tool
@@ -389,17 +389,17 @@ export interface ISkillSyncPresenter {
   /**
    * Run a full discovery scan and return newly discovered skills.
    */
-  scanAndDetectNewDiscoveries(): Promise<NewDiscovery[]>;
+  scanAndDetectNewDiscoveries(): Promise<Array<NewDiscovery>>;
 
   /**
    * Get new discoveries (skills not in cache and not in Argos)
    */
-  getNewDiscoveries(): Promise<NewDiscovery[]>;
+  getNewDiscoveries(): Promise<Array<NewDiscovery>>;
 
   /**
    * Get both scan results and new discoveries in a single call
    */
-  getToolsAndDiscoveries(): Promise<{ tools: ScanResult[]; discoveries: NewDiscovery[] }>;
+  getToolsAndDiscoveries(): Promise<{ tools: Array<ScanResult>; discoveries: Array<NewDiscovery> }>;
 
   /**
    * Mark current discoveries as acknowledged (update cache)
@@ -410,33 +410,33 @@ export interface ISkillSyncPresenter {
   /**
    * Preview import operation
    */
-  previewImport(toolId: string, skillNames: string[]): Promise<ImportPreview[]>;
+  previewImport(toolId: string, skillNames: Array<string>): Promise<Array<ImportPreview>>;
 
   /**
    * Execute import operation
    */
-  executeImport(previews: ImportPreview[], strategies: Record<string, ConflictStrategy>): Promise<SyncResult>;
+  executeImport(previews: Array<ImportPreview>, strategies: Record<string, ConflictStrategy>): Promise<SyncResult>;
 
   // Export (Argos → External Tool)
   /**
    * Preview export operation
    */
   previewExport(
-    skillNames: string[],
+    skillNames: Array<string>,
     targetToolId: string,
     options?: Record<string, unknown>,
-  ): Promise<ExportPreview[]>;
+  ): Promise<Array<ExportPreview>>;
 
   /**
    * Execute export operation
    */
-  executeExport(previews: ExportPreview[], strategies: Record<string, ConflictStrategy>): Promise<SyncResult>;
+  executeExport(previews: Array<ExportPreview>, strategies: Record<string, ConflictStrategy>): Promise<SyncResult>;
 
   // Tool configuration
   /**
    * Get all registered external tools
    */
-  getRegisteredTools(): ExternalToolConfig[];
+  getRegisteredTools(): Array<ExternalToolConfig>;
 
   /**
    * Check if a tool's directory exists

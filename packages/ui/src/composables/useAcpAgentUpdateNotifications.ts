@@ -16,7 +16,7 @@ let recheckRequested = false;
 const describeUpdate = (agent: AcpRegistryAgent) =>
   `${agent.name} v${getInstalledVersion(agent) ?? "?"} → v${agent.version}`;
 
-async function runUpdates(agents: AcpRegistryAgent[]): Promise<void> {
+async function runUpdates(agents: Array<AcpRegistryAgent>): Promise<void> {
   const configClient = createConfigClient();
   const progress = toast({
     title: agents.length === 1 ? `Updating ${agents[0].name}…` : `Updating ${agents.length} agents…`,
@@ -61,14 +61,18 @@ async function checkForAgentUpdates(): Promise<void> {
       configClient.getAcpEnabled(),
       configClient.listAcpRegistryAgents(),
     ]);
-    if (!acpEnabled) return;
+    if (!acpEnabled) {
+      return;
+    }
 
     // Only nag about agents the user actually has switched on; disabled agents
     // still show their update in Settings, and get toasted once re-enabled.
     const fresh = getAgentsWithUpdates(agents).filter(
       (agent) => agent.enabled && notifiedAgentVersions.get(agent.id) !== agent.version,
     );
-    if (fresh.length === 0) return;
+    if (fresh.length === 0) {
+      return;
+    }
 
     for (const agent of fresh) {
       notifiedAgentVersions.set(agent.id, agent.version);
@@ -98,13 +102,17 @@ export function useAcpAgentUpdateNotifications(): void {
   useEffect(() => {
     let disposed = false;
     const cleanup = getArgosBridge().on(configAgentsChangedEvent.name, () => {
-      if (!disposed) void checkForAgentUpdates();
+      if (!disposed) {
+        void checkForAgentUpdates();
+      }
     });
 
     // Runs after the registry has had a chance to settle; the startup
     // `config.agents.changed` event usually fires before this.
     const timer = window.setTimeout(() => {
-      if (!disposed) void checkForAgentUpdates();
+      if (!disposed) {
+        void checkForAgentUpdates();
+      }
     }, 8000);
 
     return () => {

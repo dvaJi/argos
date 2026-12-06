@@ -1,5 +1,6 @@
-import fs from "fs";
-import path from "path";
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
+import fs from "node:fs";
+import path from "node:path";
 import { nanoid } from "nanoid";
 import { RequestError } from "@agentclientprotocol/sdk/unstable";
 import type * as schema from "@agentclientprotocol/sdk/unstable";
@@ -29,13 +30,13 @@ interface BunPtyApi {
     data: (terminal: unknown, data: string | Uint8Array) => void;
   }) => PtyTerminal;
   spawn: (
-    argv: readonly string[],
+    argv: ReadonlyArray<string>,
     options: { terminal: PtyTerminal; cwd: string; env: Record<string, string | undefined> },
   ) => PtySubprocess;
 }
 
 function resolveBunPtyApi(): BunPtyApi {
-  const ptyHost = (globalThis as unknown as { Bun?: Partial<BunPtyApi> }).Bun;
+  const ptyHost = unsafeCoerce<{ Bun?: Partial<BunPtyApi> }>(globalThis).Bun;
   if (!ptyHost || typeof ptyHost.Terminal !== "function" || typeof ptyHost.spawn !== "function") {
     throw new Error("ACP terminals require a Bun >= 1.4.0 host runtime (no PTY Terminal API available)");
   }
@@ -125,11 +126,13 @@ export class AcpTerminalManager {
       cols: 120,
       rows: 30,
       data: (_ptyTerminal, data) => {
-        if (state.released) return;
+        if (state.released) {
+          return;
+        }
         const chunk = typeof data === "string" ? data : decoder.decode(data, { stream: true });
         const nextBuffer = state.outputBuffer + chunk;
         state.outputBuffer = this.retainTailAtCharBoundary(nextBuffer, state.maxOutputBytes);
-        state.truncated = state.truncated || Buffer.byteLength(nextBuffer, "utf-8") > state.maxOutputBytes;
+        state.truncated = state.truncated || Buffer.byteLength(nextBuffer, "utf8") > state.maxOutputBytes;
       },
     });
 
@@ -217,7 +220,9 @@ export class AcpTerminalManager {
    */
   async releaseTerminal(params: schema.ReleaseTerminalRequest): Promise<schema.ReleaseTerminalResponse> {
     const state = this.terminals.get(params.terminalId);
-    if (!state) return {}; // Already released, idempotent
+    if (!state) {
+      return {};
+    } // Already released, idempotent
 
     if (!state.killed && !state.exitStatus) {
       try {
@@ -268,14 +273,18 @@ export class AcpTerminalManager {
   }
 
   private retainTailAtCharBoundary(str: string, maxBytes: number): string {
-    if (maxBytes <= 0) return "";
+    if (maxBytes <= 0) {
+      return "";
+    }
 
-    const buf = Buffer.from(str, "utf-8");
-    if (buf.length <= maxBytes) return str;
+    const buf = Buffer.from(str, "utf8");
+    if (buf.length <= maxBytes) {
+      return str;
+    }
 
     for (let start = buf.length - maxBytes; start < buf.length; start += 1) {
       const tail = buf.subarray(start);
-      const decoded = tail.toString("utf-8");
+      const decoded = tail.toString("utf8");
       if (!decoded.startsWith("\uFFFD")) {
         return decoded;
       }

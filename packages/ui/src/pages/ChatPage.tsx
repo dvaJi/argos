@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { useSelector } from "@tanstack/react-store";
 import ChatTopBar from "#/components/chat/ChatTopBar";
 import ChatSearchBar from "#/components/chat/ChatSearchBar";
@@ -32,6 +33,7 @@ import { useTurnUndo } from "#/composables/chat/useTurnUndo";
 import { createChatClient } from "../../api/ChatClient";
 import { useUiSettingsStore } from "#/stores/uiSettingsStore";
 import { sessionStore, fetchSessions, selectSession, applyRestoredSession } from "#/stores/ui/session";
+import type { UIActiveSessionSummary } from "#/stores/ui/session";
 import { resumeThreadOnSend } from "#/stores/ui/threadSidebar";
 import { useMessageStore, addOptimisticUserMessage } from "#/stores/ui/message";
 import { agentPlanStore } from "#/stores/ui/agentPlan";
@@ -59,13 +61,15 @@ import { useSpotlightStore } from "#/stores/ui/spotlight";
 import { useModelStore } from "#/stores/modelStore";
 import { createSessionClient } from "#api/SessionClient";
 import { isManualCompactionCommand } from "#/components/chat/mentions/utils";
-import { clearChatSearchHighlights, setActiveChatSearchMatch, type ChatSearchMatch } from "#/lib/chatSearch";
+import { clearChatSearchHighlights, setActiveChatSearchMatch } from "#/lib/chatSearch";
+import type { ChatSearchMatch } from "#/lib/chatSearch";
 import { scheduleStartupDeferredTask } from "#/lib/startupDeferred";
 import { WORKSPACE_EVENTS } from "#/events";
 import { useMessageWindow } from "#/composables/message/useMessageWindow";
 import { playChatInputHeroFlight } from "#/lib/chatInputHero";
 import { useModelAwareAttachments } from "#/composables/chat/useModelAwareAttachments";
-import ThreadComposer, { type ThreadComposerHandle } from "#/components/chat/ThreadComposer";
+import ThreadComposer from "#/components/chat/ThreadComposer";
+import type { ThreadComposerHandle } from "#/components/chat/ThreadComposer";
 import { useRuntimeConnectionState } from "#/composables/useRuntimeConnectionState";
 import type {
   ChatMessageRecord,
@@ -103,11 +107,17 @@ function useSessionBindingHeal(sessionId: string) {
   // with a dead send button.
   const healedSessionBindingRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!sessionId) return;
-    if (sessionStore.state.activeSessionId === sessionId) return;
-    if (healedSessionBindingRef.current === sessionId) return;
+    if (!sessionId) {
+      return;
+    }
+    if (sessionStore.state.activeSessionId === sessionId) {
+      return;
+    }
+    if (healedSessionBindingRef.current === sessionId) {
+      return;
+    }
     healedSessionBindingRef.current = sessionId;
-    void selectSession(sessionId).catch(() => {});
+    void selectSession(sessionId).catch((error: unknown) => console.error("[ChatPage] session heal failed", error));
   }, [sessionId]);
 }
 /** A session change or a generation boundary must not carry over the previous session's cancelling state. */
@@ -145,7 +155,7 @@ function usePlanSnapshotSubscription(chatClient: ReturnType<typeof createChatCli
 
 /** Tracks the agent's predicted next prompts for the composer chips (reset on session switch). */
 function usePromptSuggestions(chatClient: ReturnType<typeof createChatClient>, sessionId: string) {
-  const [promptSuggestions, setPromptSuggestions] = useState<string[]>([]);
+  const [promptSuggestions, setPromptSuggestions] = useState<Array<string>>([]);
   const [suggestionsSession, setSuggestionsSession] = useState(sessionId);
   if (suggestionsSession !== sessionId) {
     setSuggestionsSession(sessionId);
@@ -206,7 +216,7 @@ function useChatPageLifecycle(input: {
   const anchorRestoreFrameRef = useRef<number | null>(null);
   const planFloatResizeObserverRef = useRef<ResizeObserver | null>(null);
   useEffect(() => {
-    Promise.resolve().then(async () => {
+    void Promise.resolve().then(async () => {
       await playChatInputHeroFlight(resolveChatInputBoxElement());
     });
     return () => {
@@ -242,10 +252,12 @@ function useChatPageLifecycle(input: {
 }
 /** Model selection for the active session, if fully specified. */
 function resolveActiveModelSelection(
-  activeSession: import("#/stores/ui/session").UIActiveSessionSummary | null,
+  activeSession: UIActiveSessionSummary | null,
 ): { providerId: string; modelId: string } | null {
   const s = activeSession;
-  if (!s?.providerId || !s?.modelId) return null;
+  if (!s?.providerId || !s?.modelId) {
+    return null;
+  }
   return {
     providerId: s.providerId,
     modelId: s.modelId,
@@ -263,9 +275,8 @@ function ChatPage({ sessionId }: ChatPageProps) {
   const connectionState = useRuntimeConnectionState();
   const isDaemonConnected = connectionState.connected;
 
-  const activeSession = (sessionState.activeSessionSummary ?? sessionState.bootstrapActiveSession) as
-    | import("#/stores/ui/session").UIActiveSessionSummary
-    | null;
+  const activeSession = (sessionState.activeSessionSummary ??
+    sessionState.bootstrapActiveSession) as UIActiveSessionSummary | null;
   const messageSearchRootRef = useRef<HTMLDivElement>(null);
   const bottomScrollAnchorRef = useRef<HTMLDivElement>(null);
   const planFloatLayerRef = useRef<HTMLDivElement>(null);
@@ -288,12 +299,14 @@ function ChatPage({ sessionId }: ChatPageProps) {
   const [planFloatReservedHeight, setPlanFloatReservedHeight] = useState(0);
   const [traceMessageId, setTraceMessageId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const [attachedFiles, setAttachedFiles] = useState<MessageFile[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<Array<MessageFile>>([]);
   const [isHandlingInteraction, setIsHandlingInteraction] = useState(false);
   const [isCancelling, setIsCancelling] = useSessionCancellingState(sessionId, isGenerating);
   const isAcpWorkdirMissing = (() => {
     const s = activeSession;
-    if (!s || s.providerId !== "acp") return false;
+    if (!s || s.providerId !== "acp") {
+      return false;
+    }
     return !s.projectDir?.trim();
   })();
   const resolveChatInputBoxElement = () =>
@@ -404,7 +417,7 @@ function ChatPage({ sessionId }: ChatPageProps) {
     setTraceMessageId,
     schedulePostSubmitScrollToBottom,
   });
-  const onFilesChange = (files: MessageFile[]) => {
+  const onFilesChange = (files: Array<MessageFile>) => {
     void filterAttachmentFiles(files, setAttachedFiles);
   };
   const onDismissPlanFloat = () => {
@@ -535,8 +548,10 @@ function ChatPage({ sessionId }: ChatPageProps) {
           onDeleteQueue={onPendingInputDelete}
           onSteerQueueItem={onSteerPendingInput}
           onMoveQueueItem={(itemId, toIndex) => {
-            // The store records the error; don't leave an unhandled rejection.
-            onPendingInputMove({ itemId, toIndex }).catch(() => undefined);
+            // The store records the error; this log is a backstop for unhandled rejections.
+            onPendingInputMove({ itemId, toIndex }).catch((error: unknown) =>
+              console.error("[ChatPage] pending input move failed", error),
+            );
           }}
           heroHostRef={chatInputHeroHostRef}
           planFloatLayerRef={planFloatLayerRef}
@@ -584,7 +599,9 @@ type SubagentProgressPayload = {
   }>;
 };
 function parseSubagentProgress(value: unknown): SubagentProgressPayload | null {
-  if (typeof value !== "string" || !value.trim()) return null;
+  if (typeof value !== "string" || !value.trim()) {
+    return null;
+  }
   try {
     const parsed = JSON.parse(value) as SubagentProgressPayload;
     return Array.isArray(parsed?.tasks) ? parsed : null;
@@ -597,10 +614,12 @@ function collectPendingInteractions(
   sessionId: string,
   messageStore: ReturnType<typeof useMessageStore>,
   _streamRevision: number,
-): PendingInteractionView[] {
-  const list: PendingInteractionView[] = [];
+): Array<PendingInteractionView> {
+  const list: Array<PendingInteractionView> = [];
   for (const message of messageStore.getMessages()) {
-    if (message.role !== "assistant") continue;
+    if (message.role !== "assistant") {
+      continue;
+    }
     const blocks = messageStore.getAssistantMessageBlocks(message);
     for (const block of blocks) {
       if (
@@ -610,14 +629,17 @@ function collectPendingInteractions(
           block.action_type !== "elicitation_request") ||
         block.status !== "pending" ||
         block.extra?.needsUserAction === false
-      )
+      ) {
         continue;
+      }
       // Elicitation blocks correlate through extra.elicitationRequestId; other
       // interactions correlate through the tool_call id.
       const toolCallId =
         block.tool_call?.id ??
         (typeof block.extra?.elicitationRequestId === "string" ? block.extra.elicitationRequestId : undefined);
-      if (!toolCallId) continue;
+      if (!toolCallId) {
+        continue;
+      }
       const toolCall = block.tool_call;
       list.push({
         sessionId,
@@ -630,12 +652,18 @@ function collectPendingInteractions(
       });
     }
     for (const block of blocks) {
-      if (block.type !== "tool_call" || block.tool_call?.name !== "subagent_orchestrator") continue;
+      if (block.type !== "tool_call" || block.tool_call?.name !== "subagent_orchestrator") {
+        continue;
+      }
       const progress = parseSubagentProgress(block.extra?.subagentProgress);
-      if (!progress?.tasks?.length) continue;
+      if (!progress?.tasks?.length) {
+        continue;
+      }
       for (const task of progress.tasks) {
         const waiting = task.waitingInteraction;
-        if (!waiting?.actionBlock || !task.sessionId) continue;
+        if (!waiting?.actionBlock || !task.sessionId) {
+          continue;
+        }
         list.push({
           sessionId: task.sessionId,
           messageId: waiting.messageId,
@@ -664,28 +692,37 @@ function deriveChatPageViewState(input: {
     : false;
   const ephemeralRateLimitMessageId = (() => {
     const messageId = streamState.currentStreamMessageId;
-    if (!streamState.isStreaming || !messageId || !messageId.startsWith(RATE_LIMIT_STREAM_MESSAGE_PREFIX)) return null;
+    if (!streamState.isStreaming || !messageId || !messageId.startsWith(RATE_LIMIT_STREAM_MESSAGE_PREFIX)) {
+      return null;
+    }
     return messageId;
   })();
   const ephemeralRateLimitBlock = (() => {
-    if (!ephemeralRateLimitMessageId || streamState.streamingBlocks.length === 0) return null;
-    const [firstBlock] = streamState.streamingBlocks as DisplayAssistantMessageBlock[];
+    if (!ephemeralRateLimitMessageId || streamState.streamingBlocks.length === 0) {
+      return null;
+    }
+    const [firstBlock] = streamState.streamingBlocks as Array<DisplayAssistantMessageBlock>;
     if (
       streamState.streamingBlocks.length !== 1 ||
       firstBlock?.type !== "action" ||
       firstBlock.action_type !== "rate_limit"
-    )
+    ) {
       return null;
+    }
     return firstBlock;
   })();
   const latestPlanSnapshot = (() => {
     const snapshot = agentPlanStoreState.snapshots[sessionId];
-    if (!snapshot || snapshot.plan.length === 0) return null;
+    if (!snapshot || snapshot.plan.length === 0) {
+      return null;
+    }
     return snapshot;
   })();
   const isPlanFloatCollapsed = isCollapsed(sessionId);
   const messageSearchRootStyle = (() => {
-    if (planFloatReservedHeight <= 0) return undefined;
+    if (planFloatReservedHeight <= 0) {
+      return undefined;
+    }
     return {
       paddingBottom: `${planFloatReservedHeight}px`,
     };
@@ -734,11 +771,17 @@ function computeChatSubmitFlags(input: {
   return { isQueueSubmitDisabled, isInputSubmitDisabled };
 }
 function resolveAssistantModelName(modelId: string, modelStore: ReturnType<typeof useModelStore>): string {
-  if (!modelId) return "Assistant";
+  if (!modelId) {
+    return "Assistant";
+  }
   const found = modelStore.findModelByIdOrName(modelId);
-  if (found?.model?.name) return found.model.name;
+  if (found?.model?.name) {
+    return found.model.name;
+  }
   const agent = agentStore.state.agents.find((a) => a.id === modelId);
-  if (agent?.name) return agent.name;
+  if (agent?.name) {
+    return agent.name;
+  }
   return modelId;
 }
 function buildUsage(metadata: MessageMetadata): DisplayMessageUsage {
@@ -757,7 +800,7 @@ function buildUsage(metadata: MessageMetadata): DisplayMessageUsage {
 type DisplayMessageContext = {
   messageStore: ReturnType<typeof useMessageStore>;
   modelStore: ReturnType<typeof useModelStore>;
-  activeSession: import("#/stores/ui/session").UIActiveSessionSummary | null;
+  activeSession: UIActiveSessionSummary | null;
   sessionId: string;
 };
 function toDisplayMessage(record: ChatMessageRecord, ctx: DisplayMessageContext): DisplayMessage {
@@ -834,7 +877,7 @@ function toDisplayMessage(record: ChatMessageRecord, ctx: DisplayMessageContext)
   return nextMessage;
 }
 function toStreamingMessage(
-  blocks: AssistantMessageBlock[],
+  blocks: Array<AssistantMessageBlock>,
   messageId: string | null,
   now: number,
   ctx: DisplayMessageContext,
@@ -843,7 +886,7 @@ function toStreamingMessage(
   const modelId = activeSession?.modelId ?? "";
   return {
     id: messageId ?? "__streaming__",
-    content: blocks as DisplayAssistantMessageBlock[],
+    content: blocks as Array<DisplayAssistantMessageBlock>,
     role: "assistant",
     timestamp: now,
     updatedAt: now,
@@ -879,18 +922,26 @@ function useChatScrollController(input: {
   const isProgrammaticScrollActive = () => Date.now() < programmaticScrollUntilRef.current;
   const scrollDomToBottom = () => {
     const el = scrollContainerRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     el.scrollTop = Math.max(el.scrollHeight - el.clientHeight, 0);
   };
   const scheduleScrollMetricsRead = (fromUserScroll = false) => {
-    if (fromUserScroll) pendingUserScrollMetricsRef.current = true;
-    if (scrollReadFrameRef.current !== null) return;
+    if (fromUserScroll) {
+      pendingUserScrollMetricsRef.current = true;
+    }
+    if (scrollReadFrameRef.current !== null) {
+      return;
+    }
     scrollReadFrameRef.current = window.requestAnimationFrame(() => {
       scrollReadFrameRef.current = null;
       const userInitiated = pendingUserScrollMetricsRef.current;
       pendingUserScrollMetricsRef.current = false;
       const el = scrollContainerRef.current;
-      if (!el) return;
+      if (!el) {
+        return;
+      }
       const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
       if (isProgrammaticScrollActive()) {
         if (userInitiated && distanceFromBottom > NEAR_BOTTOM_THRESHOLD) {
@@ -915,22 +966,30 @@ function useChatScrollController(input: {
     } else if (!autoScrollEnabled || !shouldAutoFollowRef.current) {
       return;
     }
-    Promise.resolve().then(() => {
+    void Promise.resolve().then(() => {
       scrollDomToBottom();
-      if (force) scheduleScrollMetricsRead();
+      if (force) {
+        scheduleScrollMetricsRead();
+      }
     });
   };
   const schedulePostSubmitScrollToBottom = () => {
-    Promise.resolve().then(() => scrollToBottom(true));
+    void Promise.resolve().then(() => scrollToBottom(true));
   };
   const loadOlderMessagesAtTop = async () => {
-    if (isProgrammaticScrollActive() || !canLoadOlderMessages()) return;
+    if (isProgrammaticScrollActive() || !canLoadOlderMessages()) {
+      return;
+    }
     const el = scrollContainerRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const prevScrollHeight = el.scrollHeight;
     const prevScrollTop = el.scrollTop;
     const loadedCount = await loadOlderMessages();
-    if (loadedCount === 0) return;
+    if (loadedCount === 0) {
+      return;
+    }
     await new Promise<void>((resolve) => {
       requestAnimationFrame(() => {
         const nextScrollHeight = el.scrollHeight;
@@ -941,7 +1000,9 @@ function useChatScrollController(input: {
   };
   const onScroll = () => {
     const el = scrollContainerRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     scheduleScrollMetricsRead(true);
     if (el.scrollTop <= TOP_HISTORY_THRESHOLD) {
       void loadOlderMessagesAtTop();
@@ -1007,7 +1068,9 @@ function useChatSessionRestore(input: {
     }
     async function focusPendingSpotlightMessageJump(): Promise<void> {
       const pendingJump = spotlightStoreRef.current.pendingMessageJump;
-      if (!pendingJump || pendingJump.sessionId !== sessionId) return;
+      if (!pendingJump || pendingJump.sessionId !== sessionId) {
+        return;
+      }
       for (let attempt = 0; attempt <= MAX_MESSAGE_JUMP_RETRIES; attempt += 1) {
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         const target = messageSearchRootRef.current?.querySelector<HTMLElement>(
@@ -1024,7 +1087,9 @@ function useChatSessionRestore(input: {
           spotlightStoreRef.current.clearPendingMessageJump();
           return;
         }
-        if (attempt === MAX_MESSAGE_JUMP_RETRIES) return;
+        if (attempt === MAX_MESSAGE_JUMP_RETRIES) {
+          return;
+        }
         await new Promise<void>((resolve) => {
           spotlightJumpTimerRef.current = window.setTimeout(() => resolve(), MESSAGE_JUMP_RETRY_INTERVAL);
         });
@@ -1039,7 +1104,9 @@ function useChatSessionRestore(input: {
     if (sessionId) {
       const requestId = sessionRestoreRequestIdRef.current;
       cancelSessionRestoreTaskRef.current = scheduleStartupDeferredTask(async () => {
-        if (requestId !== sessionRestoreRequestIdRef.current) return;
+        if (requestId !== sessionRestoreRequestIdRef.current) {
+          return;
+        }
         console.info(`[Startup][Renderer] ChatPage restoring session ${sessionId}`);
         const restored = await messageStoreRef.current.loadMessages(sessionId, INITIAL_MESSAGE_RESTORE_COUNT);
         applyRestoredSession(restored);
@@ -1061,7 +1128,7 @@ function useChatSearchState(input: { messageSearchRootRef: RefObject<HTMLDivElem
   const chatSearchRefreshFrameRef = useRef<number | null>(null);
   const [isChatSearchOpen, setIsChatSearchOpen] = useState(false);
   const [chatSearchQuery, setChatSearchQuery] = useState("");
-  const [chatSearchMatches, setChatSearchMatches] = useState<ChatSearchMatch[]>([]);
+  const [chatSearchMatches, setChatSearchMatches] = useState<Array<ChatSearchMatch>>([]);
   const [activeChatSearchIndex, setActiveChatSearchIndex] = useState(0);
   const openChatSearch = () => setIsChatSearchOpen(true);
   const closeChatSearch = () => {
@@ -1101,14 +1168,20 @@ function useChatWindowEventHandlers(input: {
 }) {
   const { sessionId, isReadOnlySession, setMessage, chatInputRef, openChatSearch, chatSearchBarRef } = input;
   const handleContextMenuAskAI = (event: Event) => {
-    if (isReadOnlySession) return;
+    if (isReadOnlySession) {
+      return;
+    }
     const detail = (event as CustomEvent<string>).detail;
     const text = typeof detail === "string" ? detail.trim() : "";
-    if (!text) return;
+    if (!text) {
+      return;
+    }
     setMessage(text);
   };
   const handleWorkspaceInsertReferenceRequested = (event: Event) => {
-    if (isReadOnlySession) return;
+    if (isReadOnlySession) {
+      return;
+    }
     const detail = (
       event as CustomEvent<{
         sessionId?: unknown;
@@ -1117,14 +1190,16 @@ function useChatWindowEventHandlers(input: {
     ).detail;
     const evtSessionId = typeof detail?.sessionId === "string" ? detail.sessionId.trim() : "";
     const filePath = typeof detail?.filePath === "string" ? detail.filePath.trim() : "";
-    if (evtSessionId !== sessionId || !filePath) return;
+    if (evtSessionId !== sessionId || !filePath) {
+      return;
+    }
     chatInputRef.current?.insertWorkspaceReference?.(filePath);
   };
   const handleWindowKeydown = (event: KeyboardEvent) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
       event.preventDefault();
       openChatSearch();
-      Promise.resolve().then(() => chatSearchBarRef.current?.selectInput());
+      void Promise.resolve().then(() => chatSearchBarRef.current?.selectInput());
       return;
     }
   };
@@ -1135,7 +1210,7 @@ function useChatDisplayMessages(input: {
   streamState: typeof streamStateStore.state;
   messageStore: ReturnType<typeof useMessageStore>;
   modelStore: ReturnType<typeof useModelStore>;
-  activeSession: import("#/stores/ui/session").UIActiveSessionSummary | null;
+  activeSession: UIActiveSessionSummary | null;
   sessionId: string;
   hasInlineStreamingTarget: boolean;
   ephemeralRateLimitBlock: DisplayAssistantMessageBlock | null;
@@ -1155,7 +1230,7 @@ function useChatDisplayMessages(input: {
   } = input;
   const displayContext: DisplayMessageContext = { messageStore, modelStore, activeSession, sessionId };
   const displayMessages = (() => {
-    const msgs: DisplayMessage[] = [];
+    const msgs: Array<DisplayMessage> = [];
     for (const rec of messageStore.getMessages()) {
       msgs.push(toDisplayMessage(rec, displayContext));
     }
@@ -1182,7 +1257,9 @@ function useChatDisplayMessages(input: {
     const mode = scrollModeRef.current;
     const isBottomFollowing = mode === "initial-bottom" || mode === "auto-follow";
     const delta = messageWindowRef.current.setMeasuredHeight(payload.messageId, payload.height);
-    if (delta === 0) return;
+    if (delta === 0) {
+      return;
+    }
     if (isBottomFollowing) {
       scrollToBottomRef.current(mode === "initial-bottom");
     }
@@ -1192,20 +1269,20 @@ function useChatDisplayMessages(input: {
 /** All chat page mutations: submit/queue/steer, tool interactions, message ops, pending-input ops. */
 function useChatActions(input: {
   sessionId: string;
-  activeSession: import("#/stores/ui/session").UIActiveSessionSummary | null;
+  activeSession: UIActiveSessionSummary | null;
   isGenerating: boolean;
   isReadOnlySession: boolean;
   isAcpWorkdirMissing: boolean;
   isDaemonConnected: boolean;
   message: string;
-  attachedFiles: MessageFile[];
+  attachedFiles: Array<MessageFile>;
   setMessage: (message: string) => void;
-  setAttachedFiles: (files: MessageFile[]) => void;
+  setAttachedFiles: (files: Array<MessageFile>) => void;
   chatInputRef: RefObject<ThreadComposerHandle | null>;
   chatClient: ReturnType<typeof createChatClient>;
   sessionClient: ReturnType<typeof createSessionClient>;
   messageStore: ReturnType<typeof useMessageStore>;
-  prepareFilesForCurrentModel: (files: MessageFile[]) => Promise<MessageFile[]>;
+  prepareFilesForCurrentModel: (files: Array<MessageFile>) => Promise<Array<MessageFile>>;
   activePendingInteraction: PendingInteractionView | null;
   isHandlingInteraction: boolean;
   setIsHandlingInteraction: (value: boolean) => void;
@@ -1240,9 +1317,15 @@ function useChatActions(input: {
   } = input;
   const { toast } = useToast();
   const handleManualCompactionCommand = async (text: string): Promise<boolean> => {
-    if (!isManualCompactionCommand(text)) return false;
-    if (activeSession?.providerId === "acp") return false;
-    if (isGenerating) return true;
+    if (!isManualCompactionCommand(text)) {
+      return false;
+    }
+    if (activeSession?.providerId === "acp") {
+      return false;
+    }
+    if (isGenerating) {
+      return true;
+    }
     try {
       const result = await sessionClient.compactSession(sessionId);
       if (!result.compacted) {
@@ -1262,13 +1345,21 @@ function useChatActions(input: {
     return true;
   };
   const onSubmit = async () => {
-    if (isReadOnlySession || isAcpWorkdirMissing || !isDaemonConnected) return;
-    if (activePendingInteraction || isHandlingInteraction) return;
+    if (isReadOnlySession || isAcpWorkdirMissing || !isDaemonConnected) {
+      return;
+    }
+    if (activePendingInteraction || isHandlingInteraction) {
+      return;
+    }
     const text = message.trim();
     const files = await prepareFilesForCurrentModel([...attachedFiles]);
-    if (!text && files.length === 0) return;
+    if (!text && files.length === 0) {
+      return;
+    }
     if (await handleManualCompactionCommand(text)) {
-      if (!isGenerating) setMessage("");
+      if (!isGenerating) {
+        setMessage("");
+      }
       return;
     }
     if (isGenerating) {
@@ -1291,11 +1382,19 @@ function useChatActions(input: {
     schedulePostSubmitScrollToBottom();
   };
   const onCommandSubmit = async (command: string) => {
-    if (isReadOnlySession || isAcpWorkdirMissing || !isDaemonConnected) return;
-    if (activePendingInteraction || isHandlingInteraction) return;
+    if (isReadOnlySession || isAcpWorkdirMissing || !isDaemonConnected) {
+      return;
+    }
+    if (activePendingInteraction || isHandlingInteraction) {
+      return;
+    }
     const text = command.trim();
-    if (!text) return;
-    if (await handleManualCompactionCommand(text)) return;
+    if (!text) {
+      return;
+    }
+    if (await handleManualCompactionCommand(text)) {
+      return;
+    }
     const files = await prepareFilesForCurrentModel([...attachedFiles]);
     if (isGenerating) {
       await queueInput(sessionId, {
@@ -1317,12 +1416,20 @@ function useChatActions(input: {
     schedulePostSubmitScrollToBottom();
   };
   const onQueueSubmit = async () => {
-    if (isReadOnlySession || isAcpWorkdirMissing) return;
-    if (activePendingInteraction || isHandlingInteraction) return;
+    if (isReadOnlySession || isAcpWorkdirMissing) {
+      return;
+    }
+    if (activePendingInteraction || isHandlingInteraction) {
+      return;
+    }
     const text = message.trim();
     const files = await prepareFilesForCurrentModel([...attachedFiles]);
-    if (!text && files.length === 0) return;
-    if (await handleManualCompactionCommand(text)) return;
+    if (!text && files.length === 0) {
+      return;
+    }
+    if (await handleManualCompactionCommand(text)) {
+      return;
+    }
     await queueInput(sessionId, {
       text,
       files,
@@ -1331,12 +1438,20 @@ function useChatActions(input: {
     setAttachedFiles([]);
   };
   const onSteer = async () => {
-    if (isReadOnlySession || isAcpWorkdirMissing) return;
-    if (activePendingInteraction || isHandlingInteraction) return;
+    if (isReadOnlySession || isAcpWorkdirMissing) {
+      return;
+    }
+    if (activePendingInteraction || isHandlingInteraction) {
+      return;
+    }
     const text = message.trim();
     const files = await prepareFilesForCurrentModel([...attachedFiles]);
-    if (!text && files.length === 0) return;
-    if (await handleManualCompactionCommand(text)) return;
+    if (!text && files.length === 0) {
+      return;
+    }
+    if (await handleManualCompactionCommand(text)) {
+      return;
+    }
     clearPlanSnapshot(sessionId);
     addOptimisticUserMessage(sessionId, text, files);
     try {
@@ -1352,9 +1467,13 @@ function useChatActions(input: {
     }
   };
   const onToolInteractionRespond = async (response: ToolInteractionResponse) => {
-    if (isReadOnlySession) return;
+    if (isReadOnlySession) {
+      return;
+    }
     const interaction = activePendingInteraction;
-    if (!interaction || isHandlingInteraction) return;
+    if (!interaction || isHandlingInteraction) {
+      return;
+    }
     setIsHandlingInteraction(true);
     try {
       await chatClient.respondToolInteraction({
@@ -1374,7 +1493,9 @@ function useChatActions(input: {
     setIsHandlingInteraction(false);
   };
   const onStop = async () => {
-    if (isReadOnlySession || !isGenerating || isCancelling) return;
+    if (isReadOnlySession || !isGenerating || isCancelling) {
+      return;
+    }
     setIsCancelling(true);
     try {
       await chatClient.stopStream({
@@ -1386,8 +1507,12 @@ function useChatActions(input: {
     }
   };
   const onMessageRetry = async (messageId: string) => {
-    if (isReadOnlySession || !messageId) return;
-    if (activePendingInteraction || isHandlingInteraction) return;
+    if (isReadOnlySession || !messageId) {
+      return;
+    }
+    if (activePendingInteraction || isHandlingInteraction) {
+      return;
+    }
     try {
       messageStore.clearStreamingState();
       await sessionClient.retryMessage(sessionId, messageId);
@@ -1396,7 +1521,9 @@ function useChatActions(input: {
     }
   };
   const onMessageDelete = async (messageId: string) => {
-    if (isReadOnlySession || !messageId) return;
+    if (isReadOnlySession || !messageId) {
+      return;
+    }
     try {
       messageStore.clearStreamingState();
       await sessionClient.deleteMessage(sessionId, messageId);
@@ -1405,9 +1532,13 @@ function useChatActions(input: {
     }
   };
   const onMessageEditSave = async (payload: { messageId: string; text: string }) => {
-    if (isReadOnlySession) return;
+    if (isReadOnlySession) {
+      return;
+    }
     const { messageId, text } = payload;
-    if (!messageId || !text?.trim()) return;
+    if (!messageId || !text?.trim()) {
+      return;
+    }
     try {
       await sessionClient.editUserMessage(sessionId, messageId, text.trim());
       await onMessageRetry(messageId);
@@ -1416,7 +1547,9 @@ function useChatActions(input: {
     }
   };
   const onMessageFork = async (messageId: string) => {
-    if (isReadOnlySession || !messageId) return;
+    if (isReadOnlySession || !messageId) {
+      return;
+    }
     try {
       const forked = await sessionClient.forkSession(sessionId, messageId);
       await fetchSessions();
@@ -1426,7 +1559,9 @@ function useChatActions(input: {
     }
   };
   const onMessageContinue = async (_conversationId: string, messageId: string) => {
-    if (isReadOnlySession || !messageId) return;
+    if (isReadOnlySession || !messageId) {
+      return;
+    }
     try {
       messageStore.clearStreamingState();
       await sessionClient.retryMessage(sessionId, messageId);
@@ -1438,24 +1573,34 @@ function useChatActions(input: {
     setTraceMessageId(messageId);
   };
   const onPendingInputUpdate = async (payload: { itemId: string; text: string }) => {
-    if (isReadOnlySession) return;
+    if (isReadOnlySession) {
+      return;
+    }
     const target = getQueueItems().find((item) => item.id === payload.itemId);
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     await updateQueueInput(sessionId, payload.itemId, {
       text: payload.text,
       files: target.payload.files ?? [],
     });
   };
   const onPendingInputMove = async (payload: { itemId: string; toIndex: number }) => {
-    if (isReadOnlySession) return;
+    if (isReadOnlySession) {
+      return;
+    }
     await moveQueueInput(sessionId, payload.itemId, payload.toIndex);
   };
   const onPendingInputDelete = async (itemId: string) => {
-    if (isReadOnlySession) return;
+    if (isReadOnlySession) {
+      return;
+    }
     await deleteQueueInput(sessionId, itemId);
   };
   const onSteerPendingInput = async (itemId: string) => {
-    if (isReadOnlySession || !sessionId) return;
+    if (isReadOnlySession || !sessionId) {
+      return;
+    }
     try {
       await steerPendingInput(sessionId, itemId);
     } catch {
@@ -1488,7 +1633,7 @@ function ChatSearchOverlay(input: {
   } | null>;
   query: string;
   onQueryChange: (query: string) => void;
-  matches: ChatSearchMatch[];
+  matches: Array<ChatSearchMatch>;
   activeMatchIndex: number;
   onActiveMatchIndexChange: (index: number) => void;
   onClose: () => void;
@@ -1505,7 +1650,9 @@ function ChatSearchOverlay(input: {
             activeMatch={activeMatchIndex}
             totalMatches={matches.length}
             onPrevious={() => {
-              if (matches.length === 0) return;
+              if (matches.length === 0) {
+                return;
+              }
               const next = (activeMatchIndex - 1 + matches.length) % matches.length;
               onActiveMatchIndexChange(next);
               setActiveChatSearchMatch(matches, next, {
@@ -1513,7 +1660,9 @@ function ChatSearchOverlay(input: {
               });
             }}
             onNext={() => {
-              if (matches.length === 0) return;
+              if (matches.length === 0) {
+                return;
+              }
               const next = (activeMatchIndex + 1) % matches.length;
               onActiveMatchIndexChange(next);
               setActiveChatSearchMatch(matches, next, {
@@ -1545,10 +1694,10 @@ function ChatComposerDock(input: {
   chatInputRef: RefObject<ThreadComposerHandle | null>;
   message: string;
   onMessageChange: (message: string) => void;
-  promptSuggestions: string[];
+  promptSuggestions: Array<string>;
   onSuggestionSelect: (suggestion: string) => void;
-  attachedFiles: MessageFile[];
-  onFilesChange: (files: MessageFile[]) => void;
+  attachedFiles: Array<MessageFile>;
+  onFilesChange: (files: Array<MessageFile>) => void;
   workspacePath: string | null;
   isAcpSession: boolean;
   isCancelling: boolean;

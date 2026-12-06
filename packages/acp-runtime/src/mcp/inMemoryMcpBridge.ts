@@ -1,12 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import {
-  McpOverAcpProvider,
-  type HasConnectionContext,
-  type McpAdmissionRequest,
-  type McpServerAcpDeclaration,
-  type McpServerRegistration,
+import { McpOverAcpProvider } from "@agentclientprotocol/sdk/unstable";
+import type {
+  HasConnectionContext,
+  McpAdmissionRequest,
+  McpServerAcpDeclaration,
+  McpServerRegistration,
 } from "@agentclientprotocol/sdk/unstable";
-import { fromMcpServer, type McpServerAdapter } from "@agentclientprotocol/sdk/experimental/mcp-server";
+import { fromMcpServer } from "@agentclientprotocol/sdk/experimental/mcp-server";
+import type { McpServerAdapter } from "@agentclientprotocol/sdk/experimental/mcp-server";
 
 /** What the host builds for one request of an in-memory MCP server. */
 export interface InMemoryMcpServerHandle {
@@ -26,7 +27,7 @@ export interface InMemoryMcpServerHandle {
  */
 export type InMemoryMcpServerFactory = (
   name: string,
-  args: string[],
+  args: Array<string>,
   env: Record<string, unknown>,
   shared: InMemoryMcpSharedState,
 ) => InMemoryMcpServerHandle | null;
@@ -42,7 +43,9 @@ export class InMemoryMcpSharedState {
   private readonly disposers: Array<() => void> = [];
 
   get<T>(key: string, create: () => T): T {
-    if (!this.values.has(key)) this.values.set(key, create());
+    if (!this.values.has(key)) {
+      this.values.set(key, create());
+    }
     return this.values.get(key) as T;
   }
 
@@ -53,7 +56,9 @@ export class InMemoryMcpSharedState {
   dispose(): void {
     const pending = this.disposers.splice(0);
     this.values.clear();
-    for (const dispose of pending) dispose();
+    for (const dispose of pending) {
+      dispose();
+    }
   }
 }
 
@@ -73,7 +78,7 @@ type ConnectionEntry = {
  * Builds made for the request being served right now, on this async context,
  * so each can be released as soon as that request is answered.
  */
-const buildsForCurrentRequest = new AsyncLocalStorage<InMemoryMcpServerHandle[]>();
+const buildsForCurrentRequest = new AsyncLocalStorage<Array<InMemoryMcpServerHandle>>();
 
 export interface InMemoryMcpBridgeOptions {
   createServer?: InMemoryMcpServerFactory;
@@ -114,11 +119,13 @@ export class InMemoryMcpBridge {
   declare(
     connection: HasConnectionContext,
     name: string,
-    args: string[],
+    args: Array<string>,
     env: Record<string, unknown>,
   ): McpServerAcpDeclaration | null {
     const createServer = this.options.createServer;
-    if (!createServer) return null;
+    if (!createServer) {
+      return null;
+    }
 
     let entry = this.connections.get(connection);
     if (!entry) {
@@ -126,14 +133,18 @@ export class InMemoryMcpBridge {
       this.connections.set(connection, entry);
     }
     const existing = entry.registrations.get(name);
-    if (existing) return existing.registration.declaration;
+    if (existing) {
+      return existing.registration.declaration;
+    }
 
     const shared = new InMemoryMcpSharedState();
     // Build one instance up front so an invalid config (missing API key, no
     // knowledge base) is reported here instead of failing every request.
     try {
       const probe = createServer(name, args, env, shared);
-      if (!probe) return null;
+      if (!probe) {
+        return null;
+      }
       probe.destroy?.();
     } catch (error) {
       console.warn(`[ACP] In-memory MCP server ${name} is not available over ACP:`, error);
@@ -167,20 +178,26 @@ export class InMemoryMcpBridge {
   forgetSession(sessionId: string): void {
     this.childSessions.delete(sessionId);
     for (const [child, parent] of this.childSessions) {
-      if (parent === sessionId) this.childSessions.delete(child);
+      if (parent === sessionId) {
+        this.childSessions.delete(child);
+      }
     }
   }
 
   /** Disposes every registration of a connection (agent process gone). */
   async disposeConnection(connection: HasConnectionContext): Promise<void> {
     const entry = this.connections.get(connection);
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     this.connections.delete(connection);
     const registrations = [...entry.registrations.values()];
     await Promise.allSettled(
       registrations.flatMap(({ registration, adapter }) => [registration.dispose(), adapter.close()]),
     );
-    for (const { shared } of registrations) shared.dispose();
+    for (const { shared } of registrations) {
+      shared.dispose();
+    }
   }
 
   /**
@@ -189,12 +206,14 @@ export class InMemoryMcpBridge {
    * research starts an interval in its constructor).
    */
   private serving(adapter: McpServerAdapter, cx: Parameters<McpServerAdapter["handler"]>[0]) {
-    const builds: InMemoryMcpServerHandle[] = [];
+    const builds: Array<InMemoryMcpServerHandle> = [];
     return buildsForCurrentRequest.run(builds, async () => {
       try {
         return await adapter.handler(cx);
       } finally {
-        for (const build of builds) build.destroy?.();
+        for (const build of builds) {
+          build.destroy?.();
+        }
       }
     });
   }
@@ -207,7 +226,9 @@ export class InMemoryMcpBridge {
    */
   private admit(connection: HasConnectionContext, request: McpAdmissionRequest): void {
     const sessionId = request.sessionId;
-    if (!sessionId) return;
+    if (!sessionId) {
+      return;
+    }
     if (!this.isOwnedSession(connection, sessionId)) {
       request.rejectSession();
     }
@@ -217,7 +238,9 @@ export class InMemoryMcpBridge {
     const seen = new Set<string>();
     let current: string | undefined = sessionId;
     while (current && !seen.has(current)) {
-      if (this.options.isSessionOnConnection(connection, current)) return true;
+      if (this.options.isSessionOnConnection(connection, current)) {
+        return true;
+      }
       seen.add(current);
       current = this.childSessions.get(current);
     }

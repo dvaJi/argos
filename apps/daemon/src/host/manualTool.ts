@@ -69,29 +69,32 @@ const STOP_WORDS = new Set([
   "on",
 ]);
 
-export function tokenize(value: string): string[] {
+export function tokenize(value: string): Array<string> {
   return value
     .toLowerCase()
     .split(/[^a-z0-9_-]+/)
     .filter((token) => token.length >= 2 && !STOP_WORDS.has(token));
 }
 
-export function rankSections(sections: ManualSection[], query: string, limit: number): ManualSection[] {
+export function rankSections(sections: Array<ManualSection>, query: string, limit: number): Array<ManualSection> {
   const terms = tokenize(query);
-  if (terms.length === 0) return [];
+  if (terms.length === 0) {
+    return [];
+  }
   return sections
-    .map((section) => {
+    .flatMap((section) => {
       const heading = section.heading.toLowerCase();
       const body = section.body.toLowerCase();
       let score = 0;
       for (const term of terms) {
-        if (heading.includes(term)) score += 8;
+        if (heading.includes(term)) {
+          score += 8;
+        }
         const occurrences = body.split(term).length - 1;
         score += Math.min(occurrences, 12) * 2;
       }
-      return { section, score };
+      return score > 0 ? [{ section, score }] : [];
     })
-    .filter((entry) => entry.score > 0)
     .sort((left, right) => right.score - left.score)
     .slice(0, limit)
     .map((entry) => entry.section);

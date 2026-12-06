@@ -1,5 +1,5 @@
 import { BaseFileAdapter } from "./BaseFileAdapter";
-import fs from "fs/promises";
+import fs from "node:fs/promises";
 import * as XLSX from "xlsx";
 
 export class ExcelFileAdapter extends BaseFileAdapter {
@@ -34,11 +34,11 @@ export class ExcelFileAdapter extends BaseFileAdapter {
 
   private generateSheetContent(sheet: XLSX.WorkSheet): string {
     const range = XLSX.utils.decode_range(sheet["!ref"] || "A1:A1");
-    const rows: string[][] = [];
+    const rows: Array<Array<string>> = [];
 
     // Get all cell data
     for (let r = range.s.r; r <= range.e.r; r++) {
-      const row: string[] = [];
+      const row: Array<string> = [];
       for (let c = range.s.c; c <= range.e.c; c++) {
         const cellAddress = XLSX.utils.encode_cell({ r, c });
         const cell = sheet[cellAddress];
@@ -67,7 +67,9 @@ export class ExcelFileAdapter extends BaseFileAdapter {
 
   public async getLLMContent(): Promise<string | undefined> {
     const workbook = await this.loadWorkbook();
-    if (!workbook) return this.fileContent;
+    if (!workbook) {
+      return this.fileContent;
+    }
 
     // const stats = await fs.stat(this.filePath)
 

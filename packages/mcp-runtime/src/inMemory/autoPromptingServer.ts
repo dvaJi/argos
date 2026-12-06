@@ -37,7 +37,7 @@ const GetTemplateParametersArgsJsonSchema = zod.toJSONSchema(GetTemplateParamete
 const FillTemplateArgsJsonSchema = zod.toJSONSchema(FillTemplateArgsSchema, { unrepresentable: "any" });
 
 export interface AutoPromptingServerPorts {
-  getCustomPrompts(): Promise<Prompt[]>;
+  getCustomPrompts(): Promise<Array<Prompt>>;
 }
 
 export class AutoPromptingServer {
@@ -65,7 +65,7 @@ export class AutoPromptingServer {
 
   private async getTemplateDefinition(name: string): Promise<TemplateDefinition | undefined> {
     try {
-      const prompts: Prompt[] = await this.ports.getCustomPrompts();
+      const prompts: Array<Prompt> = await this.ports.getCustomPrompts();
       const prompt = prompts.find((p) => p.name === name);
       if (!prompt) {
         return undefined;
@@ -123,7 +123,7 @@ export class AutoPromptingServer {
 
     if (name === "list_all_prompt_template_names") {
       try {
-        const prompts: Prompt[] = await this.ports.getCustomPrompts();
+        const prompts: Array<Prompt> = await this.ports.getCustomPrompts();
         return {
           content: [{ type: "text", text: JSON.stringify(prompts.map((p) => p.name)) }],
         };
@@ -169,14 +169,14 @@ export class AutoPromptingServer {
       if (templateArgs && template.parameters) {
         for (const param of template.parameters) {
           const value = templateArgs[param.name] || "";
-          const escapedParamName = param.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const escapedParamName = param.name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
           const pattern = `{{${escapedParamName}}}`;
           if (!isSafeRegexPattern(pattern)) {
             throw new Error(
               `Template parameter name "${param.name}" creates an unsafe regex pattern. Please use a simpler parameter name.`,
             );
           }
-          filledContent = filledContent.replace(new RegExp(pattern, "g"), value);
+          filledContent = filledContent.replaceAll(new RegExp(pattern, "g"), value);
         }
       }
 

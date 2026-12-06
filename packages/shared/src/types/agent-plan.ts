@@ -14,7 +14,7 @@ export interface AgentPlanDisplayItem {
 
 export interface UpdatePlanArgs {
   explanation?: string;
-  plan: AgentPlanItem[];
+  plan: Array<AgentPlanItem>;
 }
 
 export interface AgentPlanSnapshot extends UpdatePlanArgs {

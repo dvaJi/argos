@@ -55,18 +55,27 @@ export default function AboutUsSettings() {
     });
   };
   const handlePrimaryAction = async () => {
-    if (upgrade.isChecking() || upgrade.isDownloading() || upgrade.isRestarting) return;
+    if (upgrade.isChecking() || upgrade.isDownloading() || upgrade.isRestarting) {
+      return;
+    }
     if (upgrade.getUpdateState() === "available" || upgrade.isReadyToInstall()) {
       await upgrade.handleUpdate("auto");
       return;
     }
     const status = await upgrade.checkUpdate(false);
-    if (status === "not-available") showUpToDateToast();
-    else if (status === "error" && upgrade.updateError) showUpdateErrorToast(upgrade.updateError);
+    if (status === "not-available") {
+      showUpToDateToast();
+    } else if (status === "error" && upgrade.updateError) {
+      showUpdateErrorToast(upgrade.updateError);
+    }
   };
   const handleExternalCheckUpdate = async () => {
-    if (upgrade.isChecking() || upgrade.isDownloading() || upgrade.isRestarting) return;
-    if (upgrade.getUpdateState() === "available" || upgrade.isReadyToInstall()) return;
+    if (upgrade.isChecking() || upgrade.isDownloading() || upgrade.isRestarting) {
+      return;
+    }
+    if (upgrade.getUpdateState() === "available" || upgrade.isReadyToInstall()) {
+      return;
+    }
     await handlePrimaryAction();
   };
   useEffect(() => {
@@ -75,7 +84,9 @@ export default function AboutUsSettings() {
     let cancelled = false;
     void (async () => {
       const [version, channel] = await Promise.all([deviceClient.getAppVersion(), configClient.getUpdateChannel()]);
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       setAppVersion(version);
       setUpdateChannel(channel);
       await upgrade.refreshStatus();
@@ -145,7 +156,9 @@ export default function AboutUsSettings() {
               <Select
                 value={updateChannel}
                 onValueChange={async (channel) => {
-                  if (!channel) return;
+                  if (!channel) {
+                    return;
+                  }
                   try {
                     await configClient.setUpdateChannel(channel as "stable" | "beta");
                     setUpdateChannel(channel);
@@ -210,7 +223,9 @@ export default function AboutUsSettings() {
                 className="mb-2 text-xs"
                 onClick={async () => {
                   const status = await upgrade.mockDownloadedUpdate();
-                  if (status === "error" && upgrade.updateError) showUpdateErrorToast(upgrade.updateError);
+                  if (status === "error" && upgrade.updateError) {
+                    showUpdateErrorToast(upgrade.updateError);
+                  }
                 }}
               >
                 Mock Update
@@ -223,7 +238,9 @@ export default function AboutUsSettings() {
                 className="mb-2 text-xs"
                 onClick={async () => {
                   const status = await upgrade.clearMockUpdate();
-                  if (status === "error" && upgrade.updateError) showUpdateErrorToast(upgrade.updateError);
+                  if (status === "error" && upgrade.updateError) {
+                    showUpdateErrorToast(upgrade.updateError);
+                  }
                 }}
               >
                 Clear Mock Update

@@ -20,7 +20,7 @@ export interface AgentToolCallResult {
     rtkApplied?: boolean;
     rtkMode?: "rewrite" | "direct" | "bypass";
     rtkFallbackReason?: string;
-    imagePreviews?: unknown[];
+    imagePreviews?: Array<unknown>;
     requiresPermission?: boolean;
     permissionRequest?: unknown;
   };
@@ -105,7 +105,7 @@ function buildToolDefinition(name: TapeToolName, description: string, schema: zo
       parameters: zod.toJSONSchema(schema, { unrepresentable: "any" }) as {
         type: string;
         properties: Record<string, unknown>;
-        required?: string[];
+        required?: Array<string>;
       },
     },
     server: {
@@ -172,7 +172,7 @@ export class AgentTapeToolHandler {
     return session?.agentType === "argos";
   }
 
-  getToolDefinitions(): MCPToolDefinition[] {
+  getToolDefinitions(): Array<MCPToolDefinition> {
     return [
       buildToolDefinition(
         TAPE_TOOL_NAMES.info,

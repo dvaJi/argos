@@ -17,15 +17,14 @@ import {
 import {
   normalizeImageGenerationOptions,
   supportsOpenAIImageGenerationSettings,
-  type ImageGenerationOptions,
 } from "@argos/shared/imageGenerationSettings";
+import type { ImageGenerationOptions } from "@argos/shared/imageGenerationSettings";
 import {
   isVideoGenerationModelConfig,
   normalizeVideoGenerationOptions,
   resolveOpenAICompatibleVideoRequestBodyShape,
-  type VideoGenerationOptions,
-  type VideoGenerationReference,
 } from "@argos/shared/videoGenerationSettings";
+import type { VideoGenerationOptions, VideoGenerationReference } from "@argos/shared/videoGenerationSettings";
 import {
   isChatAudioTtsModel,
   isGeminiGenerateContentTtsModel,
@@ -42,7 +41,8 @@ import { mapMessagesToModelMessages } from "./messageMapper";
 import { buildProviderOptions } from "./providerOptionsMapper";
 import { ProxyAgent } from "undici";
 import { proxyConfig } from "../../proxyConfig";
-import { type AiSdkProviderKind, createAiSdkProviderContext, normalizeGeminiBaseUrl } from "./providerFactory";
+import { createAiSdkProviderContext, normalizeGeminiBaseUrl } from "./providerFactory";
+import type { AiSdkProviderKind } from "./providerFactory";
 import { adaptAiSdkStream } from "./streamAdapter";
 
 type ImageGenerationProviderPayload = Record<string, JSONValue>;
@@ -53,7 +53,7 @@ type ImageGenerationRequestOptions = {
 
 type AiSdkSystemPromptSplit = {
   system?: string;
-  messages: ModelMessage[];
+  messages: Array<ModelMessage>;
 };
 
 type VideoGenerationRequestBody = {
@@ -84,7 +84,7 @@ type VideoGenerationTaskResponse = {
 };
 
 const DEFAULT_GEMINI_TTS_VOICE = "Kore";
-const DEFAULT_GEMINI_PCM_SAMPLE_RATE = 24000;
+const DEFAULT_GEMINI_PCM_SAMPLE_RATE = 24_000;
 const DEFAULT_GEMINI_PCM_BITS_PER_SAMPLE = 16;
 const VIDEO_GENERATION_POLL_INTERVAL_MS = 3000;
 const PROMPT_VIDEO_DURATION_EN_PATTERN = /(^|[^0-9a-z])(?<duration>\d{1,2})\s*(?:s|sec|secs|second|seconds)\b/i;
@@ -95,7 +95,7 @@ export interface AiSdkRuntimeContext {
   supportsOfficialAnthropicReasoning?: boolean;
   configPresenter: IConfigPresenter;
   defaultHeaders: Record<string, string>;
-  buildLegacyFunctionCallPrompt?: (tools: MCPToolDefinition[]) => string;
+  buildLegacyFunctionCallPrompt?: (tools: Array<MCPToolDefinition>) => string;
   emitRequestTrace?: (
     modelConfig: ModelConfig,
     payload: {
@@ -230,14 +230,16 @@ function resolveVideoGenerationRequestOptions(
   });
 }
 
-function extractImagePrompt(messages: ChatMessage[]): string {
+function extractImagePrompt(messages: Array<ChatMessage>): string {
   return messages
-    .map((message) => (message.role === "user" ? normalizePromptValue(message.content) : ""))
-    .filter((content) => content.trim().length > 0)
+    .flatMap((message) => {
+      const content = message.role === "user" ? normalizePromptValue(message.content) : "";
+      return content.trim().length > 0 ? [content] : [];
+    })
     .join("\n\n");
 }
 
-function extractVideoPrompt(messages: ChatMessage[]): string {
+function extractVideoPrompt(messages: Array<ChatMessage>): string {
   return extractImagePrompt(messages);
 }
 
@@ -365,12 +367,14 @@ function normalizeGeminiTtsResponseAudio(
 /**
  * Extracts the text to be synthesized from the last user message in the conversation.
  */
-function extractTtsText(messages: ChatMessage[]): string {
+function extractTtsText(messages: Array<ChatMessage>): string {
   for (let i = messages.length - 1; i >= 0; i--) {
     const msg = messages[i];
     if (msg.role === "user") {
       const text = normalizePromptValue(msg.content);
-      if (text.trim()) return text.trim();
+      if (text.trim()) {
+        return text.trim();
+      }
     }
   }
   return "";
@@ -435,7 +439,9 @@ async function executeTtsPatternA(
       body: JSON.stringify(body),
       signal: controller.signal,
     };
-    if (dispatcher) fetchInit.dispatcher = dispatcher;
+    if (dispatcher) {
+      fetchInit.dispatcher = dispatcher;
+    }
     const response = await fetch(url, fetchInit);
 
     if (!response.ok) {
@@ -447,7 +453,9 @@ async function executeTtsPatternA(
     const base64 = Buffer.from(buffer).toString("base64");
     return { base64, mimeType: ttsFormatToMimeType(format) };
   } finally {
-    if (timeoutId !== undefined) clearTimeout(timeoutId);
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
   }
 }
 
@@ -477,7 +485,7 @@ async function executeTtsPatternB(
     modalities: ["text", "audio"],
     audio: {
       format,
-      ...(tts?.voice ? { voice: tts.voice } : {}),
+      ...(tts?.voice && { voice: tts.voice }),
     },
   };
 
@@ -497,7 +505,9 @@ async function executeTtsPatternB(
       body: JSON.stringify(body),
       signal: controller.signal,
     };
-    if (dispatcher) fetchInit.dispatcher = dispatcher;
+    if (dispatcher) {
+      fetchInit.dispatcher = dispatcher;
+    }
     const response = await fetch(url, fetchInit);
 
     if (!response.ok) {
@@ -522,7 +532,9 @@ async function executeTtsPatternB(
 
     return { base64: audioData, mimeType: ttsFormatToMimeType(format) };
   } finally {
-    if (timeoutId !== undefined) clearTimeout(timeoutId);
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
   }
 }
 
@@ -577,7 +589,9 @@ async function executeTtsPatternC(
       body: JSON.stringify(body),
       signal: controller.signal,
     };
-    if (dispatcher) fetchInit.dispatcher = dispatcher;
+    if (dispatcher) {
+      fetchInit.dispatcher = dispatcher;
+    }
     const response = await fetch(url, fetchInit);
 
     if (!response.ok) {
@@ -607,7 +621,9 @@ async function executeTtsPatternC(
 
     return normalizeGeminiTtsResponseAudio(audioData, inlineData?.mimeType ?? legacyInlineData?.mime_type);
   } finally {
-    if (timeoutId !== undefined) clearTimeout(timeoutId);
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
   }
 }
 
@@ -774,7 +790,7 @@ function buildVideoGenerationContent(
     return undefined;
   }
 
-  const content: Record<string, unknown>[] = [];
+  const content: Array<Record<string, unknown>> = [];
 
   for (const reference of options.references ?? []) {
     const url = normalizeVideoReferenceDataUrl(reference);
@@ -879,7 +895,7 @@ function buildVideoGenerationRequestBody(
     } else {
       body.input_reference = {
         data: options.inputReference.data,
-        ...(options.inputReference.mimeType ? { mime_type: options.inputReference.mimeType } : {}),
+        ...(options.inputReference.mimeType && { mime_type: options.inputReference.mimeType }),
       };
     }
   }
@@ -990,7 +1006,9 @@ async function executeOpenAICompatibleVideoGeneration(
       },
       signal: controller.signal,
     };
-    if (dispatcher) fetchInit.dispatcher = dispatcher;
+    if (dispatcher) {
+      fetchInit.dispatcher = dispatcher;
+    }
 
     const response = await fetch(url, fetchInit);
     if (!response.ok) {
@@ -1010,7 +1028,9 @@ async function executeOpenAICompatibleVideoGeneration(
       },
       signal: controller.signal,
     };
-    if (dispatcher) fetchInit.dispatcher = dispatcher;
+    if (dispatcher) {
+      fetchInit.dispatcher = dispatcher;
+    }
 
     const response = await fetch(url, fetchInit);
     if (!response.ok) {
@@ -1070,10 +1090,10 @@ async function executeOpenAICompatibleVideoGeneration(
 
 async function buildPromptRuntime(
   context: AiSdkRuntimeContext,
-  messages: ChatMessage[],
+  messages: Array<ChatMessage>,
   modelId: string,
   modelConfig: ModelConfig,
-  tools: MCPToolDefinition[],
+  tools: Array<MCPToolDefinition>,
 ) {
   const supportsNativeTools = resolveSupportsNativeTools(context, modelId, modelConfig);
   const capabilityProviderId = resolveCapabilityProviderId(context, modelId);
@@ -1116,8 +1136,8 @@ async function buildPromptRuntime(
   };
 }
 
-function splitLeadingSystemMessagesForAiSdk(messages: ModelMessage[]): AiSdkSystemPromptSplit {
-  const systemContent: string[] = [];
+function splitLeadingSystemMessagesForAiSdk(messages: Array<ModelMessage>): AiSdkSystemPromptSplit {
+  const systemContent: Array<string> = [];
   let firstConversationIndex = 0;
 
   while (firstConversationIndex < messages.length) {
@@ -1134,7 +1154,7 @@ function splitLeadingSystemMessagesForAiSdk(messages: ModelMessage[]): AiSdkSyst
   }
 
   return {
-    ...(systemContent.length > 0 ? { system: systemContent.join("\n\n") } : {}),
+    ...(systemContent.length > 0 && { system: systemContent.join("\n\n") }),
     messages: messages.slice(firstConversationIndex),
   };
 }
@@ -1161,7 +1181,7 @@ function usageToLlmResponse(
 
 export async function runAiSdkGenerateText(
   context: AiSdkRuntimeContext,
-  messages: ChatMessage[],
+  messages: Array<ChatMessage>,
   modelId: string,
   modelConfig: ModelConfig,
   temperature?: number,
@@ -1180,8 +1200,8 @@ export async function runAiSdkGenerateText(
   const requestBody = {
     model: runtime.providerContext.resolvedModelId ?? modelId,
     maxOutputTokens: maxTokens,
-    ...(shouldSendTemperature && resolvedTemperature !== undefined ? { temperature: resolvedTemperature } : {}),
-    ...(resolvedTopP !== undefined ? { topP: resolvedTopP } : {}),
+    ...(shouldSendTemperature && resolvedTemperature !== undefined && { temperature: resolvedTemperature }),
+    ...(resolvedTopP !== undefined && { topP: resolvedTopP }),
   };
 
   await context.emitRequestTrace?.(normalizedModelConfig, {
@@ -1192,13 +1212,13 @@ export async function runAiSdkGenerateText(
 
   const result = await generateText({
     model: runtime.providerContext.model,
-    ...(runtime.system ? { system: runtime.system } : {}),
+    ...(runtime.system && { system: runtime.system }),
     messages: runtime.messages,
     allowSystemInMessages: false,
     providerOptions: runtime.providerOptions as any,
-    ...(timeout ? { abortSignal: AbortSignal.timeout(timeout) } : {}),
-    ...(shouldSendTemperature && resolvedTemperature !== undefined ? { temperature: resolvedTemperature } : {}),
-    ...(resolvedTopP !== undefined ? { topP: resolvedTopP } : {}),
+    ...(timeout && { abortSignal: AbortSignal.timeout(timeout) }),
+    ...(shouldSendTemperature && resolvedTemperature !== undefined && { temperature: resolvedTemperature }),
+    ...(resolvedTopP !== undefined && { topP: resolvedTopP }),
     maxOutputTokens: maxTokens,
   });
 
@@ -1211,12 +1231,12 @@ export async function runAiSdkGenerateText(
 
 export async function* runAiSdkCoreStream(
   context: AiSdkRuntimeContext,
-  messages: ChatMessage[],
+  messages: Array<ChatMessage>,
   modelId: string,
   modelConfig: ModelConfig,
   temperature: number,
   maxTokens: number,
-  tools: MCPToolDefinition[],
+  tools: Array<MCPToolDefinition>,
 ): AsyncGenerator<LLMCoreStreamEvent> {
   const normalizedModelConfig = normalizeRuntimeModelConfig(context, modelId, modelConfig);
   const timeout = resolveRequestTimeout(normalizedModelConfig);
@@ -1344,7 +1364,7 @@ export async function* runAiSdkCoreStream(
       model: providerContext.imageModel,
       prompt,
       ...imageGenerationRequestOptions,
-      ...(timeout ? { abortSignal: AbortSignal.timeout(timeout) } : {}),
+      ...(timeout && { abortSignal: AbortSignal.timeout(timeout) }),
     });
 
     for (const image of result.images) {
@@ -1377,8 +1397,8 @@ export async function* runAiSdkCoreStream(
   const requestBody = {
     model: runtime.providerContext.resolvedModelId ?? modelId,
     maxOutputTokens: maxTokens,
-    ...(shouldSendTemperature && resolvedTemperature !== undefined ? { temperature: resolvedTemperature } : {}),
-    ...(resolvedTopP !== undefined ? { topP: resolvedTopP } : {}),
+    ...(shouldSendTemperature && resolvedTemperature !== undefined && { temperature: resolvedTemperature }),
+    ...(resolvedTopP !== undefined && { topP: resolvedTopP }),
     tools: tools.map((tool) => tool.function.name),
   };
 
@@ -1390,14 +1410,14 @@ export async function* runAiSdkCoreStream(
 
   const result = streamText({
     model: runtime.providerContext.model,
-    ...(runtime.system ? { system: runtime.system } : {}),
+    ...(runtime.system && { system: runtime.system }),
     messages: runtime.messages,
     allowSystemInMessages: false,
     tools: runtime.tools,
     providerOptions: runtime.providerOptions as any,
-    ...(timeout ? { abortSignal: AbortSignal.timeout(timeout) } : {}),
-    ...(shouldSendTemperature && resolvedTemperature !== undefined ? { temperature: resolvedTemperature } : {}),
-    ...(resolvedTopP !== undefined ? { topP: resolvedTopP } : {}),
+    ...(timeout && { abortSignal: AbortSignal.timeout(timeout) }),
+    ...(shouldSendTemperature && resolvedTemperature !== undefined && { temperature: resolvedTemperature }),
+    ...(resolvedTopP !== undefined && { topP: resolvedTopP }),
     maxOutputTokens: maxTokens,
   });
 
@@ -1410,8 +1430,8 @@ export async function* runAiSdkCoreStream(
 export async function runAiSdkEmbeddings(
   context: AiSdkRuntimeContext,
   modelId: string,
-  texts: string[],
-): Promise<number[][]> {
+  texts: Array<string>,
+): Promise<Array<Array<number>>> {
   const providerContext = createAiSdkProviderContext({
     providerKind: context.providerKind,
     provider: context.provider,

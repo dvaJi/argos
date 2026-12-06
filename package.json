@@ -142,7 +142,10 @@
     "doctor": "bun x react-doctor@latest"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "0.2.0",
     "@duckdb/node-api": "2.0.1-r.1",
+    "@interfere/landmines": "0.4.0",
+    "@shadcn/lint": "0.2.5",
     "@electron/notarize": "^3.1.2",
     "@electron/rebuild": "^4.2.1",
     "electron": "catalog:",

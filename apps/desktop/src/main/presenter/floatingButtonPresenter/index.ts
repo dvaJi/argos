@@ -1,20 +1,22 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { FloatingButtonWindow } from "./FloatingButtonWindow";
-import { FloatingButtonConfig, FloatingButtonState, DEFAULT_FLOATING_BUTTON_CONFIG } from "./types";
+import type { FloatingButtonConfig, FloatingButtonState } from "./types";
+import { DEFAULT_FLOATING_BUTTON_CONFIG } from "./types";
 import {
   buildFloatingWidgetSnapshot,
   getPeekedCollapsedBounds,
   getWidgetSizeForSnapshot,
   repositionWidgetForResize,
   snapWidgetBoundsToEdge,
-  type FloatingWidgetDockSide,
-  type WidgetRect,
 } from "./layout";
+import type { FloatingWidgetDockSide, WidgetRect } from "./layout";
 import type { FloatingWidgetSnapshot } from "@argos/shared/types/floating-widget";
 import type { Agent, SessionWithState } from "@argos/shared/types/agent-interface";
-import { BrowserWindow, ipcMain, Menu, app, screen } from "electron";
+import type { BrowserWindow } from "electron";
+import { ipcMain, Menu, app, screen } from "electron";
 import { FLOATING_BUTTON_EVENTS } from "#/events";
 import { presenter } from "../index";
-import { IConfigPresenter } from "@argos/shared/presenter";
+import type { IConfigPresenter } from "@argos/shared/presenter";
 import { FLOATING_BUTTON_AVAILABLE } from "@argos/shared/featureFlags";
 
 const EMPTY_SNAPSHOT: FloatingWidgetSnapshot = {
@@ -562,10 +564,10 @@ export class FloatingButtonPresenter {
     return isDark ? "dark" : "light";
   }
 
-  private async loadSessions(): Promise<SessionWithState[]> {
+  private async loadSessions(): Promise<Array<SessionWithState>> {
     const agentSessionPresenter = presenter.agentSessionPresenter as
       | {
-          getSessionList?: (filters?: { agentId?: string }) => Promise<SessionWithState[]>;
+          getSessionList?: (filters?: { agentId?: string }) => Promise<Array<SessionWithState>>;
         }
       | undefined;
 
@@ -576,10 +578,10 @@ export class FloatingButtonPresenter {
     return await agentSessionPresenter.getSessionList();
   }
 
-  private async loadAgents(): Promise<Agent[]> {
+  private async loadAgents(): Promise<Array<Agent>> {
     const agentSessionPresenter = presenter.agentSessionPresenter as
       | {
-          getAgents?: () => Promise<Agent[]>;
+          getAgents?: () => Promise<Array<Agent>>;
         }
       | undefined;
 
@@ -617,9 +619,9 @@ export class FloatingButtonPresenter {
 
   private async resolveChatWindow(): Promise<BrowserWindow | null> {
     const windowPresenter = presenter.windowPresenter;
-    const tabPresenter = presenter.tabPresenter as unknown as {
+    const tabPresenter = unsafeCoerce<{
       getWindowType: (windowId: number) => "chat" | "browser";
-    };
+    }>(presenter.tabPresenter);
     const allChatWindows = windowPresenter
       .getAllWindows()
       .filter((window) => tabPresenter.getWindowType(window.id) === "chat");

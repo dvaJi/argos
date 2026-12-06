@@ -2,7 +2,7 @@
  * Tray destroy hook
  */
 
-import { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
+import type { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
 import { presenter } from "#/presenter";
 import { LifecyclePhase } from "@argos/shared/lifecycle";
 

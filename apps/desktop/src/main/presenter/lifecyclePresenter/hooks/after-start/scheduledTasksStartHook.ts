@@ -7,7 +7,7 @@
  * scheduler arms timers and backfills missed one-shot tasks.
  */
 
-import { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
+import type { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
 import { presenter, getMainKernelRouteRuntime } from "#/presenter";
 import { LifecyclePhase } from "@argos/shared/lifecycle";
 

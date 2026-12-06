@@ -8,7 +8,8 @@ import { Input } from "#shadcn/components/ui/input";
 import { Label } from "#shadcn/components/ui/label";
 import { Separator } from "#shadcn/components/ui/separator";
 import { useToast } from "#/components/use-toast";
-import { getRemoteMachineCommands, type RemoteMachinePlatform } from "@argos/shared/remoteMachineCommands";
+import { getRemoteMachineCommands } from "@argos/shared/remoteMachineCommands";
+import type { RemoteMachinePlatform } from "@argos/shared/remoteMachineCommands";
 import type { RemotePairingProgressStage } from "@argos/shared-contracts/bridge";
 import { cn } from "#shadcn/lib/utils";
 
@@ -26,11 +27,11 @@ type WorkspaceDraft = {
   environmentId?: string;
   protocolVersion?: number;
   runtimeKind?: "daemon";
-  capabilities?: string[];
+  capabilities?: Array<string>;
 };
 
 type RemoteWorkspaceSetupProps = {
-  existingRemoteUrls?: string[];
+  existingRemoteUrls?: Array<string>;
   initialRemoteUrl?: string;
   onAddWorkspace: (workspace: WorkspaceDraft) => void | Promise<void>;
   onSaveAndSwitch?: (workspace: WorkspaceDraft) => void | Promise<void>;
@@ -120,7 +121,9 @@ function recoveryForPairingError(code?: string): string | null {
 
 function deriveName(name: string, remoteUrl: string): string {
   const trimmed = name.trim();
-  if (trimmed) return trimmed;
+  if (trimmed) {
+    return trimmed;
+  }
   try {
     return new URL(remoteUrl).hostname || "Remote";
   } catch {
@@ -161,7 +164,7 @@ export function RemoteWorkspaceSetup({
     void deviceClient
       .getAppVersion()
       .then(setClientVersion)
-      .catch(() => {});
+      .catch((error: unknown) => console.error("[background]", error));
   }, []);
 
   const copyCommand = (command: string) => {
@@ -218,7 +221,9 @@ export function RemoteWorkspaceSetup({
   };
 
   const handleSave = async (andSwitch: boolean) => {
-    if (!pendingWorkspace) return;
+    if (!pendingWorkspace) {
+      return;
+    }
     setSaveError(null);
     setConnection({ kind: "checking", stage: "saving" });
     try {
@@ -305,7 +310,7 @@ export function RemoteWorkspaceSetup({
   );
 }
 
-const VIEW_TOGGLE_ITEMS: { value: View; label: string; icon: string }[] = [
+const VIEW_TOGGLE_ITEMS: Array<{ value: View; label: string; icon: string }> = [
   { value: "form", label: "Form", icon: "lucide:square-pen" },
   { value: "instructions", label: "Instructions", icon: "lucide:book-open" },
 ];
@@ -319,7 +324,9 @@ function ViewToggle({
   onChange: (view: View) => void;
   connectionKind: ConnectionState["kind"];
 }) {
-  if (connectionKind === "checking" || connectionKind === "success") return null;
+  if (connectionKind === "checking" || connectionKind === "success") {
+    return null;
+  }
   return (
     <div
       role="tablist"

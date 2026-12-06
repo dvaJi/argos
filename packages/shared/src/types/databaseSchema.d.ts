@@ -13,9 +13,9 @@ export interface DatabaseSchemaIssue {
 export interface DatabaseSchemaDiagnosis {
   checkedAt: number;
   isHealthy: boolean;
-  issues: DatabaseSchemaIssue[];
-  repairableIssues: DatabaseSchemaIssue[];
-  manualIssues: DatabaseSchemaIssue[];
+  issues: Array<DatabaseSchemaIssue>;
+  repairableIssues: Array<DatabaseSchemaIssue>;
+  manualIssues: Array<DatabaseSchemaIssue>;
 }
 
 export type DatabaseRepairStatus = "healthy" | "repaired" | "manual-action-required";
@@ -27,8 +27,8 @@ export interface DatabaseRepairReport {
   backupPath: string | null;
   diagnosisBeforeRepair: DatabaseSchemaDiagnosis;
   diagnosisAfterRepair: DatabaseSchemaDiagnosis;
-  repairedIssues: DatabaseSchemaIssue[];
-  remainingIssues: DatabaseSchemaIssue[];
+  repairedIssues: Array<DatabaseSchemaIssue>;
+  remainingIssues: Array<DatabaseSchemaIssue>;
 }
 
 export interface DatabaseRepairSuggestedPayload {

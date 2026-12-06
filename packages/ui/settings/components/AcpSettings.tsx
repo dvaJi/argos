@@ -55,7 +55,8 @@ import AcpDebugDialog from "./AcpDebugDialog";
 import AcpDiagnostics from "./AcpDiagnostics";
 import AcpAgentIcon from "#/components/icons/AcpAgentIcon";
 import AgentMcpSelector from "#/components/mcp-config/AgentMcpSelector";
-import AgentTransferDialog, { type TransferDialogAgent } from "#/components/agent/AgentTransferDialog";
+import AgentTransferDialog from "#/components/agent/AgentTransferDialog";
+import type { TransferDialogAgent } from "#/components/agent/AgentTransferDialog";
 
 const sessionClient = createSessionClient();
 
@@ -75,7 +76,9 @@ const showError = (title: string, error: unknown) => {
 
 /** ensure/repair can *return* an error state instead of throwing — treat it as a failure. */
 const assertInstalled = (state: AcpAgentInstallState) => {
-  if (state.status === "error") throw new Error(state.error ?? "Installation failed");
+  if (state.status === "error") {
+    throw new Error(state.error ?? "Installation failed");
+  }
   return state;
 };
 
@@ -87,7 +90,9 @@ const parseEnvBlock = (value: string): Record<string, string> =>
       .filter(Boolean)
       .map((line) => {
         const sep = line.indexOf("=");
-        if (sep === -1) return [line, ""];
+        if (sep === -1) {
+          return [line, ""];
+        }
         return [line.slice(0, sep).trim(), line.slice(sep + 1)];
       })
       .filter(([key]) => key.length > 0),
@@ -99,19 +104,31 @@ const stringifyEnvBlock = (env?: Record<string, string>) =>
     .join("\n");
 
 const buildPreviewCommand = (agent: AcpRegistryAgent) => {
-  const withArgs = (cmd: string, args?: string[]) => (args?.length ? `${cmd} ${args.join(" ")}` : cmd);
+  const withArgs = (cmd: string, args?: Array<string>) => (args?.length ? `${cmd} ${args.join(" ")}` : cmd);
   const { binary, npx, uvx } = agent.distribution;
   const firstBinary = binary ? Object.values(binary)[0] : undefined;
-  if (firstBinary) return withArgs(firstBinary.cmd, firstBinary.args);
-  if (npx) return withArgs(`npx -y ${npx.package}`, npx.args);
-  if (uvx) return withArgs(`uvx ${uvx.package}`, uvx.args);
+  if (firstBinary) {
+    return withArgs(firstBinary.cmd, firstBinary.args);
+  }
+  if (npx) {
+    return withArgs(`npx -y ${npx.package}`, npx.args);
+  }
+  if (uvx) {
+    return withArgs(`uvx ${uvx.package}`, uvx.args);
+  }
   return "—";
 };
 
 const distributionLabel = (agent: AcpRegistryAgent) => {
-  if (agent.distribution.binary) return "Binary";
-  if (agent.distribution.npx) return "npx";
-  if (agent.distribution.uvx) return "uvx";
+  if (agent.distribution.binary) {
+    return "Binary";
+  }
+  if (agent.distribution.npx) {
+    return "npx";
+  }
+  if (agent.distribution.uvx) {
+    return "uvx";
+  }
   return "Unknown";
 };
 
@@ -163,8 +180,8 @@ const usePendingMap = () => {
 
 type AcpData = {
   enabled: boolean;
-  registryAgents: AcpRegistryAgent[];
-  manualAgents: AcpManualAgent[];
+  registryAgents: Array<AcpRegistryAgent>;
+  manualAgents: Array<AcpManualAgent>;
   sharedMcpCount: number;
   loadError: string | null;
   loaded: boolean;
@@ -198,7 +215,9 @@ const useAcpSettingsController = () => {
     try {
       const enabled = await configClient.getAcpEnabled();
       if (!enabled) {
-        if (seq === loadSeq.current) setData({ ...initialAcpData, enabled: false, loaded: true });
+        if (seq === loadSeq.current) {
+          setData({ ...initialAcpData, enabled: false, loaded: true });
+        }
         return;
       }
       const [registryAgents, manualAgents, sharedMcp] = await Promise.all([
@@ -206,7 +225,9 @@ const useAcpSettingsController = () => {
         configClient.listManualAcpAgents(),
         configClient.getAcpSharedMcpSelections(),
       ]);
-      if (seq !== loadSeq.current) return;
+      if (seq !== loadSeq.current) {
+        return;
+      }
       setData({
         enabled: true,
         registryAgents,
@@ -218,7 +239,9 @@ const useAcpSettingsController = () => {
     } catch (error) {
       console.error("[ACP] settings load error:", error);
       const loadError = errorMessage(error);
-      if (seq === loadSeq.current) setData((d) => ({ ...d, loadError, loaded: true }));
+      if (seq === loadSeq.current) {
+        setData((d) => ({ ...d, loadError, loaded: true }));
+      }
     }
   }, [configClient]);
 
@@ -235,7 +258,9 @@ const useAcpSettingsController = () => {
     setConnectionCheckRequests((c) => (c[id] === request ? { ...c, [id]: 0 } : c));
 
   const setAcpEnabled = async (enabled: boolean) => {
-    if (toggling) return;
+    if (toggling) {
+      return;
+    }
     setToggling(true);
     try {
       await configClient.setAcpEnabled(enabled);
@@ -261,7 +286,9 @@ const useAcpSettingsController = () => {
     run(agent.id, "toggle", async () => {
       try {
         await configClient.setAcpAgentEnabled(agent.id, enabled);
-        if (enabled) requestConnectionCheck(agent.id);
+        if (enabled) {
+          requestConnectionCheck(agent.id);
+        }
       } catch (error) {
         showError(enabled ? `${agent.name} could not be enabled` : `${agent.name} could not be disabled`, error);
       }
@@ -285,7 +312,9 @@ const useAcpSettingsController = () => {
     run(agent.id, "repair", async () => {
       try {
         assertInstalled(await configClient.repairAcpAgent(agent.id));
-        if (agent.enabled) requestConnectionCheck(agent.id);
+        if (agent.enabled) {
+          requestConnectionCheck(agent.id);
+        }
         toast({ title: `${agent.name} repaired` });
       } catch (error) {
         showError(`${agent.name} could not be repaired`, error);
@@ -298,7 +327,9 @@ const useAcpSettingsController = () => {
       const [outcome] = await updateAgentsSequentially([agent], (id) => configClient.updateAcpAgent(id));
       if (outcome.ok) {
         updateSuccessToast(agent);
-        if (agent.enabled) requestConnectionCheck(agent.id);
+        if (agent.enabled) {
+          requestConnectionCheck(agent.id);
+        }
       } else {
         showError(`${agent.name} could not be updated`, outcome.error);
       }
@@ -307,7 +338,9 @@ const useAcpSettingsController = () => {
 
   const updateAll = async () => {
     const targets = getAgentsWithUpdates(data.registryAgents);
-    if (!targets.length || updatingAll) return;
+    if (!targets.length || updatingAll) {
+      return;
+    }
     setUpdatingAll(true);
     try {
       const outcomes = await updateAgentsSequentially(
@@ -364,7 +397,9 @@ const useAcpSettingsController = () => {
     run(agent.id, "toggle", async () => {
       try {
         await configClient.updateManualAcpAgent(agent.id, { enabled });
-        if (enabled) requestConnectionCheck(agent.id);
+        if (enabled) {
+          requestConnectionCheck(agent.id);
+        }
       } catch (error) {
         showError(enabled ? `${agent.name} could not be enabled` : `${agent.name} could not be disabled`, error);
       }
@@ -397,10 +432,14 @@ const useAcpSettingsController = () => {
       if (draft.editId) {
         const wasEnabled = Boolean(data.manualAgents.find((a) => a.id === draft.editId)?.enabled);
         await configClient.updateManualAcpAgent(draft.editId, payload);
-        if (payload.enabled && !wasEnabled) requestConnectionCheck(draft.editId);
+        if (payload.enabled && !wasEnabled) {
+          requestConnectionCheck(draft.editId);
+        }
       } else {
         const added = await configClient.addManualAcpAgent(payload);
-        if (payload.enabled) requestConnectionCheck(added.id);
+        if (payload.enabled) {
+          requestConnectionCheck(added.id);
+        }
       }
       toast({ title: `${payload.name} saved` });
       await load();
@@ -456,7 +495,7 @@ const useUninstallFlow = (controller: Controller) => {
   const [impact, setImpact] = useState<AgentTransferImpact | null>(null);
   const [impactLoading, setImpactLoading] = useState(false);
   const [impactError, setImpactError] = useState<string | null>(null);
-  const [targets, setTargets] = useState<TransferDialogAgent[]>([]);
+  const [targets, setTargets] = useState<Array<TransferDialogAgent>>([]);
   const [transferBusy, setTransferBusy] = useState(false);
   const [transferError, setTransferError] = useState<string | null>(null);
   // Guards against a slow impact lookup overwriting a newer selection.
@@ -469,18 +508,24 @@ const useUninstallFlow = (controller: Controller) => {
     setImpactLoading(true);
     void Promise.all([sessionClient.getAgentTransferImpact(target.id), configClient.listAgents()])
       .then(([nextImpact, agents]) => {
-        if (request !== requestRef.current) return;
+        if (request !== requestRef.current) {
+          return;
+        }
         setImpact(nextImpact);
         setTargets(agents ?? []);
       })
       .catch((error) => {
         console.warn("[ACP] uninstall impact lookup failed:", error);
-        if (request !== requestRef.current) return;
+        if (request !== requestRef.current) {
+          return;
+        }
         // Fail closed: a failed lookup must not read as "no conversations".
         setImpactError(errorMessage(error));
       })
       .finally(() => {
-        if (request === requestRef.current) setImpactLoading(false);
+        if (request === requestRef.current) {
+          setImpactLoading(false);
+        }
       });
   };
 
@@ -503,7 +548,9 @@ const useUninstallFlow = (controller: Controller) => {
 
   const confirm = async () => {
     const target = agent;
-    if (!target || impactLoading || impactError) return;
+    if (!target || impactLoading || impactError) {
+      return;
+    }
     if ((impact?.totalSessions ?? 0) > 0) {
       setConfirmOpen(false);
       setTransferOpen(true);
@@ -524,7 +571,9 @@ const useUninstallFlow = (controller: Controller) => {
 
   const withSessions = async (settle: (agentId: string) => Promise<unknown>) => {
     const target = agent;
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     setTransferBusy(true);
     setTransferError(null);
     try {
@@ -638,7 +687,9 @@ export default function AcpSettings() {
     setManualSaving(true);
     try {
       const ok = await controller.saveManualAgent(manualDraft);
-      if (ok) dispatchManualDraft({ type: "CLOSE" });
+      if (ok) {
+        dispatchManualDraft({ type: "CLOSE" });
+      }
     } catch (error) {
       showError("Manual agent could not be saved", error);
     }
@@ -792,7 +843,9 @@ export default function AcpSettings() {
               onClick={() => {
                 const target = manualToDelete;
                 setManualToDelete(null);
-                if (target) void controller.deleteManualAgent(target);
+                if (target) {
+                  void controller.deleteManualAgent(target);
+                }
               }}
             >
               Remove
@@ -931,7 +984,7 @@ const UpdatesBanner = ({
   updatingAll,
   onUpdateAll,
 }: {
-  agents: AcpRegistryAgent[];
+  agents: Array<AcpRegistryAgent>;
   updatingAll: boolean;
   onUpdateAll: () => void;
 }) => {
@@ -1412,7 +1465,7 @@ const SharedMcpSection = ({ count, onCountChange }: { count: number; onCountChan
         </button>
         <CollapsibleContent>
           <div className="border-t px-4 py-4">
-            <AgentMcpSelector onUpdateSelections={(selections: string[]) => onCountChange(selections.length)} />
+            <AgentMcpSelector onUpdateSelections={(selections: Array<string>) => onCountChange(selections.length)} />
           </div>
         </CollapsibleContent>
       </section>
@@ -1453,9 +1506,15 @@ const RegistryDialog = ({
     ) {
       return false;
     }
-    if (filter === "installed") return isOnDevice(agent);
-    if (filter === "available") return !isOnDevice(agent);
-    if (filter === "updates") return hasAgentUpdate(agent);
+    if (filter === "installed") {
+      return isOnDevice(agent);
+    }
+    if (filter === "available") {
+      return !isOnDevice(agent);
+    }
+    if (filter === "updates") {
+      return hasAgentUpdate(agent);
+    }
     return true;
   });
 

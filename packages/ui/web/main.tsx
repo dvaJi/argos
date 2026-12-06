@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 /**
  * Browser bootstrap — constructs window.argos from WebSocketBridge
  * and installs the browser local-API shim.
@@ -30,8 +31,8 @@ window.__argosRuntimeKind = "browser";
 
 // Install the browser local-API surface and clear any Electron bridge so the
 // LocalApi facade resolves the Web-APIs implementation.
-(window as unknown as { api?: unknown }).api = browserLocalApi;
-(window as unknown as { electron?: unknown }).electron = undefined;
+unsafeCoerce<{ api?: unknown }>(window).api = browserLocalApi;
+unsafeCoerce<{ electron?: unknown }>(window).electron = undefined;
 
 const root = document.getElementById("root");
 
@@ -116,8 +117,8 @@ async function bootstrap(): Promise<void> {
       root.innerHTML = '<div id="app"></div>';
     }
     await import("../src/main");
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : err instanceof Event ? `${err.type} event` : String(err);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : error instanceof Event ? `${error.type} event` : String(error);
     renderPage("Argos", `Connection failed: ${msg}`, "#e00");
   }
 }

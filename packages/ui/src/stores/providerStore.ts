@@ -20,9 +20,9 @@ const configClient = createConfigClient();
 const providerClient = createProviderClient();
 
 export const providerStore = new Store({
-  providers: [] as LLM_PROVIDER[],
-  defaultProviders: [] as LLM_PROVIDER[],
-  providerOrder: [] as string[],
+  providers: [] as Array<LLM_PROVIDER>,
+  defaultProviders: [] as Array<LLM_PROVIDER>,
+  providerOrder: [] as Array<string>,
   providerTimestamps: {} as Record<string, number>,
   listenersRegistered: false,
   voiceAIConfig: null as VoiceAIConfig | null,
@@ -33,11 +33,13 @@ export const providerStore = new Store({
 const getEnabledProviders = () => providerStore.state.providers.filter((p) => p.enable);
 const getDisabledProviders = () => providerStore.state.providers.filter((p) => !p.enable);
 
-const ensureOrderIncludesProviders = (order: string[], list: LLM_PROVIDER[]) => {
+const ensureOrderIncludesProviders = (order: Array<string>, list: Array<LLM_PROVIDER>) => {
   const seen = new Set<string>();
-  const cleanedOrder: string[] = [];
+  const cleanedOrder: Array<string> = [];
   order.forEach((id) => {
-    if (!id || seen.has(id)) return;
+    if (!id || seen.has(id)) {
+      return;
+    }
     seen.add(id);
     cleanedOrder.push(id);
   });
@@ -62,11 +64,11 @@ export const getSortedProviders = () => {
  * exact values they render (React Compiler requires dependency lists of plain values).
  */
 export const getSortedProvidersFrom = (
-  providers: LLM_PROVIDER[],
-  providerOrder: string[],
+  providers: Array<LLM_PROVIDER>,
+  providerOrder: Array<string>,
   providerTimestamps: Record<string, number>,
-): LLM_PROVIDER[] => {
-  const sort = (providerList: LLM_PROVIDER[], useAscendingTime: boolean): LLM_PROVIDER[] => {
+): Array<LLM_PROVIDER> => {
+  const sort = (providerList: Array<LLM_PROVIDER>, useAscendingTime: boolean): Array<LLM_PROVIDER> => {
     return providerList.toSorted((a, b) => {
       const aOrderIndex = providerOrder.indexOf(a.id);
       const bOrderIndex = providerOrder.indexOf(b.id);
@@ -156,13 +158,13 @@ const saveProviderTimestamps = async () => {
 
 async function loadProviders(): Promise<void> {
   const data = await providerClient.getProviderSummaries();
-  providerStore.setState((prev) => ({ ...prev, providers: data as LLM_PROVIDER[] }));
+  providerStore.setState((prev) => ({ ...prev, providers: data as Array<LLM_PROVIDER> }));
   scheduleProviderOrderSync();
 }
 
 async function loadDefaultProviders(): Promise<void> {
   const data = await providerClient.getDefaultProviders();
-  providerStore.setState((prev) => ({ ...prev, defaultProviders: data as LLM_PROVIDER[] }));
+  providerStore.setState((prev) => ({ ...prev, defaultProviders: data as Array<LLM_PROVIDER> }));
 }
 
 const refreshProviders = async () => {
@@ -179,7 +181,9 @@ const ensureDefaultProvidersReady = async () => {
 };
 
 const setupProviderListeners = () => {
-  if (providerStore.state.listenersRegistered) return;
+  if (providerStore.state.listenersRegistered) {
+    return;
+  }
   providerStore.setState((prev) => ({ ...prev, listenersRegistered: true }));
 
   providerClient.onProvidersChanged(async () => {
@@ -210,12 +214,16 @@ const updateProviderConfig = async (providerId: string, updates: Partial<LLM_PRO
 
 export const updateProviderApi = async (providerId: string, apiKey?: string, baseUrl?: string) => {
   const updates: Partial<LLM_PROVIDER> = {};
-  if (apiKey !== undefined) updates.apiKey = apiKey;
-  if (baseUrl !== undefined) updates.baseUrl = baseUrl;
+  if (apiKey !== undefined) {
+    updates.apiKey = apiKey;
+  }
+  if (baseUrl !== undefined) {
+    updates.baseUrl = baseUrl;
+  }
   return updateProviderConfig(providerId, updates);
 };
 
-const updateProvidersOrder = async (newProviders: LLM_PROVIDER[]) => {
+const updateProvidersOrder = async (newProviders: Array<LLM_PROVIDER>) => {
   try {
     const enabledList = newProviders.filter((provider) => provider.enable);
     const disabledList = newProviders.filter((provider) => !provider.enable);
@@ -244,11 +252,13 @@ const optimizeProviderOrder = async (providerId: string, enable: boolean) => {
       currentOrder.splice(index, 1);
     }
     const availableProviders = providerStore.state.providers;
-    const enabledOrder: string[] = [];
-    const disabledOrder: string[] = [];
+    const enabledOrder: Array<string> = [];
+    const disabledOrder: Array<string> = [];
     currentOrder.forEach((id) => {
       const provider = availableProviders.find((item) => item.id === id);
-      if (!provider || provider.id === providerId) return;
+      if (!provider || provider.id === providerId) {
+        return;
+      }
       if (provider.enable) {
         enabledOrder.push(id);
       } else {
@@ -421,7 +431,9 @@ let providerOrderSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
 function scheduleProviderOrderSync(): void {
   const list = providerStore.state.providers;
-  if (!list || list.length === 0) return;
+  if (!list || list.length === 0) {
+    return;
+  }
   if (providerStore.state.providerOrder.length === 0) {
     void loadProviderOrder();
     return;

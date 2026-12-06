@@ -26,8 +26,8 @@ type DiscordRawMessage = {
   guild_id?: string | number;
   content?: string;
   author?: DiscordRawUser;
-  attachments?: DiscordRawAttachment[];
-  mentions?: DiscordRawUser[];
+  attachments?: Array<DiscordRawAttachment>;
+  mentions?: Array<DiscordRawUser>;
 };
 
 type DiscordInteractionOption = {
@@ -43,7 +43,7 @@ type DiscordRawInteraction = {
   application_id?: string | number;
   data?: {
     name?: string;
-    options?: DiscordInteractionOption[];
+    options?: Array<DiscordInteractionOption>;
   };
   member?: {
     user?: DiscordRawUser;
@@ -79,7 +79,7 @@ const normalizeUserName = (user: DiscordRawUser | undefined): string => {
   return user?.id === undefined ? "unknown" : String(user.id).trim() || "unknown";
 };
 
-const normalizeAttachments = (attachments: DiscordRawAttachment[] | undefined): DiscordInboundAttachment[] =>
+const normalizeAttachments = (attachments: Array<DiscordRawAttachment> | undefined): Array<DiscordInboundAttachment> =>
   (attachments ?? [])
     .map((attachment) => ({
       id: attachment.id === undefined ? "" : String(attachment.id).trim(),
@@ -90,7 +90,7 @@ const normalizeAttachments = (attachments: DiscordRawAttachment[] | undefined): 
     }))
     .filter((attachment) => attachment.id && attachment.url);
 
-const buildAttachmentFallbackText = (attachments: DiscordInboundAttachment[]): string =>
+const buildAttachmentFallbackText = (attachments: Array<DiscordInboundAttachment>): string =>
   attachments.length === 0
     ? ""
     : ["Attachments:", ...attachments.map((attachment) => `${attachment.filename}: ${attachment.url}`)].join("\n");

@@ -1,12 +1,9 @@
-import { type FC, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { FC } from "react";
 import MessageItemAssistant from "#/components/message/MessageItemAssistant";
 import MessageItemUser from "#/components/message/MessageItemUser";
-import {
-  type DisplayAssistantMessage,
-  isCompactionMessageItem,
-  type DisplayUserMessage,
-  type MessageListItem,
-} from "./messageListItems";
+import { isCompactionMessageItem } from "./messageListItems";
+import type { DisplayAssistantMessage, DisplayUserMessage, MessageListItem } from "./messageListItems";
 interface MessageListRowProps {
   item: MessageListItem;
   isGenerating?: boolean;
@@ -43,18 +40,26 @@ const MessageListRowBase: FC<MessageListRowProps> = ({
   onMeasure,
 }) => {
   const rowRef = useRef<HTMLDivElement | null>(null);
-  let measureFrameRef = useRef<number | null>(null);
-  let lastMeasuredHeightRef = useRef(0);
-  let hasBeenVisibleRef = useRef(typeof IntersectionObserver === "undefined");
+  const measureFrameRef = useRef<number | null>(null);
+  const lastMeasuredHeightRef = useRef(0);
+  const hasBeenVisibleRef = useRef(typeof IntersectionObserver === "undefined");
   const emitMeasuredHeight = () => {
-    if (!hasBeenVisibleRef.current) return;
-    if (measureFrameRef.current !== null) return;
+    if (!hasBeenVisibleRef.current) {
+      return;
+    }
+    if (measureFrameRef.current !== null) {
+      return;
+    }
     measureFrameRef.current = window.requestAnimationFrame(() => {
       measureFrameRef.current = null;
       const messageId = item.id;
-      if (!messageId) return;
+      if (!messageId) {
+        return;
+      }
       const height = rowRef.current?.offsetHeight ?? 0;
-      if (height <= 0 || Math.abs(height - lastMeasuredHeightRef.current) < 1) return;
+      if (height <= 0 || Math.abs(height - lastMeasuredHeightRef.current) < 1) {
+        return;
+      }
       lastMeasuredHeightRef.current = height;
       onMeasure({
         messageId,
@@ -64,12 +69,16 @@ const MessageListRowBase: FC<MessageListRowProps> = ({
   };
   useEffect(() => {
     const el = rowRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     let io: IntersectionObserver | null = null;
     if (typeof IntersectionObserver !== "undefined") {
       io = new IntersectionObserver(
         (entries) => {
-          if (!entries.some((entry) => entry.isIntersecting)) return;
+          if (!entries.some((entry) => entry.isIntersecting)) {
+            return;
+          }
           hasBeenVisibleRef.current = true;
           emitMeasuredHeight();
           io?.disconnect();

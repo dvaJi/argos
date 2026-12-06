@@ -102,11 +102,15 @@ export class SVGSanitizer {
   private isValidSVGStructure(content: string): boolean {
     // Must contain opening and closing svg tags
     const hasSvgTags = /<svg[^>]*>[\s\S]*<\/svg>/i.test(content);
-    if (!hasSvgTags) return false;
+    if (!hasSvgTags) {
+      return false;
+    }
 
     // Must start with svg tag (after whitespace)
     const startsWithSvg = /^\s*<svg/i.test(content.trim());
-    if (!startsWithSvg) return false;
+    if (!startsWithSvg) {
+      return false;
+    }
 
     return true;
   }
@@ -116,7 +120,7 @@ export class SVGSanitizer {
    */
   private removeComments(content: string): string {
     // Remove only dangerous comments that contain scripts or dangerous content
-    content = content.replace(/<!--[\s\S]*?-->/g, (match) => {
+    content = content.replaceAll(/<!--[\s\S]*?-->/g, (match) => {
       if (
         /<script/i.test(match) ||
         /javascript:/i.test(match) ||
@@ -130,7 +134,7 @@ export class SVGSanitizer {
     });
 
     // Remove dangerous CDATA sections
-    content = content.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, (match) => {
+    content = content.replaceAll(/<!\[CDATA\[[\s\S]*?\]\]>/g, (match) => {
       if (/<script/i.test(match) || /javascript:/i.test(match) || /vbscript:/i.test(match)) {
         console.warn("Dangerous CDATA section removed from SVG");
         return "";
@@ -145,14 +149,14 @@ export class SVGSanitizer {
    * Remove script tags and their content
    */
   private removeScriptTags(content: string): string {
-    return content.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "");
+    return content.replaceAll(/<script[^>]*>[\s\S]*?<\/script>/gi, "");
   }
 
   /**
    * Remove foreignObject elements and their content
    */
   private removeForeignObjects(content: string): string {
-    return content.replace(/<foreignObject[^>]*>[\s\S]*?<\/foreignObject>/gi, "");
+    return content.replaceAll(/<foreignObject[^>]*>[\s\S]*?<\/foreignObject>/gi, "");
   }
 
   /**
@@ -222,7 +226,7 @@ export class SVGSanitizer {
     let result = content;
     for (const handler of eventHandlers) {
       const pattern = new RegExp(`\\s${handler}\\s*=\\s*["'][^"']*["']`, "gi");
-      result = result.replace(pattern, "");
+      result = result.replaceAll(pattern, "");
     }
 
     return result;
@@ -235,7 +239,7 @@ export class SVGSanitizer {
     // Remove dangerous protocols from href, src, and xlink:href attributes
     let result = content;
 
-    result = result.replace(
+    result = result.replaceAll(
       /(\s)(xlink:href|href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi,
       (
         match,
@@ -260,7 +264,7 @@ export class SVGSanitizer {
     let decoded = value;
 
     for (let i = 0; i < 5; i++) {
-      const next = decoded.replace(
+      const next = decoded.replaceAll(
         /&(?:#(\d+)|#x([0-9a-f]+)|([a-z][a-z0-9]+));?/gi,
         (match, decimal: string | undefined, hex: string | undefined, named: string | undefined) => {
           if (decimal) {
@@ -290,7 +294,7 @@ export class SVGSanitizer {
   }
 
   private decodeCodePoint(codePoint: number, fallback: string): string {
-    if (!Number.isFinite(codePoint) || codePoint < 0 || codePoint > 0x10ffff) {
+    if (!Number.isFinite(codePoint) || codePoint < 0 || codePoint > 0x10_ff_ff) {
       return fallback;
     }
 

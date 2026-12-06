@@ -1,6 +1,6 @@
 import { eventBus, SendTarget } from "#/eventbus";
 import { CONFIG_EVENTS } from "#/events";
-import { SystemPrompt } from "@argos/shared/presenter";
+import type { SystemPrompt } from "@argos/shared/presenter";
 import { publishArgosEvent } from "#/routes/publishArgosEvent";
 import type { StoreLike } from "@argos/backend-core";
 
@@ -67,13 +67,13 @@ You are Argos — not a generic chatbot, but a capable engineering partner. You 
 type GetSetting = <T>(key: string) => T | undefined;
 
 interface SystemPromptHelperOptions {
-  systemPromptsStore: StoreLike<{ prompts: SystemPrompt[] }>;
+  systemPromptsStore: StoreLike<{ prompts: Array<SystemPrompt> }>;
   getSetting: GetSetting;
   setSetting: SetSetting;
 }
 
 export class SystemPromptHelper {
-  private readonly systemPromptsStore: StoreLike<{ prompts: SystemPrompt[] }>;
+  private readonly systemPromptsStore: StoreLike<{ prompts: Array<SystemPrompt> }>;
   private readonly getSetting: GetSetting;
   private readonly setSetting: SetSetting;
 
@@ -107,7 +107,7 @@ export class SystemPromptHelper {
     await this.publishSystemPromptState();
   }
 
-  async getSystemPrompts(): Promise<SystemPrompt[]> {
+  async getSystemPrompts(): Promise<Array<SystemPrompt>> {
     try {
       return this.systemPromptsStore.get("prompts") || [];
     } catch (error) {
@@ -116,7 +116,7 @@ export class SystemPromptHelper {
     }
   }
 
-  async setSystemPrompts(prompts: SystemPrompt[]): Promise<void> {
+  async setSystemPrompts(prompts: Array<SystemPrompt>): Promise<void> {
     await this.systemPromptsStore.set("prompts", prompts);
     await this.publishSystemPromptState();
   }

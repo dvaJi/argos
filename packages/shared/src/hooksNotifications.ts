@@ -11,7 +11,7 @@ export const HOOK_EVENT_NAMES = [
 
 export type HookEventName = (typeof HOOK_EVENT_NAMES)[number];
 
-export const DEFAULT_IMPORTANT_HOOK_EVENTS: HookEventName[] = [
+export const DEFAULT_IMPORTANT_HOOK_EVENTS: Array<HookEventName> = [
   "SessionStart",
   "SessionEnd",
   "PostToolUseFailure",
@@ -24,11 +24,11 @@ export interface HookCommandItem {
   name: string;
   enabled: boolean;
   command: string;
-  events: HookEventName[];
+  events: Array<HookEventName>;
 }
 
 export interface HooksNotificationsSettings {
-  hooks: HookCommandItem[];
+  hooks: Array<HookCommandItem>;
 }
 
 export interface HookEventPayload {

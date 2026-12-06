@@ -39,7 +39,7 @@ Be thorough in gathering information. Before replying, make sure you have all th
 When using tools, briefly describe your intended steps first—for example, which tool you'll use and for what purpose.`;
 export default function SystemPromptSettingsSection() {
   const { toast } = useToast();
-  const [systemPrompts, setSystemPrompts] = useState<SystemPromptItem[]>([]);
+  const [systemPrompts, setSystemPrompts] = useState<Array<SystemPromptItem>>([]);
   const [selectedSystemPromptId, setSelectedSystemPromptId] = useState("");
   const [currentSystemPrompt, setCurrentSystemPrompt] = useState<SystemPromptItem | null>(null);
   const [systemPromptEditorOpen, setSystemPromptEditorOpen] = useState(false);
@@ -66,7 +66,9 @@ export default function SystemPromptSettingsSection() {
   const fetchSystemPrompts = async () => {
     try {
       await loadSystemPrompts();
-      if (!promptsLiveRef.current) return;
+      if (!promptsLiveRef.current) {
+        return;
+      }
       const latest = systemPromptStoreInstance.state;
       setSystemPrompts([...latest.prompts]);
       setSelectedSystemPromptId(latest.defaultPromptId);
@@ -104,7 +106,9 @@ export default function SystemPromptSettingsSection() {
     }
   };
   const saveCurrentSystemPrompt = async () => {
-    if (!currentSystemPrompt) return;
+    if (!currentSystemPrompt) {
+      return;
+    }
     try {
       await updateSystemPrompt(currentSystemPrompt.id, {
         content: currentSystemPrompt.content,
@@ -240,7 +244,9 @@ export default function SystemPromptSettingsSection() {
         <Select
           value={selectedSystemPromptId}
           onValueChange={(v) => {
-            if (v) void handleSystemPromptChange(v);
+            if (v) {
+              void handleSystemPromptChange(v);
+            }
           }}
         >
           <SelectTrigger className="h-8! w-32 border-border hover:bg-accent">
@@ -298,7 +304,9 @@ export default function SystemPromptSettingsSection() {
         prompt={editingSystemPrompt}
         onUpdateOpen={(open) => {
           setSystemPromptEditorOpen(open);
-          if (!open) setEditingSystemPrompt(null);
+          if (!open) {
+            setEditingSystemPrompt(null);
+          }
         }}
         onSave={handleSaveSystemPrompt}
       />

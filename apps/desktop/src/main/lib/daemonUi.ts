@@ -43,6 +43,6 @@ export function resolveUiUrl(route: string): string {
  * Wait until the daemon sidecar is actually listening (it serves the UI as
  * soon as it binds its port). Returns the port, or null on timeout/failure.
  */
-export function waitForDaemonPort(timeoutMs = 30000): Promise<number | null> {
+export function waitForDaemonPort(timeoutMs = 30_000): Promise<number | null> {
   return waitForSidecarListening(timeoutMs);
 }

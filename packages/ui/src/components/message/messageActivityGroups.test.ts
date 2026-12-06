@@ -11,7 +11,7 @@ function block(value: Record<string, unknown>): DisplayAssistantMessageBlock {
   } as DisplayAssistantMessageBlock;
 }
 
-function keysFor(blocks: DisplayAssistantMessageBlock[]): string[] {
+function keysFor(blocks: Array<DisplayAssistantMessageBlock>): Array<string> {
   return buildAssistantRenderItems({
     blocks,
     messageId: "message-1",

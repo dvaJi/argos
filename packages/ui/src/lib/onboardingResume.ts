@@ -1,9 +1,10 @@
-import { guidedOnboardingStepIds, type GuidedOnboardingStepId } from "@argos/shared-contracts/routes";
+import { guidedOnboardingStepIds } from "@argos/shared-contracts/routes";
+import type { GuidedOnboardingStepId } from "@argos/shared-contracts/routes";
 
 const GUIDED_ONBOARDING_RESUME_STORAGE_KEY = "__argos_guided_onboarding_resume";
 export const GUIDED_ONBOARDING_RESUME_REQUESTED_EVENT = "argos:guided-onboarding-resume-requested";
 
-const GUIDED_ONBOARDING_STEP_IDS: GuidedOnboardingStepId[] = [...guidedOnboardingStepIds];
+const GUIDED_ONBOARDING_STEP_IDS: ReadonlySet<GuidedOnboardingStepId> = new Set(guidedOnboardingStepIds);
 
 const GUIDED_ONBOARDING_RESUME_TRIGGERS = ["window-focus", "step-completed"] as const;
 
@@ -19,10 +20,10 @@ export type GuidedOnboardingResumeRequestDetail = {
   trigger: GuidedOnboardingResumeTrigger;
 };
 
-const canUseSessionStorage = () => typeof window !== "undefined" && typeof window.sessionStorage !== "undefined";
+const canUseSessionStorage = () => typeof window !== "undefined" && window.sessionStorage !== undefined;
 
 const isGuidedOnboardingStepId = (value: unknown): value is GuidedOnboardingStepId =>
-  typeof value === "string" && GUIDED_ONBOARDING_STEP_IDS.includes(value as GuidedOnboardingStepId);
+  typeof value === "string" && GUIDED_ONBOARDING_STEP_IDS.has(value as GuidedOnboardingStepId);
 
 const isGuidedOnboardingResumeTrigger = (value: unknown): value is GuidedOnboardingResumeTrigger =>
   typeof value === "string" && GUIDED_ONBOARDING_RESUME_TRIGGERS.includes(value as GuidedOnboardingResumeTrigger);

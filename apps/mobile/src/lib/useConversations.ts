@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArgosError, type ArgosClient } from "./argos";
+import { ArgosError } from "./argos";
+import type { ArgosClient } from "./argos";
 
 export type Conversation = {
   id: string;
@@ -12,23 +13,27 @@ export type Conversation = {
 
 type ListItem = Conversation & { isDraft?: boolean; sessionKind?: string; archivedAt?: number | null };
 type Cursor = { updatedAt: number; id: string };
-type Page = { items: ListItem[]; nextCursor: Cursor | null; hasMore: boolean };
+type Page = { items: Array<ListItem>; nextCursor: Cursor | null; hasMore: boolean };
 
 const PAGE_SIZE = 30;
 const REFRESH_DEBOUNCE_MS = 400;
 
 /** Threads a person started: no drafts, no subagent sessions, no archived threads. */
-function visible(items: ListItem[]): Conversation[] {
-  return items
-    .filter((item) => !item.isDraft && item.sessionKind !== "subagent" && !item.archivedAt)
-    .map(({ id, title, agentId, projectDir, status, updatedAt }) => ({
-      id,
-      title,
-      agentId,
-      projectDir,
-      status,
-      updatedAt,
-    }));
+function visible(items: Array<ListItem>): Array<Conversation> {
+  return items.flatMap((item) =>
+    !item.isDraft && item.sessionKind !== "subagent" && !item.archivedAt
+      ? [
+          {
+            id: item.id,
+            title: item.title,
+            agentId: item.agentId,
+            projectDir: item.projectDir,
+            status: item.status,
+            updatedAt: item.updatedAt,
+          },
+        ]
+      : [],
+  );
 }
 
 async function fetchPage(client: ArgosClient, cursor: Cursor | null): Promise<Page> {
@@ -36,7 +41,7 @@ async function fetchPage(client: ArgosClient, cursor: Cursor | null): Promise<Pa
 }
 
 export function useConversations(client: ArgosClient) {
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [conversations, setConversations] = useState<Array<Conversation>>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -51,14 +56,18 @@ export function useConversations(client: ArgosClient) {
       setConversations(visible(page.items));
       setHasMore(page.hasMore);
       setError(null);
-    } catch (cause) {
-      if (cause instanceof ArgosError && cause.code !== "endpoint_unreachable") setError(cause.message);
+    } catch (error_) {
+      if (error_ instanceof ArgosError && error_.code !== "endpoint_unreachable") {
+        setError(error_.message);
+      }
     }
     setLoaded(true);
   }, [client]);
 
   const loadMore = useCallback(async () => {
-    if (!cursorRef.current) return;
+    if (!cursorRef.current) {
+      return;
+    }
     try {
       const page = await fetchPage(client, cursorRef.current);
       cursorRef.current = page.nextCursor;
@@ -67,27 +76,35 @@ export function useConversations(client: ArgosClient) {
         const known = new Set(current.map((item) => item.id));
         return [...current, ...visible(page.items).filter((item) => !known.has(item.id))];
       });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Couldn't load more chats.");
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Couldn't load more chats.");
     }
   }, [client]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const scheduleRefresh = (delay = REFRESH_DEBOUNCE_MS) => {
-      if (timer) clearTimeout(timer);
+      if (timer) {
+        clearTimeout(timer);
+      }
       timer = setTimeout(() => void refresh(), delay);
     };
     const offEvents = client.onEvent((name) => {
-      if (name === "sessions.updated") scheduleRefresh();
+      if (name === "sessions.updated") {
+        scheduleRefresh();
+      }
     });
     const offStatus = client.onStatus((next) => {
-      if (next === "online") scheduleRefresh();
+      if (next === "online") {
+        scheduleRefresh();
+      }
     });
     // Bursts of `sessions.updated` (one per streamed turn) collapse into one reload.
     scheduleRefresh(0);
     return () => {
-      if (timer) clearTimeout(timer);
+      if (timer) {
+        clearTimeout(timer);
+      }
       offEvents();
       offStatus();
     };

@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { useState } from "react";
 import { Icon } from "@iconify/react";
 import { getRuntimePathForFile } from "#api/runtime";
@@ -36,15 +37,15 @@ export interface PromptForm {
   name: string;
   description: string;
   content: string;
-  parameters: PromptParameter[];
-  files: FileItem[];
+  parameters: Array<PromptParameter>;
+  files: Array<FileItem>;
   enabled: boolean;
   source: "local" | "imported" | "builtin";
   createdAt?: number;
   updatedAt?: number;
 }
 interface EditablePromptForm extends PromptForm {
-  parameters: EditablePromptParameter[];
+  parameters: Array<EditablePromptParameter>;
 }
 interface PromptEditorSheetProps {
   open: boolean;
@@ -111,7 +112,9 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
   }
   const handleOpenChange = (value: boolean) => {
     onUpdateOpen(value);
-    if (!value) resetForm();
+    if (!value) {
+      resetForm();
+    }
   };
   const addParameter = () => {
     setForm((prev) => ({
@@ -153,14 +156,16 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
     input.accept = ".txt,.md,.csv,.json,.xml,.pdf,.doc,.docx";
     input.onchange = async (event) => {
       const files = (event.target as HTMLInputElement).files;
-      if (!files) return;
+      if (!files) {
+        return;
+      }
       try {
-        const newFiles: FileItem[] = [];
+        const newFiles: Array<FileItem> = [];
         await Promise.all(
           Array.from(files).map(async (file) => {
             const path = getRuntimePathForFile(file);
             const mimeType = await fileClient.getMimeType(path);
-            const fileInfo = (await fileClient.prepareFile(path, mimeType)) as unknown as MessageFile;
+            const fileInfo = unsafeCoerce<MessageFile>(await fileClient.prepareFile(path, mimeType));
             newFiles.push({
               id: nanoid(8),
               name: fileInfo.name,
@@ -295,11 +300,13 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
   );
 }
 const formatFileSize = (bytes: number) => {
-  if (bytes === 0) return "0 Bytes";
+  if (bytes === 0) {
+    return "0 Bytes";
+  }
   const k = 1024;
   const sizes = ["Bytes", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+  return `${Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 };
 interface PromptBasicInfoSectionProps {
   name: string;
@@ -354,7 +361,7 @@ function PromptBasicInfoSection({
   );
 }
 interface PromptParametersSectionProps {
-  parameters: EditablePromptParameter[];
+  parameters: Array<EditablePromptParameter>;
   onAdd: () => void;
   onRemove: (index: number) => void;
   onUpdate: (index: number, field: keyof PromptParameter, value: string | boolean) => void;
@@ -442,7 +449,7 @@ function PromptParameterRow({ param, index, onRemove, onUpdate }: PromptParamete
   );
 }
 interface PromptFilesSectionProps {
-  files: FileItem[];
+  files: Array<FileItem>;
   onUpload: () => void;
   onRemove: (index: number) => void;
 }

@@ -28,7 +28,7 @@ const OUTPUT_TOTAL_CAP_BYTES = 256 * 1024;
 
 interface AcpAuthLaunchSpec {
   command: string;
-  args: string[];
+  args: Array<string>;
   env?: Record<string, string> | null;
 }
 
@@ -47,7 +47,7 @@ export interface AcpAuthRuntimeDeps {
   ptyFactory: (options: { cols: number; rows: number; onData: (data: Uint8Array) => void }) => AcpAuthPty;
   /** argv spawn bound to the PTY (Bun.spawn in production). */
   spawnPty: (
-    argv: string[],
+    argv: Array<string>,
     options: { cwd: string; env: Record<string, string | undefined>; terminal: AcpAuthPty },
   ) => {
     exited: Promise<number>;
@@ -60,7 +60,7 @@ interface AuthMethodLike {
   id: string;
   name?: string;
   type?: string;
-  args?: string[];
+  args?: Array<string>;
   env?: Record<string, string>;
 }
 
@@ -133,7 +133,9 @@ export class DaemonAcpAuthRuntime {
         processManager.setAuthElicitationHandler(agentId, null);
       });
       for (const [requestId, pending] of this.pendingAuthElicitations) {
-        if (pending.agentId !== agentId) continue;
+        if (pending.agentId !== agentId) {
+          continue;
+        }
         this.pendingAuthElicitations.delete(requestId);
         pending.resolve({ action: "cancel" });
       }
@@ -144,10 +146,12 @@ export class DaemonAcpAuthRuntime {
   respondAcpAuthElicitation(
     requestId: string,
     action: "accept" | "decline" | "cancel",
-    content?: Record<string, string | number | boolean | string[]>,
+    content?: Record<string, string | number | boolean | Array<string>>,
   ): boolean {
     const pending = this.pendingAuthElicitations.get(requestId);
-    if (!pending) return false;
+    if (!pending) {
+      return false;
+    }
     this.pendingAuthElicitations.delete(requestId);
     if (action === "accept") {
       pending.resolve({ action: "accept", content: content ?? null });
@@ -269,7 +273,7 @@ export class DaemonAcpAuthRuntime {
       exitCode: payload.exitCode ?? null,
       error: payload.error ?? null,
       // The contract allows the field to be omitted, not null.
-      ...(payload.authStatus ? { authStatus: payload.authStatus } : {}),
+      ...(payload.authStatus && { authStatus: payload.authStatus }),
     });
   }
 
@@ -301,7 +305,9 @@ export class DaemonAcpAuthRuntime {
         // can show them in the method-select state. Must not block the
         // authenticate call.
         void this.fetchAuthStatus(handle).then((status) => {
-          if (status) this.publish({ run, state: "running", authStatus: status });
+          if (status) {
+            this.publish({ run, state: "running", authStatus: status });
+          }
         });
         const authenticate = handle.connection.agent.request(acpMethods.agent.authenticate, {
           methodId: method.id,
@@ -363,7 +369,9 @@ export class DaemonAcpAuthRuntime {
                 name?: unknown;
                 email?: unknown;
               };
-              if (typeof view.label !== "string" || !view.label.trim()) return null;
+              if (typeof view.label !== "string" || !view.label.trim()) {
+                return null;
+              }
               return {
                 label: view.label.trim(),
                 description: typeof view.description === "string" && view.description.trim() ? view.description : null,
@@ -452,7 +460,9 @@ export class DaemonAcpAuthRuntime {
   }
 
   private handleOutput(run: ActiveRun, data: Uint8Array): void {
-    if (run.state !== "running") return;
+    if (run.state !== "running") {
+      return;
+    }
     run.totalBytes += data.byteLength;
     // Chunk the full buffer so no output is silently dropped; enforce the
     // total cap by force-killing a runaway process.

@@ -1,6 +1,7 @@
 import { app, dialog } from "electron";
 import { LifecycleManager, registerCoreHooks } from "./presenter/lifecyclePresenter";
-import { getInstance, Presenter } from "./presenter";
+import type { Presenter } from "./presenter";
+import { getInstance } from "./presenter";
 import { electronApp } from "@electron-toolkit/utils";
 import { createLogger } from "@argos/shared/logger";
 import { eventBus, SendTarget } from "./eventbus";
@@ -156,7 +157,9 @@ export function startApp(): void {
   registerCoreHooks(lifecycleManager);
 
   function clearPresenterPermissionCaches(activePresenter?: Presenter): void {
-    if (!activePresenter) return;
+    if (!activePresenter) {
+      return;
+    }
 
     activePresenter.commandPermissionService.clearAll();
     activePresenter.filePermissionService.clearAll();
@@ -164,7 +167,7 @@ export function startApp(): void {
   }
 
   // Start the lifecycle management system instead of using app.whenReady()
-  app.whenReady().then(async () => {
+  void app.whenReady().then(async () => {
     ensureRegularAppOnMac();
     // Set app user model id for windows
     electronApp.setAppUserModelId("com.wefonk.argos");
@@ -187,7 +190,9 @@ export function startApp(): void {
   // Handle window-all-closed event
   app.on("window-all-closed", () => {
     clearPresenterPermissionCaches(presenter);
-    if (!presenter) return;
+    if (!presenter) {
+      return;
+    }
 
     // Check if there are any non-floating-button windows
     const mainWindows = presenter.windowPresenter.getAllWindows();

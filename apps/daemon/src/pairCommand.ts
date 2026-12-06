@@ -11,7 +11,7 @@ type PairTokenResponse = {
   ok: boolean;
   pairingUrl?: string;
   shortCode?: string;
-  reachableOrigins?: string[];
+  reachableOrigins?: Array<string>;
   expiresAt?: number;
   error?: { message?: string };
 };
@@ -29,7 +29,7 @@ type PairTokenResponse = {
  * names one specific server, so the command goes straight to that database: a
  * different daemon answering on loopback must not receive the code instead.
  */
-export async function runPairCommand(args: string[], env: NodeJS.ProcessEnv): Promise<number> {
+export async function runPairCommand(args: Array<string>, env: NodeJS.ProcessEnv): Promise<number> {
   const parsed = parseArgs(["", "", ...args]);
   const opts = mergeOptions(parsed, env);
   const port = opts.port ?? 9527;
@@ -37,7 +37,9 @@ export async function runPairCommand(args: string[], env: NodeJS.ProcessEnv): Pr
 
   if (!targetsSpecificServer(parsed.host, parsed.dataDir)) {
     const viaHttp = await issueViaLoopback(loopbackOrigin);
-    if (viaHttp) return viaHttp === "error" ? 1 : 0;
+    if (viaHttp) {
+      return viaHttp === "error" ? 1 : 0;
+    }
   }
 
   const dbPath = new BunPathResolver(opts.dataDir).getDatabasePath();
@@ -75,7 +77,9 @@ const LOOPBACK_OR_WILDCARD_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[:
 
 /** Whether the CLI flags name one specific server rather than "whatever answers on loopback". */
 export function targetsSpecificServer(host: string | undefined, dataDir: string | undefined): boolean {
-  if (dataDir) return true;
+  if (dataDir) {
+    return true;
+  }
   return host !== undefined && host !== "" && !LOOPBACK_OR_WILDCARD_HOSTS.has(host.toLowerCase());
 }
 

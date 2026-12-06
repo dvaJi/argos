@@ -1,8 +1,9 @@
-import { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
+import type { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
 import { LifecyclePhase } from "@argos/shared/lifecycle";
 import { eventBus, SendTarget } from "#/eventbus";
 import { DAEMON_EVENTS } from "#/events";
-import { startSidecar, type SidecarHandle } from "#/presenter/sidecarManager";
+import { startSidecar } from "#/presenter/sidecarManager";
+import type { SidecarHandle } from "#/presenter/sidecarManager";
 
 let sidecarHandle: SidecarHandle | null = null;
 let sidecarStart: Promise<SidecarHandle | null> | null = null;
@@ -17,8 +18,10 @@ export function getSidecarHandle(): SidecarHandle | null {
  * Event-driven: callers wait exactly as long as the daemon needs, with no
  * polling and no connection attempts against a port nobody listens on yet.
  */
-export async function waitForSidecarListening(timeoutMs = 30000): Promise<number | null> {
-  if (!sidecarStart) return null;
+export async function waitForSidecarListening(timeoutMs = 30_000): Promise<number | null> {
+  if (!sidecarStart) {
+    return null;
+  }
   const deadline = Date.now() + timeoutMs;
   let timer: ReturnType<typeof setTimeout> | null = null;
   try {
@@ -28,12 +31,16 @@ export async function waitForSidecarListening(timeoutMs = 30000): Promise<number
         timer = setTimeout(() => resolve(null), timeoutMs);
       }),
     ]);
-    if (!handle) return null;
+    if (!handle) {
+      return null;
+    }
     return await handle.whenListening(Math.max(0, deadline - Date.now()));
   } catch {
     return null;
   } finally {
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
   }
 }
 
@@ -55,7 +62,7 @@ export const daemonSidecarHook: LifecycleHook = {
         port: 0,
         maxRetries: 3,
         healthCheckIntervalMs: 100,
-        healthCheckTimeoutMs: 30000,
+        healthCheckTimeoutMs: 30_000,
         onStatusChange: (status) => {
           console.log(`[sidecar] Status: ${status}`);
           eventBus.sendToRendererIfAvailable(DAEMON_EVENTS.SIDECAR_STATUS_CHANGED, SendTarget.ALL_WINDOWS, {

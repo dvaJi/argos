@@ -35,9 +35,9 @@ export type AgentConfigForm = {
   permissionMode: PermissionMode;
   permissionAutoApproval: boolean;
   subagentEnabled: boolean;
-  subagents: ArgosSubagentSlot[];
-  disabledAgentTools: string[];
-  enabledMcpServerIds?: string[];
+  subagents: Array<ArgosSubagentSlot>;
+  disabledAgentTools: Array<string>;
+  enabledMcpServerIds?: Array<string>;
   orchestrationEnabled: boolean;
   autoCompactionEnabled: boolean;
   autoCompactionTriggerThreshold: number;
@@ -144,8 +144,10 @@ const selectionToFormFields = (selection?: { providerId?: string | null; modelId
   modelId: selection?.modelId?.trim() || "",
 });
 
-const normalizeOptionalStringList = (values?: string[] | null): string[] | undefined => {
-  if (values === undefined || values === null) return undefined;
+const normalizeOptionalStringList = (values?: Array<string> | null): Array<string> | undefined => {
+  if (values === undefined || values === null) {
+    return undefined;
+  }
   return Array.from(
     new Set(
       values.flatMap((value) => {
@@ -173,7 +175,9 @@ export const buildAvatarFromForm = (form: AgentConfigForm): AgentAvatarValue => 
 };
 
 export const buildFormFromAgent = (agent: Agent | null): AgentConfigForm => {
-  if (!agent) return { ...EMPTY_FORM };
+  if (!agent) {
+    return { ...EMPTY_FORM };
+  }
   const config = agent.config ?? {};
   const defaultModel = selectionToFormFields(config.defaultModelPreset);
   const assistantModel = selectionToFormFields(config.assistantModel);

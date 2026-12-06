@@ -18,7 +18,7 @@ import { SKILL_SYNC_EVENTS } from "#/events";
 const skillSyncClient = createSkillSyncClient();
 
 interface SyncPromptDialogProps {
-  onImport: (toolIds: string[]) => void;
+  onImport: (toolIds: Array<string>) => void;
   onClose: () => void;
 }
 
@@ -52,15 +52,18 @@ const toolIconBgs: Record<string, string> = {
 
 export default function SyncPromptDialog({ onImport, onClose }: SyncPromptDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [discoveries, setDiscoveries] = useState<NewDiscovery[]>([]);
+  const [discoveries, setDiscoveries] = useState<Array<NewDiscovery>>([]);
   const [selectedTools, setSelectedTools] = useState<Set<string>>(new Set());
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
   const toggleTool = (toolId: string) => {
     setSelectedTools((prev) => {
       const next = new Set(prev);
-      if (next.has(toolId)) next.delete(toolId);
-      else next.add(toolId);
+      if (next.has(toolId)) {
+        next.delete(toolId);
+      } else {
+        next.add(toolId);
+      }
       return next;
     });
   };
@@ -80,7 +83,7 @@ export default function SyncPromptDialog({ onImport, onClose }: SyncPromptDialog
   };
 
   useEffect(() => {
-    const handler = (_event: unknown, data: { discoveries: NewDiscovery[] }) => {
+    const handler = (_event: unknown, data: { discoveries: Array<NewDiscovery> }) => {
       if (data.discoveries?.length) {
         setDiscoveries(data.discoveries);
         setSelectedTools(new Set(data.discoveries.map((d) => d.toolId)));

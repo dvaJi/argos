@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "#shadcn/components/ui/dialog";
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";
-import { MemoryManagerPanel, type MemoryManagerPanelProps } from "./MemoryManagerPanel";
+import { MemoryManagerPanel } from "./MemoryManagerPanel";
+import type { MemoryManagerPanelProps } from "./MemoryManagerPanel";
 
 export interface MemoryManagerDialogProps extends MemoryManagerPanelProps {
   open: boolean;

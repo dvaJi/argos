@@ -17,19 +17,19 @@ export class RtfFileAdapter extends TextFileAdapter {
 
 function stripRtfToText(content: string): string {
   return content
-    .replace(/\{\\(?:fonttbl|colortbl|stylesheet|info|pict)[\s\S]*?\}/g, "")
-    .replace(/\\par[d]?/g, "\n")
-    .replace(/\\tab/g, "\t")
-    .replace(/\\'[0-9a-fA-F]{2}/g, (match) => String.fromCharCode(Number.parseInt(match.slice(2), 16)))
-    .replace(/\\u(-?\d+)\??/g, (_match, code: string) => {
+    .replaceAll(/\{\\(?:fonttbl|colortbl|stylesheet|info|pict)[\s\S]*?\}/g, "")
+    .replaceAll(/\\par[d]?/g, "\n")
+    .replaceAll(String.raw`\tab`, "\t")
+    .replaceAll(/\\'[0-9a-fA-F]{2}/g, (match) => String.fromCharCode(Number.parseInt(match.slice(2), 16)))
+    .replaceAll(/\\u(-?\d+)\??/g, (_match, code: string) => {
       const value = Number.parseInt(code, 10);
-      return Number.isFinite(value) ? String.fromCharCode(value < 0 ? value + 65536 : value) : "";
+      return Number.isFinite(value) ? String.fromCharCode(value < 0 ? value + 65_536 : value) : "";
     })
-    .replace(/[{}]/g, "")
-    .replace(/\\[a-zA-Z]+-?\d* ?/g, "")
-    .replace(/\\[^a-zA-Z0-9]/g, "")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n[ \t]+/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
+    .replaceAll(/[{}]/g, "")
+    .replaceAll(/\\[a-zA-Z]+-?\d* ?/g, "")
+    .replaceAll(/\\[^a-zA-Z0-9]/g, "")
+    .replaceAll(/[ \t]+\n/g, "\n")
+    .replaceAll(/\n[ \t]+/g, "\n")
+    .replaceAll(/\n{3,}/g, "\n\n")
     .trim();
 }

@@ -83,7 +83,7 @@ export interface DecisionStateNeighbor {
 
 export function buildWriteDecisionRequest(
   candidate: NormalizedMemoryCandidate | MemoryCandidate,
-  neighbors: DecisionStateNeighbor[],
+  neighbors: Array<DecisionStateNeighbor>,
 ): MemoryDecisionsRequest {
   const targetCriteria: Record<string, string | null> = {
     none: "The action does not target a known memory.",
@@ -235,6 +235,8 @@ export function resolveConflictFromDecisions(
 }
 
 export function decisionsUsageFromResult(result: MemoryDecisionsResult | null): { cost?: number } | null {
-  if (!result?.usage) return null;
+  if (!result?.usage) {
+    return null;
+  }
   return { cost: result.usage.cost };
 }

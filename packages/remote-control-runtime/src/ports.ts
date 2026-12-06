@@ -12,7 +12,9 @@ import type {
   SendMessageInput,
   SessionWithState,
   CreateSessionInput,
+  MessageFile,
 } from "@argos/shared/types/agent-interface";
+import type { SearchResult } from "@argos/shared/types/core/search";
 
 /** Read/write the persisted `remoteControl` config blob (a single JSON value). */
 export interface ConfigPort {
@@ -48,9 +50,9 @@ export interface RemoteAgentInfo {
  */
 export interface RemoteConfigPort extends ConfigPort {
   getAgentType(agentId: string): Promise<string>;
-  getEnabledProviders(): RemoteProviderInfo[];
-  getAllEnabledModels(): Promise<RemoteModelGroupInfo[]>;
-  listAgents(): Promise<RemoteAgentInfo[]>;
+  getEnabledProviders(): Array<RemoteProviderInfo>;
+  getAllEnabledModels(): Promise<Array<RemoteModelGroupInfo>>;
+  listAgents(): Promise<Array<RemoteAgentInfo>>;
   getDefaultProjectPath(): string | null;
 }
 
@@ -69,8 +71,8 @@ export interface AgentSessionPort {
     modelId?: string;
   }): Promise<SessionWithState>;
   getSession(sessionId: string): Promise<SessionWithState | null>;
-  getSessionList(input: { agentId?: string }): Promise<SessionWithState[]>;
-  getMessages(sessionId: string): Promise<ChatMessageRecord[]>;
+  getSessionList(input: { agentId?: string }): Promise<Array<SessionWithState>>;
+  getMessages(sessionId: string): Promise<Array<ChatMessageRecord>>;
   getMessage(messageId: string): Promise<ChatMessageRecord | null>;
   sendMessage(sessionId: string, content: string | SendMessageInput): Promise<void>;
   setSessionModel(sessionId: string, providerId: string, modelId: string): Promise<SessionWithState>;
@@ -80,10 +82,7 @@ export interface AgentSessionPort {
     toolCallId: string,
     response: unknown,
   ): Promise<{ waitingForUserMessage: boolean }>;
-  getSearchResults?(
-    messageId: string,
-    searchId?: string,
-  ): Promise<import("@argos/shared/types/core/search").SearchResult[]>;
+  getSearchResults?(messageId: string, searchId?: string): Promise<Array<SearchResult>>;
 }
 
 /**
@@ -99,7 +98,7 @@ export interface GenerationPort {
 
 /** Optional file-preparation hook (desktop `filePresenter`). Null in daemon v1. */
 export interface FilePort {
-  prepareFile(filePath: string, mediaType?: string): Promise<import("@argos/shared/types/agent-interface").MessageFile>;
+  prepareFile(filePath: string, mediaType?: string): Promise<MessageFile>;
 }
 
 export interface RemoteControlRuntimePorts {

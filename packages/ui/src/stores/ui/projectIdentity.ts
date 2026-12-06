@@ -31,7 +31,9 @@ export function resolveProjectIdentity(
   settingsByKey: Readonly<Record<string, ProjectSettings>>,
 ): ProjectIdentity | null {
   const dir = projectDir?.trim();
-  if (!dir) return null;
+  if (!dir) {
+    return null;
+  }
   const path = resolveProjectPath(dir, checkoutByKey[normalizeProjectKey(dir)]);
   return presentProject(path, settingsByKey);
 }
@@ -93,17 +95,21 @@ export const PROJECT_ICON_CHOICES = [
 ] as const;
 
 export function isValidProjectIcon(icon: ProjectIconValue): boolean {
-  if (icon.kind === "icon") return (PROJECT_ICON_CHOICES as readonly string[]).includes(icon.value);
+  if (icon.kind === "icon") {
+    return (PROJECT_ICON_CHOICES as ReadonlyArray<string>).includes(icon.value);
+  }
   return /^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/.test(icon.value);
 }
 
 /** Two-letter automatic initials: word initials ("bank-ledger" → "BL"), else first two letters. */
 export function projectInitials(name: string): string {
   const words = name
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replaceAll(/([a-z])([A-Z])/g, "$1 $2")
     .split(/[\s._-]+/)
     .filter(Boolean);
-  if (words.length >= 2) return (words[0]![0]! + words[1]![0]!).toUpperCase();
+  if (words.length >= 2) {
+    return (words[0]![0]! + words[1]![0]!).toUpperCase();
+  }
   return (words[0] ?? name).slice(0, 2).toUpperCase() || "?";
 }
 
@@ -121,7 +127,9 @@ const AUTO_COLORS = [
 /** Stable automatic color from the project name. */
 export function projectAutoColor(name: string): (typeof AUTO_COLORS)[number] {
   let hash = 0;
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  for (const char of name) {
+    hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  }
   return AUTO_COLORS[hash % AUTO_COLORS.length]!;
 }
 
@@ -138,16 +146,24 @@ export interface PickerProject {
  * vanish), pinned projects first (stable otherwise).
  */
 export function presentPickerProjects<T extends PickerProject>(
-  projects: readonly T[],
+  projects: ReadonlyArray<T>,
   settingsByKey: Readonly<Record<string, ProjectSettings>>,
   keepPaths: ReadonlyArray<string | null | undefined>,
 ): Array<T & { identity: ProjectIdentity }> {
-  const keep = new Set(keepPaths.filter((path): path is string => Boolean(path)).map(normalizeProjectKey));
+  const keep = new Set(
+    keepPaths.flatMap((path) => {
+      if (typeof path !== "string") {
+        return [];
+      }
+      return [normalizeProjectKey(path)];
+    }),
+  );
   return projects
     .map((project) => ({ ...project, identity: presentProject(project.path, settingsByKey) }))
     .map((project) => ({ ...project, name: project.identity.name }))
-    .filter((project) => !project.identity.archived || keep.has(project.identity.key))
-    .map((project, index) => ({ project, index }))
+    .flatMap((project, index) =>
+      !project.identity.archived || keep.has(project.identity.key) ? [{ project, index }] : [],
+    )
     .sort((a, b) => Number(b.project.identity.pinned) - Number(a.project.identity.pinned) || a.index - b.index)
     .map(({ project }) => project);
 }

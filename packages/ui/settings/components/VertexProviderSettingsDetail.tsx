@@ -1,4 +1,5 @@
-import { useState, type FocusEvent } from "react";
+import { useState } from "react";
+import type { FocusEvent } from "react";
 import { Label } from "#shadcn/components/ui/label";
 import { Input } from "#shadcn/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#shadcn/components/ui/select";
@@ -97,7 +98,9 @@ export default function VertexProviderSettingsDetail({
             void handleProjectIdChange(String((e.target as HTMLInputElement).value))
           }
           onKeyUp={(e) => {
-            if (e.key === "Enter") void handleProjectIdChange(projectId);
+            if (e.key === "Enter") {
+              void handleProjectIdChange(projectId);
+            }
           }}
           placeholder="Enter Google Cloud Project ID"
         />
@@ -115,7 +118,9 @@ export default function VertexProviderSettingsDetail({
             void handleLocationChange(String((e.target as HTMLInputElement).value))
           }
           onKeyUp={(e) => {
-            if (e.key === "Enter") void handleLocationChange(location);
+            if (e.key === "Enter") {
+              void handleLocationChange(location);
+            }
           }}
           placeholder="e.g., us-central1"
         />
@@ -165,7 +170,9 @@ export default function VertexProviderSettingsDetail({
             void handleServiceEmailChange(String((e.target as HTMLInputElement).value))
           }
           onKeyUp={(e) => {
-            if (e.key === "Enter") void handleServiceEmailChange(accountClientEmail);
+            if (e.key === "Enter") {
+              void handleServiceEmailChange(accountClientEmail);
+            }
           }}
           placeholder="Enter service account email"
         />
@@ -184,7 +191,9 @@ export default function VertexProviderSettingsDetail({
               void handlePrivateKeyChange(String((e.target as HTMLInputElement).value))
             }
             onKeyUp={(e) => {
-              if (e.key === "Enter") void handlePrivateKeyChange(accountPrivateKey);
+              if (e.key === "Enter") {
+                void handlePrivateKeyChange(accountPrivateKey);
+              }
             }}
             type={showPrivateKey ? "text" : "password"}
             placeholder="Enter private key"

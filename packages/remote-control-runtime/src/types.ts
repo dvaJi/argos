@@ -35,7 +35,7 @@ export const REMOTE_PAIR_CODE_MAX_FAILURES = 5;
 export const REMOTE_CONVERSATION_POLL_TIMEOUT_MS = 5 * 60 * 1000;
 export const TELEGRAM_TYPING_DELAY_MS = 800;
 export const TELEGRAM_STREAM_POLL_INTERVAL_MS = 450;
-export const TELEGRAM_STREAM_START_TIMEOUT_MS = 8_000;
+export const TELEGRAM_STREAM_START_TIMEOUT_MS = 8000;
 export const TELEGRAM_PRIVATE_THREAD_DEFAULT = 0;
 export const TELEGRAM_RECENT_SESSION_LIMIT = 10;
 export const TELEGRAM_MODEL_MENU_TTL_MS = 10 * 60 * 1000;
@@ -235,7 +235,7 @@ export type TelegramCommandPayload = {
 export interface TelegramRemoteRuntimeConfig {
   botToken: string;
   enabled: boolean;
-  allowlist: number[];
+  allowlist: Array<number>;
   streamMode: TelegramStreamMode;
   defaultAgentId: string;
   defaultWorkdir: string;
@@ -251,8 +251,8 @@ export interface QQBotRemoteRuntimeConfig {
   enabled: boolean;
   defaultAgentId: string;
   defaultWorkdir: string;
-  pairedUserIds: string[];
-  pairedGroupIds: string[];
+  pairedUserIds: Array<string>;
+  pairedGroupIds: Array<string>;
   lastFatalError: string | null;
   pairing: QQBotPairingState;
   bindings: Record<string, RemoteEndpointBinding>;
@@ -263,7 +263,7 @@ export interface DiscordRemoteRuntimeConfig {
   enabled: boolean;
   defaultAgentId: string;
   defaultWorkdir: string;
-  pairedChannelIds: string[];
+  pairedChannelIds: Array<string>;
   lastFatalError: string | null;
   pairing: DiscordPairingState;
   bindings: Record<string, RemoteEndpointBinding>;
@@ -284,7 +284,7 @@ export interface WeixinIlinkRemoteRuntimeConfig {
   enabled: boolean;
   defaultAgentId: string;
   defaultWorkdir: string;
-  accounts: WeixinIlinkAccountRuntimeConfig[];
+  accounts: Array<WeixinIlinkAccountRuntimeConfig>;
 }
 
 export interface RemoteControlConfig {
@@ -307,7 +307,7 @@ export interface TelegramInboundMessage extends TelegramInboundBase {
   kind: "message";
   text: string;
   command: TelegramCommandPayload | null;
-  attachments: RemoteInputAttachment[];
+  attachments: Array<RemoteInputAttachment>;
 }
 
 export interface TelegramInboundCallbackQuery extends TelegramInboundBase {
@@ -330,7 +330,7 @@ export interface QQBotInboundMessage {
   text: string;
   command: TelegramCommandPayload | null;
   mentionedBot: boolean;
-  attachments: RemoteInputAttachment[];
+  attachments: Array<RemoteInputAttachment>;
 }
 
 export interface DiscordInboundAttachment {
@@ -378,7 +378,7 @@ export interface DiscordInboundMessage {
   interactionId?: string;
   interactionToken?: string;
   applicationId?: string;
-  attachments: DiscordInboundAttachment[];
+  attachments: Array<DiscordInboundAttachment>;
 }
 
 export interface WeixinIlinkInboundMessage {
@@ -390,7 +390,7 @@ export interface WeixinIlinkInboundMessage {
   contextToken: string | null;
   command: TelegramCommandPayload | null;
   createdAt: number | null;
-  attachments: RemoteInputAttachment[];
+  attachments: Array<RemoteInputAttachment>;
 }
 
 export interface TelegramInlineKeyboardButton {
@@ -399,7 +399,7 @@ export interface TelegramInlineKeyboardButton {
 }
 
 export interface TelegramInlineKeyboardMarkup {
-  inline_keyboard: TelegramInlineKeyboardButton[][];
+  inline_keyboard: Array<Array<TelegramInlineKeyboardButton>>;
 }
 
 export interface RemotePermissionCommandInfo {
@@ -420,14 +420,14 @@ export interface RemotePendingInteractionPermission {
   rememberable?: boolean;
   command?: string;
   commandSignature?: string;
-  paths?: string[];
+  paths?: Array<string>;
   commandInfo?: RemotePermissionCommandInfo;
 }
 
 export interface RemotePendingInteractionQuestion {
   header?: string;
   question: string;
-  options: QuestionOption[];
+  options: Array<QuestionOption>;
   custom: boolean;
   multiple: boolean;
 }
@@ -495,14 +495,14 @@ export interface TelegramModelOption {
 export interface TelegramModelProviderOption {
   providerId: string;
   providerName: string;
-  models: TelegramModelOption[];
+  models: Array<TelegramModelOption>;
 }
 
 export interface TelegramModelMenuState {
   endpointKey: string;
   sessionId: string;
   createdAt: number;
-  providers: TelegramModelProviderOption[];
+  providers: Array<TelegramModelProviderOption>;
 }
 
 export interface TelegramPendingInteractionState {
@@ -540,7 +540,7 @@ export interface TelegramAgentMenuState {
   endpointKey: string;
   sessionId: string;
   createdAt: number;
-  agents: TelegramAgentOption[];
+  agents: Array<TelegramAgentOption>;
 }
 
 export type TelegramAgentMenuCallback =
@@ -906,7 +906,8 @@ type LegacyWeixinIlinkRemoteConfig = z.infer<typeof WeixinIlinkRemoteRuntimeConf
 const hasOwn = (value: Record<string, unknown>, key: string): boolean =>
   Object.prototype.hasOwnProperty.call(value, key);
 
-const hasAnyOwn = (value: Record<string, unknown>, keys: string[]): boolean => keys.some((key) => hasOwn(value, key));
+const hasAnyOwn = (value: Record<string, unknown>, keys: Array<string>): boolean =>
+  keys.some((key) => hasOwn(value, key));
 
 const hasBindingPrefix = (value: Record<string, unknown>, prefix: string): boolean => {
   const bindings = value.bindings;
@@ -982,12 +983,12 @@ const extractLegacyWeixinIlinkConfig = (input: unknown): LegacyWeixinIlinkRemote
   return parsed.success ? parsed.data : null;
 };
 
-const normalizeStringList = (input: Array<string | number> | undefined): string[] =>
+const normalizeStringList = (input: Array<string | number> | undefined): Array<string> =>
   Array.from(new Set((input ?? []).map((value) => String(value ?? "").trim()).filter(Boolean))).sort((left, right) =>
     left.localeCompare(right),
   );
 
-export const normalizeTelegramUserIds = (input: Array<number | string> | undefined): number[] => {
+export const normalizeTelegramUserIds = (input: Array<number | string> | undefined): Array<number> => {
   const normalized = new Set<number>();
   for (const value of input ?? []) {
     const parsed =
@@ -1003,18 +1004,18 @@ export const normalizeTelegramUserIds = (input: Array<number | string> | undefin
   return Array.from(normalized).sort((left, right) => left - right);
 };
 
-export const normalizeQQBotUserIds = (input: Array<string | number> | undefined): string[] =>
+export const normalizeQQBotUserIds = (input: Array<string | number> | undefined): Array<string> =>
   normalizeStringList(input);
 
-export const normalizeQQBotGroupIds = (input: Array<string | number> | undefined): string[] =>
+export const normalizeQQBotGroupIds = (input: Array<string | number> | undefined): Array<string> =>
   normalizeStringList(input);
 
-export const normalizeDiscordChannelIds = (input: Array<string | number> | undefined): string[] =>
+export const normalizeDiscordChannelIds = (input: Array<string | number> | undefined): Array<string> =>
   normalizeStringList(input);
 
 export const normalizeWeixinIlinkAccounts = (
   input: Array<Partial<WeixinIlinkAccountSummary>> | undefined,
-): WeixinIlinkAccountSummary[] => {
+): Array<WeixinIlinkAccountSummary> => {
   const accounts = new Map<string, WeixinIlinkAccountSummary>();
   for (const entry of input ?? []) {
     const accountId = String(entry.accountId ?? "").trim();
@@ -1047,8 +1048,8 @@ type LooseWeixinIlinkRuntimeAccountInput = {
 };
 
 const normalizeWeixinIlinkRuntimeAccounts = (
-  input: LooseWeixinIlinkRuntimeAccountInput[] | undefined,
-): WeixinIlinkAccountRuntimeConfig[] => {
+  input: Array<LooseWeixinIlinkRuntimeAccountInput> | undefined,
+): Array<WeixinIlinkAccountRuntimeConfig> => {
   const accounts = new Map<string, WeixinIlinkAccountRuntimeConfig>();
   for (const entry of input ?? []) {
     const accountId = String(entry.accountId ?? "").trim();
@@ -1385,7 +1386,7 @@ export const buildBindingSummary = (
 
 export const createPairCode = (ttlMs: number = TELEGRAM_PAIR_CODE_TTL_MS): TelegramPairingState => {
   return {
-    code: `${Math.floor(100000 + Math.random() * 900000)}`,
+    code: `${Math.floor(100_000 + Math.random() * 900_000)}`,
     failedAttempts: 0,
     expiresAt: Date.now() + ttlMs,
   };

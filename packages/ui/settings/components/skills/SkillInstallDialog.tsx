@@ -70,7 +70,9 @@ export default function SkillInstallDialog({ open, onOpenChange, onInstalled }: 
   };
 
   const selectFolder = async () => {
-    if (installing) return;
+    if (installing) {
+      return;
+    }
     try {
       const result = await deviceClient.selectDirectory();
       if (!result.canceled && result.filePaths.length > 0) {
@@ -94,7 +96,9 @@ export default function SkillInstallDialog({ open, onOpenChange, onInstalled }: 
   };
 
   const selectZip = async () => {
-    if (installing) return;
+    if (installing) {
+      return;
+    }
     try {
       const result = await deviceClient.selectFiles({
         filters: [{ name: "ZIP Files", extensions: ["zip"] }],
@@ -129,7 +133,9 @@ export default function SkillInstallDialog({ open, onOpenChange, onInstalled }: 
   };
 
   const handleInstallFromUrl = async () => {
-    if (!installUrl || installing) return;
+    if (!installUrl || installing) {
+      return;
+    }
     if (!isValidUrl(installUrl)) {
       toast({
         title: "Installation failed",
@@ -146,7 +152,9 @@ export default function SkillInstallDialog({ open, onOpenChange, onInstalled }: 
     try {
       const result = await installFromUrl(url, { overwrite });
       handleInstallResult(result, () => tryInstallFromUrl(url, true));
-      if (result.success) setInstallUrl("");
+      if (result.success) {
+        setInstallUrl("");
+      }
       setInstalling(false);
     } catch (error) {
       setInstalling(false);

@@ -12,11 +12,12 @@ import {
   DifyKnowledgeServer,
   FastGptKnowledgeServer,
   RagflowKnowledgeServer,
-  type McpHostPorts,
 } from "@argos/mcp-runtime";
+import type { McpHostPorts } from "@argos/mcp-runtime";
 import { BuiltinKnowledgeServer } from "@argos/backend-core";
 import type { IEventPublisher } from "@argos/backend-core";
-import type { McpElicitationDecision, McpElicitationRequestPayload } from "@argos/shared/presenter";
+import type { McpElicitationDecision, McpElicitationRequestPayload, QueryResult } from "@argos/shared/presenter";
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { DaemonConfigPresenter } from "./daemonConfigPresenter";
 import type { ToolchainService } from "./toolchains/service";
 import type { PluginToolPolicyDecision } from "@argos/shared/types/plugin";
@@ -30,8 +31,8 @@ type SamplingProvider = {
   apiType: string;
   models?: Array<{ id: string; enabled?: boolean }>;
   customModels?: Array<{ id: string; enabled?: boolean }>;
-  enabledModels?: string[];
-  disabledModels?: string[];
+  enabledModels?: Array<string>;
+  disabledModels?: Array<string>;
 };
 
 /**
@@ -42,7 +43,9 @@ type SamplingProvider = {
 export function pickSamplingModelId(provider: SamplingProvider): string | null {
   const disabled = new Set(provider.disabledModels ?? []);
   const explicit = (provider.enabledModels ?? []).find((id) => typeof id === "string" && id && !disabled.has(id));
-  if (explicit) return explicit;
+  if (explicit) {
+    return explicit;
+  }
   const model = [...(provider.models ?? []), ...(provider.customModels ?? [])].find(
     (entry) => typeof entry?.id === "string" && entry.id && !disabled.has(entry.id) && entry.enabled !== false,
   );
@@ -50,7 +53,7 @@ export function pickSamplingModelId(provider: SamplingProvider): string | null {
 }
 
 export interface DaemonKnowledgePort {
-  similarityQuery(id: string, key: string): Promise<import("@argos/shared/presenter").QueryResult[]>;
+  similarityQuery(id: string, key: string): Promise<Array<QueryResult>>;
 }
 
 type StoredToolPolicy = {
@@ -61,7 +64,7 @@ type StoredToolPolicy = {
 };
 
 type ToolPolicyStoreShape = {
-  policies: StoredToolPolicy[];
+  policies: Array<StoredToolPolicy>;
 };
 
 /**
@@ -79,8 +82,8 @@ export function createDaemonMcpPorts(deps: {
   knowledge?: DaemonKnowledgePort;
   db: {
     prepare(sql: string): {
-      all(...args: unknown[]): unknown[];
-      get(...args: unknown[]): { count?: number; total?: number } | undefined;
+      all(...args: Array<unknown>): Array<unknown>;
+      get(...args: Array<unknown>): { count?: number; total?: number } | undefined;
     };
   };
   sessionRepository: {
@@ -117,7 +120,9 @@ export function createDaemonMcpPorts(deps: {
   const elicitationBridge: DaemonElicitationBridge = {
     resolveDecision(decision: McpElicitationDecision): boolean {
       const pending = pendingElicitations.get(decision.requestId);
-      if (!pending) return false;
+      if (!pending) {
+        return false;
+      }
       pendingElicitations.delete(decision.requestId);
       pending.resolve(decision);
       // Every window received the request; let the others dismiss their dialog.
@@ -126,7 +131,9 @@ export function createDaemonMcpPorts(deps: {
     },
     cancelRequest(requestId: string, reason?: string): boolean {
       const pending = pendingElicitations.get(requestId);
-      if (!pending) return false;
+      if (!pending) {
+        return false;
+      }
       pendingElicitations.delete(requestId);
       pending.reject(new Error(reason || "Elicitation cancelled"));
       deps.eventPublisher.publish("mcp.elicitation.cancelled", { requestId });
@@ -159,7 +166,7 @@ export function createDaemonMcpPorts(deps: {
       processCommandWithArgs: (command, args) =>
         deps.toolchains ? deps.toolchains.resolveCommandSync(command, args) : { command, args },
       /** Coalesce concurrent identical Ollama lookups into one upstream request. */
-      normalizePathEnv: (paths: string[]) => ({
+      normalizePathEnv: (paths: Array<string>) => ({
         key: process.platform === "win32" ? "Path" : "PATH",
         value: paths.join(delimiter),
       }),
@@ -188,15 +195,15 @@ export function createDaemonMcpPorts(deps: {
     services: {
       getMcpServers: () => deps.configPresenter.getMcpServers() as Promise<Record<string, never>>,
       getProviderModels: (providerId) =>
-        (deps.configPresenter as unknown as { getProviderModels?: (id: string) => unknown[] }).getProviderModels?.(
+        unsafeCoerce<{ getProviderModels: (id: string) => Array<unknown> }>(deps.configPresenter).getProviderModels?.(
           providerId,
         ) ?? [],
       getCustomModels: (providerId) =>
-        (deps.configPresenter as unknown as { getCustomModels?: (id: string) => unknown[] }).getCustomModels?.(
+        unsafeCoerce<{ getCustomModels: (id: string) => Array<unknown> }>(deps.configPresenter).getCustomModels?.(
           providerId,
         ) ?? [],
       getPluginToolPolicy: (serverId: string, toolName: string) => {
-        const policies = toolPolicyStore.get<StoredToolPolicy[]>("policies") ?? [];
+        const policies = toolPolicyStore.get<Array<StoredToolPolicy>>("policies") ?? [];
         for (const policy of policies) {
           if (!policy.enabled || policy.serverId !== serverId) {
             continue;
@@ -326,7 +333,7 @@ export function createDaemonMcpPorts(deps: {
                   INNER JOIN daemon_sessions s ON m.session_id = s.id
                   WHERE m.content LIKE ?
                 `;
-                const params: unknown[] = [searchQuery];
+                const params: Array<unknown> = [searchQuery];
                 if (conversationId) {
                   sql += " AND m.session_id = ?";
                   params.push(conversationId);
@@ -476,8 +483,8 @@ export function createDaemonMcpPorts(deps: {
       // API key configured.
       handleSamplingRequest: async (payload: unknown) => {
         const req = payload as { requestId: string };
-        const providers = (
-          deps.configPresenter as unknown as { getProviders: () => SamplingProvider[] }
+        const providers = unsafeCoerce<{ getProviders: () => Array<SamplingProvider> }>(
+          deps.configPresenter,
         ).getProviders();
         const usable = providers.filter((p) => p.enable && p.apiKey && p.baseUrl && p.apiType !== "anthropic");
         const provider = usable.find((p) => pickSamplingModelId(p) !== null);
@@ -540,7 +547,7 @@ export function createDaemonMcpPorts(deps: {
       writeJsonFile: async (key: string, value: unknown) => {
         oauthStore.set(key, value);
       },
-      generateCompletionStandalone: async (...args: unknown[]) => {
+      generateCompletionStandalone: async (...args: Array<unknown>) => {
         const providerId = args[0] as string;
         const messages = args[1] as Array<{ role: string; content: string }>;
         const modelId = args[2];
@@ -550,14 +557,16 @@ export function createDaemonMcpPorts(deps: {
         const systemPrompt = args[3] as string | undefined;
         const maxTokens = args[4] as number | undefined;
 
-        const providers = (
-          deps.configPresenter as unknown as {
-            getProviders: () => Array<{ id: string; apiKey: string; baseUrl: string; apiType: string }>;
-          }
-        ).getProviders();
+        const providers = unsafeCoerce<{
+          getProviders: () => Array<{ id: string; apiKey: string; baseUrl: string; apiType: string }>;
+        }>(deps.configPresenter).getProviders();
         const provider = providers.find((p) => p.id === providerId);
-        if (!provider?.apiKey) throw new Error(`Provider ${providerId} not found or no API key`);
-        if (!provider.baseUrl) throw new Error(`Provider ${providerId} has no baseUrl configured`);
+        if (!provider?.apiKey) {
+          throw new Error(`Provider ${providerId} not found or no API key`);
+        }
+        if (!provider.baseUrl) {
+          throw new Error(`Provider ${providerId} has no baseUrl configured`);
+        }
         if (provider.apiType === "anthropic") {
           throw new Error(
             "Anthropic native API is not OpenAI-compatible. Configure an OpenAI-compatible proxy baseUrl for MCP sampling.",
@@ -566,7 +575,9 @@ export function createDaemonMcpPorts(deps: {
 
         let base = provider.baseUrl.replace(/\/+$/, "");
         if (!base.includes("/chat/completions")) {
-          if (!base.endsWith("/v1")) base += "/v1";
+          if (!base.endsWith("/v1")) {
+            base += "/v1";
+          }
           base += "/chat/completions";
         }
 

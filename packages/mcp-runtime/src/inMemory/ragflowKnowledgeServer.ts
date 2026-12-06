@@ -26,9 +26,9 @@ interface RagflowSearchResponse {
       highlight?: string;
       id: string;
       image_id: string;
-      important_keywords: string[];
+      important_keywords: Array<string>;
       kb_id: string;
-      positions: string[];
+      positions: Array<string>;
       similarity: number;
       term_similarity: number;
       vector_similarity: number;
@@ -50,7 +50,7 @@ export class RagflowKnowledgeServer {
   private configs: Array<{
     apiKey: string;
     endpoint: string;
-    datasetIds: string[];
+    datasetIds: Array<string>;
     description: string;
     enabled: boolean;
   }> = [];
@@ -155,7 +155,7 @@ export class RagflowKnowledgeServer {
           let configIndex = 0;
           const match = name.match(/_([0-9]+)$/);
           if (match) {
-            configIndex = parseInt(match[1], 10) - 1;
+            configIndex = Number.parseInt(match[1], 10) - 1;
           }
 
           // Ensure the index is valid
@@ -164,7 +164,7 @@ export class RagflowKnowledgeServer {
           }
 
           // Resolve the actual config index
-          const actualConfigIndex = this.configs.findIndex((config) => config === enabledConfigs[configIndex]);
+          const actualConfigIndex = this.configs.indexOf(enabledConfigs[configIndex]);
 
           return await this.performRagflowKnowledgeSearch(parameters, actualConfigIndex);
         } catch (error) {
@@ -195,7 +195,7 @@ export class RagflowKnowledgeServer {
   private async performRagflowKnowledgeSearch(
     parameters: Record<string, unknown> | undefined,
     configIndex: number = 0,
-  ): Promise<{ content: MCPTextContent[] }> {
+  ): Promise<{ content: Array<MCPTextContent> }> {
     const {
       query,
       topK = 5,
@@ -260,8 +260,8 @@ export class RagflowKnowledgeServer {
         return {
           title: docName,
           documentId: docId,
-          content: content,
-          score: score,
+          content,
+          score,
           keywords: chunk.important_keywords || [],
         };
       });

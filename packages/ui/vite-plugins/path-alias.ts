@@ -41,7 +41,9 @@ export function createPathAliasPlugin(opts: PathAliasOptions): Plugin {
         aliasedPath = path.resolve(opts.settingsDir, source.slice(10));
       }
 
-      if (!aliasedPath) return null;
+      if (!aliasedPath) {
+        return null;
+      }
 
       const resolved = await this.resolve(toFwd(aliasedPath), importer, {
         ...resolveOpts,

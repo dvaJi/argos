@@ -1,3 +1,5 @@
+import { unsafeCoerce } from "./lib/coerce";
+
 export const SERVER_CONFIG_STORAGE_KEY = "argos-server-config";
 export const SERVER_CONFIG_CHANGED_EVENT = "argos:server-config:changed";
 
@@ -14,7 +16,9 @@ export const DEFAULT_SERVER_CONFIG: ServerConfig = {
 };
 
 function isServerConfig(value: unknown): value is ServerConfig {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object") {
+    return false;
+  }
   const candidate = value as Record<string, unknown>;
   return (candidate.mode === "local" || candidate.mode === "remote") && typeof candidate.remoteUrl === "string";
 }
@@ -39,10 +43,10 @@ export function writeConfig(config: ServerConfig): void {
 }
 
 export function subscribe(callback: (config: ServerConfig) => void): () => void {
-  const eventTarget = globalThis as unknown as {
+  const eventTarget = unsafeCoerce<{
     addEventListener?: (type: string, listener: EventListenerOrEventListenerObject) => void;
     removeEventListener?: (type: string, listener: EventListenerOrEventListenerObject) => void;
-  };
+  }>(globalThis);
   if (typeof eventTarget.addEventListener !== "function" || typeof eventTarget.removeEventListener !== "function") {
     return () => {};
   }
@@ -64,8 +68,10 @@ export function subscribe(callback: (config: ServerConfig) => void): () => void 
 }
 
 export function notifyChanged(): void {
-  const eventTarget = globalThis as unknown as { dispatchEvent?: (event: Event) => boolean };
-  if (typeof eventTarget.dispatchEvent !== "function") return;
+  const eventTarget = unsafeCoerce<{ dispatchEvent: (event: Event) => boolean }>(globalThis);
+  if (typeof eventTarget.dispatchEvent !== "function") {
+    return;
+  }
   eventTarget.dispatchEvent(new CustomEvent(SERVER_CONFIG_CHANGED_EVENT));
 }
 

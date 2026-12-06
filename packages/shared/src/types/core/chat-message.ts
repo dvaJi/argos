@@ -29,8 +29,8 @@ export type ChatMessageContent =
 
 export type ChatMessage = {
   role: ChatMessageRole;
-  content?: string | ChatMessageContent[];
-  tool_calls?: ChatMessageToolCall[];
+  content?: string | Array<ChatMessageContent>;
+  tool_calls?: Array<ChatMessageToolCall>;
   tool_call_id?: string;
   reasoning_content?: string;
   reasoning_provider_options?: ChatMessageProviderOptions;

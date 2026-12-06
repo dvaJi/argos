@@ -1,10 +1,11 @@
-import {
+import type {
   IConfigPresenter,
   MCPServerConfig,
   ModelScopeMcpSyncOptions,
   ModelScopeMcpSyncResult,
 } from "@argos/shared/presenter";
-import { convertModelScopeMcpServerToConfig, fetchModelScopeMcpServers, ModelScopeMcpServer } from "../modelScopeMcp";
+import type { ModelScopeMcpServer } from "../modelScopeMcp";
+import { convertModelScopeMcpServerToConfig, fetchModelScopeMcpServers } from "../modelScopeMcp";
 
 interface ModelScopeSyncManagerOptions {
   configPresenter: IConfigPresenter;
@@ -56,7 +57,7 @@ export class ModelScopeSyncManager {
           return result;
         }
 
-        const mcpServers = mcpResponse.data.mcp_server_list as ModelScopeMcpServer[];
+        const mcpServers = mcpResponse.data.mcp_server_list as Array<ModelScopeMcpServer>;
         console.log(`[ModelScope MCP Sync] Fetched ${mcpServers.length} MCP servers from API`);
 
         interface ConvertedServer {

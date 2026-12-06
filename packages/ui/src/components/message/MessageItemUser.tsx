@@ -1,4 +1,5 @@
-import { type FC, useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { MessageInfo } from "./MessageInfo";
 import ChatAttachmentItem from "../chat/ChatAttachmentItem";
@@ -20,21 +21,31 @@ type DisplayUserMessageRichBlock =
   | DisplayUserMessageMentionBlock
   | DisplayUserMessageCodeBlock;
 const getVisibleMentionLabel = (block: DisplayUserMessageMentionBlock) => {
-  if (block.category === "prompts") return block.id || block.content;
-  if (block.category === "context") return block.id || block.category;
+  if (block.category === "prompts") {
+    return block.id || block.content;
+  }
+  if (block.category === "context") {
+    return block.id || block.category;
+  }
   return block.content;
 };
 const getVisibleBlockText = (block: DisplayUserMessageRichBlock) => {
-  if (block.type === "mention") return getVisibleMentionLabel(block);
+  if (block.type === "mention") {
+    return getVisibleMentionLabel(block);
+  }
   return block.content;
 };
 const getVisibleMessageText = (message: DisplayUserMessage) => {
   const blocks = message.content.content;
-  if (blocks && blocks.length > 0) return blocks.map(getVisibleBlockText).join("");
+  if (blocks && blocks.length > 0) {
+    return blocks.map(getVisibleBlockText).join("");
+  }
   return message.content.text || "";
 };
 const countExplicitLines = (value: string) => {
-  if (!value) return 0;
+  if (!value) {
+    return 0;
+  }
   let count = 1;
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index);
@@ -42,7 +53,9 @@ const countExplicitLines = (value: string) => {
       count += 1;
     } else if (code === 13) {
       count += 1;
-      if (value.charCodeAt(index + 1) === 10) index += 1;
+      if (value.charCodeAt(index + 1) === 10) {
+        index += 1;
+      }
     }
   }
   return count;
@@ -97,16 +110,22 @@ const MessageItemUser: FC<MessageItemUserProps> = ({
     void windowClient.previewFile(filePath);
   };
   const toggleExpanded = () => {
-    if (!isCollapsible) return;
+    if (!isCollapsible) {
+      return;
+    }
     setIsExpanded((prev) => !prev);
     setHasManualCollapsePreference(true);
   };
   const autoResize = () => {
-    if (pendingResizeFrameRef.current !== null) window.cancelAnimationFrame(pendingResizeFrameRef.current);
+    if (pendingResizeFrameRef.current !== null) {
+      window.cancelAnimationFrame(pendingResizeFrameRef.current);
+    }
     pendingResizeFrameRef.current = window.requestAnimationFrame(() => {
       pendingResizeFrameRef.current = null;
       const el = editTextareaRef.current;
-      if (!el) return;
+      if (!el) {
+        return;
+      }
       el.style.height = "auto";
       const maxH = Math.max(120, Math.floor(window.innerHeight * 0.6));
       const scrollH = el.scrollHeight;
@@ -116,7 +135,9 @@ const MessageItemUser: FC<MessageItemUserProps> = ({
     });
   };
   const startEdit = () => {
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      return;
+    }
     setIsEditMode(true);
     if (message.content?.content && message.content.content.length > 0) {
       const textBlocks = message.content.content.filter((block) => block.type === "text");
@@ -127,9 +148,13 @@ const MessageItemUser: FC<MessageItemUserProps> = ({
     setTimeout(() => autoResize(), 0);
   };
   const saveEdit = () => {
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      return;
+    }
     const nextText = editedText.trim();
-    if (!nextText) return;
+    if (!nextText) {
+      return;
+    }
     onEditSave?.({
       messageId: message.id,
       text: nextText,
@@ -148,7 +173,9 @@ const MessageItemUser: FC<MessageItemUserProps> = ({
   };
   const handleAction = (action: "delete" | "copy") => {
     if (action === "delete") {
-      if (isReadOnly) return;
+      if (isReadOnly) {
+        return;
+      }
       onDelete?.(message.id);
     } else if (action === "copy") {
       deviceClient.copyText(getCopyText());
@@ -158,7 +185,9 @@ const MessageItemUser: FC<MessageItemUserProps> = ({
     return;
   };
   useEffect(() => {
-    if (!isEditMode) return;
+    if (!isEditMode) {
+      return;
+    }
     const resizeTimer = setTimeout(() => autoResize(), 0);
     return () => clearTimeout(resizeTimer);
   }, [isEditMode, autoResize]);
@@ -170,7 +199,9 @@ const MessageItemUser: FC<MessageItemUserProps> = ({
       }
     };
   }, []);
-  if (message.content.continue) return null;
+  if (message.content.continue) {
+    return null;
+  }
   return (
     <div
       data-testid="chat-message-user"
@@ -215,7 +246,9 @@ const MessageItemUser: FC<MessageItemUserProps> = ({
                     e.preventDefault();
                     saveEdit();
                   }
-                  if (e.key === "Escape") cancelEdit();
+                  if (e.key === "Escape") {
+                    cancelEdit();
+                  }
                 }}
               />
             </div>
@@ -264,7 +297,9 @@ const MessageItemUser: FC<MessageItemUserProps> = ({
           isCapturingImage={false}
           isReadOnly={isReadOnly}
           onRetry={() => {
-            if (!isReadOnly) onRetry?.(message.id);
+            if (!isReadOnly) {
+              onRetry?.(message.id);
+            }
           }}
           onDelete={() => handleAction("delete")}
           onCopy={() => handleAction("copy")}

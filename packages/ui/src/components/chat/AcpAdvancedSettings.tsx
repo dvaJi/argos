@@ -6,7 +6,7 @@ import { Switch } from "#shadcn/components/ui/switch";
 import type { AcpConfigOption } from "@argos/shared/presenter";
 
 interface AcpAdvancedSettingsProps {
-  options: AcpConfigOption[];
+  options: Array<AcpConfigOption>;
   readOnly: boolean;
   isOptionSaving: (configId: string) => boolean;
   getOptionDisplayValue: (option: AcpConfigOption) => string;

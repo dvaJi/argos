@@ -3,10 +3,14 @@ import { resolveCostForContext } from "@argos/shared/types/model-db";
 
 /** Numeric coercion for provider cost fields (numbers or numeric strings). */
 function costNumber(value: unknown): number | undefined {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
   if (typeof value === "string") {
     const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
   }
   return undefined;
 }
@@ -32,11 +36,15 @@ export function resolveModelCost(
     ).getDaemonProviderDb?.()?.catalog;
     const provider = catalog?.providers?.[providerId];
     const model = provider?.models?.find((item) => item.id === modelId);
-    if (!model?.cost) return undefined;
+    if (!model?.cost) {
+      return undefined;
+    }
     const effectiveCost = resolveCostForContext(model.cost, contextTokens);
     const input = costNumber(effectiveCost?.["input"]);
     const output = costNumber(effectiveCost?.["output"]);
-    if (input === undefined || output === undefined) return undefined;
+    if (input === undefined || output === undefined) {
+      return undefined;
+    }
     return {
       input,
       output,

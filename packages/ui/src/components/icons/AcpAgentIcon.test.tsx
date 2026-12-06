@@ -17,7 +17,9 @@ vi.mock("#api/ConfigClient", () => ({
 const CDN_ICON = "https://cdn.agentclientprotocol.com/registry/v1/latest/command-code.svg";
 
 const flush = async () => {
-  for (let i = 0; i < 5; i++) await act(async () => await Promise.resolve());
+  for (let i = 0; i < 5; i++) {
+    await act(async () => await Promise.resolve());
+  }
 };
 
 describe("AcpAgentIcon", () => {

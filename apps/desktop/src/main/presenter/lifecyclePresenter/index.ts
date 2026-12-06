@@ -6,7 +6,7 @@ import { app } from "electron";
 import { eventBus, SendTarget } from "#/eventbus";
 import { LIFECYCLE_EVENTS, WINDOW_EVENTS, UPDATE_EVENTS } from "#/events";
 import { SplashWindowManager } from "./SplashWindowManager";
-import {
+import type {
   HookExecutionResult,
   ILifecycleManager,
   ISplashWindowManager,
@@ -15,7 +15,7 @@ import {
   LifecycleState,
 } from "@argos/shared/presenter";
 import { LifecyclePhase } from "@argos/shared/lifecycle";
-import {
+import type {
   PhaseStartedEventData,
   PhaseCompletedEventData,
   HookExecutedEventData,

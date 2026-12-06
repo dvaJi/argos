@@ -30,7 +30,7 @@ vi.mock("#/stores/ui/session", async () => {
   const { Store } = await import("@tanstack/store");
   const { useSelector } = await import("@tanstack/react-store");
   const sessionStore = new Store({
-    sessions: [] as UISession[],
+    sessions: [] as Array<UISession>,
     activeSessionId: null as string | null,
     hasLoadedInitialPage: false,
     hasMore: false,
@@ -66,7 +66,7 @@ const makeSession = (id: string, overrides: Partial<UISession> = {}): UISession 
 });
 
 /** One or two threads per section; ties inside a section break on id, so the numeric prefix is the row order. */
-const THREADS: UISession[] = [
+const THREADS: Array<UISession> = [
   makeSession("1-pinned", { isPinned: true }),
   makeSession("2-working-open", { status: "working" }),
   makeSession("3-working", { status: "working" }),
@@ -77,7 +77,9 @@ const THREADS: UISession[] = [
 ];
 
 const flush = async () => {
-  for (let i = 0; i < 8; i++) await act(async () => await Promise.resolve());
+  for (let i = 0; i < 8; i++) {
+    await act(async () => await Promise.resolve());
+  }
 };
 
 /** Fresh stores for every run: recent activity keeps everything but the explicit settle/snooze out of Settled. */
@@ -119,11 +121,11 @@ async function mount() {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
-  let published: UISession[] = [];
+  let published: Array<UISession> = [];
 
   // Mirrors WindowSideBar: the shell keeps the published rows in state and numbers Alt/⌘+N from them.
   const Shell = () => {
-    const [rows, setRows] = useState<UISession[]>([]);
+    const [rows, setRows] = useState<Array<UISession>>([]);
     const getShortcutBadge = (sessionId: string) => {
       const index = rows.findIndex((row) => row.id === sessionId);
       return index >= 0 && index < 10 ? String(index + 1) : null;
@@ -189,7 +191,7 @@ const readOrder = (ui: Awaited<ReturnType<typeof mount>>) => ({
   badges: ui.badges(),
 });
 
-const expectedOrder = (ids: string[]) => ({
+const expectedOrder = (ids: Array<string>) => ({
   sections: SECTION_LABELS,
   rows: ids,
   published: ids,
@@ -204,7 +206,9 @@ describe("ThreadSidebarList order", () => {
   });
 
   afterEach(async () => {
-    for (const cleanup of cleanupQueue.splice(0)) await cleanup();
+    for (const cleanup of cleanupQueue.splice(0)) {
+      await cleanup();
+    }
   });
 
   it("renders Working above Active and numbers only the visible rows", async () => {

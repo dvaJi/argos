@@ -12,9 +12,11 @@ interface SkillCardProps {
 export default function SkillCard({ skill, onEdit, onDelete, onClick }: SkillCardProps) {
   const [hovering, setHovering] = useState(false);
   const categoryBadge = (() => {
-    if (!skill.category) return null;
+    if (!skill.category) {
+      return null;
+    }
     const parts = skill.category.split("/");
-    return parts[parts.length - 1] ?? skill.category;
+    return parts.at(-1) ?? skill.category;
   })();
   return (
     <div

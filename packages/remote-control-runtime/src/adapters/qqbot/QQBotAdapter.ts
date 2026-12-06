@@ -2,8 +2,8 @@ import type { ChannelAdapterConfig, SendMessageOptions } from "../../types/chann
 import { ChannelAdapter } from "../../channelAdapter";
 import type { QQBotRuntimeStatusSnapshot, QQBotTransportTarget } from "../../types";
 import { QQBotAuthGuard } from "../../services/qqbotAuthGuard";
-import { RemoteBindingStore } from "../../services/remoteBindingStore";
-import { RemoteConversationRunner } from "../../services/remoteConversationRunner";
+import type { RemoteBindingStore } from "../../services/remoteBindingStore";
+import type { RemoteConversationRunner } from "../../services/remoteConversationRunner";
 import { QQBotCommandRouter } from "../../services/qqbotCommandRouter";
 import { QQBotClient } from "../../qqbot/qqbotClient";
 import { QQBotParser } from "../../qqbot/qqbotParser";

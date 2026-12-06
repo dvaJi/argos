@@ -13,8 +13,9 @@ import {
 import icon from "../../../../resources/icon.png?asset"; // App icon (macOS/Linux)
 import iconWin from "../../../../resources/icon.ico?asset"; // App icon (Windows)
 import { is } from "@electron-toolkit/utils"; // Electron utilities
-import { IConfigPresenter, IWindowPresenter } from "@argos/shared/presenter"; // Window Presenter interface
-import { resolveSettingsNavigationPath, type SettingsNavigationPayload } from "@argos/shared/settingsNavigation";
+import type { IConfigPresenter, IWindowPresenter } from "@argos/shared/presenter"; // Window Presenter interface
+import { resolveSettingsNavigationPath } from "@argos/shared/settingsNavigation";
+import type { SettingsNavigationPayload } from "@argos/shared/settingsNavigation";
 import { eventBus } from "#/eventbus"; // Event bus
 import {
   CONFIG_EVENTS,
@@ -31,10 +32,10 @@ import { presenter } from "../"; // Global presenter registry
 import { releasePresenterCallErrorStateForWebContents } from "../presenterCallErrorHandler";
 import windowStateManager from "electron-window-state"; // Window state manager
 // TrayPresenter is globally managed in main/index.ts, this Presenter is not responsible for its lifecycle
-import { TabPresenter } from "../tabPresenter"; // TabPresenter type
+import type { TabPresenter } from "../tabPresenter"; // TabPresenter type
 import { FloatingChatWindow } from "./FloatingChatWindow"; // Floating chat window
 import type { ProviderInstallPreview } from "@argos/shared/providerDeeplink";
-import { StartupWorkloadCoordinator } from "../startupWorkloadCoordinator";
+import type { StartupWorkloadCoordinator } from "../startupWorkloadCoordinator";
 import { openExternalUrl } from "#/lib/externalUrl";
 import { activateAppOnMac } from "#/lib/activateApp";
 import { createLogger } from "@argos/shared/logger";
@@ -43,7 +44,7 @@ const log = createLogger("Window");
 
 type PendingSettingsMessage = {
   channel: string;
-  args: unknown[];
+  args: Array<unknown>;
 };
 
 /**
@@ -58,7 +59,7 @@ type PendingSettingsMessage = {
 function safeSendWebContents(
   target: Electron.WebContents | null | undefined,
   channel: string,
-  ...args: unknown[]
+  ...args: Array<unknown>
 ): boolean {
   if (!target || target.isDestroyed()) {
     return false;
@@ -118,8 +119,8 @@ export class WindowPresenter implements IWindowPresenter {
   private floatingChatWindow: FloatingChatWindow | null = null;
   private settingsWindow: BrowserWindow | null = null;
   private settingsWindowReady = false;
-  private pendingSettingsMessages: PendingSettingsMessage[] = [];
-  private pendingSettingsProviderInstalls: ProviderInstallPreview[] = [];
+  private pendingSettingsMessages: Array<PendingSettingsMessage> = [];
+  private pendingSettingsProviderInstalls: Array<ProviderInstallPreview> = [];
   private readonly startupWorkloadCoordinator?: StartupWorkloadCoordinator;
 
   constructor(configPresenter: IConfigPresenter, startupWorkloadCoordinator?: StartupWorkloadCoordinator) {
@@ -157,9 +158,13 @@ export class WindowPresenter implements IWindowPresenter {
     // Chrome height reporting from browser windows (TabPresenter uses this for view bounds)
     ipcMain.on("browser:chrome-height", (event, payload: { height?: number } | number) => {
       const window = BrowserWindow.fromWebContents(event.sender);
-      if (!window || window.isDestroyed()) return;
+      if (!window || window.isDestroyed()) {
+        return;
+      }
       const height = typeof payload === "number" ? payload : payload?.height;
-      if (typeof height !== "number" || Number.isNaN(height)) return;
+      if (typeof height !== "number" || Number.isNaN(height)) {
+        return;
+      }
       (presenter.tabPresenter as TabPresenter).updateChromeHeight(window.id, height);
     });
 
@@ -181,8 +186,8 @@ export class WindowPresenter implements IWindowPresenter {
     eventBus.on(SHORTCUT_EVENTS.GO_SETTINGS, async () => {
       try {
         await this.navigateToSettings();
-      } catch (err) {
-        log.error("Failed to navigate to settings via eventBus:", err);
+      } catch (error) {
+        log.error("Failed to navigate to settings via eventBus:", error);
       }
     });
 
@@ -190,8 +195,8 @@ export class WindowPresenter implements IWindowPresenter {
     ipcMain.on(SHORTCUT_EVENTS.GO_SETTINGS, async () => {
       try {
         await this.navigateToSettings();
-      } catch (err) {
-        log.error("Failed to open/focus settings window via IPC:", err);
+      } catch (error) {
+        log.error("Failed to open/focus settings window via IPC:", error);
       }
     });
 
@@ -384,7 +389,7 @@ export class WindowPresenter implements IWindowPresenter {
     } else {
       log.warn(`Failed to close window ${windowId} in closeWindow, window does not exist or is destroyed.`);
     }
-    return Promise.resolve();
+    return;
   }
 
   /**
@@ -492,7 +497,7 @@ export class WindowPresenter implements IWindowPresenter {
    * @param channel IPC channel name.
    * @param args Message arguments.
    */
-  async sendToAllWindows(channel: string, ...args: unknown[]): Promise<void> {
+  async sendToAllWindows(channel: string, ...args: Array<unknown>): Promise<void> {
     // Iterate a copy of the Map's values to avoid mutation during iteration
     for (const window of Array.from(this.windows.values())) {
       if (!window.isDestroyed()) {
@@ -548,7 +553,7 @@ export class WindowPresenter implements IWindowPresenter {
    * @param args Message arguments.
    * @returns true if the message was attempted; otherwise false.
    */
-  sendToWindow(windowId: number, channel: string, ...args: unknown[]): boolean {
+  sendToWindow(windowId: number, channel: string, ...args: Array<unknown>): boolean {
     log.info(`Sending message "${channel}" to window ${windowId}.`);
 
     if (this.settingsWindow && !this.settingsWindow.isDestroyed() && this.settingsWindow.id === windowId) {
@@ -598,7 +603,11 @@ export class WindowPresenter implements IWindowPresenter {
     return false;
   }
 
-  async sendToDefaultWindow(channel: string, switchToTarget: boolean = false, ...args: unknown[]): Promise<boolean> {
+  async sendToDefaultWindow(
+    channel: string,
+    switchToTarget: boolean = false,
+    ...args: Array<unknown>
+  ): Promise<boolean> {
     const targetWindow = this.getFocusedWindow() || this.getAllWindows()[0];
     if (!targetWindow || targetWindow.isDestroyed() || targetWindow.webContents.isDestroyed()) {
       return false;
@@ -615,7 +624,7 @@ export class WindowPresenter implements IWindowPresenter {
     return true;
   }
 
-  async sendToWebContents(webContentsId: number, channel: string, ...args: unknown[]): Promise<boolean> {
+  async sendToWebContents(webContentsId: number, channel: string, ...args: Array<unknown>): Promise<boolean> {
     const target = electronWebContents.fromId(webContentsId);
     if (!target || target.isDestroyed()) {
       return false;
@@ -702,7 +711,7 @@ export class WindowPresenter implements IWindowPresenter {
             managedWindowState.y,
             managedWindowState.height,
           ).x;
-    let initialY =
+    const initialY =
       options?.y !== undefined
         ? options?.y
         : this.validateWindowPosition(
@@ -772,11 +781,15 @@ export class WindowPresenter implements IWindowPresenter {
       }
     };
     appWindow.on("resize", () => {
-      if (boundsFlushTimer) clearTimeout(boundsFlushTimer);
+      if (boundsFlushTimer) {
+        clearTimeout(boundsFlushTimer);
+      }
       boundsFlushTimer = setTimeout(flushWindowState, 500);
     });
     appWindow.on("move", () => {
-      if (boundsFlushTimer) clearTimeout(boundsFlushTimer);
+      if (boundsFlushTimer) {
+        clearTimeout(boundsFlushTimer);
+      }
       boundsFlushTimer = setTimeout(flushWindowState, 500);
     });
     appWindow.on("hide", flushWindowState);
@@ -1013,7 +1026,7 @@ export class WindowPresenter implements IWindowPresenter {
       return;
     }
 
-    const port = await waitForDaemonPort(30000);
+    const port = await waitForDaemonPort(30_000);
     if (getSidecarHandle() && !port) {
       log.warn("Daemon port unavailable after timeout");
     }
@@ -1092,7 +1105,7 @@ export class WindowPresenter implements IWindowPresenter {
    * Get all valid (non-destroyed) BrowserWindow instances.
    * @returns Array of BrowserWindow instances.
    */
-  getAllWindows(): BrowserWindow[] {
+  getAllWindows(): Array<BrowserWindow> {
     return Array.from(this.windows.values()).filter((window) => !window.isDestroyed());
   }
 
@@ -1144,7 +1157,7 @@ export class WindowPresenter implements IWindowPresenter {
    * @param args Event arguments.
    * @returns true if the event was sent to a valid active tab; otherwise false.
    */
-  async sendToActiveTab(windowId: number, channel: string, ...args: unknown[]): Promise<boolean> {
+  async sendToActiveTab(windowId: number, channel: string, ...args: Array<unknown>): Promise<boolean> {
     log.info(`Sending event "${channel}" to active tab of window ${windowId}.`);
     const tabPresenterInstance = presenter.tabPresenter as TabPresenter;
     const activeTabId = await tabPresenterInstance.getActiveTabId(windowId);
@@ -1182,7 +1195,7 @@ export class WindowPresenter implements IWindowPresenter {
    * @param args Message arguments.
    * @returns true if the message was sent; otherwise false.
    */
-  async sendToDefaultTab(channel: string, switchToTarget: boolean = false, ...args: unknown[]): Promise<boolean> {
+  async sendToDefaultTab(channel: string, switchToTarget: boolean = false, ...args: Array<unknown>): Promise<boolean> {
     log.info(`Sending message "${channel}" to default tab. Switch to target: ${switchToTarget}.`);
     try {
       // Prefer the currently focused window
@@ -1442,7 +1455,7 @@ export class WindowPresenter implements IWindowPresenter {
     this.settingsWindowReady = false;
   }
 
-  private tryNavigateSettingsWindowByUrl(channel: string, args: unknown[]): boolean {
+  private tryNavigateSettingsWindowByUrl(channel: string, args: Array<unknown>): boolean {
     if (
       channel !== SETTINGS_EVENTS.NAVIGATE ||
       !this.settingsWindow ||

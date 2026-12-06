@@ -1,17 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
-import {
-  SCHEDULED_TASKS_VERSION,
-  SCHEDULED_TASK_DEFAULT_AGENT_ID,
-  type ScheduledTask,
-  type ScheduledTaskAction,
-  type ScheduledTasksSettings,
-} from "@argos/shared/scheduledTasks";
+import { SCHEDULED_TASKS_VERSION, SCHEDULED_TASK_DEFAULT_AGENT_ID } from "@argos/shared/scheduledTasks";
+import type { ScheduledTask, ScheduledTaskAction, ScheduledTasksSettings } from "@argos/shared/scheduledTasks";
 import {
   scheduledTaskActionSchema,
   scheduledTaskTriggerSchema,
-  type scheduledTasksUpsertInputSchema,
 } from "@argos/shared-contracts/routes/scheduledTasks.routes";
+import type { scheduledTasksUpsertInputSchema } from "@argos/shared-contracts/routes/scheduledTasks.routes";
 import { computeNextFireAt, shouldBackfillCron, shouldBackfillOneShot } from "./normalize";
 
 const MAX_TIMEOUT_MS = 12 * 60 * 60 * 1000;
@@ -41,7 +36,7 @@ export interface NotificationPort {
 }
 
 export interface WindowPort {
-  sendToWindow(windowId: number, channel: string, ...args: unknown[]): void;
+  sendToWindow(windowId: number, channel: string, ...args: Array<unknown>): void;
   focusMainWindow(): void;
   mainWindow: { id: number; isDestroyed(): boolean } | null;
 }

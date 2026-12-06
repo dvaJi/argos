@@ -1,5 +1,7 @@
-import { type FC, useState } from "react";
-import { type ElicitationChoiceProperty, multiChoiceOptions, singleChoiceOptions } from "#/lib/elicitationOptions";
+import { useState } from "react";
+import type { FC } from "react";
+import { multiChoiceOptions, singleChoiceOptions } from "#/lib/elicitationOptions";
+import type { ElicitationChoiceProperty } from "#/lib/elicitationOptions";
 import { ElicitationChoices } from "#/components/mcp/ElicitationChoices";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
@@ -36,14 +38,16 @@ type ElicitationFormView = {
   title?: string | null;
   description?: string | null;
   properties?: Record<string, ElicitationPropertyView>;
-  required?: string[];
+  required?: Array<string>;
   toolCallId?: string | null;
   url?: string;
   elicitationId?: string;
 };
 
 const parseElicitationPayload = (raw: unknown): ElicitationFormView | null => {
-  if (typeof raw !== "string" || !raw.trim()) return null;
+  if (typeof raw !== "string" || !raw.trim()) {
+    return null;
+  }
   try {
     const parsed = JSON.parse(raw) as ElicitationFormView;
     return parsed && typeof parsed === "object" ? parsed : null;
@@ -52,7 +56,7 @@ const parseElicitationPayload = (raw: unknown): ElicitationFormView | null => {
   }
 };
 
-type ElicitationFieldValue = string | boolean | string[];
+type ElicitationFieldValue = string | boolean | Array<string>;
 
 /** URL-mode elicitation: direct the user to the agent's URL and wait for completion. */
 const ChatUrlElicitationCard: FC<{
@@ -120,8 +124,12 @@ const ChatElicitationForm: FC<{
 
   const isAnswered = (key: string, prop: ElicitationPropertyView): boolean => {
     const value = values[key];
-    if (prop.type === "boolean") return typeof value === "boolean";
-    if (typeof value !== "string") return Array.isArray(value) && value.length > 0;
+    if (prop.type === "boolean") {
+      return typeof value === "boolean";
+    }
+    if (typeof value !== "string") {
+      return Array.isArray(value) && value.length > 0;
+    }
     return value.trim().length > 0;
   };
   const missingRequired = Object.keys(properties).filter(
@@ -133,23 +141,31 @@ const ChatElicitationForm: FC<{
     setValues((prev) => ({ ...prev, [key]: value }));
   };
 
-  const buildContent = (): Record<string, string | number | boolean | string[]> => {
-    const content: Record<string, string | number | boolean | string[]> = {};
+  const buildContent = (): Record<string, string | number | boolean | Array<string>> => {
+    const content: Record<string, string | number | boolean | Array<string>> = {};
     for (const [key, prop] of Object.entries(properties)) {
       const value = values[key];
-      if (value === undefined) continue;
+      if (value === undefined) {
+        continue;
+      }
       if (prop.type === "boolean") {
         content[key] = value === true;
         continue;
       }
       if (Array.isArray(value)) {
-        if (value.length > 0) content[key] = value;
+        if (value.length > 0) {
+          content[key] = value;
+        }
         continue;
       }
-      if (typeof value !== "string" || !value.trim()) continue;
+      if (typeof value !== "string" || !value.trim()) {
+        continue;
+      }
       if (prop.type === "number" || prop.type === "integer") {
         const parsed = Number(value);
-        if (Number.isFinite(parsed)) content[key] = prop.type === "integer" ? Math.trunc(parsed) : parsed;
+        if (Number.isFinite(parsed)) {
+          content[key] = prop.type === "integer" ? Math.trunc(parsed) : parsed;
+        }
         continue;
       }
       if (prop.type === "array") {
@@ -157,7 +173,9 @@ const ChatElicitationForm: FC<{
           .split(",")
           .map((item) => item.trim())
           .filter(Boolean);
-        if (list.length > 0) content[key] = list;
+        if (list.length > 0) {
+          content[key] = list;
+        }
         continue;
       }
       content[key] = value;
@@ -287,7 +305,9 @@ const ChatToolInteractionOverlay: FC<ChatToolInteractionOverlayProps> = ({
     }
     if (isElicitation) {
       const title = elicitation?.title?.trim();
-      if (title) return title;
+      if (title) {
+        return title;
+      }
       return "Agent needs input";
     }
     return "Permission Request";
@@ -302,9 +322,13 @@ const ChatToolInteractionOverlay: FC<ChatToolInteractionOverlayProps> = ({
     }
     if (isElicitation) {
       const message = elicitation?.message?.trim();
-      if (message) return message;
+      if (message) {
+        return message;
+      }
       const description = elicitation?.description?.trim();
-      if (description) return description;
+      if (description) {
+        return description;
+      }
       return interaction.block.content || "";
     }
     return interaction.block.content || "";
@@ -323,7 +347,7 @@ const ChatToolInteractionOverlay: FC<ChatToolInteractionOverlayProps> = ({
   };
   const questionOptions = (() => {
     const raw = interaction.block.extra?.questionOptions;
-    let items: unknown[] = [];
+    let items: Array<unknown> = [];
     if (Array.isArray(raw)) {
       items = raw;
     } else if (typeof raw === "string" && raw.trim()) {
@@ -336,14 +360,20 @@ const ChatToolInteractionOverlay: FC<ChatToolInteractionOverlayProps> = ({
     }
     return items
       .map((item: unknown): QuestionOptionView | null => {
-        if (!item || typeof item !== "object") return null;
+        if (!item || typeof item !== "object") {
+          return null;
+        }
         const candidate = item as {
           label?: unknown;
           description?: unknown;
         };
-        if (typeof candidate.label !== "string") return null;
+        if (typeof candidate.label !== "string") {
+          return null;
+        }
         const label = candidate.label.trim();
-        if (!label) return null;
+        if (!label) {
+          return null;
+        }
         if (typeof candidate.description === "string" && candidate.description.trim()) {
           return {
             label,

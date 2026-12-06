@@ -1,5 +1,5 @@
 import { app, shell } from "electron";
-import path from "path";
+import path from "node:path";
 import type { SkillHostPorts } from "@argos/skills-runtime";
 import { eventBus, SendTarget } from "#/eventbus";
 import { publishArgosEvent } from "#/routes/publishArgosEvent";
@@ -33,7 +33,7 @@ export function createDesktopSkillPorts(): SkillHostPorts {
     },
     services: {
       discoverMetadata: (input) =>
-        discoverSkillMetadataInWorker(input as never) as Promise<{ skills: never[]; warnings: unknown[] }>,
+        discoverSkillMetadataInWorker(input as never) as Promise<{ skills: Array<never>; warnings: Array<unknown> }>,
       openPath: async (target) => {
         await shell.openPath(target);
       },

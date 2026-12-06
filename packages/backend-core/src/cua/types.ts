@@ -54,7 +54,7 @@ export type PluginToolCatalogTool = {
 
 export type PluginToolCatalog = {
   readonly version: string;
-  readonly tools: readonly PluginToolCatalogTool[];
+  readonly tools: ReadonlyArray<PluginToolCatalogTool>;
 };
 
 export type PluginOwnedServerRegistration = {

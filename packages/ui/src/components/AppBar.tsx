@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { useState, useEffect, useRef } from "react";
 import { createDeviceClient } from "#api/DeviceClient";
 import { createWindowClient } from "#api/WindowClient";
@@ -48,7 +49,7 @@ export default function AppBar() {
     // Let startup settle (ACP registry, remote connections) before the first check.
     const firstCheck = window.setTimeout(() => void refreshUpdates(), 10_000);
     const periodicCheck = window.setInterval(() => void refreshUpdates(), 60 * 60 * 1000);
-    deviceClient.getDeviceInfo().then((deviceInfo) => {
+    void deviceClient.getDeviceInfo().then((deviceInfo) => {
       setIsMacOS(deviceInfo.platform === "darwin");
       setIsWindows(deviceInfo.platform === "win32");
     });
@@ -81,7 +82,10 @@ export default function AppBar() {
           <Button
             variant="default"
             size="sm"
-            className={`window-no-drag-region shrink-0 h-5 rounded-full px-2 text-[10px] font-medium shadow-none${isMacOS ? " ml-2" : " ml-3"}`}
+            className={cn(
+              "window-no-drag-region shrink-0 h-5 rounded-full px-2 text-[10px] font-medium shadow-none",
+              isMacOS ? "ml-2" : "ml-3",
+            )}
             data-testid="appbar-update-button"
             disabled={upgrade.isRestarting}
             onClick={() => setUpdateDialogOpen(true)}

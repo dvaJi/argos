@@ -46,13 +46,13 @@ export function normalizeSkillToolName(toolName: string): NormalizeSkillToolName
 }
 
 export interface NormalizeSkillAllowedToolsResult {
-  tools: string[];
-  warnings: string[];
+  tools: Array<string>;
+  warnings: Array<string>;
 }
 
-export function normalizeSkillAllowedTools(tools: string[]): NormalizeSkillAllowedToolsResult {
-  const normalized: string[] = [];
-  const warnings: string[] = [];
+export function normalizeSkillAllowedTools(tools: Array<string>): NormalizeSkillAllowedToolsResult {
+  const normalized: Array<string> = [];
+  const warnings: Array<string> = [];
   const seen = new Set<string>();
 
   for (const originalToolName of tools) {

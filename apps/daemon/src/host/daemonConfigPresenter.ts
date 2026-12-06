@@ -1,7 +1,6 @@
 import { readFileSync, renameSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { DEFAULT_PROVIDERS, normalizeScheduledTasksConfig, resolveAcpAgentAlias } from "@argos/backend-core";
 import { BUILTIN_ARGOS_AGENT_ID } from "@argos/agent-runtime";
 import { ProviderDbLoader, resolveAiSdkProviderDefinition } from "@argos/backend-core/provider";
@@ -23,9 +22,9 @@ import { DaemonAcpConfig } from "./daemonAcpConfig";
 /** Minimal SQLite surface for the `model_status` table. */
 export interface ModelStatusDb {
   prepare(sql: string): {
-    get(...params: unknown[]): unknown;
-    all(...params: unknown[]): unknown[];
-    run(...params: unknown[]): { changes: number };
+    get(...params: Array<unknown>): unknown;
+    all(...params: Array<unknown>): Array<unknown>;
+    run(...params: Array<unknown>): { changes: number };
   };
 }
 
@@ -33,10 +32,12 @@ export function resolveDaemonProviderDbBuiltIn(): string | undefined {
   const candidates = [
     process.env.ARGOS_PROVIDER_DB_BUILTIN,
     join(dirname(process.execPath), "model-db", "providers.json"),
-    join(dirname(fileURLToPath(import.meta.url)), "..", "resources", "model-db", "providers.json"),
+    join(import.meta.dirname, "..", "resources", "model-db", "providers.json"),
   ].filter((value): value is string => typeof value === "string" && value.length > 0);
   for (const candidate of candidates) {
-    if (existsSync(candidate)) return candidate;
+    if (existsSync(candidate)) {
+      return candidate;
+    }
   }
   return undefined;
 }
@@ -78,9 +79,9 @@ export function deriveListedModelCapabilities(model: {
   reasoning?: unknown;
 }): { vision?: boolean; functionCall?: boolean; reasoning?: boolean; isFree?: boolean } {
   const inputModalities = Array.isArray(model.architecture?.input_modalities)
-    ? (model.architecture.input_modalities as unknown[])
+    ? (model.architecture.input_modalities as Array<unknown>)
     : null;
-  const params = Array.isArray(model.supported_parameters) ? (model.supported_parameters as unknown[]) : null;
+  const params = Array.isArray(model.supported_parameters) ? (model.supported_parameters as Array<unknown>) : null;
 
   const vision = inputModalities ? inputModalities.includes("image") : undefined;
   const functionCall = params ? params.includes("tools") : undefined;
@@ -97,7 +98,7 @@ export function deriveListedModelCapabilities(model: {
     // prompt/completion as "0" but bill through fields like `image_output`.
     // Negative prices mark variable-cost routers (e.g. openrouter/auto).
     const prices = Object.values(model.pricing)
-      .map((value) => Number(value))
+      .map(Number)
       .filter((value) => Number.isFinite(value));
     isFree = prices.length > 0 && prices.every((value) => value === 0);
   }
@@ -116,17 +117,31 @@ export function deriveListedModelType(model: {
   architecture?: { output_modalities?: unknown };
 }): ModelType | undefined | null {
   const outputs = Array.isArray(model.architecture?.output_modalities)
-    ? (model.architecture.output_modalities as unknown[]).filter((item): item is string => typeof item === "string")
+    ? (model.architecture.output_modalities as Array<unknown>).filter(
+        (item): item is string => typeof item === "string",
+      )
     : [];
   if (outputs.length > 0 && !outputs.includes("text")) {
     // Decision models (System One) answer typed questions with probabilities —
     // not chat-completable (docs/features/decision-models).
-    if (outputs.includes("decisions")) return ModelType.Decisions;
-    if (outputs.includes("embeddings")) return ModelType.Embedding;
-    if (outputs.includes("rerank")) return ModelType.Rerank;
-    if (outputs.includes("image")) return ModelType.ImageGeneration;
-    if (outputs.includes("video")) return ModelType.VideoGeneration;
-    if (outputs.includes("speech")) return ModelType.TTS;
+    if (outputs.includes("decisions")) {
+      return ModelType.Decisions;
+    }
+    if (outputs.includes("embeddings")) {
+      return ModelType.Embedding;
+    }
+    if (outputs.includes("rerank")) {
+      return ModelType.Rerank;
+    }
+    if (outputs.includes("image")) {
+      return ModelType.ImageGeneration;
+    }
+    if (outputs.includes("video")) {
+      return ModelType.VideoGeneration;
+    }
+    if (outputs.includes("speech")) {
+      return ModelType.TTS;
+    }
     return null;
   }
   if (typeof model.type === "string" && model.type.toLowerCase().includes("embedding")) {
@@ -151,9 +166,15 @@ export function isStoredModelListStale(
   provider: Pick<LLM_PROVIDER, "models" | "modelsFetchedAt" | "modelsSchemaVersion">,
   now: number,
 ): boolean {
-  if (!provider.models || provider.models.length === 0) return true;
-  if (provider.modelsSchemaVersion !== MODEL_LIST_SCHEMA_VERSION) return true;
-  if (typeof provider.modelsFetchedAt !== "number") return true;
+  if (!provider.models || provider.models.length === 0) {
+    return true;
+  }
+  if (provider.modelsSchemaVersion !== MODEL_LIST_SCHEMA_VERSION) {
+    return true;
+  }
+  if (typeof provider.modelsFetchedAt !== "number") {
+    return true;
+  }
   return now - provider.modelsFetchedAt > MODEL_LIST_MAX_AGE_MS;
 }
 
@@ -200,7 +221,7 @@ const DEFAULTS: Store = {
   modelConfigs: {},
 };
 
-const defaultProviders: LLM_PROVIDER[] = DEFAULT_PROVIDERS.map((provider) => ({
+const defaultProviders: Array<LLM_PROVIDER> = DEFAULT_PROVIDERS.map((provider) => ({
   id: provider.id,
   name: provider.name,
   apiType: provider.apiType,
@@ -217,9 +238,9 @@ const defaultProviders: LLM_PROVIDER[] = DEFAULT_PROVIDERS.map((provider) => ({
 export class DaemonConfigPresenter {
   private store: Store;
   /** In-flight model-discovery requests, coalesced per provider (DeepChat #2248 pattern). */
-  private inFlightModelRefreshes = new Map<string, Promise<MODEL_META[]>>();
+  private inFlightModelRefreshes = new Map<string, Promise<Array<MODEL_META>>>();
   private lastAutoModelRefreshAttempt = new Map<string, number>();
-  private inFlightOllamaFetches = new Map<string, Promise<OllamaModel[]>>();
+  private inFlightOllamaFetches = new Map<string, Promise<Array<OllamaModel>>>();
   private filePath: string;
   private readonly acpConfig: DaemonAcpConfig;
   private readonly mcpConfig: DaemonMcpConfig;
@@ -251,7 +272,7 @@ export class DaemonConfigPresenter {
     }
     try {
       // bun-file-io-exception: presenter loads config synchronously in its constructor.
-      const raw = readFileSync(this.filePath, "utf-8");
+      const raw = readFileSync(this.filePath, "utf8");
       const parsed: unknown = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
         throw new Error("config.json does not contain a JSON object");
@@ -287,7 +308,7 @@ export class DaemonConfigPresenter {
     // one is fully written.
     const tmpPath = `${this.filePath}.tmp`;
     // bun-file-io-exception: presenter persists synchronously from sync setters.
-    writeFileSync(tmpPath, JSON.stringify(this.store, null, 2), "utf-8");
+    writeFileSync(tmpPath, JSON.stringify(this.store, null, 2), "utf8");
     renameSync(tmpPath, this.filePath);
   }
 
@@ -429,26 +450,28 @@ export class DaemonConfigPresenter {
     };
   }
 
-  private getPersistedProviders(): LLM_PROVIDER[] {
-    return Array.isArray(this.store.providers) ? (this.store.providers as LLM_PROVIDER[]) : [];
+  private getPersistedProviders(): Array<LLM_PROVIDER> {
+    return Array.isArray(this.store.providers) ? (this.store.providers as Array<LLM_PROVIDER>) : [];
   }
 
-  getDefaultProviders(): LLM_PROVIDER[] {
+  getDefaultProviders(): Array<LLM_PROVIDER> {
     return defaultProviders.map((provider) => ({ ...provider }));
   }
 
-  getProviders(): LLM_PROVIDER[] {
+  getProviders(): Array<LLM_PROVIDER> {
     const persisted = this.getPersistedProviders();
     if (persisted.length === 0) {
       return this.getDefaultProviders();
     }
 
     const defaultsById = new Map(defaultProviders.map((provider) => [provider.id, provider]));
-    const mergedProviders: LLM_PROVIDER[] = [];
+    const mergedProviders: Array<LLM_PROVIDER> = [];
     const seen = new Set<string>();
 
     for (const provider of persisted) {
-      if (!provider || typeof provider.id !== "string") continue;
+      if (!provider || typeof provider.id !== "string") {
+        continue;
+      }
       const template = defaultsById.get(provider.id);
       mergedProviders.push(template ? { ...template, ...provider } : { ...provider });
       seen.add(provider.id);
@@ -463,7 +486,7 @@ export class DaemonConfigPresenter {
     return mergedProviders;
   }
 
-  setProviders(providers: LLM_PROVIDER[]): void {
+  setProviders(providers: Array<LLM_PROVIDER>): void {
     this.store.providers = providers;
     this.save();
   }
@@ -495,7 +518,9 @@ export class DaemonConfigPresenter {
   }
 
   removeModelStatusesForProvider(providerId: string): void {
-    if (!this.db) return;
+    if (!this.db) {
+      return;
+    }
     this.db.prepare("DELETE FROM model_status WHERE provider_id = ?").run(providerId);
   }
 
@@ -511,7 +536,7 @@ export class DaemonConfigPresenter {
     return false;
   }
 
-  reorderProvidersAtomic(providers: LLM_PROVIDER[]): void {
+  reorderProvidersAtomic(providers: Array<LLM_PROVIDER>): void {
     this.store.providers = providers;
     this.save();
   }
@@ -520,22 +545,30 @@ export class DaemonConfigPresenter {
     return this.getProviders().find((p) => p.id === id);
   }
 
-  getProviderModels(providerId: string): MODEL_META[] {
+  getProviderModels(providerId: string): Array<MODEL_META> {
     const provider = this.getProviderById(providerId);
-    if (!provider) return [];
+    if (!provider) {
+      return [];
+    }
     // Catalog-backed providers read live from the provider DB so catalog
     // refreshes surface new models without re-saving the provider. The
     // persisted list remains the fallback when the catalog lacks the entry.
     const catalogModels = this.readCatalogModels(provider);
-    if (catalogModels && catalogModels.length > 0) return catalogModels;
+    if (catalogModels && catalogModels.length > 0) {
+      return catalogModels;
+    }
     return provider.models ?? [];
   }
 
-  private readCatalogModels(provider: LLM_PROVIDER): MODEL_META[] | null {
+  private readCatalogModels(provider: LLM_PROVIDER): Array<MODEL_META> | null {
     const definition = resolveAiSdkProviderDefinition(provider);
-    if (definition?.modelSource !== "provider-db") return null;
+    if (definition?.modelSource !== "provider-db") {
+      return null;
+    }
     const entry = this.providerDbLoader.getProvider(definition.providerDbSourceId ?? provider.id);
-    if (!entry) return null;
+    if (!entry) {
+      return null;
+    }
     return entry.models.map((model) => this.mapProviderDbModelToMeta(provider.id, model));
   }
 
@@ -577,7 +610,9 @@ export class DaemonConfigPresenter {
    * `modelStatusMap` returned by `models.getProviderCatalog`.
    */
   setModelStatus(providerId: string, modelId: string, enabled: boolean): void {
-    if (!this.db) return;
+    if (!this.db) {
+      return;
+    }
     const now = Date.now();
     this.db
       .prepare(
@@ -587,7 +622,9 @@ export class DaemonConfigPresenter {
   }
 
   getModelStatusMap(providerId?: string): Record<string, boolean> {
-    if (!this.db) return {};
+    if (!this.db) {
+      return {};
+    }
     const map: Record<string, boolean> = {};
     if (providerId) {
       const rows = this.db
@@ -611,7 +648,9 @@ export class DaemonConfigPresenter {
 
   /** Full status snapshot for the desktop mirror store. */
   getAllModelStatuses(): Array<{ providerId: string; modelId: string; enabled: boolean }> {
-    if (!this.db) return [];
+    if (!this.db) {
+      return [];
+    }
     const rows = this.db.prepare("SELECT provider_id, model_id, enabled FROM model_status").all() as Array<{
       provider_id: string;
       model_id: string;
@@ -634,7 +673,7 @@ export class DaemonConfigPresenter {
     return { ...store.store };
   }
 
-  setProviderModels(providerId: string, models: MODEL_META[]): void {
+  setProviderModels(providerId: string, models: Array<MODEL_META>): void {
     const provider = this.getProviderById(providerId);
     if (!provider) {
       throw new Error(`Provider not found: ${providerId}`);
@@ -643,12 +682,12 @@ export class DaemonConfigPresenter {
     this.setProviderById(providerId, provider);
   }
 
-  getCustomModels(providerId: string): MODEL_META[] {
+  getCustomModels(providerId: string): Array<MODEL_META> {
     const provider = this.getProviderById(providerId);
     return provider?.customModels ?? [];
   }
 
-  setCustomModels(providerId: string, models: MODEL_META[]): void {
+  setCustomModels(providerId: string, models: Array<MODEL_META>): void {
     const provider = this.getProviderById(providerId);
     if (!provider) {
       throw new Error(`Provider not found: ${providerId}`);
@@ -763,7 +802,9 @@ export class DaemonConfigPresenter {
   importModelConfigs(configs: Record<string, IModelConfig>, overwrite = false): void {
     const current = overwrite ? {} : this.getModelConfigStore();
     for (const [key, value] of Object.entries(configs)) {
-      if (!value) continue;
+      if (!value) {
+        continue;
+      }
       current[key] = {
         ...value,
         source: value.source ?? (value.config.isUserDefined ? "user" : "provider"),
@@ -784,30 +825,42 @@ export class DaemonConfigPresenter {
    * schema. Catalog-backed providers are always live and never re-fetch here.
    * Failures fall back to the stored list and back off for a few minutes.
    */
-  async getProviderModelsWithAutoRefresh(providerId: string): Promise<MODEL_META[]> {
+  async getProviderModelsWithAutoRefresh(providerId: string): Promise<Array<MODEL_META>> {
     const provider = this.getProviderById(providerId);
-    if (!provider) return [];
-    if (this.readCatalogModels(provider) !== null) return this.getProviderModels(providerId);
+    if (!provider) {
+      return [];
+    }
+    if (this.readCatalogModels(provider) !== null) {
+      return this.getProviderModels(providerId);
+    }
 
     const stored = provider.models ?? [];
     const now = Date.now();
-    if (!provider.apiKey || !provider.baseUrl) return stored;
+    if (!provider.apiKey || !provider.baseUrl) {
+      return stored;
+    }
     // Sources the generic /models fetcher may not fully describe (Anthropic's
     // config DB, Bedrock, Ollama) only fetch when nothing is stored yet.
     const modelSource = resolveAiSdkProviderDefinition(provider)?.modelSource ?? "openai";
     const periodicRefresh = modelSource !== "config-db" && modelSource !== "bedrock" && provider.apiType !== "ollama";
     const stale = periodicRefresh ? isStoredModelListStale(provider, now) : stored.length === 0;
-    if (!stale) return stored;
+    if (!stale) {
+      return stored;
+    }
 
     try {
       // Join a refresh already in flight (e.g. started by another window's
       // read) before consulting the failure cooldown, so concurrent readers
       // get the fresh list instead of bouncing back the stale stored one.
       const inFlight = this.inFlightModelRefreshes.get(this.modelRefreshKey(provider));
-      if (inFlight) return await inFlight;
+      if (inFlight) {
+        return await inFlight;
+      }
 
       const lastAttempt = this.lastAutoModelRefreshAttempt.get(providerId);
-      if (lastAttempt !== undefined && now - lastAttempt < MODEL_LIST_RETRY_COOLDOWN_MS) return stored;
+      if (lastAttempt !== undefined && now - lastAttempt < MODEL_LIST_RETRY_COOLDOWN_MS) {
+        return stored;
+      }
       this.lastAutoModelRefreshAttempt.set(providerId, now);
 
       return await this.refreshProviderModels(providerId);
@@ -822,7 +875,7 @@ export class DaemonConfigPresenter {
     return `${provider.id}:${provider.apiType}:${provider.baseUrl}:${provider.apiKey}`;
   }
 
-  async refreshProviderModels(providerId: string): Promise<MODEL_META[]> {
+  async refreshProviderModels(providerId: string): Promise<Array<MODEL_META>> {
     const provider = this.getProviderById(providerId);
     if (!provider) {
       throw new Error(`Provider not found: ${providerId}`);
@@ -852,7 +905,9 @@ export class DaemonConfigPresenter {
           ? await this.fetchProviderModelsFromCatalog(provider)
           : await this.fetchProviderModels(provider);
       const current = this.getProviderById(providerId);
-      if (!current) throw new Error(`Provider not found: ${providerId}`);
+      if (!current) {
+        throw new Error(`Provider not found: ${providerId}`);
+      }
       this.setProviderById(providerId, {
         ...current,
         models,
@@ -867,7 +922,7 @@ export class DaemonConfigPresenter {
     return promise;
   }
 
-  private async fetchProviderModelsFromCatalog(provider: LLM_PROVIDER): Promise<MODEL_META[]> {
+  private async fetchProviderModelsFromCatalog(provider: LLM_PROVIDER): Promise<Array<MODEL_META>> {
     // Ensure the catalog is fresh (cached + remote refresh) before reading.
     await this.providerDbLoader.refreshIfNeeded();
     return this.readCatalogModels(provider) ?? [];
@@ -902,7 +957,7 @@ export class DaemonConfigPresenter {
     };
   }
 
-  async listOllamaModels(providerId: string): Promise<OllamaModel[]> {
+  async listOllamaModels(providerId: string): Promise<Array<OllamaModel>> {
     const provider = this.getProviderById(providerId);
     if (!provider || provider.apiType !== "ollama" || !provider.baseUrl) {
       return [];
@@ -911,7 +966,7 @@ export class DaemonConfigPresenter {
     return this.fetchOllamaModelsCoalesced(providerId, provider.baseUrl, provider.apiKey, "/api/tags");
   }
 
-  async listOllamaRunningModels(providerId: string): Promise<OllamaModel[]> {
+  async listOllamaRunningModels(providerId: string): Promise<Array<OllamaModel>> {
     const provider = this.getProviderById(providerId);
     if (!provider || provider.apiType !== "ollama" || !provider.baseUrl) {
       return [];
@@ -926,7 +981,7 @@ export class DaemonConfigPresenter {
     baseUrl: string,
     apiKey: string,
     suffix: "/api/tags" | "/api/ps",
-  ): Promise<OllamaModel[]> {
+  ): Promise<Array<OllamaModel>> {
     const key = `${providerId}:${suffix}`;
     const inFlight = this.inFlightOllamaFetches.get(key);
     if (inFlight) {
@@ -1033,7 +1088,7 @@ export class DaemonConfigPresenter {
           : typeof model.model === "string" && model.model.trim()
             ? model.model
             : fallbackName,
-      ...(typeof model.model === "string" && model.model.trim() ? { model: model.model } : {}),
+      ...(typeof model.model === "string" && model.model.trim() && { model: model.model }),
       size: typeof model.size === "number" ? model.size : 0,
       digest: typeof model.digest === "string" ? model.digest : "",
       modified_at:
@@ -1051,12 +1106,10 @@ export class DaemonConfigPresenter {
             ? details.quantization_level
             : DEFAULT_OLLAMA_DETAILS.quantization_level,
       },
-      ...(modelInfo ? { model_info: modelInfo as OllamaModel["model_info"] } : {}),
-      ...(Array.isArray(model.capabilities)
-        ? {
-            capabilities: model.capabilities.filter((entry): entry is string => typeof entry === "string"),
-          }
-        : {}),
+      ...(modelInfo && { model_info: modelInfo as OllamaModel["model_info"] }),
+      ...(Array.isArray(model.capabilities) && {
+        capabilities: model.capabilities.filter((entry): entry is string => typeof entry === "string"),
+      }),
     };
   }
 
@@ -1064,7 +1117,7 @@ export class DaemonConfigPresenter {
     baseUrl: string,
     apiKey: string,
     suffix: "/api/tags" | "/api/ps",
-  ): Promise<OllamaModel[]> {
+  ): Promise<Array<OllamaModel>> {
     try {
       const response = await fetch(this.resolveOllamaEndpoint(baseUrl, suffix), {
         method: "GET",
@@ -1078,8 +1131,8 @@ export class DaemonConfigPresenter {
       }
 
       const payload = (await response.json()) as {
-        models?: OllamaApiModel[];
-        data?: OllamaApiModel[];
+        models?: Array<OllamaApiModel>;
+        data?: Array<OllamaApiModel>;
       };
       const rawModels = Array.isArray(payload.models)
         ? payload.models
@@ -1104,7 +1157,7 @@ export class DaemonConfigPresenter {
     apiType: string;
     apiKey: string;
     baseUrl: string;
-  }): Promise<MODEL_META[]> {
+  }): Promise<Array<MODEL_META>> {
     let url = this.resolveModelsEndpoint(provider.baseUrl);
     // OpenRouter's /models only lists text-output models by default; ask for
     // every modality so decision, embedding, image, etc. models are discoverable.
@@ -1161,7 +1214,9 @@ export class DaemonConfigPresenter {
       })
       .flatMap((model) => {
         const type = deriveListedModelType(model);
-        if (type === null) return [];
+        if (type === null) {
+          return [];
+        }
         const capabilities = deriveListedModelCapabilities(model);
         const pricing = deriveListedModelPricing(model);
         // Tool calling and reasoning only apply to chat models.
@@ -1290,8 +1345,8 @@ export class DaemonConfigPresenter {
     return this.mcpConfig.installMcpRouterServer(serverKey);
   }
 
-  async getSystemPrompts(): Promise<any[]> {
-    return (this.store.systemPrompts as any[]) ?? [];
+  async getSystemPrompts(): Promise<Array<any>> {
+    return (this.store.systemPrompts as Array<any>) ?? [];
   }
 
   async getDefaultSystemPrompt(): Promise<string> {
@@ -1325,20 +1380,22 @@ export class DaemonConfigPresenter {
     return normalized;
   }
 
-  getKnowledgeConfigs(): BuiltinKnowledgeConfig[] {
-    return Array.isArray(this.store.knowledgeConfigs) ? (this.store.knowledgeConfigs as BuiltinKnowledgeConfig[]) : [];
+  getKnowledgeConfigs(): Array<BuiltinKnowledgeConfig> {
+    return Array.isArray(this.store.knowledgeConfigs)
+      ? (this.store.knowledgeConfigs as Array<BuiltinKnowledgeConfig>)
+      : [];
   }
 
-  setKnowledgeConfigs(configs: BuiltinKnowledgeConfig[]): void {
+  setKnowledgeConfigs(configs: Array<BuiltinKnowledgeConfig>): void {
     this.store.knowledgeConfigs = configs;
     this.save();
   }
 
-  async getCustomPrompts(): Promise<any[]> {
-    return (this.store.customPrompts as any[]) ?? [];
+  async getCustomPrompts(): Promise<Array<any>> {
+    return (this.store.customPrompts as Array<any>) ?? [];
   }
 
-  async setCustomPrompts(prompts: any[]): Promise<void> {
+  async setCustomPrompts(prompts: Array<any>): Promise<void> {
     this.store.customPrompts = prompts;
     this.save();
   }
@@ -1366,7 +1423,7 @@ export class DaemonConfigPresenter {
     this.save();
   }
 
-  async setSystemPrompts(prompts: any[]): Promise<void> {
+  async setSystemPrompts(prompts: Array<any>): Promise<void> {
     this.store.systemPrompts = prompts;
     this.save();
   }
@@ -1413,15 +1470,15 @@ export class DaemonConfigPresenter {
     return this.acpConfig.setAcpEnabled(enabled);
   }
 
-  async getAcpAgents(): Promise<any[]> {
+  async getAcpAgents(): Promise<Array<any>> {
     return this.acpConfig.getAcpAgents();
   }
 
-  async listAcpRegistryAgents(): Promise<any[]> {
+  async listAcpRegistryAgents(): Promise<Array<any>> {
     return this.acpConfig.listAcpRegistryAgents();
   }
 
-  async refreshAcpRegistry(force = true): Promise<any[]> {
+  async refreshAcpRegistry(force = true): Promise<Array<any>> {
     return this.acpConfig.refreshAcpRegistry(force);
   }
 
@@ -1457,7 +1514,7 @@ export class DaemonConfigPresenter {
     return this.acpConfig.uninstallAcpRegistryAgent(agentId);
   }
 
-  async listManualAcpAgents(): Promise<any[]> {
+  async listManualAcpAgents(): Promise<Array<any>> {
     return this.acpConfig.listManualAcpAgents();
   }
 
@@ -1477,19 +1534,19 @@ export class DaemonConfigPresenter {
     return this.acpConfig.resolveAcpLaunchSpec(agentId, workdir);
   }
 
-  async getAcpSharedMcpSelections(): Promise<string[]> {
+  async getAcpSharedMcpSelections(): Promise<Array<string>> {
     return this.acpConfig.getAcpSharedMcpSelections();
   }
 
-  async setAcpSharedMcpSelections(mcpIds: string[]): Promise<void> {
+  async setAcpSharedMcpSelections(mcpIds: Array<string>): Promise<void> {
     return this.acpConfig.setAcpSharedMcpSelections(mcpIds);
   }
 
-  async getAgentMcpSelections(agentId: string, _isBuiltin?: boolean): Promise<string[]> {
+  async getAgentMcpSelections(agentId: string, _isBuiltin?: boolean): Promise<Array<string>> {
     return this.acpConfig.getAgentMcpSelections(agentId);
   }
 
-  async listAgents(): Promise<any[]> {
+  async listAgents(): Promise<Array<any>> {
     // Tag ACP agents with their type — AcpAgentConfig does not carry a `type`
     // field but the Agent route contract requires `type: "argos" | "acp"`.
     const acpAgents = (await this.acpConfig.getAcpAgents()).map((agent) => ({
@@ -1521,9 +1578,15 @@ export class DaemonConfigPresenter {
    */
   async getAgentType(agentId: string): Promise<"argos" | "acp" | null> {
     const resolvedId = resolveAcpAgentAlias(String(agentId ?? "").trim());
-    if (!resolvedId) return null;
-    if (resolvedId === BUILTIN_ARGOS_AGENT_ID) return "argos";
-    if (this.argosAgentRuntime?.getAgent(resolvedId)) return "argos";
+    if (!resolvedId) {
+      return null;
+    }
+    if (resolvedId === BUILTIN_ARGOS_AGENT_ID) {
+      return "argos";
+    }
+    if (this.argosAgentRuntime?.getAgent(resolvedId)) {
+      return "argos";
+    }
     return this.acpConfig.getAcpAgentTypeIncludingState(resolvedId);
   }
 
@@ -1717,7 +1780,7 @@ export class DaemonConfigPresenter {
     this.save();
   }
 
-  async getSystemFonts(): Promise<string[]> {
+  async getSystemFonts(): Promise<Array<string>> {
     return [];
   }
 

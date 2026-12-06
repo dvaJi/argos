@@ -1,6 +1,7 @@
 "use client";
 
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /* ─────────────────────────────────────────────────────────
  * PRESENCE — keep children mounted while their exit plays
@@ -49,7 +50,9 @@ export default function Presence({
   );
 
   useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
+    if (typeof window.matchMedia !== "function") {
+      return;
+    }
     const query = window.matchMedia(REDUCED_MOTION_QUERY);
     const onChange = () => setReducedMotion(query.matches);
     query.addEventListener("change", onChange);
@@ -80,7 +83,9 @@ export default function Presence({
     };
   }, [show, exitMs, reducedMotion]);
 
-  if (!mounted) return null;
+  if (!mounted) {
+    return null;
+  }
 
   const duration = reducedMotion ? 0 : visible ? enterMs : exitMs;
   const hiddenOffset = show ? offsetPx : Math.round(offsetPx * 0.6);

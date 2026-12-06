@@ -16,7 +16,9 @@ export default function AcpSessionStatusChip({
   turnActive?: boolean;
 }) {
   const status = useAcpSessionStatus(conversationId, isAcpSession, turnActive);
-  if (!status || !isAcpSession) return null;
+  if (!status || !isAcpSession) {
+    return null;
+  }
 
   const label = status === "in_memory" ? "In memory" : status === "saved" ? "Saved" : status;
   return (

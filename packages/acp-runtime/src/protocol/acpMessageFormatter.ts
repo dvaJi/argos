@@ -8,7 +8,7 @@ interface FormatOptions {
 }
 
 interface FormatResult {
-  blocks: schema.ContentBlock[];
+  blocks: Array<schema.ContentBlock>;
   includedSystemPrompt: boolean;
 }
 
@@ -22,8 +22,8 @@ type NormalizedContent =
 const DATA_URL_PATTERN = /^data:([^;,]+);base64,(.*)$/s;
 
 export class AcpMessageFormatter {
-  format(messages: ChatMessage[], options: FormatOptions = {}): FormatResult {
-    const blocks: schema.ContentBlock[] = [];
+  format(messages: Array<ChatMessage>, options: FormatOptions = {}): FormatResult {
+    const blocks: Array<schema.ContentBlock> = [];
     const systemPrompt = options.includeSystemPrompt ? this.extractSystemPrompt(messages) : null;
     if (systemPrompt) {
       blocks.push({
@@ -49,7 +49,7 @@ export class AcpMessageFormatter {
     };
   }
 
-  private findLastUserMessage(messages: ChatMessage[]): ChatMessage | null {
+  private findLastUserMessage(messages: Array<ChatMessage>): ChatMessage | null {
     for (let index = messages.length - 1; index >= 0; index -= 1) {
       if (messages[index]?.role === "user") {
         return messages[index];
@@ -58,9 +58,11 @@ export class AcpMessageFormatter {
     return null;
   }
 
-  private extractSystemPrompt(messages: ChatMessage[]): string | null {
+  private extractSystemPrompt(messages: Array<ChatMessage>): string | null {
     const systemMessage = messages.find((message) => message.role === "system");
-    if (!systemMessage) return null;
+    if (!systemMessage) {
+      return null;
+    }
 
     const text = this.normalizeContent(systemMessage)
       .filter((item): item is Extract<NormalizedContent, { type: "text" }> => item.type === "text")
@@ -71,8 +73,8 @@ export class AcpMessageFormatter {
     return text || null;
   }
 
-  private normalizeContent(message: ChatMessage): NormalizedContent[] {
-    const normalized: NormalizedContent[] = [];
+  private normalizeContent(message: ChatMessage): Array<NormalizedContent> {
+    const normalized: Array<NormalizedContent> = [];
     const content = message.content as unknown;
 
     if (typeof content === "string") {
@@ -97,7 +99,9 @@ export class AcpMessageFormatter {
 
       if (type === "image_url" || type === "input_image") {
         const url = this.extractImageUrl(part);
-        if (!url) return;
+        if (!url) {
+          return;
+        }
         const image = this.parseDataUrl(url);
         if (image) {
           normalized.push({ type: "image", data: image.data, mimeType: image.mimeType, uri: url });
@@ -158,7 +162,7 @@ export class AcpMessageFormatter {
             type: "image",
             data: item.data,
             mimeType: item.mimeType,
-            ...(item.uri ? { uri: item.uri } : {}),
+            ...(item.uri && { uri: item.uri }),
           };
         }
         return item.uri
@@ -176,7 +180,7 @@ export class AcpMessageFormatter {
             resource: {
               uri: item.uri,
               text: item.text,
-              ...(item.mimeType ? { mimeType: item.mimeType } : {}),
+              ...(item.mimeType && { mimeType: item.mimeType }),
             },
           };
         }
@@ -186,14 +190,16 @@ export class AcpMessageFormatter {
           type: "resource_link",
           uri: item.uri,
           name: item.name ?? item.uri,
-          ...(item.mimeType ? { mimeType: item.mimeType } : {}),
+          ...(item.mimeType && { mimeType: item.mimeType }),
         };
     }
   }
 
   private parseDataUrl(value: string): { mimeType: string; data: string } | null {
     const match = DATA_URL_PATTERN.exec(value);
-    if (!match) return null;
+    if (!match) {
+      return null;
+    }
     return {
       mimeType: match[1],
       data: match[2],
@@ -207,8 +213,8 @@ export class AcpMessageFormatter {
    * still works without unsupported multimodal content. This intentionally
    * sends only the current turn — conversation history is owned by the agent.
    */
-  static mapInput(input: SendMessageInput, capabilities?: schema.PromptCapabilities): schema.ContentBlock[] {
-    const normalized: NormalizedContent[] = [];
+  static mapInput(input: SendMessageInput, capabilities?: schema.PromptCapabilities): Array<schema.ContentBlock> {
+    const normalized: Array<NormalizedContent> = [];
     const text = typeof input.text === "string" && input.text.trim().length > 0 ? input.text.trim() : "";
     if (text) {
       normalized.push({ type: "text", text });
@@ -227,7 +233,7 @@ export class AcpMessageFormatter {
           data,
           mimeType,
           name: file.name,
-          ...(file.path ? { uri: file.path } : {}),
+          ...(file.path && { uri: file.path }),
         });
         return;
       }
@@ -245,7 +251,7 @@ export class AcpMessageFormatter {
         type: "resource_link",
         uri: file.path || file.name || "unknown",
         name: file.name,
-        ...(typeof mimeType === "string" ? { mimeType } : {}),
+        ...(typeof mimeType === "string" && { mimeType }),
       });
     });
 

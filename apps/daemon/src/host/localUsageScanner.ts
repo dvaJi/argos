@@ -20,9 +20,9 @@ interface LocalUsageSource {
   label: string;
   sessionDir: (home: string) => string;
   /** Parse a session file into usage records. */
-  parseFile?: (filePath: string, sourceId: string) => UsageStatRecord[];
+  parseFile?: (filePath: string, sourceId: string) => Array<UsageStatRecord>;
   /** Parse a SQLite database into usage records (OpenCode-fork family). */
-  parseDb?: (dbPath: string, sourceId: string) => UsageStatRecord[];
+  parseDb?: (dbPath: string, sourceId: string) => Array<UsageStatRecord>;
   /** Optional explicit DB path instead of a session dir scan. */
   dbPath?: (home: string) => string;
 }
@@ -33,7 +33,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * session files synchronously (the scan reads many JSONL files). Keyed by
  * home dir + window duration; invalidated by time bucket. */
 const SCAN_CACHE_TTL_MS = 10_000;
-const scanCache = new Map<string, { expiresAt: number; records: UsageStatRecord[] }>();
+const scanCache = new Map<string, { expiresAt: number; records: Array<UsageStatRecord> }>();
 
 function scanCacheKey(home: string, windowMs: number, now: number): string {
   const bucket = Math.floor(now / SCAN_CACHE_TTL_MS) * SCAN_CACHE_TTL_MS;
@@ -60,10 +60,13 @@ function costNumber(value: unknown): number {
  */
 function readSqliteRows(dbPath: string, sql: string): Array<Record<string, unknown>> {
   try {
-    if (!fs.existsSync(dbPath)) return [];
+    if (!fs.existsSync(dbPath)) {
+      return [];
+    }
     // Dynamic import keeps this out of the hot path and avoids a hard dep when
     // no SQLite source is present.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
+    // oxlint-disable-next-line typescript/consistent-type-imports -- types the lazy require; bun:sqlite namespace typing
     const { Database } = require("bun:sqlite") as typeof import("bun:sqlite");
     const db = new Database(dbPath, { readonly: true });
     try {
@@ -81,8 +84,8 @@ function readSqliteRows(dbPath: string, sql: string): Array<Record<string, unkno
  * `payload.type === "token_count"` → `payload.info.total_token_usage`
  * (cumulative per turn). Some versions also attach `usage` to `response_item`
  * payloads (messages / function_call_output). */
-export function parseCodexSessionFile(filePath: string, sourceId: string): UsageStatRecord[] {
-  const records: UsageStatRecord[] = [];
+export function parseCodexSessionFile(filePath: string, sourceId: string): Array<UsageStatRecord> {
+  const records: Array<UsageStatRecord> = [];
   let sessionModel = "";
   let firstTimestamp = 0;
   const usageByModel = new Map<
@@ -91,7 +94,9 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Usage
   >();
 
   const bump = (model: string, usage: Record<string, unknown>, cumulative: boolean) => {
-    if (!model) return;
+    if (!model) {
+      return;
+    }
     const bucket = usageByModel.get(model) ?? {
       input: 0,
       cachedRead: 0,
@@ -137,11 +142,15 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Usage
     } catch {
       continue;
     }
-    if (!entry || typeof entry !== "object") continue;
+    if (!entry || typeof entry !== "object") {
+      continue;
+    }
 
     const tsRaw = entry["timestamp"];
-    const tsNum = typeof tsRaw === "number" ? tsRaw * 1000 : typeof tsRaw === "string" ? Date.parse(tsRaw) : NaN;
-    if (Number.isFinite(tsNum) && !firstTimestamp) firstTimestamp = tsNum;
+    const tsNum = typeof tsRaw === "number" ? tsRaw * 1000 : typeof tsRaw === "string" ? Date.parse(tsRaw) : Number.NaN;
+    if (Number.isFinite(tsNum) && !firstTimestamp) {
+      firstTimestamp = tsNum;
+    }
 
     const payload = (entry["payload"] ?? entry) as Record<string, unknown>;
     const model =
@@ -150,7 +159,9 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Usage
         : typeof entry["model"] === "string"
           ? (entry["model"] as string)
           : "";
-    if (model) sessionModel = model;
+    if (model) {
+      sessionModel = model;
+    }
 
     // Model also appears in turn_context and thread_settings_applied events.
     if (!model && entry["type"] === "turn_context" && typeof payload["model"] === "string") {
@@ -158,7 +169,9 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Usage
     }
     if (!model && entry["type"] === "event_msg" && payload["type"] === "thread_settings_applied") {
       const settings = (payload["thread_settings"] ?? {}) as Record<string, unknown>;
-      if (typeof settings["model"] === "string") sessionModel = settings["model"] as string;
+      if (typeof settings["model"] === "string") {
+        sessionModel = settings["model"] as string;
+      }
     }
 
     // Case 1: event_msg token_count → payload.info.total_token_usage (cumulative)
@@ -179,7 +192,9 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Usage
   }
 
   for (const [model, u] of usageByModel) {
-    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) continue;
+    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) {
+      continue;
+    }
     records.push(
       buildRecord({
         sourceId,
@@ -199,8 +214,8 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Usage
 }
 
 /** Claude Code session files: one JSON per line with `assistant`/`user` messages carrying `message.usage`. */
-export function parseClaudeSessionFile(filePath: string, sourceId: string): UsageStatRecord[] {
-  const records: UsageStatRecord[] = [];
+export function parseClaudeSessionFile(filePath: string, sourceId: string): Array<UsageStatRecord> {
+  const records: Array<UsageStatRecord> = [];
   let sessionModel = "";
   let firstTimestamp = 0;
   const usageByModel = new Map<
@@ -209,7 +224,9 @@ export function parseClaudeSessionFile(filePath: string, sourceId: string): Usag
   >();
 
   const bump = (model: string, usage: Record<string, unknown>) => {
-    if (!model) return;
+    if (!model) {
+      return;
+    }
     const bucket = usageByModel.get(model) ?? {
       input: 0,
       cachedRead: 0,
@@ -234,15 +251,21 @@ export function parseClaudeSessionFile(filePath: string, sourceId: string): Usag
     } catch {
       continue;
     }
-    if (!entry || typeof entry !== "object") continue;
+    if (!entry || typeof entry !== "object") {
+      continue;
+    }
 
     const tsRaw = entry["timestamp"];
-    const tsNum = typeof tsRaw === "number" ? tsRaw : typeof tsRaw === "string" ? Date.parse(tsRaw) : NaN;
-    if (Number.isFinite(tsNum) && !firstTimestamp) firstTimestamp = tsNum;
+    const tsNum = typeof tsRaw === "number" ? tsRaw : typeof tsRaw === "string" ? Date.parse(tsRaw) : Number.NaN;
+    if (Number.isFinite(tsNum) && !firstTimestamp) {
+      firstTimestamp = tsNum;
+    }
 
     const msg = (entry["message"] ?? entry) as Record<string, unknown>;
     const model = typeof msg["model"] === "string" ? (msg["model"] as string) : "";
-    if (model) sessionModel = model;
+    if (model) {
+      sessionModel = model;
+    }
 
     const usage = msg["usage"] as Record<string, unknown> | undefined;
     if (usage && typeof usage === "object") {
@@ -251,7 +274,9 @@ export function parseClaudeSessionFile(filePath: string, sourceId: string): Usag
   }
 
   for (const [model, u] of usageByModel) {
-    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) continue;
+    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) {
+      continue;
+    }
     records.push(
       buildRecord({
         sourceId,
@@ -275,12 +300,12 @@ export function parseClaudeSessionFile(filePath: string, sourceId: string): Usag
  * `tokens` object is `{total, input, output, reasoning, cache:{write,read}}`
  * and `time.created` is epoch ms. OpenCode stores the model id per session in
  * the `session.model` column, so per-model attribution comes from the session. */
-function parseOpencodeDb(dbPath: string, sourceId: string): UsageStatRecord[] {
+function parseOpencodeDb(dbPath: string, sourceId: string): Array<UsageStatRecord> {
   const rows = readSqliteRows(
     dbPath,
     `SELECT session_id, data FROM message WHERE data IS NOT NULL ORDER BY time_created ASC`,
   );
-  const records: UsageStatRecord[] = [];
+  const records: Array<UsageStatRecord> = [];
 
   // OpenCode stores the model id per session (JSON string in the `model` column); messages only carry session_id.
   const modelBySession = new Map<string, string>();
@@ -295,7 +320,9 @@ function parseOpencodeDb(dbPath: string, sourceId: string): UsageStatRecord[] {
         modelId = raw;
       }
     }
-    if (modelId) modelBySession.set(String(session["id"]), modelId);
+    if (modelId) {
+      modelBySession.set(String(session["id"]), modelId);
+    }
   }
 
   let firstTimestamp = 0;
@@ -317,17 +344,25 @@ function parseOpencodeDb(dbPath: string, sourceId: string): UsageStatRecord[] {
     } catch {
       continue;
     }
-    if (!parsed || typeof parsed !== "object") continue;
+    if (!parsed || typeof parsed !== "object") {
+      continue;
+    }
 
     const sessionModel = modelBySession.get(String(row["session_id"]));
-    if (sessionModel) modelId = sessionModel;
+    if (sessionModel) {
+      modelId = sessionModel;
+    }
 
     const time = (parsed["time"] ?? {}) as Record<string, unknown>;
     const created = typeof time["created"] === "number" ? (time["created"] as number) : 0;
-    if (created > 0 && !firstTimestamp) firstTimestamp = created;
+    if (created > 0 && !firstTimestamp) {
+      firstTimestamp = created;
+    }
 
     const role = parsed["role"];
-    if (role !== "assistant") continue;
+    if (role !== "assistant") {
+      continue;
+    }
 
     const tokens = (parsed["tokens"] ?? {}) as Record<string, unknown>;
     const cache = (tokens["cache"] ?? {}) as Record<string, unknown>;
@@ -345,7 +380,9 @@ function parseOpencodeDb(dbPath: string, sourceId: string): UsageStatRecord[] {
         : typeof cost === "object" && cost !== null
           ? costNumber((cost as Record<string, unknown>)["total"])
           : 0;
-    if (costValue > 0) reportedCost += costValue;
+    if (costValue > 0) {
+      reportedCost += costValue;
+    }
   }
 
   if (input + output + cachedRead + cacheWrite > 0) {
@@ -369,8 +406,8 @@ function parseOpencodeDb(dbPath: string, sourceId: string): UsageStatRecord[] {
 }
 
 /** Gemini CLI / Antigravity transcript JSONL: assistant entries carry usage. */
-export function parseGeminiSessionFile(filePath: string, sourceId: string): UsageStatRecord[] {
-  const records: UsageStatRecord[] = [];
+export function parseGeminiSessionFile(filePath: string, sourceId: string): Array<UsageStatRecord> {
+  const records: Array<UsageStatRecord> = [];
   let firstTimestamp = 0;
   const usageByModel = new Map<
     string,
@@ -384,18 +421,26 @@ export function parseGeminiSessionFile(filePath: string, sourceId: string): Usag
     } catch {
       continue;
     }
-    if (!entry || typeof entry !== "object") continue;
+    if (!entry || typeof entry !== "object") {
+      continue;
+    }
 
     const tsRaw = entry["timestamp"];
-    const tsNum = typeof tsRaw === "number" ? tsRaw : typeof tsRaw === "string" ? Date.parse(tsRaw) : NaN;
-    if (Number.isFinite(tsNum) && !firstTimestamp) firstTimestamp = tsNum;
+    const tsNum = typeof tsRaw === "number" ? tsRaw : typeof tsRaw === "string" ? Date.parse(tsRaw) : Number.NaN;
+    if (Number.isFinite(tsNum) && !firstTimestamp) {
+      firstTimestamp = tsNum;
+    }
 
     const role = entry["role"];
-    if (role !== "assistant") continue;
+    if (role !== "assistant") {
+      continue;
+    }
 
     const model = typeof entry["model"] === "string" ? (entry["model"] as string) : "";
     const usage = (entry["usage"] ?? {}) as Record<string, unknown>;
-    if (!usage || typeof usage !== "object") continue;
+    if (!usage || typeof usage !== "object") {
+      continue;
+    }
 
     const bucket = usageByModel.get(model || "gemini") ?? {
       input: 0,
@@ -415,7 +460,9 @@ export function parseGeminiSessionFile(filePath: string, sourceId: string): Usag
   }
 
   for (const [model, u] of usageByModel) {
-    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) continue;
+    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) {
+      continue;
+    }
     records.push(
       buildRecord({
         sourceId,
@@ -467,7 +514,7 @@ function buildRecord(params: {
   };
 }
 
-function readLines(filePath: string): string[] {
+function readLines(filePath: string): Array<string> {
   try {
     const content = fs.readFileSync(filePath, "utf8");
     return content.split("\n");
@@ -484,7 +531,7 @@ function fileMtimeMs(filePath: string): number {
   }
 }
 
-const LOCAL_USAGE_SOURCES: LocalUsageSource[] = [
+const LOCAL_USAGE_SOURCES: Array<LocalUsageSource> = [
   {
     id: "codex",
     label: "Codex",
@@ -513,10 +560,10 @@ const LOCAL_USAGE_SOURCES: LocalUsageSource[] = [
 ];
 
 /** Recursively list `.jsonl` files under a directory. */
-export function listJsonlFiles(dir: string): string[] {
+export function listJsonlFiles(dir: string): Array<string> {
   try {
     const entries = fs.readdirSync(dir, { withFileTypes: true });
-    const out: string[] = [];
+    const out: Array<string> = [];
     for (const entry of entries) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
@@ -542,7 +589,7 @@ export function scanLocalUsage(
     now?: number;
     maxFiles?: number;
   } = {},
-): UsageStatRecord[] {
+): Array<UsageStatRecord> {
   // ARGOS_USAGE_HOME lets tests (and users) point the scan at a specific home
   // dir instead of the real os.homedir().
   const home = options.home ?? process.env.ARGOS_USAGE_HOME ?? os.homedir();
@@ -558,7 +605,7 @@ export function scanLocalUsage(
     return cached.records;
   }
 
-  const records: UsageStatRecord[] = [];
+  const records: Array<UsageStatRecord> = [];
 
   for (const source of LOCAL_USAGE_SOURCES) {
     // SQLite sources: read the single DB file directly.

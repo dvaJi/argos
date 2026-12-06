@@ -52,7 +52,9 @@ export async function loadProjectSettings(): Promise<void> {
   try {
     const projects = await client().listSettings();
     const byKey: Record<string, ProjectSettings> = {};
-    for (const project of projects) byKey[project.key] = project;
+    for (const project of projects) {
+      byKey[project.key] = project;
+    }
     projectSettingsStore.setState((prev) => ({ ...prev, byKey, loaded: true }));
   } catch (loadError) {
     console.warn("[projectSettings] Failed to load project settings:", loadError);
@@ -83,24 +85,36 @@ const fetchedAtByKey = new Map<string, number>();
  * Make sure checkout info exists (and branches are fresh) for these project
  * dirs. Cheap to call on every render pass: cached + deduped.
  */
-export async function ensureCheckouts(paths: readonly (string | null | undefined)[]): Promise<void> {
-  if (typeof document !== "undefined" && document.hidden) return;
+export async function ensureCheckouts(paths: ReadonlyArray<string | null | undefined>): Promise<void> {
+  if (typeof document !== "undefined" && document.hidden) {
+    return;
+  }
   const now = Date.now();
   const cache = projectSettingsStore.state.checkoutByKey;
   const wanted = new Map<string, string>();
   for (const raw of paths) {
     const path = raw?.trim();
-    if (!path) continue;
+    if (!path) {
+      continue;
+    }
     const key = normalizeProjectKey(path);
-    if (inFlight.has(key) || wanted.has(key)) continue;
+    if (inFlight.has(key) || wanted.has(key)) {
+      continue;
+    }
     const cached = cache[key];
     // Non-repos never change into repos often enough to poll; branches do.
     const stale = !cached || (cached.repoRoot !== null && now - (fetchedAtByKey.get(key) ?? 0) > BRANCH_REFRESH_MS);
-    if (stale) wanted.set(key, path);
+    if (stale) {
+      wanted.set(key, path);
+    }
   }
-  if (wanted.size === 0) return;
+  if (wanted.size === 0) {
+    return;
+  }
   const batch = Array.from(wanted.entries()).slice(0, 200);
-  for (const [key] of batch) inFlight.add(key);
+  for (const [key] of batch) {
+    inFlight.add(key);
+  }
   try {
     const checkouts = await client().describeCheckouts(batch.map(([, path]) => path));
     const fetchedAt = Date.now();
@@ -131,23 +145,31 @@ export async function ensureCheckouts(paths: readonly (string | null | undefined
   } catch (describeError) {
     console.warn("[projectSettings] Failed to describe checkouts:", describeError);
   } finally {
-    for (const [key] of batch) inFlight.delete(key);
+    for (const [key] of batch) {
+      inFlight.delete(key);
+    }
   }
 }
 
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
-    if (event.key === SYNC_STORAGE_KEY) void loadProjectSettings();
+    if (event.key === SYNC_STORAGE_KEY) {
+      void loadProjectSettings();
+    }
   });
 }
 
 // Load once per renderer (the bridge is ready at module init, as for the session store).
-if (typeof window !== "undefined" && (window as { argos?: unknown }).argos) void whenProjectSettingsLoaded();
+if (typeof window !== "undefined" && (window as { argos?: unknown }).argos) {
+  void whenProjectSettingsLoaded();
+}
 
 /** Settings of the project a directory belongs to (worktrees resolve to their repository when known). */
 export function getProjectSettingsForDir(dir: string | null | undefined): ProjectSettings | null {
   const path = dir?.trim();
-  if (!path) return null;
+  if (!path) {
+    return null;
+  }
   const state = projectSettingsStore.state;
   const checkout = state.checkoutByKey[normalizeProjectKey(path)];
   const projectPath = checkout?.isLinkedWorktree && checkout.repoRoot ? checkout.repoRoot : path;

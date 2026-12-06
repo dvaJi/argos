@@ -1,11 +1,11 @@
-import { FileMetaData } from "./presenter";
+import type { FileMetaData } from "./presenter";
 import type { ToolCallImagePreview } from "./types/core/mcp";
 import type { AgentPlanDisplayItem } from "./types/agent-plan";
 
 export type Message = {
   id: string;
 
-  content: UserMessageContent | AssistantMessageBlock[];
+  content: UserMessageContent | Array<AssistantMessageBlock>;
   role: MESSAGE_ROLE;
   timestamp: number;
   avatar: string;
@@ -30,7 +30,7 @@ export type Message = {
   parentId?: string;
   conversationId: string;
   is_variant: number;
-  variants?: Message[];
+  variants?: Array<Message>;
 };
 
 export type UserMessage = Message & {
@@ -40,7 +40,7 @@ export type UserMessage = Message & {
 
 export type AssistantMessage = Message & {
   role: "assistant";
-  content: AssistantMessageBlock[];
+  content: Array<AssistantMessageBlock>;
 };
 
 export type UserMessageTextBlock = {
@@ -63,14 +63,14 @@ export type UserMessageMentionBlock = {
 
 export type UserMessageContent = {
   continue?: boolean;
-  files: MessageFile[];
-  resources?: ResourceListEntryWithClient[];
-  prompts?: PromptWithClient[];
-  links: string[];
+  files: Array<MessageFile>;
+  resources?: Array<ResourceListEntryWithClient>;
+  prompts?: Array<PromptWithClient>;
+  links: Array<string>;
   think: boolean;
   search: boolean;
   text: string;
-  content?: (UserMessageTextBlock | UserMessageMentionBlock | UserMessageCodeBlock)[];
+  content?: Array<UserMessageTextBlock | UserMessageMentionBlock | UserMessageCodeBlock>;
 };
 
 export type MessageFile = {
@@ -118,7 +118,7 @@ export type AssistantMessageBlock = {
     name?: string;
     params?: string;
     response?: string;
-    imagePreviews?: ToolCallImagePreview[];
+    imagePreviews?: Array<ToolCallImagePreview>;
     server_name?: string;
     server_icons?: string;
     server_description?: string;
@@ -154,7 +154,7 @@ export type CommandInfo = {
   baseCommand?: string;
 };
 
-export type AssistantMessageExtra = Record<string, string | number | object[] | boolean> & {
+export type AssistantMessageExtra = Record<string, string | number | Array<object> | boolean> & {
   needsUserAction?: boolean;
   permissionType?: PermissionType;
   grantedPermissions?: PermissionType;
@@ -185,7 +185,7 @@ export type AssistantMessageExtra = Record<string, string | number | object[] | 
   skillDraftStatus?: string;
   skillDraftError?: string;
   internalTool?: boolean;
-  plan_entries?: AgentPlanDisplayItem[];
+  plan_entries?: Array<AgentPlanDisplayItem>;
   plan_explanation?: string;
   plan_revision?: number;
   plan_updated_at?: string;

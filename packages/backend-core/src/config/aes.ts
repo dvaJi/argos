@@ -1,10 +1,10 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 
 const ALGORITHM = "aes-256-cbc";
 const KEY_LENGTH = 32;
 const IV_LENGTH = 16;
 const SALT_LENGTH = 64;
-const ITERATIONS = 10000;
+const ITERATIONS = 10_000;
 const DIGEST = "sha512";
 
 export class AESHelper {

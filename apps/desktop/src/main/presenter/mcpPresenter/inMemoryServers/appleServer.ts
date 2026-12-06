@@ -48,7 +48,7 @@ class ContactsUtils {
     }
   }
 
-  static async getAllNumbers(): Promise<{ [key: string]: string[] }> {
+  static async getAllNumbers(): Promise<{ [key: string]: Array<string> }> {
     try {
       if (!(await this.checkContactsAccess())) {
         return {};
@@ -74,7 +74,7 @@ class ContactsUtils {
       `;
 
       const result = await runAppleScript(script);
-      const phoneNumbers: { [key: string]: string[] } = {};
+      const phoneNumbers: { [key: string]: Array<string> } = {};
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -91,7 +91,7 @@ class ContactsUtils {
     }
   }
 
-  static async findNumber(name: string): Promise<string[]> {
+  static async findNumber(name: string): Promise<Array<string>> {
     try {
       if (!(await this.checkContactsAccess())) {
         return [];
@@ -99,7 +99,7 @@ class ContactsUtils {
 
       const script = `
         tell application "Contacts"
-          set matchingContacts to (every person whose name contains "${name.replace(/"/g, '\\"')}")
+          set matchingContacts to (every person whose name contains "${name.replaceAll('"', String.raw`\"`)}")
           set phoneNumbers to {}
           repeat with p in matchingContacts
             try
@@ -137,10 +137,10 @@ class ContactsUtils {
       const allContacts = await this.getAllNumbers();
 
       // Normalize phone numbers for comparison
-      const searchNumber = phoneNumber.replace(/[^0-9+]/g, "");
+      const searchNumber = phoneNumber.replaceAll(/[^0-9+]/g, "");
 
       for (const [name, numbers] of Object.entries(allContacts)) {
-        const normalizedNumbers = numbers.map((num) => num.replace(/[^0-9+]/g, ""));
+        const normalizedNumbers = numbers.map((num) => num.replaceAll(/[^0-9+]/g, ""));
         if (
           normalizedNumbers.some(
             (num) =>
@@ -177,7 +177,7 @@ interface CreateNoteResult {
 }
 
 class NotesUtils {
-  static async getAllNotes(): Promise<Note[]> {
+  static async getAllNotes(): Promise<Array<Note>> {
     try {
       const script = `
         tell application "Notes"
@@ -194,7 +194,7 @@ class NotesUtils {
       `;
 
       const result = await runAppleScript(script);
-      const notes: Note[] = [];
+      const notes: Array<Note> = [];
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -212,7 +212,7 @@ class NotesUtils {
     }
   }
 
-  static async findNote(searchText: string): Promise<Note[]> {
+  static async findNote(searchText: string): Promise<Array<Note>> {
     try {
       const script = `
         tell application "Notes"
@@ -221,7 +221,7 @@ class NotesUtils {
             try
               set noteName to name of note
               set noteContent to plaintext of note
-              if (noteName contains "${searchText.replace(/"/g, '\\"')}") or (noteContent contains "${searchText.replace(/"/g, '\\"')}") then
+              if (noteName contains "${searchText.replaceAll('"', String.raw`\"`)}") or (noteContent contains "${searchText.replaceAll('"', String.raw`\"`)}") then
                 set end of matchingNotes to {noteName, noteContent}
               end if
             end try
@@ -231,7 +231,7 @@ class NotesUtils {
       `;
 
       const result = await runAppleScript(script);
-      const notes: Note[] = [];
+      const notes: Array<Note> = [];
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -255,14 +255,14 @@ class NotesUtils {
         tell application "Notes"
           try
             -- Try to find the specified folder
-            set targetFolder to folder "${folderName.replace(/"/g, '\\"')}"
+            set targetFolder to folder "${folderName.replaceAll('"', String.raw`\"`)}"
           on error
             -- If the folder does not exist, create it
-            set targetFolder to make new folder with properties {name:"${folderName.replace(/"/g, '\\"')}"}
+            set targetFolder to make new folder with properties {name:"${folderName.replaceAll('"', String.raw`\"`)}"}
           end try
 
           -- Create a note in the specified folder
-          set newNote to make new note at targetFolder with properties {name:"${title.replace(/"/g, '\\"')}", body:"${body.replace(/"/g, '\\"')}"}
+          set newNote to make new note at targetFolder with properties {name:"${title.replaceAll('"', String.raw`\"`)}", body:"${body.replaceAll('"', String.raw`\"`)}"}
           return "success"
         end tell
       `;
@@ -276,7 +276,7 @@ class NotesUtils {
             name: title,
             content: body,
           },
-          folderName: folderName,
+          folderName,
           usedDefaultFolder: folderName === "Claude",
         };
       } else {
@@ -315,7 +315,7 @@ interface Reminder {
 }
 
 class RemindersUtils {
-  static async getAllLists(): Promise<ReminderList[]> {
+  static async getAllLists(): Promise<Array<ReminderList>> {
     try {
       const script = `
         tell application "Reminders"
@@ -332,7 +332,7 @@ class RemindersUtils {
       `;
 
       const result = await runAppleScript(script);
-      const lists: ReminderList[] = [];
+      const lists: Array<ReminderList> = [];
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -347,12 +347,12 @@ class RemindersUtils {
     }
   }
 
-  static async getAllReminders(listName?: string): Promise<Reminder[]> {
+  static async getAllReminders(listName?: string): Promise<Array<Reminder>> {
     try {
       const script = listName
         ? `
           tell application "Reminders"
-            set targetList to first list whose name is "${listName.replace(/"/g, '\\"')}"
+            set targetList to first list whose name is "${listName.replaceAll('"', String.raw`\"`)}"
             set allReminders to {}
             repeat with r in reminders of targetList
               try
@@ -386,7 +386,7 @@ class RemindersUtils {
         `;
 
       const result = await runAppleScript(script);
-      const reminders: Reminder[] = [];
+      const reminders: Array<Reminder> = [];
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -418,7 +418,7 @@ class RemindersUtils {
     }
   }
 
-  static async searchReminders(searchText: string): Promise<Reminder[]> {
+  static async searchReminders(searchText: string): Promise<Array<Reminder>> {
     try {
       const script = `
         tell application "Reminders"
@@ -428,7 +428,7 @@ class RemindersUtils {
               try
                 set reminderName to name of r
                 set reminderBody to body of r
-                if (reminderName contains "${searchText.replace(/"/g, '\\"')}") or (reminderBody contains "${searchText.replace(/"/g, '\\"')}") then
+                if (reminderName contains "${searchText.replaceAll('"', String.raw`\"`)}") or (reminderBody contains "${searchText.replaceAll('"', String.raw`\"`)}") then
                   set reminderCompleted to completed of r
                   set reminderDueDate to due date of r
                   set listName to name of l
@@ -442,7 +442,7 @@ class RemindersUtils {
       `;
 
       const result = await runAppleScript(script);
-      const reminders: Reminder[] = [];
+      const reminders: Array<Reminder> = [];
 
       // Simplified parsing logic
       if (result && typeof result === "string") {
@@ -474,13 +474,13 @@ class RemindersUtils {
       const script = `
         tell application "Reminders"
           try
-            set targetList to first list whose name is "${listName.replace(/"/g, '\\"')}"
+            set targetList to first list whose name is "${listName.replaceAll('"', String.raw`\"`)}"
           on error
-            set targetList to make new list with properties {name:"${listName.replace(/"/g, '\\"')}"}
+            set targetList to make new list with properties {name:"${listName.replaceAll('"', String.raw`\"`)}"}
           end try
 
-          set reminderProps to {name:"${name.replace(/"/g, '\\"')}"}
-          ${notes ? `set reminderProps to reminderProps & {body:"${notes.replace(/"/g, '\\"')}"}` : ""}
+          set reminderProps to {name:"${name.replaceAll('"', String.raw`\"`)}"}
+          ${notes ? `set reminderProps to reminderProps & {body:"${notes.replaceAll('"', String.raw`\"`)}"}` : ""}
           ${dueDate ? `set reminderProps to reminderProps & {due date:date "${dueDate}"}` : ""}
 
           set newReminder to make new reminder at targetList with properties reminderProps
@@ -492,12 +492,12 @@ class RemindersUtils {
 
       if (result === "success") {
         return {
-          name: name,
+          name,
           id: `reminder-${Date.now()}`,
           body: notes || "",
           completed: false,
           dueDate: dueDate || null,
-          listName: listName,
+          listName,
         };
       } else {
         throw new Error("Failed to create reminder");
@@ -567,7 +567,7 @@ class CalendarUtils {
     limit = 10,
     fromDate?: string,
     toDate?: string,
-  ): Promise<CalendarEvent[]> {
+  ): Promise<Array<CalendarEvent>> {
     try {
       if (!(await this.checkCalendarAccess())) {
         return [];
@@ -596,7 +596,7 @@ class CalendarUtils {
             const endDate = args.toDate ? new Date(args.toDate) : defaultEndDate;
 
             // Array to store matching events
-            const matchingEvents: CalendarEvent[] = [];
+            const matchingEvents: Array<CalendarEvent> = [];
 
             // Get all calendars at once
             const allCalendars = Calendar.calendars();
@@ -664,12 +664,12 @@ class CalendarUtils {
                       // Create event object
                       const eventData: CalendarEvent = {
                         id: "",
-                        title: title,
-                        location: location,
-                        notes: notes,
+                        title,
+                        location,
+                        notes,
                         startDate: null,
                         endDate: null,
-                        calendarName: calendarName,
+                        calendarName,
                         isAllDay: false,
                         url: null,
                       };
@@ -729,7 +729,7 @@ class CalendarUtils {
           toDate,
           maxEventsPerCalendar: this.CONFIG.MAX_EVENTS_PER_CALENDAR,
         },
-      )) as CalendarEvent[];
+      )) as Array<CalendarEvent>;
 
       // If no events found, return empty array
       if (events.length === 0) {
@@ -744,7 +744,7 @@ class CalendarUtils {
     }
   }
 
-  static async getEvents(limit = 10, fromDate?: string, toDate?: string): Promise<CalendarEvent[]> {
+  static async getEvents(limit = 10, fromDate?: string, toDate?: string): Promise<Array<CalendarEvent>> {
     try {
       console.error("getEvents - Starting to fetch calendar events");
 
@@ -772,11 +772,13 @@ class CalendarUtils {
             const calendars = Calendar.calendars();
 
             // Array to store events
-            const events: CalendarEvent[] = [];
+            const events: Array<CalendarEvent> = [];
 
             // Get events from each calendar
             for (const calendar of calendars) {
-              if (events.length >= args.limit) break;
+              if (events.length >= args.limit) {
+                break;
+              }
 
               try {
                 // Get all events from this calendar
@@ -884,7 +886,7 @@ class CalendarUtils {
           toDate,
           maxEventsPerCalendar: this.CONFIG.MAX_EVENTS_PER_CALENDAR,
         },
-      )) as CalendarEvent[];
+      )) as Array<CalendarEvent>;
 
       // If no events found, return empty array
       if (events.length === 0) {
@@ -1387,7 +1389,7 @@ export class AppleServer {
         // Return all contacts
         const contactsList = Object.entries(contactsData)
           .slice(0, 20) // Limit to first 20 contacts
-          .map(([name, numbers]) => `• ${name}: ${(numbers as string[]).join(", ")}`)
+          .map(([name, numbers]) => `• ${name}: ${(numbers as Array<string>).join(", ")}`)
           .join("\n");
 
         return {
@@ -1697,7 +1699,7 @@ export class AppleServer {
                 text: `Found ${allNotes.length} notes:\n\n${allNotes
                   .map(
                     (note) =>
-                      `• ${note.name}\n  ${note.content.substring(0, 100)}${note.content.length > 100 ? "..." : ""}`,
+                      `• ${note.name}\n  ${note.content.slice(0, 100)}${note.content.length > 100 ? "..." : ""}`,
                   )
                   .join("\n\n")}`,
               },
@@ -1716,7 +1718,7 @@ export class AppleServer {
                 text: `Found ${searchResults.length} notes matching "${parsedArgs.searchText}":\n\n${searchResults
                   .map(
                     (note) =>
-                      `• ${note.name}\n  ${note.content.substring(0, 200)}${note.content.length > 200 ? "..." : ""}`,
+                      `• ${note.name}\n  ${note.content.slice(0, 200)}${note.content.length > 200 ? "..." : ""}`,
                   )
                   .join("\n\n")}`,
               },

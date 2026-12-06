@@ -1,13 +1,6 @@
-import {
-  type AnchorHTMLAttributes,
-  type HTMLAttributes,
-  isValidElement,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentType,
-  type ReactNode,
-} from "react";
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
+import { isValidElement, useEffect, useRef, useState } from "react";
+import type { AnchorHTMLAttributes, HTMLAttributes, ComponentType, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
@@ -18,7 +11,8 @@ import { useThemeStore } from "#/stores/theme";
 import { useUiSettingsStore, getFormattedCodeFontFamily } from "#/stores/uiSettingsStore";
 import { nanoid } from "nanoid";
 import { LinkNode } from "./LinkNode";
-import { CodeBlock, type CodeBlockNodeData } from "./CodeBlock";
+import { CodeBlock } from "./CodeBlock";
+import type { CodeBlockNodeData } from "./CodeBlock";
 import { MarkdownTable } from "./MarkdownTable";
 import { MermaidBlock } from "./MermaidBlock";
 import { useMarkdownLinkNavigation } from "./useMarkdownLinkNavigation";
@@ -41,9 +35,15 @@ interface MarkdownRendererProps {
  * elements (which stringify to "[object Object]").
  */
 function extractNodeText(node: ReactNode): string {
-  if (node == null || typeof node === "boolean") return "";
-  if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map(extractNodeText).join("");
+  if (node == null || typeof node === "boolean") {
+    return "";
+  }
+  if (typeof node === "string" || typeof node === "number") {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map(extractNodeText).join("");
+  }
   if (typeof node === "object" && "props" in node) {
     return extractNodeText(
       (
@@ -77,7 +77,9 @@ export function MarkdownRenderer({
   const effectiveMessageId = messageId ?? fallbackMessageId;
   const effectiveThreadId = threadId ?? fallbackThreadId;
   const effectiveLinkContext = ((): MarkdownLinkContext => {
-    if (linkContext) return linkContext;
+    if (linkContext) {
+      return linkContext;
+    }
     return {
       source: "chat",
       sessionId: threadId,
@@ -118,20 +120,28 @@ export function MarkdownRenderer({
       }
     };
     if (smoothStreaming && content.length > 12_000) {
-      if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+      if (slowTimerRef.current) {
+        clearTimeout(slowTimerRef.current);
+      }
       slowTimerRef.current = setTimeout(() => apply(revision, content), 96);
     } else {
-      if (fastTimerRef.current) clearTimeout(fastTimerRef.current);
+      if (fastTimerRef.current) {
+        clearTimeout(fastTimerRef.current);
+      }
       fastTimerRef.current = setTimeout(() => apply(revision, content), 32);
     }
     return () => {
-      if (fastTimerRef.current) clearTimeout(fastTimerRef.current);
-      if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+      if (fastTimerRef.current) {
+        clearTimeout(fastTimerRef.current);
+      }
+      if (slowTimerRef.current) {
+        clearTimeout(slowTimerRef.current);
+      }
     };
   }, [content, smoothStreaming]);
   const handleReferenceClick = (nodeId: string, event?: MouseEvent) => {
-    getSearchResults().then((results) => {
-      const index = parseInt(nodeId, 10) - 1;
+    void getSearchResults().then((results) => {
+      const index = Number.parseInt(nodeId, 10) - 1;
       if (index >= 0 && index < results.length) {
         void navigateLink(results[index].url, event);
       }
@@ -139,8 +149,8 @@ export function MarkdownRenderer({
   };
   const handleReferenceHover = (nodeId: string, element: HTMLElement | null) => {
     hideReference();
-    getSearchResults().then((results) => {
-      const index = parseInt(nodeId, 10) - 1;
+    void getSearchResults().then((results) => {
+      const index = Number.parseInt(nodeId, 10) - 1;
       if (index >= 0 && index < results.length && element) {
         showReference(results[index], element.getBoundingClientRect());
       }
@@ -238,8 +248,8 @@ export function MarkdownRenderer({
             monacoOptions={{
               fontFamily: codeFontFamily,
             }}
-            onPreviewCode={
-              handlePreviewCode as unknown as (payload: {
+            onPreviewCode={unsafeCoerce<
+              (payload: {
                 id: string;
                 artifactType: string;
                 artifactTitle: string;
@@ -248,7 +258,7 @@ export function MarkdownRenderer({
                   code: string;
                 };
               }) => void
-            }
+            >(handlePreviewCode)}
           />
         );
       }
@@ -267,7 +277,7 @@ export function MarkdownRenderer({
       children?: ReactNode;
     }) => {
       const textContent = typeof children === "string" ? children : Array.isArray(children) ? children.join("") : "";
-      const id = textContent.replace(/[[\\]]/g, "");
+      const id = textContent.replaceAll(/[[\\]]/g, "");
       if (/^\d+$/.test(id)) {
         return (
           <sup

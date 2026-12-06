@@ -41,7 +41,9 @@ const firstString = (value: unknown): string | undefined =>
 
 /** ACP paths may be absolute (v1) or workspace-relative; normalize to relative. */
 const toWorkspaceRelativePath = (rawPath: string, workdir: string | undefined): string => {
-  if (!workdir) return rawPath;
+  if (!workdir) {
+    return rawPath;
+  }
   const normalizedWorkdir = workdir.replaceAll("\\", "/").replace(/\/+$/, "");
   const normalizedPath = rawPath.replaceAll("\\", "/");
   const prefix = `${normalizedWorkdir}/`;
@@ -50,7 +52,9 @@ const toWorkspaceRelativePath = (rawPath: string, workdir: string | undefined): 
   }
   if (normalizedPath.startsWith("file://")) {
     const filePath = normalizedPath.slice("file://".length);
-    if (filePath.startsWith(prefix)) return filePath.slice(prefix.length);
+    if (filePath.startsWith(prefix)) {
+      return filePath.slice(prefix.length);
+    }
   }
   return normalizedPath;
 };
@@ -60,8 +64,8 @@ const toWorkspaceRelativePath = (rawPath: string, workdir: string | undefined): 
  * LCS; large inputs degrade to a set-based count to avoid O(n*m) blowups.
  */
 const countTextDiff = (oldText: string, newText: string): DiffStat => {
-  const oldLines = oldText === "" ? [] : oldText.replace(/\r\n/g, "\n").split("\n");
-  const newLines = newText === "" ? [] : newText.replace(/\r\n/g, "\n").split("\n");
+  const oldLines = oldText === "" ? [] : oldText.replaceAll("\r\n", "\n").split("\n");
+  const newLines = newText === "" ? [] : newText.replaceAll("\r\n", "\n").split("\n");
 
   if (oldLines.length * newLines.length > 4_000_000) {
     const common = new Set(oldLines);
@@ -73,7 +77,7 @@ const countTextDiff = (oldText: string, newText: string): DiffStat => {
 
   const rows = oldLines.length + 1;
   const cols = newLines.length + 1;
-  const dp: number[] = Array.from({ length: rows * cols }, () => 0);
+  const dp: Array<number> = Array.from({ length: rows * cols }, () => 0);
   for (let i = 1; i < rows; i++) {
     for (let j = 1; j < cols; j++) {
       dp[i * cols + j] =
@@ -102,10 +106,17 @@ const countGitPatchPerFile = (patchText: string): Map<string, DiffStat> => {
       current = currentPath ? { additions: 0, deletions: 0 } : null;
       continue;
     }
-    if (!current) continue;
-    if (line.startsWith("+++") || line.startsWith("---")) continue;
-    if (line.startsWith("+")) current.additions += 1;
-    else if (line.startsWith("-")) current.deletions += 1;
+    if (!current) {
+      continue;
+    }
+    if (line.startsWith("+++") || line.startsWith("---")) {
+      continue;
+    }
+    if (line.startsWith("+")) {
+      current.additions += 1;
+    } else if (line.startsWith("-")) {
+      current.deletions += 1;
+    }
   }
   if (currentPath && current) {
     result.set(currentPath, current);
@@ -126,19 +137,27 @@ const mergeFile = (files: Map<string, DiffStat>, path: string, stat: DiffStat | 
 };
 
 const summarizeDiffItems = (items: unknown, workdir: string | undefined, files: Map<string, DiffStat>): void => {
-  if (!Array.isArray(items)) return;
+  if (!Array.isArray(items)) {
+    return;
+  }
 
   for (const item of items) {
-    if (!isDiffContentItem(item)) continue;
+    if (!isDiffContentItem(item)) {
+      continue;
+    }
 
     // v2: structured changes plus optional git patch text.
     if (Array.isArray(item.changes) && item.changes.length > 0) {
       const patchText = firstString(item.patch?.text);
       const patchStats = patchText ? countGitPatchPerFile(patchText) : null;
       for (const change of item.changes) {
-        if (!isRecord(change)) continue;
+        if (!isRecord(change)) {
+          continue;
+        }
         const rawPath = firstString(change.path);
-        if (!rawPath) continue;
+        if (!rawPath) {
+          continue;
+        }
         const relativePath = toWorkspaceRelativePath(rawPath, workdir);
         const stat = patchStats?.get(relativePath) ?? patchStats?.get(rawPath) ?? null;
         mergeFile(files, relativePath, stat);
@@ -148,7 +167,9 @@ const summarizeDiffItems = (items: unknown, workdir: string | undefined, files: 
 
     // v1: path + oldText/newText line counts.
     const rawPath = firstString(item.path);
-    if (!rawPath) continue;
+    if (!rawPath) {
+      continue;
+    }
     const oldText = typeof item.oldText === "string" ? item.oldText : "";
     const newText = typeof item.newText === "string" ? item.newText : "";
     const relativePath = toWorkspaceRelativePath(rawPath, workdir);
@@ -171,8 +192,12 @@ export const summarizeFileChangesFromBlocks = (
   const files = new Map<string, DiffStat>();
 
   for (const block of blocks) {
-    if (block.type !== "tool_call") continue;
-    if (block.status !== "success" && block.status !== "completed") continue;
+    if (block.type !== "tool_call") {
+      continue;
+    }
+    if (block.status !== "success" && block.status !== "completed") {
+      continue;
+    }
     summarizeDiffItems(block.raw_contents, workdir, files);
   }
 

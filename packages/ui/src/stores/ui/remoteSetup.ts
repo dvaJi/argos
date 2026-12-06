@@ -4,7 +4,7 @@ import type { WorkspaceDraft } from "#/components/workspace/WorkspaceSelectorDia
 import type { WorkspaceEntry } from "@argos/shared/workspaceConfig";
 
 export interface RemoteSetupHandlers {
-  remoteUrls: string[];
+  remoteUrls: Array<string>;
   onSave: (workspace: WorkspaceDraft) => Promise<void>;
   onSaveAndSwitch?: (workspace: WorkspaceDraft) => Promise<void>;
 }
@@ -69,23 +69,27 @@ async function closeRemoteDialog(): Promise<void> {
 async function saveWorkspace(workspace: WorkspaceDraft): Promise<void> {
   const { handlers, pendingCredentialRef } = remoteSetupStore.state;
   if (!handlers) {
-    if (pendingCredentialRef) await closeRemoteDialog();
+    if (pendingCredentialRef) {
+      await closeRemoteDialog();
+    }
     return;
   }
   await handlers.onSave(workspace);
   remoteSetupStore.setState((prev) => ({ ...prev, pendingCredentialRef: null }));
-  closeRemoteDialog().catch(() => undefined);
+  closeRemoteDialog().catch((error: unknown) => console.error("[background]", error));
 }
 
 async function saveWorkspaceAndSwitch(workspace: WorkspaceDraft): Promise<void> {
   const { handlers, pendingCredentialRef } = remoteSetupStore.state;
   if (!handlers?.onSaveAndSwitch) {
-    if (pendingCredentialRef) await closeRemoteDialog();
+    if (pendingCredentialRef) {
+      await closeRemoteDialog();
+    }
     return;
   }
   await handlers.onSaveAndSwitch(workspace);
   remoteSetupStore.setState((prev) => ({ ...prev, pendingCredentialRef: null }));
-  closeRemoteDialog().catch(() => undefined);
+  closeRemoteDialog().catch((error: unknown) => console.error("[background]", error));
 }
 
 export function useRemoteSetupStore() {

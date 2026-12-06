@@ -63,12 +63,12 @@ const normalizeQuestionInfo = (input: QuestionToolInput): QuestionInfo => {
     const description = option.description?.trim();
     return {
       label: option.label.trim(),
-      ...(description ? { description } : {}),
+      ...(description && { description }),
     };
   });
 
   return {
-    ...(header ? { header } : {}),
+    ...(header && { header }),
     question,
     options,
     multiple: Boolean(input.multiple),

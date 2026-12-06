@@ -42,15 +42,21 @@ export function useTurnUndo({
       void sessionClient
         .getUndoState(sessionId)
         .then((value) => {
-          if (!cancelled) setState({ sessionId, value });
+          if (!cancelled) {
+            setState({ sessionId, value });
+          }
         })
         .catch(() => {
-          if (!cancelled) setState({ sessionId, value: null });
+          if (!cancelled) {
+            setState({ sessionId, value: null });
+          }
         });
     };
     load();
     const off = chatClient.onStreamCompleted((payload) => {
-      if (payload.sessionId === sessionId) load();
+      if (payload.sessionId === sessionId) {
+        load();
+      }
     });
     return () => {
       cancelled = true;

@@ -14,11 +14,11 @@ const child = spawn("bun", [path.join(import.meta.dir, "acp-agent.ts")], {
   stdio: ["pipe", "pipe", "pipe"],
   env: { ...process.env, TESTBED_ACP_TITLE_DELAY_MS: "1500" },
 });
-const agentLog: string[] = [];
+const agentLog: Array<string> = [];
 child.stderr.on("data", (d) => agentLog.push(String(d)));
 const mapper = new AcpContentMapper();
-const updates: any[] = [];
-const mapped: any[] = [];
+const updates: Array<any> = [];
+const mapped: Array<any> = [];
 let completeSeen = false;
 const app = client({ name: "smoke" })
   .onNotification("session/update", ({ params }) => {
@@ -30,7 +30,9 @@ const app = client({ name: "smoke" })
   }))
   .onRequest("elicitation/create", async ({ params }) => {
     if ((params as any).mode === "url") {
-      while (!completeSeen) await new Promise((r) => setTimeout(r, 100));
+      while (!completeSeen) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
       return { action: "accept" };
     }
     return { action: "accept", content: { environment: "staging", replicas: 2 } };
@@ -45,7 +47,9 @@ const conn = app.connect(ndJsonStream(Writable.toWeb(child.stdin) as any, Readab
 const a = conn.agent;
 const check = (n: string, ok: boolean, x = "") => {
   console.log(`${ok ? "PASS" : "FAIL"} ${n} ${x}`);
-  if (!ok) process.exitCode = 1;
+  if (!ok) {
+    process.exitCode = 1;
+  }
 };
 const kinds = () => updates.map((u) => u.sessionUpdate);
 const prompt = async (sid: string, text: string) => {
@@ -112,9 +116,11 @@ try {
   check("/plan", kinds().filter((k) => k === "plan").length === 4);
   r = await prompt(sid, "/subagent");
   const subEvents = mapped.flatMap((m) => m.events);
-  const starts = subEvents
-    .filter((e: any) => e.type === "tool_call_start")
-    .map((e: any) => e.tool_call_name ?? e.toolCallName ?? e.name ?? JSON.stringify(e).slice(0, 60));
+  const starts = subEvents.flatMap((e: any) =>
+    e.type === "tool_call_start"
+      ? [e.tool_call_name ?? e.toolCallName ?? e.name ?? JSON.stringify(e).slice(0, 60)]
+      : [],
+  );
   const chunks = subEvents.filter((e: any) => e.type === "tool_call_chunk");
   check(
     "/subagent: 2 children, chunks attributed",
@@ -134,8 +140,8 @@ try {
   let failed = "";
   try {
     await prompt(sid, "/fail");
-  } catch (e) {
-    failed = String(e);
+  } catch (error) {
+    failed = String(error);
   }
   check("/fail errors", failed.includes("failed on purpose") || failed !== "", failed.slice(0, 80));
   const slow = prompt(sid, "/slow");
@@ -153,8 +159,8 @@ try {
   await a.request("session/delete", { sessionId: fork.sessionId } as any);
   check("archive/close/delete", true);
   check("no unhandled methods", !agentLog.join("").includes("UNHANDLED"));
-} catch (e) {
-  console.log("FAIL unexpected", e);
+} catch (error) {
+  console.log("FAIL unexpected", error);
   process.exitCode = 1;
   console.log(agentLog.join("").slice(-1500));
 } finally {

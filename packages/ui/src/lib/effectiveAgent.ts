@@ -13,12 +13,14 @@ export interface EffectiveAgent {
  * when no agent is enabled.
  */
 export function resolveEffectiveAgent(input: {
-  agents: UIAgent[];
+  agents: Array<UIAgent>;
   selectedAgentId: string | null;
   activeSessionAgentId: string | null;
 }): EffectiveAgent | null {
   const enabledAgents = input.agents.filter((a) => a.enabled);
-  if (enabledAgents.length === 0) return null;
+  if (enabledAgents.length === 0) {
+    return null;
+  }
   const findById = (id: string | null | undefined) => (id ? enabledAgents.find((a) => a.id === id) : undefined);
   const matched = findById(input.selectedAgentId) ?? findById(input.activeSessionAgentId);
   const fallback = enabledAgents.find((a) => (a.agentType ?? a.type) === "argos") ?? enabledAgents[0];

@@ -49,7 +49,9 @@ export function parseOverrideRecord(raw: unknown, legacySettled: unknown): Overr
   const next: OverrideMap = {};
   if (isRecord(raw) && raw.v === 3 && isRecord(raw.byId)) {
     for (const [id, entry] of Object.entries(raw.byId)) {
-      if (!isRecord(entry)) continue;
+      if (!isRecord(entry)) {
+        continue;
+      }
       const state = entry.state;
       const at = entry.at;
       if ((state === "settled" || state === "active") && typeof at === "number" && at >= 0) {
@@ -58,15 +60,21 @@ export function parseOverrideRecord(raw: unknown, legacySettled: unknown): Overr
     }
     return next;
   }
-  if (!isRecord(legacySettled)) return next;
+  if (!isRecord(legacySettled)) {
+    return next;
+  }
   if (legacySettled.v === 2 && isRecord(legacySettled.byId)) {
     for (const [id, at] of Object.entries(legacySettled.byId)) {
-      if (typeof at === "number" && at >= 0) next[id] = { state: "settled", at };
+      if (typeof at === "number" && at >= 0) {
+        next[id] = { state: "settled", at };
+      }
     }
     return next;
   }
   for (const [id, value] of Object.entries(legacySettled)) {
-    if (value === true) next[id] = { state: "settled", at: 0 };
+    if (value === true) {
+      next[id] = { state: "settled", at: 0 };
+    }
   }
   return next;
 }
@@ -77,27 +85,39 @@ export function parseOverrideRecord(raw: unknown, legacySettled: unknown): Overr
  */
 export function parseSnoozeRecord(raw: unknown): SnoozeMap {
   const next: SnoozeMap = {};
-  if (!isRecord(raw)) return next;
+  if (!isRecord(raw)) {
+    return next;
+  }
   if (raw.v === 2 && isRecord(raw.byId)) {
     for (const [id, entry] of Object.entries(raw.byId)) {
-      if (!isRecord(entry) || typeof entry.until !== "number" || entry.until <= 0) continue;
+      if (!isRecord(entry) || typeof entry.until !== "number" || entry.until <= 0) {
+        continue;
+      }
       const parsed: SnoozeEntry = { until: entry.until, at: typeof entry.at === "number" ? entry.at : 0 };
-      if (typeof entry.wokeAt === "number" && entry.wokeAt > 0) parsed.wokeAt = entry.wokeAt;
+      if (typeof entry.wokeAt === "number" && entry.wokeAt > 0) {
+        parsed.wokeAt = entry.wokeAt;
+      }
       next[id] = parsed;
     }
     return next;
   }
   for (const [id, until] of Object.entries(raw)) {
-    if (typeof until === "number" && until > 0) next[id] = { until, at: 0 };
+    if (typeof until === "number" && until > 0) {
+      next[id] = { until, at: 0 };
+    }
   }
   return next;
 }
 
 export function parseTimestampRecord(raw: unknown): TimestampMap {
   const next: TimestampMap = {};
-  if (!isRecord(raw)) return next;
+  if (!isRecord(raw)) {
+    return next;
+  }
   for (const [id, at] of Object.entries(raw)) {
-    if (typeof at === "number" && at > 0) next[id] = at;
+    if (typeof at === "number" && at > 0) {
+      next[id] = at;
+    }
   }
   return next;
 }
@@ -125,9 +145,14 @@ function cowRecord<T>(source: Record<string, T>) {
   return {
     get: () => value,
     set(id: string, entry: T | null) {
-      if (value === source) value = { ...source };
-      if (entry === null) delete value[id];
-      else value[id] = entry;
+      if (value === source) {
+        value = { ...source };
+      }
+      if (entry === null) {
+        delete value[id];
+      } else {
+        value[id] = entry;
+      }
     },
   };
 }
@@ -154,8 +179,8 @@ function cowRecord<T>(source: Record<string, T>) {
  *    threadRaisedHandWhileSnoozed.
  */
 export function diffSessionTransitions(
-  current: readonly Pick<UISession, "id" | "status" | "updatedAt">[],
-  previous: readonly Pick<UISession, "id" | "status">[],
+  current: ReadonlyArray<Pick<UISession, "id" | "status" | "updatedAt">>,
+  previous: ReadonlyArray<Pick<UISession, "id" | "status">>,
   maps: TransitionMaps,
   now: number,
 ): TransitionResult {
@@ -180,14 +205,22 @@ export function diffSessionTransitions(
             : session.updatedAt > 0
               ? session.updatedAt
               : now;
-        if (since !== persistedSince) working.set(session.id, since);
-        if (override && since > override.at) overrides.set(session.id, null);
+        if (since !== persistedSince) {
+          working.set(session.id, since);
+        }
+        if (override && since > override.at) {
+          overrides.set(session.id, null);
+        }
       } else {
         working.set(session.id, now);
-        if (override) overrides.set(session.id, null);
+        if (override) {
+          overrides.set(session.id, null);
+        }
       }
     } else if (!isWorking && previousStatus === WORKING) {
-      if (persistedSince !== undefined) working.set(session.id, null);
+      if (persistedSince !== undefined) {
+        working.set(session.id, null);
+      }
       returned.set(session.id, now);
     } else if (!isWorking && firstObservation) {
       if (persistedSince !== undefined) {
@@ -202,7 +235,9 @@ export function diffSessionTransitions(
     if (snooze && isSnoozePending(snooze, now)) {
       const raisedHand =
         session.status === "blocked" || (session.status === "error" && !firstObservation && previousStatus !== "error");
-      if (raisedHand) snoozes.set(session.id, { ...snooze, wokeAt: now });
+      if (raisedHand) {
+        snoozes.set(session.id, { ...snooze, wokeAt: now });
+      }
     }
   }
 
@@ -222,7 +257,9 @@ export function diffSessionTransitions(
 
 /** Copy of `map` without `id`; same reference when the id is absent. */
 export function omitKey<T>(map: Record<string, T>, id: string): Record<string, T> {
-  if (!(id in map)) return map;
+  if (!(id in map)) {
+    return map;
+  }
   const next = { ...map };
   delete next[id];
   return next;
@@ -249,8 +286,12 @@ export function pruneLifecycleEntries(maps: ThreadLifecycleMaps, knownIds: Reado
   const prune = <T>(map: Record<string, T>): Record<string, T> => {
     let pruned: Record<string, T> | null = null;
     for (const id of Object.keys(map)) {
-      if (knownIds.has(id)) continue;
-      if (!pruned) pruned = { ...map };
+      if (knownIds.has(id)) {
+        continue;
+      }
+      if (!pruned) {
+        pruned = { ...map };
+      }
       delete pruned[id];
     }
     return pruned ?? map;

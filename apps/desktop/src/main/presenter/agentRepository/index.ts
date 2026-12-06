@@ -90,8 +90,8 @@ export class AgentRepository {
     });
   }
 
-  listAgents(filters?: { agentType?: "argos" | "acp"; enabled?: boolean }): Agent[] {
-    const agents: Agent[] = [];
+  listAgents(filters?: { agentType?: "argos" | "acp"; enabled?: boolean }): Array<Agent> {
+    const agents: Array<Agent> = [];
     for (const agent of this.agents.values()) {
       if (filters?.agentType !== undefined && agent.agentType !== filters.agentType) {
         continue;
@@ -185,7 +185,9 @@ export class AgentRepository {
     // Explicit null clears the stored MCP restriction: the spread above cannot
     // delete keys, and an omitted key means "unchanged" (null = all allowed,
     // [] keeps meaning "allow nothing").
-    if (updates.config?.enabledMcpServerIds === null) delete nextConfig.enabledMcpServerIds;
+    if (updates.config?.enabledMcpServerIds === null) {
+      delete nextConfig.enabledMcpServerIds;
+    }
 
     this.agents.set(agentId, {
       ...row,

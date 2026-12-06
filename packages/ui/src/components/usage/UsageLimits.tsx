@@ -22,8 +22,12 @@ function formatDuration(ms: number): string {
   const days = Math.floor(remaining / DAY);
   const hours = Math.floor((remaining % DAY) / HOUR);
   const minutes = Math.floor((remaining % HOUR) / MINUTE);
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (days > 0) {
+    return `${days}d ${hours}h`;
+  }
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
   return `${minutes}m`;
 }
 
@@ -32,29 +36,43 @@ function formatResetAt(resetsAt: number, now: number): string {
   const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const today = new Date(now);
   const tomorrow = new Date(now + DAY);
-  if (date.toDateString() === today.toDateString()) return `today at ${time}`;
-  if (date.toDateString() === tomorrow.toDateString()) return `tomorrow at ${time}`;
+  if (date.toDateString() === today.toDateString()) {
+    return `today at ${time}`;
+  }
+  if (date.toDateString() === tomorrow.toDateString()) {
+    return `tomorrow at ${time}`;
+  }
   return `${date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} at ${time}`;
 }
 
 function formatObservedAt(observedAt: number, now: number): string {
   const ago = now - observedAt;
-  if (ago < MINUTE) return "just now";
+  if (ago < MINUTE) {
+    return "just now";
+  }
   return `${formatDuration(ago)} ago`;
 }
 
 /** Share of the window already elapsed (0..1), when the reset clock is known. */
 function elapsedShare(window: UsageLimitWindow, now: number): number | null {
-  if (window.resetsAt === null || window.windowMinutes === null) return null;
+  if (window.resetsAt === null || window.windowMinutes === null) {
+    return null;
+  }
   const length = window.windowMinutes * MINUTE;
   return Math.max(0, Math.min(1, (length - (window.resetsAt - now)) / length));
 }
 
 function paceOf(window: UsageLimitWindow, elapsed: number | null): Pace | null {
-  if (elapsed === null) return null;
+  if (elapsed === null) {
+    return null;
+  }
   const gap = window.usedPercent - elapsed * 100;
-  if (gap > 5) return "ahead";
-  if (gap < -5) return "under";
+  if (gap > 5) {
+    return "ahead";
+  }
+  if (gap < -5) {
+    return "under";
+  }
   return "on";
 }
 
@@ -167,7 +185,7 @@ function LimitRow({ provider, window, now }: { provider: UsageLimitProvider; win
   );
 }
 
-export function UsageLimits({ providers, now }: { providers: UsageLimitProvider[]; now: number }) {
+export function UsageLimits({ providers, now }: { providers: Array<UsageLimitProvider>; now: number }) {
   if (providers.length === 0) {
     return (
       <div className="flex h-48 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border text-center">

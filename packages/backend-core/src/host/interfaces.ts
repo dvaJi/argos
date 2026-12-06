@@ -21,13 +21,13 @@ export interface IConfigStore {
 }
 
 export interface ISubprocessRunner {
-  spawn(command: string, args: string[], options?: Record<string, unknown>): unknown;
+  spawn(command: string, args: Array<string>, options?: Record<string, unknown>): unknown;
   exec(command: string): Promise<{ stdout: string; stderr: string; exitCode: number }>;
 }
 
 export interface SqliteReaderStatement {
-  get(...params: unknown[]): unknown;
-  all(...params: unknown[]): unknown[];
+  get(...params: Array<unknown>): unknown;
+  all(...params: Array<unknown>): Array<unknown>;
 }
 
 export interface SqliteReaderPort {

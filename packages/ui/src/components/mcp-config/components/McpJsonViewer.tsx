@@ -1,4 +1,4 @@
-import { type FC } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 interface McpJsonViewerProps {
@@ -18,7 +18,9 @@ const McpJsonViewer: FC<McpJsonViewerProps> = ({
   onFormat,
 }) => {
   const isJsonContent = (() => {
-    if (!content) return false;
+    if (!content) {
+      return false;
+    }
     try {
       JSON.parse(content);
       return true;
@@ -27,7 +29,9 @@ const McpJsonViewer: FC<McpJsonViewerProps> = ({
     }
   })();
   const jsonParts = (() => {
-    if (!isJsonContent || !content) return [];
+    if (!isJsonContent || !content) {
+      return [];
+    }
     try {
       const formattedJson = JSON.stringify(JSON.parse(content), null, 2);
       const parts: Array<{
@@ -41,7 +45,7 @@ const McpJsonViewer: FC<McpJsonViewerProps> = ({
         if (match.index > lastIndex) {
           parts.push({
             type: "whitespace",
-            content: formattedJson.substring(lastIndex, match.index),
+            content: formattedJson.slice(lastIndex, match.index),
           });
         }
         const value = match[0];
@@ -86,7 +90,7 @@ const McpJsonViewer: FC<McpJsonViewerProps> = ({
       if (lastIndex < formattedJson.length) {
         parts.push({
           type: "whitespace",
-          content: formattedJson.substring(lastIndex),
+          content: formattedJson.slice(lastIndex),
         });
       }
       return parts;
@@ -121,8 +125,8 @@ const McpJsonViewer: FC<McpJsonViewerProps> = ({
     try {
       await navigator.clipboard.writeText(content);
       onCopy?.();
-    } catch (err) {
-      console.error("Copy failed:", err);
+    } catch (error) {
+      console.error("Copy failed:", error);
     }
   };
   return (

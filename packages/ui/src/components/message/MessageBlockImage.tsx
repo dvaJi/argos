@@ -1,4 +1,5 @@
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { PausableImage } from "./PausableImage";
 import { Button } from "#shadcn/components/ui/button";
@@ -17,12 +18,17 @@ type LegacyImageBlockContent = {
   mimeType?: string;
 };
 const inferMimeType = (data: string, mimeType?: string): string => {
-  if (mimeType && mimeType.trim().length > 0) return mimeType;
-  if (data.startsWith("imgcache://") || data.startsWith("http://") || data.startsWith("https://"))
+  if (mimeType && mimeType.trim().length > 0) {
+    return mimeType;
+  }
+  if (data.startsWith("imgcache://") || data.startsWith("http://") || data.startsWith("https://")) {
     return "argos/image-url";
+  }
   if (data.startsWith("data:image/")) {
     const match = data.match(/^data:([^;]+);base64,(.*)$/);
-    if (match?.[1]) return match[1];
+    if (match?.[1]) {
+      return match[1];
+    }
   }
   return "image/png";
 };
@@ -103,7 +109,9 @@ export const MessageBlockImage: FC<MessageBlockImageProps> = ({ block }) => {
     return null;
   })();
   const resolvedImageSrc = (() => {
-    if (!resolvedImageData) return "";
+    if (!resolvedImageData) {
+      return "";
+    }
     return resolvedImageData.mimeType === "argos/image-url"
       ? resolvedImageData.data
       : `data:${resolvedImageData.mimeType};base64,${resolvedImageData.data}`;
@@ -113,10 +121,14 @@ export const MessageBlockImage: FC<MessageBlockImageProps> = ({ block }) => {
     return mimeType === "argos/image-url" ? undefined : mimeType;
   })();
   const openFullImage = () => {
-    if (resolvedImageData) setShowFullImage(true);
+    if (resolvedImageData) {
+      setShowFullImage(true);
+    }
   };
   const handleSaveImage = () => {
-    if (!resolvedImageSrc) return;
+    if (!resolvedImageSrc) {
+      return;
+    }
     void saveImage({
       source: resolvedImageSrc,
       mimeType: resolvedImageMimeType,

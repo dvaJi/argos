@@ -26,7 +26,7 @@ const syncStore = new Store({
   } | null,
   cloudConfig: null as CloudSyncConfigView | null,
   isCloudBusy: false,
-  backups: [] as SyncBackupInfo[],
+  backups: [] as Array<SyncBackupInfo>,
   backupsLoading: false,
 });
 
@@ -43,7 +43,9 @@ const refreshBackups = async () => {
 
 export const startBackup = async (): Promise<SyncBackupInfo | null> => {
   const { syncEnabled, isBackingUp } = syncStore.state;
-  if (!syncEnabled || isBackingUp) return null;
+  if (!syncEnabled || isBackingUp) {
+    return null;
+  }
 
   syncStore.setState((s) => ({ ...s, isBackingUp: true }));
   try {
@@ -62,7 +64,9 @@ export const startBackup = async (): Promise<SyncBackupInfo | null> => {
 
 export const importData = async (backupFile: string, mode: "increment" | "overwrite" = "increment") => {
   const { syncEnabled, isImporting } = syncStore.state;
-  if (!syncEnabled || isImporting || !backupFile) return null;
+  if (!syncEnabled || isImporting || !backupFile) {
+    return null;
+  }
 
   syncStore.setState((s) => ({ ...s, isImporting: true }));
   try {
@@ -93,7 +97,9 @@ const loadCloudConfig = async () => {
 };
 
 export const saveCloudConfig = async (config: CloudSyncConfigInput) => {
-  if (syncStore.state.isCloudBusy) return syncStore.state.cloudConfig;
+  if (syncStore.state.isCloudBusy) {
+    return syncStore.state.cloudConfig;
+  }
   syncStore.setState((s) => ({ ...s, isCloudBusy: true }));
   try {
     const cloudConfig = await syncClient.setCloudConfig(config);
@@ -105,7 +111,9 @@ export const saveCloudConfig = async (config: CloudSyncConfigInput) => {
 };
 
 export const testCloud = async () => {
-  if (syncStore.state.isCloudBusy) return null;
+  if (syncStore.state.isCloudBusy) {
+    return null;
+  }
   syncStore.setState((s) => ({ ...s, isCloudBusy: true }));
   try {
     return await syncClient.testCloudConnection();
@@ -115,7 +123,9 @@ export const testCloud = async () => {
 };
 
 export const uploadToCloud = async () => {
-  if (syncStore.state.isCloudBusy) return null;
+  if (syncStore.state.isCloudBusy) {
+    return null;
+  }
   syncStore.setState((s) => ({ ...s, isCloudBusy: true }));
   try {
     return await syncClient.uploadToCloud();
@@ -125,7 +135,9 @@ export const uploadToCloud = async () => {
 };
 
 export const pullFromCloud = async (mode: "increment" | "overwrite" = "increment") => {
-  if (syncStore.state.isCloudBusy) return null;
+  if (syncStore.state.isCloudBusy) {
+    return null;
+  }
   syncStore.setState((s) => ({ ...s, isCloudBusy: true }));
   try {
     const result = await syncClient.pullFromCloud(mode);
@@ -140,7 +152,9 @@ export const pullFromCloud = async (mode: "increment" | "overwrite" = "increment
 };
 
 const setupSyncEventListeners = () => {
-  if (syncEventsRegistered) return;
+  if (syncEventsRegistered) {
+    return;
+  }
   syncEventsRegistered = true;
 
   syncClient.onBackupStarted(() => {
@@ -182,12 +196,16 @@ export const selectSyncFolder = async () => {
 };
 
 export const openSyncFolder = async () => {
-  if (!syncStore.state.syncEnabled) return;
+  if (!syncStore.state.syncEnabled) {
+    return;
+  }
   await syncClient.openSyncFolder(syncStore.state.syncFolderPath || undefined);
 };
 
 const setupSyncSettingsListener = () => {
-  if (syncSettingsListenerRegistered) return;
+  if (syncSettingsListenerRegistered) {
+    return;
+  }
   syncSettingsListenerRegistered = true;
   configClient.onSyncSettingsChanged(async ({ enabled, folderPath }) => {
     const currentPath = syncStore.state.syncFolderPath;

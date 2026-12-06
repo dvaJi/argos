@@ -11,17 +11,17 @@ export interface ThreadComposerHandle {
   clearInput: () => void;
   focusInput: () => void;
   insertWorkspaceReference: (targetPath: string) => boolean;
-  getPendingSkillsSnapshot: () => string[];
+  getPendingSkillsSnapshot: () => Array<string>;
 }
 
 interface ThreadComposerProps {
   message: string;
   onMessageChange: (value: string) => void;
-  files: MessageFile[];
-  onFilesChange: (files: MessageFile[]) => void;
+  files: Array<MessageFile>;
+  onFilesChange: (files: Array<MessageFile>) => void;
   onSubmit: () => void;
   onCommandSubmit?: (command: string) => void;
-  onPendingSkillsChange?: (skills: string[]) => void;
+  onPendingSkillsChange?: (skills: Array<string>) => void;
   /** Bound ACP draft session while composing a new thread (skills routing). */
   sessionId?: string | null;
   workspacePath?: string | null;
@@ -80,7 +80,7 @@ const ThreadComposer = forwardRef<ThreadComposerHandle, ThreadComposerProps>(
     const chatInputRef = useRef<{
       triggerAttach: () => void;
       insertWorkspaceReference: (targetPath: string) => boolean;
-      getPendingSkillsSnapshot: () => string[];
+      getPendingSkillsSnapshot: () => Array<string>;
       focusInput: () => void;
       clearInput: () => void;
     } | null>(null);

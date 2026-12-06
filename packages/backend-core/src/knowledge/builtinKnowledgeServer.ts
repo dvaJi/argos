@@ -1,6 +1,7 @@
 import zod from "zod";
 import type { BuiltinKnowledgeConfig, MCPTextContent, QueryResult } from "@argos/shared/presenter";
-import { ToolsCallParamsSchema, ToolsListParamsSchema, Server, type Transport } from "../../../mcp-runtime/src/index";
+import { ToolsCallParamsSchema, ToolsListParamsSchema, Server } from "../../../mcp-runtime/src/index";
+import type { Transport } from "../../../mcp-runtime/src/index";
 
 const BuiltinKnowledgeSearchArgsSchema = zod.object({
   query: zod.string().describe("Search query content (required)"),
@@ -8,8 +9,8 @@ const BuiltinKnowledgeSearchArgsSchema = zod.object({
 });
 
 export interface BuiltinKnowledgeServerPorts {
-  getKnowledgeConfigs(): BuiltinKnowledgeConfig[];
-  similarityQuery(id: string, key: string): Promise<QueryResult[]>;
+  getKnowledgeConfigs(): Array<BuiltinKnowledgeConfig>;
+  similarityQuery(id: string, key: string): Promise<Array<QueryResult>>;
 }
 
 export class BuiltinKnowledgeServer {
@@ -59,7 +60,7 @@ export class BuiltinKnowledgeServer {
           let configIndex = 0;
           const match = name.match(/_([0-9]+)$/);
           if (match) {
-            configIndex = parseInt(match[1], 10) - 1;
+            configIndex = Number.parseInt(match[1], 10) - 1;
           }
           if (configIndex < 0 || configIndex >= enabledConfigs.length) {
             throw new Error(`Invalid knowledge base index: ${configIndex}`);
@@ -87,14 +88,14 @@ export class BuiltinKnowledgeServer {
     });
   }
 
-  private getEnabledConfigs(): BuiltinKnowledgeConfig[] {
+  private getEnabledConfigs(): Array<BuiltinKnowledgeConfig> {
     return this.ports.getKnowledgeConfigs().filter((config) => config.enabled);
   }
 
   private async performBuiltinKnowledgeSearch(
     parameters: Record<string, unknown> | undefined,
     config: BuiltinKnowledgeConfig,
-  ): Promise<{ content: MCPTextContent[] }> {
+  ): Promise<{ content: Array<MCPTextContent> }> {
     const { query } = parameters as { query: string; topK?: number };
     if (!query) {
       throw new Error("Query content cannot be empty");

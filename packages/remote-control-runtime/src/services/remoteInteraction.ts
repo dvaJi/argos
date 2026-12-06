@@ -37,7 +37,7 @@ const parseQuestionOption = (value: unknown): QuestionOption | null => {
   return { label };
 };
 
-export const parseQuestionOptions = (raw: unknown): QuestionOption[] => {
+export const parseQuestionOptions = (raw: unknown): Array<QuestionOption> => {
   if (Array.isArray(raw)) {
     return raw.map(parseQuestionOption).filter((item): item is QuestionOption => Boolean(item));
   }
@@ -89,10 +89,8 @@ const parseCommandInfo = (raw: unknown): RemotePermissionCommandInfo | undefined
     command: value.command.trim(),
     riskLevel,
     suggestion: typeof value.suggestion === "string" ? value.suggestion.trim() : "",
-    ...(typeof value.signature === "string" && value.signature.trim() ? { signature: value.signature.trim() } : {}),
-    ...(typeof value.baseCommand === "string" && value.baseCommand.trim()
-      ? { baseCommand: value.baseCommand.trim() }
-      : {}),
+    ...(typeof value.signature === "string" && value.signature.trim() && { signature: value.signature.trim() }),
+    ...(typeof value.baseCommand === "string" && value.baseCommand.trim() && { baseCommand: value.baseCommand.trim() }),
   };
 };
 
@@ -113,31 +111,21 @@ export const parsePermissionPayload = (
               : typeof block.content === "string"
                 ? block.content
                 : "",
-          ...(typeof parsed.toolName === "string" && parsed.toolName.trim()
-            ? { toolName: parsed.toolName.trim() }
-            : {}),
-          ...(typeof parsed.serverName === "string" && parsed.serverName.trim()
-            ? { serverName: parsed.serverName.trim() }
-            : {}),
-          ...(typeof parsed.providerId === "string" && parsed.providerId.trim()
-            ? { providerId: parsed.providerId.trim() }
-            : {}),
-          ...(typeof parsed.requestId === "string" && parsed.requestId.trim()
-            ? { requestId: parsed.requestId.trim() }
-            : {}),
+          ...(typeof parsed.toolName === "string" && parsed.toolName.trim() && { toolName: parsed.toolName.trim() }),
+          ...(typeof parsed.serverName === "string" &&
+            parsed.serverName.trim() && { serverName: parsed.serverName.trim() }),
+          ...(typeof parsed.providerId === "string" &&
+            parsed.providerId.trim() && { providerId: parsed.providerId.trim() }),
+          ...(typeof parsed.requestId === "string" &&
+            parsed.requestId.trim() && { requestId: parsed.requestId.trim() }),
           ...(parsed.rememberable === false ? { rememberable: false } : { rememberable: true }),
-          ...(typeof parsed.command === "string" && parsed.command.trim() ? { command: parsed.command } : {}),
-          ...(typeof parsed.commandSignature === "string" && parsed.commandSignature.trim()
-            ? { commandSignature: parsed.commandSignature.trim() }
-            : {}),
-          ...(Array.isArray(parsed.paths)
-            ? {
-                paths: parsed.paths.filter(
-                  (item): item is string => typeof item === "string" && item.trim().length > 0,
-                ),
-              }
-            : {}),
-          ...(commandInfo ? { commandInfo } : {}),
+          ...(typeof parsed.command === "string" && parsed.command.trim() && { command: parsed.command }),
+          ...(typeof parsed.commandSignature === "string" &&
+            parsed.commandSignature.trim() && { commandSignature: parsed.commandSignature.trim() }),
+          ...(Array.isArray(parsed.paths) && {
+            paths: parsed.paths.filter((item): item is string => typeof item === "string" && item.trim().length > 0),
+          }),
+          ...(commandInfo && { commandInfo }),
         };
       }
     } catch {
@@ -160,21 +148,19 @@ export const parsePermissionPayload = (
       : block.tool_call?.server_name
         ? { serverName: block.tool_call.server_name }
         : {}),
-    ...(typeof block.extra?.providerId === "string" && block.extra.providerId.trim()
-      ? { providerId: block.extra.providerId.trim() }
-      : {}),
-    ...(typeof block.extra?.permissionRequestId === "string" && block.extra.permissionRequestId.trim()
-      ? { requestId: block.extra.permissionRequestId.trim() }
-      : {}),
+    ...(typeof block.extra?.providerId === "string" &&
+      block.extra.providerId.trim() && { providerId: block.extra.providerId.trim() }),
+    ...(typeof block.extra?.permissionRequestId === "string" &&
+      block.extra.permissionRequestId.trim() && { requestId: block.extra.permissionRequestId.trim() }),
     ...(block.extra?.rememberable === false ? { rememberable: false } : { rememberable: true }),
-    ...(commandInfo ? { commandInfo } : {}),
+    ...(commandInfo && { commandInfo }),
   };
 };
 
 export const collectPendingInteraction = (
   messageId: string,
   messageOrderSeq: number,
-  blocks: AssistantMessageBlock[],
+  blocks: Array<AssistantMessageBlock>,
 ): RemotePendingInteractionWithOrder | null => {
   for (const block of blocks) {
     if (
@@ -197,9 +183,9 @@ export const collectPendingInteraction = (
       toolCallId,
       toolName: block.tool_call?.name || "",
       toolArgs: block.tool_call?.params || "",
-      ...(block.tool_call?.server_name ? { serverName: block.tool_call.server_name } : {}),
-      ...(block.tool_call?.server_icons ? { serverIcons: block.tool_call.server_icons } : {}),
-      ...(block.tool_call?.server_description ? { serverDescription: block.tool_call.server_description } : {}),
+      ...(block.tool_call?.server_name && { serverName: block.tool_call.server_name }),
+      ...(block.tool_call?.server_icons && { serverIcons: block.tool_call.server_icons }),
+      ...(block.tool_call?.server_description && { serverDescription: block.tool_call.server_description }),
     };
 
     if (block.action_type === "question_request") {

@@ -1,4 +1,5 @@
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { MouseEvent } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { createBrowserClient } from "#api/BrowserClient";
@@ -116,7 +117,9 @@ export function ChatSidePanel({ sessionId, workspacePath }: ChatSidePanelProps) 
     width: isWorkspaceFullscreenActive ? "100%" : `${layoutWidth}px`,
   };
   const handleBrowserOpenRequested = (payload: { sessionId: string }) => {
-    if (!sessionId || payload.sessionId !== sessionId) return;
+    if (!sessionId || payload.sessionId !== sessionId) {
+      return;
+    }
     openBrowser();
   };
   const clearPanelMotionHandles = () => {
@@ -138,7 +141,9 @@ export function ChatSidePanel({ sessionId, workspacePath }: ChatSidePanelProps) 
   };
   const applyPendingResize = () => {
     resizeFrame.current = null;
-    if (pendingResizeWidth.current === null) return;
+    if (pendingResizeWidth.current === null) {
+      return;
+    }
     setWidth(pendingResizeWidth.current);
     pendingResizeWidth.current = null;
   };
@@ -153,7 +158,9 @@ export function ChatSidePanel({ sessionId, workspacePath }: ChatSidePanelProps) 
     }
   };
   const toggleWorkspaceFullscreen = () => {
-    if (!shouldShow || sidepanelStore.activeTab !== "workspace") return;
+    if (!shouldShow || sidepanelStore.activeTab !== "workspace") {
+      return;
+    }
     clearFullscreenMotionHandle();
     setFullscreenMotionState(isWorkspaceFullscreen ? "collapsing" : "expanding");
     fullscreenMotionTimer.current = window.setTimeout(() => {
@@ -165,7 +172,9 @@ export function ChatSidePanel({ sessionId, workspacePath }: ChatSidePanelProps) 
   const handleWorkspaceInsertFileReference = (filePath: string) => {
     const sid = sessionId?.trim();
     const targetPath = filePath.trim();
-    if (!sid || !targetPath) return;
+    if (!sid || !targetPath) {
+      return;
+    }
     window.dispatchEvent(
       new CustomEvent(WORKSPACE_EVENTS.INSERT_REFERENCE_REQUESTED, {
         detail: {
@@ -177,7 +186,9 @@ export function ChatSidePanel({ sessionId, workspacePath }: ChatSidePanelProps) 
   };
   const startResize = (event: MouseEvent) => {
     event.preventDefault();
-    if (isWorkspaceFullscreenActive) return;
+    if (isWorkspaceFullscreenActive) {
+      return;
+    }
     stopResizeTracking();
     resizeStartRef.current = {
       startX: event.clientX,
@@ -186,9 +197,13 @@ export function ChatSidePanel({ sessionId, workspacePath }: ChatSidePanelProps) 
     setIsResizing(true);
   };
   useEffect(() => {
-    if (!isResizing) return;
+    if (!isResizing) {
+      return;
+    }
     const start = resizeStartRef.current;
-    if (!start) return;
+    if (!start) {
+      return;
+    }
     const onMouseMove = (moveEvent: globalThis.MouseEvent) => {
       pendingResizeWidth.current = start.startWidth - (moveEvent.clientX - start.startX);
       if (resizeFrame.current === null) {
@@ -230,7 +245,9 @@ export function ChatSidePanel({ sessionId, workspacePath }: ChatSidePanelProps) 
       }
       panelMotionTimer.current = window.setTimeout(() => {
         panelMotionTimer.current = null;
-        if (!shouldShow) setLayoutWidth(0);
+        if (!shouldShow) {
+          setLayoutWidth(0);
+        }
       }, PANEL_MOTION_MS);
     }
   }, [shouldShow, clearPanelMotionHandles, stopResizeTracking]);

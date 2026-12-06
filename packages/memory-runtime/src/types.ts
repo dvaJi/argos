@@ -47,15 +47,15 @@ export interface AgentMemoryInsertInput {
   provenanceKey?: string | null;
   isAnchor?: boolean;
   createdAt?: number;
-  sourceEntryIds?: number[] | null;
+  sourceEntryIds?: Array<number> | null;
   conflictState?: string | null;
   conflictWith?: string | null;
   personaState?: string | null;
 }
 
 export interface AgentMemoryListOptions {
-  kinds?: AgentMemoryKind[];
-  statuses?: AgentMemoryStatus[];
+  kinds?: Array<AgentMemoryKind>;
+  statuses?: Array<AgentMemoryStatus>;
   includeSuperseded?: boolean;
   includeArchived?: boolean;
   limit?: number;
@@ -65,11 +65,11 @@ export interface MemoryRepositoryPort {
   insert(input: AgentMemoryInsertInput): AgentMemoryRow;
   getById(id: string): AgentMemoryRow | undefined;
   getByProvenanceKey(agentId: string, provenanceKey: string): AgentMemoryRow | undefined;
-  listByAgent(agentId: string, options?: AgentMemoryListOptions): AgentMemoryRow[];
+  listByAgent(agentId: string, options?: AgentMemoryListOptions): Array<AgentMemoryRow>;
   getActivePersona(agentId: string): AgentMemoryRow | undefined;
-  listPersonaVersions(agentId: string): AgentMemoryRow[];
-  search(agentId: string, query: string, limit?: number): AgentMemoryRow[];
-  listPendingEmbedding(limit?: number, agentId?: string): AgentMemoryRow[];
+  listPersonaVersions(agentId: string): Array<AgentMemoryRow>;
+  search(agentId: string, query: string, limit?: number): Array<AgentMemoryRow>;
+  listPendingEmbedding(limit?: number, agentId?: string): Array<AgentMemoryRow>;
   updateStatus(
     id: string,
     status: AgentMemoryStatus,
@@ -79,7 +79,7 @@ export interface MemoryRepositoryPort {
       embeddingModel?: string | null;
     },
   ): void;
-  requeueForEmbedding(agentId: string, statuses: AgentMemoryStatus[]): number;
+  requeueForEmbedding(agentId: string, statuses: Array<AgentMemoryStatus>): number;
   markSuperseded(id: string, supersededBy: string | null): void;
   recordAccess(id: string, accessedAt?: number): void;
   delete(id: string): void;
@@ -89,7 +89,7 @@ export interface MemoryRepositoryPort {
 
 export interface MemoryVectorRecord {
   memoryId: string;
-  embedding: number[];
+  embedding: Array<number>;
 }
 
 export interface MemoryVectorMatch {
@@ -103,9 +103,9 @@ export interface MemoryVectorQueryOptions {
 }
 
 export interface IMemoryVectorStore {
-  upsert(records: MemoryVectorRecord[]): Promise<void>;
-  query(embedding: number[], options: MemoryVectorQueryOptions): Promise<MemoryVectorMatch[]>;
-  deleteByMemoryIds(memoryIds: string[]): Promise<void>;
+  upsert(records: Array<MemoryVectorRecord>): Promise<void>;
+  query(embedding: Array<number>, options: MemoryVectorQueryOptions): Promise<Array<MemoryVectorMatch>>;
+  deleteByMemoryIds(memoryIds: Array<string>): Promise<void>;
   close(): Promise<void>;
   isUsable(): boolean;
 }
@@ -137,7 +137,7 @@ export interface WriteMemoriesOptions {
   agentId: string;
   sourceSession?: string | null;
   userScope?: string | null;
-  sourceEntryIds?: number[] | null;
+  sourceEntryIds?: Array<number> | null;
 }
 
 export interface MemoryRecallItem {
@@ -149,7 +149,7 @@ export interface MemoryRecallItem {
   similarity?: number;
   sources?: { vec?: boolean; fts?: boolean };
   sourceSession?: string | null;
-  sourceEntryIds?: number[] | null;
+  sourceEntryIds?: Array<number> | null;
 }
 
 export interface RetrievalCandidate {
@@ -169,10 +169,10 @@ export interface FuseOptions {
 
 export interface MemoryRetrievalPort {
   fuse(
-    fts: AgentMemoryRow[],
-    vec: { row: AgentMemoryRow; similarity: number }[],
+    fts: Array<AgentMemoryRow>,
+    vec: Array<{ row: AgentMemoryRow; similarity: number }>,
     opts: FuseOptions,
-  ): MemoryRecallItem[];
+  ): Array<MemoryRecallItem>;
 }
 
 export interface MemoryStatus {
@@ -233,7 +233,7 @@ export interface MemoryPresenterDeps {
   repository: MemoryRepositoryPort;
   resolveAgentConfig: (agentId: string) => Promise<ArgosAgentConfig | null> | ArgosAgentConfig | null;
   isManagedAgent?: (agentId: string) => boolean;
-  getEmbeddings: (providerId: string, modelId: string, texts: string[]) => Promise<number[][]>;
+  getEmbeddings: (providerId: string, modelId: string, texts: Array<string>) => Promise<Array<Array<number>>>;
   generateText: (providerId: string, modelId: string, prompt: string) => Promise<string>;
   /**
    * Optional decisions-model port (OpenRouter Decisions API). Resolved model
@@ -263,14 +263,14 @@ export interface MemoryExtractionInput {
   spanText: string;
   model: { providerId: string; modelId: string };
   sourceSession?: string | null;
-  sourceEntryIds?: number[] | null;
+  sourceEntryIds?: Array<number> | null;
 }
 
-export type MemoryExtractionResult = { ok: true; createdIds: string[] } | { ok: false };
+export type MemoryExtractionResult = { ok: true; createdIds: Array<string> } | { ok: false };
 
 export interface MemoryReflectionResult {
-  reflectionIds: string[];
-  sourceMemoryIds: string[];
+  reflectionIds: Array<string>;
+  sourceMemoryIds: Array<string>;
 }
 
 export interface MemoryPersonaDraftResult {
@@ -285,8 +285,8 @@ export interface MemoryConflictPair {
 }
 
 export interface MemoryConflictResolution {
-  keep: string[];
-  supersede: string[];
+  keep: Array<string>;
+  supersede: Array<string>;
 }
 
 export interface MemorySearchHit {

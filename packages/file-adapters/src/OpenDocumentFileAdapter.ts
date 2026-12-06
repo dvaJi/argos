@@ -1,10 +1,10 @@
 import { BaseFileAdapter } from "./BaseFileAdapter";
-import fs from "fs/promises";
-import path from "path";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { unzip } from "fflate";
 import { parseStringPromise } from "xml2js";
 
-type XmlNode = string | number | boolean | null | XmlNode[] | { [key: string]: XmlNode };
+type XmlNode = string | number | boolean | null | Array<XmlNode> | { [key: string]: XmlNode };
 
 export class OpenDocumentFileAdapter extends BaseFileAdapter {
   private fileContent: string | undefined;
@@ -46,7 +46,7 @@ export class OpenDocumentFileAdapter extends BaseFileAdapter {
     });
   }
 
-  private collectText(node: XmlNode, collectedText: string[] = []): string[] {
+  private collectText(node: XmlNode, collectedText: Array<string> = []): Array<string> {
     if (typeof node === "string") {
       const value = node.trim();
       if (value) {
@@ -88,7 +88,7 @@ export class OpenDocumentFileAdapter extends BaseFileAdapter {
         const body = parsed?.["office:document-content"]?.["office:body"] ?? parsed;
         this.fileContent = this.collectText(body)
           .join("\n")
-          .replace(/\n{3,}/g, "\n\n");
+          .replaceAll(/\n{3,}/g, "\n\n");
       } catch (error) {
         console.error("Error extracting text from OpenDocument file:", error);
         this.fileContent = `Error processing OpenDocument file: ${(error as Error).message}`;

@@ -36,13 +36,19 @@ export async function checkForUpdate(currentVersion?: string, token?: string): P
     Accept: "application/vnd.github+json",
     "User-Agent": "argos-daemon",
   };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   try {
     const res = await fetch(`${API_BASE}/releases/latest`, { headers, signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return null;
+    }
     const data = (await res.json()) as ReleaseLatest;
     const tag = String(data.tag_name || "").replace(/^v/, "");
-    if (!tag) return null;
+    if (!tag) {
+      return null;
+    }
     return {
       current,
       latest: tag,
@@ -62,7 +68,9 @@ async function getCachedUpdateCheck(options: { force?: boolean } = {}): Promise<
     return cachedCheck.result;
   }
   const result = await checkForUpdate(undefined, process.env.GITHUB_TOKEN);
-  if (result) cachedCheck = { at: Date.now(), result };
+  if (result) {
+    cachedCheck = { at: Date.now(), result };
+  }
   return result;
 }
 
@@ -83,7 +91,9 @@ export function detectInstallKind(
   env: NodeJS.ProcessEnv = process.env,
   execPath = process.execPath,
 ): DaemonInstallKind {
-  if (env.ARGOS_DESKTOP_BOOTSTRAP) return "bundled";
+  if (env.ARGOS_DESKTOP_BOOTSTRAP) {
+    return "bundled";
+  }
   return basename(execPath).startsWith("argos-daemon") ? "standalone" : "source";
 }
 
@@ -109,7 +119,9 @@ export function detectAsset(): { asset: string; binary: string } {
 
 async function fetchBuffer(url: string): Promise<Buffer> {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Download failed (${res.status}): ${url}`);
+  if (!res.ok) {
+    throw new Error(`Download failed (${res.status}): ${url}`);
+  }
   return Buffer.from(await res.arrayBuffer());
 }
 
@@ -117,7 +129,9 @@ async function fetchBuffer(url: string): Promise<Buffer> {
 async function fetchVerified(baseUrl: string, asset: string): Promise<Buffer> {
   const buf = await fetchBuffer(`${baseUrl}/${asset}`);
   const shaRes = await fetch(`${baseUrl}/${asset}.sha256`);
-  if (!shaRes.ok) throw new Error(`Could not verify checksum for ${asset}: no checksum (${shaRes.status})`);
+  if (!shaRes.ok) {
+    throw new Error(`Could not verify checksum for ${asset}: no checksum (${shaRes.status})`);
+  }
   const expected = (await shaRes.text()).trim().split(/\s+/)[0]?.toLowerCase();
   const actual = createHash("sha256").update(buf).digest("hex");
   if (!expected || expected !== actual) {
@@ -139,7 +153,9 @@ function keepPreviousBinary(target: string, backupPath: string): void {
     // Left over from an update the daemon was not restarted after (Windows).
     return;
   }
-  if (!existsSync(target)) return;
+  if (!existsSync(target)) {
+    return;
+  }
   try {
     linkSync(target, backupPath);
     return;
@@ -188,7 +204,9 @@ function replaceBinary(tmpPath: string, target: string): void {
 /** Put the binary kept by `replaceBinary` back (a later step failed). */
 function restoreBinary(target: string): void {
   const oldPath = `${target}.old`;
-  if (!existsSync(oldPath)) return;
+  if (!existsSync(oldPath)) {
+    return;
+  }
   rmSync(target, { force: true });
   renameSync(oldPath, target);
 }
@@ -221,14 +239,18 @@ type StagedWebAssets = {
  */
 async function stageWebAssets(baseUrl: string, installDir: string): Promise<StagedWebAssets | null> {
   const webDir = join(installDir, "web");
-  if (!existsSync(webDir)) return null;
+  if (!existsSync(webDir)) {
+    return null;
+  }
 
   let archive: Buffer;
   try {
     archive = await fetchVerified(baseUrl, WEB_ASSET);
   } catch (error) {
     // Older releases don't publish the web UI; keep the current assets.
-    if (error instanceof Error && error.message.startsWith("Download failed (404)")) return null;
+    if (error instanceof Error && error.message.startsWith("Download failed (404)")) {
+      return null;
+    }
     throw error;
   }
 
@@ -243,7 +265,9 @@ async function stageWebAssets(baseUrl: string, installDir: string): Promise<Stag
       throw new Error(`Failed to extract ${WEB_ASSET}: ${tar.stderr.toString().trim()}`);
     }
     rmSync(join(extractDir, ".keep"), { force: true });
-    if (!existsSync(join(extractDir, "index.html"))) throw new Error(`${WEB_ASSET} does not contain index.html.`);
+    if (!existsSync(join(extractDir, "index.html"))) {
+      throw new Error(`${WEB_ASSET} does not contain index.html.`);
+    }
     return { stagingRoot, extractDir };
   } catch (error) {
     rmSync(stagingRoot, { recursive: true, force: true });
@@ -333,7 +357,9 @@ export async function applySelfUpdate(opts: SelfUpdateOptions = {}): Promise<Sel
     replaceBinary(tmpPath, target);
   } catch (error) {
     rmSync(tmpPath, { force: true });
-    if (stagedWeb) rmSync(stagedWeb.stagingRoot, { recursive: true, force: true });
+    if (stagedWeb) {
+      rmSync(stagedWeb.stagingRoot, { recursive: true, force: true });
+    }
     throw error;
   }
 
@@ -342,12 +368,16 @@ export async function applySelfUpdate(opts: SelfUpdateOptions = {}): Promise<Sel
   // later attempt would otherwise see nothing left to update and never
   // repair the web UI.
   try {
-    if (stagedWeb) installStagedWebAssets(stagedWeb, dir);
+    if (stagedWeb) {
+      installStagedWebAssets(stagedWeb, dir);
+    }
   } catch (error) {
     restoreBinary(target);
     throw error;
   } finally {
-    if (stagedWeb) rmSync(stagedWeb.stagingRoot, { recursive: true, force: true });
+    if (stagedWeb) {
+      rmSync(stagedWeb.stagingRoot, { recursive: true, force: true });
+    }
   }
   discardPreviousBinary(target);
 
@@ -369,7 +399,9 @@ export async function runSelfUpdate(opts: SelfUpdateOptions = {}): Promise<void>
       return;
     }
     console.log(`Updated v${result.fromVersion} -> v${result.toVersion} at ${result.binaryPath}.`);
-    if (result.webUpdated) console.log("Web UI updated.");
+    if (result.webUpdated) {
+      console.log("Web UI updated.");
+    }
     console.log("Restart the daemon to apply. Under systemd:");
     console.log("  systemctl --user restart argos-daemon   (or: sudo systemctl restart argos-daemon)");
   } catch (error) {
@@ -393,7 +425,9 @@ const RESTART_EXIT_CODE = 75;
 
 /** Shut down gracefully so the supervisor starts the updated binary. */
 export function requestRestart(delayMs = 750): boolean {
-  if (!restartHandler) return false;
+  if (!restartHandler) {
+    return false;
+  }
   const handler = restartHandler;
   // Let the route response reach the client before the socket closes.
   setTimeout(() => handler(RESTART_EXIT_CODE), delayMs);
@@ -444,7 +478,9 @@ let applyInFlight: Promise<DaemonApplyUpdateResult> | null = null;
 export function applyDaemonUpdate(
   deps: { applySelfUpdate?: typeof applySelfUpdate; requestRestart?: typeof requestRestart } = {},
 ): Promise<DaemonApplyUpdateResult> {
-  if (applyInFlight) return applyInFlight;
+  if (applyInFlight) {
+    return applyInFlight;
+  }
   const run = async (): Promise<DaemonApplyUpdateResult> => {
     const installKind = detectInstallKind();
     if (installKind !== "standalone") {

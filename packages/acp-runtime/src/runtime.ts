@@ -4,7 +4,7 @@ import type * as schema from "@agentclientprotocol/sdk/unstable";
 import { AcpProcessManager } from "./process/acpProcessManager";
 import { AcpSessionManager } from "./session/acpSessionManager";
 import type { ElicitationResolver, PermissionResolver } from "./process/acpProcessManager";
-import { AcpSessionPersistence } from "./session/acpSessionPersistence";
+import type { AcpSessionPersistence } from "./session/acpSessionPersistence";
 import { AcpPromptController } from "./session/acpPromptController";
 import type { AcpAgentConfig } from "@argos/shared/presenter";
 import type { SendMessageInput } from "@argos/shared/types/agent-interface";
@@ -34,7 +34,7 @@ export interface AcpRuntime {
 
 /** Minimal single-consumer async queue for notification streaming. */
 function createAsyncQueue<T>() {
-  const items: T[] = [];
+  const items: Array<T> = [];
   const waiters: Array<() => void> = [];
   return {
     push(item: T) {
@@ -42,7 +42,9 @@ function createAsyncQueue<T>() {
       waiters.shift()?.();
     },
     drain(): Promise<T | undefined> {
-      if (items.length) return Promise.resolve(items.shift());
+      if (items.length) {
+        return Promise.resolve(items.shift());
+      }
       return new Promise<T | undefined>((resolve) => {
         waiters.push(() => resolve(items.shift()));
       });
@@ -132,11 +134,15 @@ export function createAcpRuntime(deps: {
       try {
         while (true) {
           const item = await queue.drain();
-          if (item === null || item === undefined) break;
+          if (item === null || item === undefined) {
+            break;
+          }
           yield item;
         }
         await promptPromise;
-        if (promptError) throw promptError;
+        if (promptError) {
+          throw promptError;
+        }
       } finally {
         detach();
       }

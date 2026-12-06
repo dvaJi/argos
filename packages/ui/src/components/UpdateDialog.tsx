@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
+import type { ReactNode } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import {
@@ -11,7 +12,6 @@ import {
 } from "#shadcn/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#shadcn/components/ui/table";
 import {
-  type MachineUpdateRow,
   refreshUpdates,
   resetRunStates,
   rowHasUpdates,
@@ -19,6 +19,7 @@ import {
   runAllUpdates,
   useUpdateCenter,
 } from "#/stores/updateCenter";
+import type { MachineUpdateRow } from "#/stores/updateCenter";
 
 interface UpdateDialogProps {
   open: boolean;
@@ -58,13 +59,17 @@ function ArgosNote({ argos }: { argos: NonNullable<MachineUpdateRow["argos"]> })
       </span>
     );
   }
-  if (!argos.supervised) return <span className={className}>Needs a manual restart</span>;
+  if (!argos.supervised) {
+    return <span className={className}>Needs a manual restart</span>;
+  }
   return null;
 }
 
 function ArgosCell({ row }: { row: MachineUpdateRow }) {
   const argos = row.argos;
-  if (!argos?.hasUpdate) return <span className="text-muted-foreground">Up to date</span>;
+  if (!argos?.hasUpdate) {
+    return <span className="text-muted-foreground">Up to date</span>;
+  }
 
   return (
     <div className="flex flex-col">
@@ -77,7 +82,9 @@ function ArgosCell({ row }: { row: MachineUpdateRow }) {
 }
 
 function AgentsCell({ row }: { row: MachineUpdateRow }) {
-  if (row.agents.length === 0) return <span className="text-muted-foreground">—</span>;
+  if (row.agents.length === 0) {
+    return <span className="text-muted-foreground">—</span>;
+  }
   return (
     <div className="flex flex-col gap-0.5">
       {row.agents.map((agent) => (
@@ -94,7 +101,9 @@ function AgentsCell({ row }: { row: MachineUpdateRow }) {
 
 function StatusCell({ row }: { row: MachineUpdateRow }) {
   const run = row.run;
-  if (run.state === "idle") return null;
+  if (run.state === "idle") {
+    return null;
+  }
   if (run.state === "running") {
     return (
       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -121,8 +130,8 @@ function StatusCell({ row }: { row: MachineUpdateRow }) {
 
 /** Everything the dialog shows, derived from the update-center rows. */
 type DialogModel = {
-  visibleRows: MachineUpdateRow[];
-  offline: MachineUpdateRow[];
+  visibleRows: Array<MachineUpdateRow>;
+  offline: Array<MachineUpdateRow>;
   /** At least one row has something "Update" can change. */
   canUpdate: boolean;
   /** A row has run before (or is running), so the Status column is worth showing. */
@@ -133,7 +142,7 @@ type DialogModel = {
   summary: string;
 };
 
-function deriveDialogModel(rows: MachineUpdateRow[], running: boolean): DialogModel {
+function deriveDialogModel(rows: Array<MachineUpdateRow>, running: boolean): DialogModel {
   const actionable = rows.filter(rowIsActionable);
   const visibleRows = rows.filter((row) => rowHasUpdates(row) || row.run.state !== "idle");
   const agentCount = visibleRows.reduce((sum, row) => sum + row.agents.length, 0);
@@ -202,7 +211,7 @@ function UpdateDialogFooter({
   );
 }
 
-function MachineRowsTable({ rows, showStatus }: { rows: MachineUpdateRow[]; showStatus: boolean }) {
+function MachineRowsTable({ rows, showStatus }: { rows: Array<MachineUpdateRow>; showStatus: boolean }) {
   return (
     <Table>
       <TableHeader>
@@ -242,7 +251,9 @@ export default function UpdateDialog({ open, onOpenChange }: UpdateDialogProps) 
   const { rows, checking, running } = useUpdateCenter();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     resetRunStates();
     void refreshUpdates();
   }, [open]);
@@ -250,8 +261,11 @@ export default function UpdateDialog({ open, onOpenChange }: UpdateDialogProps) 
   const model = deriveDialogModel(rows, running);
 
   let description: ReactNode = "No updates found.";
-  if (checking && model.visibleRows.length === 0) description = "Checking machines…";
-  else if (model.summary) description = model.summary;
+  if (checking && model.visibleRows.length === 0) {
+    description = "Checking machines…";
+  } else if (model.summary) {
+    description = model.summary;
+  }
 
   return (
     <Dialog open={open} onOpenChange={(next) => !running && onOpenChange(next)}>

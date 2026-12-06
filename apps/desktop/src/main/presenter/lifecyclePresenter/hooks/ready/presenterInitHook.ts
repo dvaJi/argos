@@ -3,7 +3,7 @@
  */
 
 import { LifecyclePhase } from "@argos/shared/lifecycle";
-import { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
+import type { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
 import { getInstance } from "#/presenter";
 
 export const presenterInitHook: LifecycleHook = {

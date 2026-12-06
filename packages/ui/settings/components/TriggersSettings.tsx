@@ -40,8 +40,8 @@ function emptyDraft(tab: Tab): TriggerUpsertInput {
 export default function TriggersSettings() {
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("webhooks");
-  const [triggers, setTriggers] = useState<TriggerRecord[]>([]);
-  const [agents, setAgents] = useState<Agent[]>([]);
+  const [triggers, setTriggers] = useState<Array<TriggerRecord>>([]);
+  const [agents, setAgents] = useState<Array<Agent>>([]);
   const [draft, setDraft] = useState<TriggerUpsertInput>(() => emptyDraft("webhooks"));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -71,7 +71,9 @@ export default function TriggersSettings() {
     void (async () => {
       try {
         const [nextTriggers, nextAgents] = await Promise.all([triggersClient.list(), configClient.listAgents()]);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setTriggers(nextTriggers);
         setAgents(nextAgents.filter((agent) => agent.enabled));
       } catch (error) {
@@ -83,7 +85,9 @@ export default function TriggersSettings() {
           });
         }
       }
-      if (!cancelled) setLoading(false);
+      if (!cancelled) {
+        setLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -152,7 +156,7 @@ export default function TriggersSettings() {
       description="Start an agent from a webhook, a folder, or a schedule"
     >
       <div className="mb-4 flex flex-wrap gap-2">
-        {(["webhooks", "folders", "schedules"] as Tab[]).map((item) => (
+        {(["webhooks", "folders", "schedules"] as Array<Tab>).map((item) => (
           <Button
             key={item}
             variant={tab === item ? "secondary" : "ghost"}

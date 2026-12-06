@@ -14,12 +14,12 @@ export class NewMessageManager {
     this.sessionManager = sessionManager;
   }
 
-  async getMessages(sessionId: string): Promise<ChatMessageRecord[]> {
+  async getMessages(sessionId: string): Promise<Array<ChatMessageRecord>> {
     const agent = this.resolveAgentForSession(sessionId);
     return await agent.getMessages(sessionId);
   }
 
-  async getMessageIds(sessionId: string): Promise<string[]> {
+  async getMessageIds(sessionId: string): Promise<Array<string>> {
     const agent = this.resolveAgentForSession(sessionId);
     return await agent.getMessageIds(sessionId);
   }
@@ -29,7 +29,9 @@ export class NewMessageManager {
     for (const agentMeta of agents) {
       const agent = this.agentRegistry.resolve(agentMeta.id);
       const msg = await agent.getMessage(messageId);
-      if (msg) return msg;
+      if (msg) {
+        return msg;
+      }
     }
     return null;
   }

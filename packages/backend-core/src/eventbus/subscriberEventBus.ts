@@ -1,4 +1,4 @@
-import { EventEmitter } from "events";
+import { EventEmitter } from "node:events";
 import type { IEventPublisher } from "../host/interfaces";
 
 type EventHandler = (payload: unknown) => void;

@@ -20,11 +20,11 @@ function isAudioAttachment(file: MessageFile): boolean {
 }
 
 export function filterUnsupportedAudioAttachments(
-  files: MessageFile[],
+  files: Array<MessageFile>,
   supportsAudioInput: boolean,
 ): {
-  acceptedFiles: MessageFile[];
-  rejectedAudioFiles: MessageFile[];
+  acceptedFiles: Array<MessageFile>;
+  rejectedAudioFiles: Array<MessageFile>;
 } {
   if (supportsAudioInput) {
     return {
@@ -33,8 +33,8 @@ export function filterUnsupportedAudioAttachments(
     };
   }
 
-  const acceptedFiles: MessageFile[] = [];
-  const rejectedAudioFiles: MessageFile[] = [];
+  const acceptedFiles: Array<MessageFile> = [];
+  const rejectedAudioFiles: Array<MessageFile> = [];
 
   for (const file of files) {
     if (isAudioAttachment(file)) {

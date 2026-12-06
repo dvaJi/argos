@@ -13,8 +13,8 @@ const sourceOf = (entry: PackageEntry) => (typeof entry === "string" ? entry : e
 const piPackageClient = createPiPackageClient();
 
 export default function PiPackagesPanel({ agentId, projectDir }: { agentId: string; projectDir?: string }) {
-  const [installed, setInstalled] = useState<PackageEntry[]>([]);
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [installed, setInstalled] = useState<Array<PackageEntry>>([]);
+  const [results, setResults] = useState<Array<SearchResult>>([]);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -27,11 +27,13 @@ export default function PiPackagesPanel({ agentId, projectDir }: { agentId: stri
       projectDir ? piPackageClient.getProjectTrust(agentId, projectDir) : Promise.resolve(false),
     ])
       .then(([packages, projectTrusted]) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         setInstalled(packages);
         setTrusted(projectTrusted);
       })
-      .catch((cause) => active && setError(cause instanceof Error ? cause.message : String(cause)));
+      .catch((error_) => active && setError(error_ instanceof Error ? error_.message : String(error_)));
     return () => {
       active = false;
     };
@@ -45,7 +47,7 @@ export default function PiPackagesPanel({ agentId, projectDir }: { agentId: stri
     void piPackageClient
       .search(query)
       .then(setResults)
-      .catch((cause) => setError(cause instanceof Error ? cause.message : String(cause)))
+      .catch((error_) => setError(error_ instanceof Error ? error_.message : String(error_)))
       .finally(() => setBusy(false));
   };
 
@@ -54,7 +56,7 @@ export default function PiPackagesPanel({ agentId, projectDir }: { agentId: stri
     void piPackageClient
       .install(agentId, source)
       .then(setInstalled)
-      .catch((cause) => setError(cause instanceof Error ? cause.message : String(cause)))
+      .catch((error_) => setError(error_ instanceof Error ? error_.message : String(error_)))
       .finally(() => setBusy(false));
   };
 
@@ -63,7 +65,7 @@ export default function PiPackagesPanel({ agentId, projectDir }: { agentId: stri
     void piPackageClient
       .remove(agentId, source)
       .then(setInstalled)
-      .catch((cause) => setError(cause instanceof Error ? cause.message : String(cause)))
+      .catch((error_) => setError(error_ instanceof Error ? error_.message : String(error_)))
       .finally(() => setBusy(false));
   };
 
@@ -91,7 +93,7 @@ export default function PiPackagesPanel({ agentId, projectDir }: { agentId: stri
                 void piPackageClient
                   .setProjectTrust(agentId, projectDir, value)
                   .then(setTrusted)
-                  .catch((cause) => setError(cause instanceof Error ? cause.message : String(cause)))
+                  .catch((error_) => setError(error_ instanceof Error ? error_.message : String(error_)))
                   .finally(() => setBusy(false));
               }}
             />

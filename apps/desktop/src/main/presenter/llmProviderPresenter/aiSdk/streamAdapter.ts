@@ -1,4 +1,5 @@
-import { createStreamEvent, type LLMCoreStreamEvent } from "@argos/shared/types/core/llm-events";
+import { createStreamEvent } from "@argos/shared/types/core/llm-events";
+import type { LLMCoreStreamEvent } from "@argos/shared/types/core/llm-events";
 import type { ChatMessageProviderOptions } from "@argos/shared/types/core/chat-message";
 import type { ToolSet, TextStreamPart } from "ai";
 import { parseLegacyFunctionCalls } from "./toolProtocol";
@@ -51,10 +52,8 @@ function toUsageEvent(usage: {
     prompt_tokens: usage.inputTokens ?? 0,
     completion_tokens: usage.outputTokens ?? 0,
     total_tokens: usage.totalTokens ?? (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0),
-    ...(usage.inputTokenDetails?.cacheReadTokens ? { cached_tokens: usage.inputTokenDetails.cacheReadTokens } : {}),
-    ...(usage.inputTokenDetails?.cacheWriteTokens
-      ? { cache_write_tokens: usage.inputTokenDetails.cacheWriteTokens }
-      : {}),
+    ...(usage.inputTokenDetails?.cacheReadTokens && { cached_tokens: usage.inputTokenDetails.cacheReadTokens }),
+    ...(usage.inputTokenDetails?.cacheWriteTokens && { cache_write_tokens: usage.inputTokenDetails.cacheWriteTokens }),
   });
 }
 

@@ -49,7 +49,7 @@ export function createDaemonAcpPorts(deps: {
         };
       },
     },
-    ...(deps.createInMemoryServer ? { mcp: { createInMemoryServer: deps.createInMemoryServer } } : {}),
+    ...(deps.createInMemoryServer && { mcp: { createInMemoryServer: deps.createInMemoryServer } }),
     events: {
       broadcast: (name, payload) => deps.eventPublisher.publish(name, payload),
       broadcastToAll: (name, payload) => deps.eventPublisher.publish(name, payload),

@@ -31,7 +31,7 @@ function asParameters(schema: z.ZodTypeAny) {
   return toJSONSchema(schema, { unrepresentable: "any" }) as {
     type: string;
     properties: Record<string, unknown>;
-    required?: string[];
+    required?: Array<string>;
   };
 }
 
@@ -51,7 +51,7 @@ function toDefinition(name: string, description: string, schema: z.ZodTypeAny): 
   };
 }
 
-export function getYoBrowserToolDefinitions(): MCPToolDefinition[] {
+export function getYoBrowserToolDefinitions(): Array<MCPToolDefinition> {
   return [
     toDefinition("get_browser_status", "Get the current session browser status", yoBrowserSchemas.get_browser_status),
     toDefinition("load_url", "Create the session browser on demand and load a URL into it", yoBrowserSchemas.load_url),

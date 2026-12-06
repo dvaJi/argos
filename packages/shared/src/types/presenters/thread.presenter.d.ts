@@ -1,4 +1,4 @@
-import { AssistantMessageBlock, Message } from "../../chat";
+import type { AssistantMessageBlock, Message } from "../../chat";
 import type { ReasoningEffort, Verbosity } from "../model-db";
 import type { SearchResult } from "../core/search";
 
@@ -15,7 +15,7 @@ export type CONVERSATION_SETTINGS = {
   providerId: string;
   modelId: string;
   artifacts: 0 | 1;
-  enabledMcpTools?: string[];
+  enabledMcpTools?: Array<string>;
   thinkingBudget?: number;
   enableSearch?: boolean;
   forcedSearch?: boolean;
@@ -26,7 +26,7 @@ export type CONVERSATION_SETTINGS = {
   chatMode?: "agent" | "acp agent";
   agentWorkspacePath?: string | null;
   selectedVariantsMap?: Record<string, string>;
-  activeSkills?: string[];
+  activeSkills?: Array<string>;
 };
 
 export type ParentSelection = {
@@ -73,7 +73,7 @@ export type MESSAGE_METADATA = {
 export interface MESSAGE {
   id: string;
   conversation_id: string;
-  content: string | AssistantMessageBlock[];
+  content: string | Array<AssistantMessageBlock>;
   role: MESSAGE_ROLE;
   parent_id?: string;
   status: MESSAGE_STATUS;
@@ -124,9 +124,9 @@ export interface IThreadPresenter {
   }): Promise<string>;
 
   // Conversation list and activation status
-  getConversationList(page: number, pageSize: number): Promise<{ total: number; list: CONVERSATION[] }>;
-  listChildConversationsByParent(parentConversationId: string): Promise<CONVERSATION[]>;
-  listChildConversationsByMessageIds(parentMessageIds: string[]): Promise<CONVERSATION[]>;
+  getConversationList(page: number, pageSize: number): Promise<{ total: number; list: Array<CONVERSATION> }>;
+  listChildConversationsByParent(parentConversationId: string): Promise<Array<CONVERSATION>>;
+  listChildConversationsByMessageIds(parentMessageIds: Array<string>): Promise<Array<CONVERSATION>>;
   loadMoreThreads(): Promise<{ hasMore: boolean; total: number }>;
   setActiveConversation(conversationId: string, webContentsId: number): Promise<void>;
   openConversationInNewWindow(payload: {
@@ -152,30 +152,30 @@ export interface IThreadPresenter {
   /** @deprecated Use findWebContentsForConversation instead. */
   findTabForConversation(conversationId: string): Promise<number | null>;
 
-  getSearchResults(messageId: string, searchId?: string): Promise<SearchResult[]>;
+  getSearchResults(messageId: string, searchId?: string): Promise<Array<SearchResult>>;
   clearAllMessages(conversationId: string): Promise<void>;
 
   // Message operations
-  getMessages(conversationId: string, page: number, pageSize: number): Promise<{ total: number; list: Message[] }>;
-  getMessageIds(conversationId: string): Promise<string[]>;
-  getMessagesByIds(messageIds: string[]): Promise<Message[]>;
+  getMessages(conversationId: string, page: number, pageSize: number): Promise<{ total: number; list: Array<Message> }>;
+  getMessageIds(conversationId: string): Promise<Array<string>>;
+  getMessagesByIds(messageIds: Array<string>): Promise<Array<Message>>;
   getMessageThread(
     conversationId: string,
     page: number,
     pageSize: number,
-  ): Promise<{ total: number; messages: Message[] }>;
+  ): Promise<{ total: number; messages: Array<Message> }>;
   editMessage(messageId: string, content: string): Promise<Message>;
   deleteMessage(messageId: string): Promise<void>;
   getMessage(messageId: string): Promise<Message>;
-  getMessageVariants(messageId: string): Promise<Message[]>;
+  getMessageVariants(messageId: string): Promise<Array<Message>>;
   updateMessageStatus(messageId: string, status: MESSAGE_STATUS): Promise<void>;
   updateMessageMetadata(messageId: string, metadata: Partial<MESSAGE_METADATA>): Promise<void>;
-  getMessageExtraInfo(messageId: string, type: string): Promise<Record<string, unknown>[]>;
+  getMessageExtraInfo(messageId: string, type: string): Promise<Array<Record<string, unknown>>>;
   getMainMessageByParentId(conversationId: string, parentId: string): Promise<Message | null>;
   getLastUserMessage(conversationId: string): Promise<Message | null>;
 
   // Context control
-  getContextMessages(conversationId: string): Promise<Message[]>;
+  getContextMessages(conversationId: string): Promise<Array<Message>>;
   clearContext(conversationId: string): Promise<void>;
   markMessageAsContextEdge(messageId: string, isEdge: boolean): Promise<void>;
   destroy(): void;
@@ -199,22 +199,22 @@ export interface IMessageManager {
 
   // Message queries
   getMessage(messageId: string): Promise<Message>;
-  getMessagesByIds(messageIds: string[]): Promise<Message[]>;
-  getMessageVariants(messageId: string): Promise<Message[]>;
+  getMessagesByIds(messageIds: Array<string>): Promise<Array<Message>>;
+  getMessageVariants(messageId: string): Promise<Array<Message>>;
   getMessageThread(
     conversationId: string,
     page: number,
     pageSize: number,
   ): Promise<{
     total: number;
-    list: Message[];
+    list: Array<Message>;
   }>;
-  getMessageIds(conversationId: string): Promise<string[]>;
+  getMessageIds(conversationId: string): Promise<Array<string>>;
   getContextMessages(
     conversationId: string,
     contextLength: number,
     options?: { ensureUserStart?: boolean; normalizeUserText?: boolean },
-  ): Promise<Message[]>;
+  ): Promise<Array<Message>>;
 
   // Message status management
   updateMessageStatus(messageId: string, status: MESSAGE_STATUS): Promise<void>;

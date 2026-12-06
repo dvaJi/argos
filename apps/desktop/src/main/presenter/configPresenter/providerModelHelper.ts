@@ -1,13 +1,14 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { eventBus, SendTarget } from "#/eventbus";
 import { CONFIG_EVENTS } from "#/events";
-import { ModelConfig, MODEL_META } from "@argos/shared/presenter";
+import type { ModelConfig, MODEL_META } from "@argos/shared/presenter";
 import { ModelType } from "@argos/shared/model";
 import { resolveVideoGenerationCompatType } from "@argos/shared/videoGenerationSettings";
 import type { StoreLike, StoreFactory } from "@argos/backend-core";
 
 type IModelStore = {
-  models: MODEL_META[];
-  custom_models: MODEL_META[];
+  models: Array<MODEL_META>;
+  custom_models: Array<MODEL_META>;
 } & Record<string, unknown>;
 
 export const PROVIDER_MODELS_DIR = "provider_models";
@@ -40,7 +41,7 @@ export class ProviderModelHelper {
     string,
     {
       expiresAt: number;
-      models: MODEL_META[];
+      models: Array<MODEL_META>;
     }
   >();
 
@@ -52,7 +53,7 @@ export class ProviderModelHelper {
   }
 
   private getStoreName(providerId: string): string {
-    const safeProviderId = encodeURIComponent(providerId).replace(/\*/g, "%2A");
+    const safeProviderId = encodeURIComponent(providerId).replaceAll("*", "%2A");
     return `models_${safeProviderId}`;
   }
 
@@ -78,10 +79,10 @@ export class ProviderModelHelper {
             custom_models: [],
           },
         });
-        this.stores.set(providerId, store as unknown as ProviderModelStore);
+        this.stores.set(providerId, unsafeCoerce<ProviderModelStore>(store));
       } else {
         // Fallback: create a minimal in-memory store
-        const data = { models: [] as MODEL_META[], custom_models: [] as MODEL_META[] } as IModelStore &
+        const data = { models: [] as Array<MODEL_META>, custom_models: [] as Array<MODEL_META> } as IModelStore &
           Record<string, unknown>;
         const store: ProviderModelStore = {
           get: <T>(key: string) => (data as Record<string, unknown>)[key] as T,
@@ -119,7 +120,7 @@ export class ProviderModelHelper {
     };
   }
 
-  private cloneModels(models: MODEL_META[]): MODEL_META[] {
+  private cloneModels(models: Array<MODEL_META>): Array<MODEL_META> {
     return models.map((model) => this.cloneModel(model));
   }
 
@@ -180,14 +181,14 @@ export class ProviderModelHelper {
     return normalizedModel;
   }
 
-  getProviderModels(providerId: string): MODEL_META[] {
+  getProviderModels(providerId: string): Array<MODEL_META> {
     const cached = this.providerModelsCache.get(providerId);
     if (cached && cached.expiresAt > Date.now()) {
       return this.cloneModels(cached.models);
     }
 
     const store = this.getProviderModelStore(providerId);
-    const storedModels = (store.get("models") || []) as MODEL_META[];
+    const storedModels = (store.get("models") || []) as Array<MODEL_META>;
     const normalizedStoredModels = storedModels.map((model) =>
       this.normalizeStoredModel(model, providerId, "getProviderModels"),
     );
@@ -216,7 +217,7 @@ export class ProviderModelHelper {
     return this.cloneModels(result);
   }
 
-  setProviderModels(providerId: string, models: MODEL_META[]): void {
+  setProviderModels(providerId: string, models: Array<MODEL_META>): void {
     console.log(
       `[ProviderModelHelper] setProviderModels: storing ${models.length} models for provider "${providerId}"`,
     );
@@ -253,9 +254,9 @@ export class ProviderModelHelper {
     );
   }
 
-  getCustomModels(providerId: string): MODEL_META[] {
+  getCustomModels(providerId: string): Array<MODEL_META> {
     const store = this.getProviderModelStore(providerId);
-    const customModels = (store.get("custom_models") || []) as MODEL_META[];
+    const customModels = (store.get("custom_models") || []) as Array<MODEL_META>;
     return customModels.map((model) => {
       const config = this.getModelConfig(model.id, providerId);
       model.vision = model.vision !== undefined ? model.vision : false;
@@ -268,7 +269,7 @@ export class ProviderModelHelper {
     });
   }
 
-  setCustomModels(providerId: string, models: MODEL_META[]): void {
+  setCustomModels(providerId: string, models: Array<MODEL_META>): void {
     const store = this.getProviderModelStore(providerId);
     store.set("custom_models", models);
     this.invalidateProviderModelsCache(providerId);

@@ -1,7 +1,7 @@
 import { BrowserWindow, shell } from "electron";
 import { presenter } from ".";
-import * as http from "http";
-import { URL } from "url";
+import * as http from "node:http";
+import { URL } from "node:url";
 import { createGitHubCopilotOAuth, GitHubCopilotOAuth } from "./githubCopilotOAuth";
 import { getGlobalGitHubCopilotDeviceFlow } from "./githubCopilotDeviceFlow";
 import { eventBus } from "#/eventbus";
@@ -30,7 +30,7 @@ export interface GitHubAuthCallbackPayload {
   error?: string;
 }
 
-const GITHUB_OAUTH_TIMEOUT_MS = 300000; // 5 minutes
+const GITHUB_OAUTH_TIMEOUT_MS = 300_000; // 5 minutes
 
 export class OAuthPresenter {
   private authWindow: BrowserWindow | null = null;
@@ -439,7 +439,7 @@ export class OAuthPresenter {
       body: JSON.stringify({
         client_id: config.clientId,
         client_secret: config.clientSecret || process.env.GITHUB_CLIENT_SECRET,
-        code: code,
+        code,
         redirect_uri: config.redirectUri,
       }),
     });

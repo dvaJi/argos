@@ -4,7 +4,9 @@ import type { MCPServerConfig } from "@argos/shared/presenter";
 const normalizeStringRecordToArray = (
   record: Record<string, unknown> | undefined | null,
 ): Array<{ name: string; value: string }> => {
-  if (!record || typeof record !== "object") return [];
+  if (!record || typeof record !== "object") {
+    return [];
+  }
   return Object.entries(record)
     .map(([name, value]) => ({
       name: name?.toString().trim(),
@@ -16,7 +18,9 @@ const normalizeStringRecordToArray = (
 const normalizeHeaders = (
   record: Record<string, string> | undefined | null,
 ): Array<{ name: string; value: string }> => {
-  if (!record || typeof record !== "object") return [];
+  if (!record || typeof record !== "object") {
+    return [];
+  }
   return Object.entries(record)
     .map(([name, value]) => ({
       name: name?.toString().trim(),
@@ -26,7 +30,9 @@ const normalizeHeaders = (
 };
 
 export function convertMcpConfigToAcpFormat(serverName: string, config: MCPServerConfig): schema.McpServer | null {
-  if (!config || !serverName) return null;
+  if (!config || !serverName) {
+    return null;
+  }
 
   if (config.type === "inmemory") {
     return null;
@@ -43,7 +49,9 @@ export function convertMcpConfigToAcpFormat(serverName: string, config: MCPServe
 
   if (config.type === "http" || config.type === "sse") {
     const url = config.baseUrl?.toString().trim();
-    if (!url) return null;
+    if (!url) {
+      return null;
+    }
     return {
       type: config.type,
       name: serverName,

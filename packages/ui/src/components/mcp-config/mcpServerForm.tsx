@@ -1,4 +1,6 @@
-import { type FC, type FormEvent, type Dispatch, useState, useReducer } from "react";
+import { cn } from "#shadcn/lib/utils";
+import { useState, useReducer } from "react";
+import type { FC, FormEvent, Dispatch } from "react";
 import { Button } from "#shadcn/components/ui/button";
 import { Input } from "#shadcn/components/ui/input";
 import { Label } from "#shadcn/components/ui/label";
@@ -14,7 +16,7 @@ import { createDeviceClient } from "#api/DeviceClient";
 import { nanoid } from "nanoid";
 import { Checkbox } from "#shadcn/components/ui/checkbox";
 type MCPServerTypeOption = "sse" | "stdio" | "inmemory" | "http";
-const VALID_MCP_TYPES: MCPServerTypeOption[] = ["stdio", "sse", "http", "inmemory"];
+const VALID_MCP_TYPES: ReadonlySet<MCPServerTypeOption> = new Set(["stdio", "sse", "http", "inmemory"]);
 interface McpServerFormProps {
   serverName?: string;
   initialConfig?: MCPServerConfig;
@@ -38,38 +40,54 @@ const formatJsonHeaders = (headers: Record<string, string>): string =>
     .map(([key, value]) => `${key}=${value}`)
     .join("\n");
 const validateKeyValueHeaders = (text: string): boolean => {
-  if (!text.trim()) return true;
+  if (!text.trim()) {
+    return true;
+  }
   for (const line of text.split("\n")) {
     const trimmedLine = line.trim();
-    if (!trimmedLine) continue;
+    if (!trimmedLine) {
+      continue;
+    }
     const parts = trimmedLine.split("=");
-    if (parts.length < 2 || !parts[0].trim()) return false;
+    if (parts.length < 2 || !parts[0].trim()) {
+      return false;
+    }
   }
   return true;
 };
 const parseKeyValueHeaders = (text: string): Record<string, string> => {
   const headers: Record<string, string> = {};
-  if (!text) return headers;
+  if (!text) {
+    return headers;
+  }
   for (const line of text.split("\n")) {
     const trimmedLine = line.trim();
-    if (!trimmedLine) continue;
+    if (!trimmedLine) {
+      continue;
+    }
     const separatorIndex = trimmedLine.indexOf("=");
     if (separatorIndex > 0) {
-      const key = trimmedLine.substring(0, separatorIndex).trim();
-      const value = trimmedLine.substring(separatorIndex + 1).trim();
-      if (key) headers[key] = value;
+      const key = trimmedLine.slice(0, separatorIndex).trim();
+      const value = trimmedLine.slice(separatorIndex + 1).trim();
+      if (key) {
+        headers[key] = value;
+      }
     }
   }
   return headers;
 };
 const maskSensitiveValue = (value: string): string =>
-  value.replace(/=(.+)/g, (_, val) => {
+  value.replaceAll(/=(.+)/g, (_, val) => {
     const trimmedVal = val.trim();
-    if (trimmedVal.length <= 4) return "=" + "*".repeat(trimmedVal.length);
-    if (trimmedVal.length <= 12) return "=" + trimmedVal.substring(0, 1) + "*".repeat(6);
-    return "=" + trimmedVal.substring(0, 2) + "*".repeat(8) + trimmedVal.substring(trimmedVal.length - 2);
+    if (trimmedVal.length <= 4) {
+      return "=" + "*".repeat(trimmedVal.length);
+    }
+    if (trimmedVal.length <= 12) {
+      return "=" + (trimmedVal.at(0) ?? "") + "*".repeat(6);
+    }
+    return "=" + trimmedVal.slice(0, 2) + "*".repeat(8) + trimmedVal.slice(-2);
   });
-const createArgsRows = (values: string[]) =>
+const createArgsRows = (values: Array<string>) =>
   values.map((value) => ({
     id: nanoid(),
     value,
@@ -91,7 +109,7 @@ type McpServerFormState = {
     id: string;
     value: string;
   }>;
-  foldersList: string[];
+  foldersList: Array<string>;
   currentStep: "simple" | "detailed";
 };
 type McpServerFormAction =
@@ -130,7 +148,7 @@ type McpServerFormAction =
         id: string;
         value: string;
       }>;
-      foldersList: string[];
+      foldersList: Array<string>;
     };
 const createInitialMcpServerFormState = (
   serverName: string | undefined,
@@ -288,13 +306,19 @@ const McpServerForm: FC<McpServerFormProps> = ({
   const removeFolder = (index: number) => dispatchForm({ type: "REMOVE_FOLDER", index });
   const isNameValid = form.name.trim().length > 0;
   const isCommandValid = (() => {
-    if (isRemoteType) return true;
-    if (form.type === "stdio" || isInMemoryType) return form.command.trim().length > 0;
+    if (isRemoteType) {
+      return true;
+    }
+    if (form.type === "stdio" || isInMemoryType) {
+      return form.command.trim().length > 0;
+    }
     return true;
   })();
   const isEnvValid = (() => {
     try {
-      if (!form.env.trim()) return true;
+      if (!form.env.trim()) {
+        return true;
+      }
       JSON.parse(form.env);
       return true;
     } catch {
@@ -304,8 +328,12 @@ const McpServerForm: FC<McpServerFormProps> = ({
   const isBaseUrlValid = !isRemoteType || form.baseUrl.trim().length > 0;
   const isCustomHeadersFormatValid = validateKeyValueHeaders(form.customHeaders);
   const isFormValid = (() => {
-    if (!isNameValid) return false;
-    if (isRemoteType) return isNameValid && isBaseUrlValid && isCustomHeadersFormatValid;
+    if (!isNameValid) {
+      return false;
+    }
+    if (isRemoteType) {
+      return isNameValid && isBaseUrlValid && isCustomHeadersFormatValid;
+    }
     return isNameValid && isCommandValid && isEnvValid;
   })();
   const customHeadersDisplayValue = (() => {
@@ -316,7 +344,9 @@ const McpServerForm: FC<McpServerFormProps> = ({
       .split("\n")
       .map((line) => {
         const trimmedLine = line.trim();
-        if (!trimmedLine || !trimmedLine.includes("=")) return line;
+        if (!trimmedLine || !trimmedLine.includes("=")) {
+          return line;
+        }
         return maskSensitiveValue(line);
       })
       .join("\n");
@@ -357,7 +387,7 @@ const McpServerForm: FC<McpServerFormProps> = ({
         argsRows: createArgsRows(incomingArgs),
         foldersList: incomingArgs,
         baseUrl: url,
-        serverType: incomingType && VALID_MCP_TYPES.includes(incomingType) ? incomingType : fallbackType,
+        serverType: incomingType && VALID_MCP_TYPES.has(incomingType) ? incomingType : fallbackType,
         customHeaders: headersFromConfig ? formatJsonHeaders(headersFromConfig) : "",
         autoApproveAll: serverConfig.autoApprove?.includes("all") || false,
         autoApproveRead:
@@ -375,13 +405,19 @@ const McpServerForm: FC<McpServerFormProps> = ({
   };
   const handleSubmit = (e?: FormEvent) => {
     e?.preventDefault();
-    if (!isFormValid) return;
-    const autoApprove: string[] = [];
+    if (!isFormValid) {
+      return;
+    }
+    const autoApprove: Array<string> = [];
     if (form.autoApproveAll) {
       autoApprove.push("all");
     } else {
-      if (form.autoApproveRead) autoApprove.push("read");
-      if (form.autoApproveWrite) autoApprove.push("write");
+      if (form.autoApproveRead) {
+        autoApprove.push("read");
+      }
+      if (form.autoApproveWrite) {
+        autoApprove.push("write");
+      }
     }
     const baseConfig = {
       descriptions: form.descriptions.trim(),
@@ -392,7 +428,9 @@ const McpServerForm: FC<McpServerFormProps> = ({
     };
     let parsedEnv = {};
     try {
-      if ((form.type === "stdio" || isInMemoryType) && form.env.trim()) parsedEnv = JSON.parse(form.env);
+      if ((form.type === "stdio" || isInMemoryType) && form.env.trim()) {
+        parsedEnv = JSON.parse(form.env);
+      }
     } catch (error) {
       toast({
         title: "JSON Parse Error",
@@ -403,7 +441,9 @@ const McpServerForm: FC<McpServerFormProps> = ({
     }
     let parsedCustomHeaders = {};
     try {
-      if (isRemoteType && form.customHeaders.trim()) parsedCustomHeaders = parseKeyValueHeaders(form.customHeaders);
+      if (isRemoteType && form.customHeaders.trim()) {
+        parsedCustomHeaders = parseKeyValueHeaders(form.customHeaders);
+      }
     } catch (error) {
       toast({
         title: "Parse Error",
@@ -715,7 +755,7 @@ const McpServerFoldersField = ({
   onAdd,
   onRemove,
 }: {
-  folders: string[];
+  folders: Array<string>;
   onAdd: () => void;
   onRemove: (index: number) => void;
 }) => (
@@ -903,19 +943,17 @@ const McpServerExtraFields = ({
             onChange={(e) => dispatchForm({ type: "SET_CUSTOM_HEADERS", value: e.target.value })}
             rows={5}
             placeholder={customHeadersPlaceholder}
-            className={["transition-opacity duration-200", !isCustomHeadersFormatValid ? "border-red-500" : ""].join(
-              " ",
-            )}
+            className={cn("transition-opacity duration-200", !isCustomHeadersFormatValid && "border-red-500")}
             disabled={isFieldReadOnly}
             onFocus={onCustomHeadersFocus}
             onBlur={onCustomHeadersBlur}
           />
           {!customHeadersFocused && form.customHeaders.trim() && (
             <div
-              className={[
+              className={cn(
                 "absolute inset-0 bg-background rounded-md border pointer-events-none",
                 !isCustomHeadersFormatValid ? "border-red-500" : "",
-              ].join(" ")}
+              )}
             >
               <div
                 className="p-3 text-sm font-mono whitespace-pre-wrap text-muted-foreground select-none overflow-hidden break-all"

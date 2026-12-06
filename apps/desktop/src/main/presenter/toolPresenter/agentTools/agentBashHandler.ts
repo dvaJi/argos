@@ -1,7 +1,7 @@
-import { spawn } from "child_process";
-import fs from "fs";
-import path from "path";
-import os from "os";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
 import { z } from "zod";
 import logger from "@argos/shared/logger";
 import type { IConfigPresenter } from "@argos/shared/presenter";
@@ -14,12 +14,13 @@ import { resolveUsableSpawnCwd } from "#/lib/agentRuntime/spawnGuard";
 import { resolveSessionDir } from "#/lib/agentRuntime/sessionPaths";
 
 // Consider moving to a shared handlers location in future refactoring
-import { CommandPermissionRequiredError, CommandPermissionService } from "../../permission/commandPermissionService";
+import type { CommandPermissionService } from "../../permission/commandPermissionService";
+import { CommandPermissionRequiredError } from "../../permission/commandPermissionService";
 
-const COMMAND_DEFAULT_TIMEOUT_MS = 120000;
+const COMMAND_DEFAULT_TIMEOUT_MS = 120_000;
 const COMMAND_KILL_GRACE_MS = 5000;
-const COMMAND_OFFLOAD_THRESHOLD = 10000;
-const COMMAND_PREVIEW_CHARS = 12000;
+const COMMAND_OFFLOAD_THRESHOLD = 10_000;
+const COMMAND_PREVIEW_CHARS = 12_000;
 
 const ExecuteCommandArgsSchema = z.object({
   command: z.string().min(1),
@@ -60,11 +61,11 @@ interface RunningShellProcessResult {
 type ShellProcessResult = CompletedShellProcessResult | RunningShellProcessResult;
 
 export class AgentBashHandler {
-  private allowedDirectories: string[];
+  private allowedDirectories: Array<string>;
   private readonly commandPermissionHandler?: CommandPermissionService;
 
   constructor(
-    allowedDirectories: string[],
+    allowedDirectories: Array<string>,
     commandPermissionHandler?: CommandPermissionService,
     _configPresenter?: Pick<IConfigPresenter, "getSetting">,
   ) {
@@ -112,15 +113,18 @@ export class AgentBashHandler {
       }
     }
 
-    let result: ShellProcessResult;
-
     const prepared = await this.prepareCommand(command, options.env);
 
-    result = await this.runShellProcess(prepared.command, cwd, timeout ?? COMMAND_DEFAULT_TIMEOUT_MS, {
-      ...options,
-      env: prepared.env,
-      yieldMs,
-    });
+    const result: ShellProcessResult = await this.runShellProcess(
+      prepared.command,
+      cwd,
+      timeout ?? COMMAND_DEFAULT_TIMEOUT_MS,
+      {
+        ...options,
+        env: prepared.env,
+        yieldMs,
+      },
+    );
 
     if (result.kind === "running") {
       return {
@@ -280,7 +284,9 @@ export class AgentBashHandler {
       };
 
       const settle = async (payload: CompletedShellProcessResult) => {
-        if (settled) return;
+        if (settled) {
+          return;
+        }
         settled = true;
         cleanupTimeout();
         outputDecoders.flush();
@@ -308,7 +314,7 @@ export class AgentBashHandler {
         output = "";
         outputWriteQueue = outputWriteQueue
           .then(async () => {
-            await fs.promises.appendFile(outputFilePath, buffered, "utf-8");
+            await fs.promises.appendFile(outputFilePath, buffered, "utf8");
           })
           .catch((error) => {
             logger.warn("[AgentBashHandler] Failed to offload foreground output", {
@@ -379,7 +385,7 @@ export class AgentBashHandler {
   }
 
   private formatCompletedResult(result: CompletedShellProcessResult): string {
-    const responseLines: string[] = [];
+    const responseLines: Array<string> = [];
     if (result.output) {
       responseLines.push(result.output.trimEnd());
     }
@@ -405,7 +411,7 @@ export class AgentBashHandler {
 
     try {
       fs.mkdirSync(sessionDir, { recursive: true });
-      const safePrefix = outputPrefix.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const safePrefix = outputPrefix.replaceAll(/[^a-zA-Z0-9_-]/g, "_");
       return path.join(sessionDir, `${safePrefix}_${Date.now()}.log`);
     } catch (error) {
       logger.warn("[AgentBashHandler] Failed to prepare output offload path", {
@@ -430,7 +436,7 @@ export class AgentBashHandler {
         if (bytesRead <= 0) {
           return "";
         }
-        const content = buffer.subarray(0, bytesRead).toString("utf-8");
+        const content = buffer.subarray(0, bytesRead).toString("utf8");
         if (startPosition > 0) {
           const firstNewline = content.indexOf("\n");
           if (firstNewline > 0) {

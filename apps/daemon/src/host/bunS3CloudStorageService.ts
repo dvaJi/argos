@@ -24,7 +24,7 @@ export class BunS3CloudStorageService {
   private readonly prefix: string;
 
   constructor(config: DaemonResolvedCloudSyncConfig) {
-    this.prefix = config.prefix.replace(/^\/+|\/+$/g, "");
+    this.prefix = config.prefix.replaceAll(/^\/+|\/+$/g, "");
     this.client = new S3Client({
       endpoint: config.endpoint,
       region: config.region || "auto",
@@ -45,7 +45,7 @@ export class BunS3CloudStorageService {
     });
   }
 
-  async listBackups(): Promise<CloudBackupInfo[]> {
+  async listBackups(): Promise<Array<CloudBackupInfo>> {
     const result = await this.client.list({
       prefix: this.prefix ? `${this.prefix}/` : undefined,
       maxKeys: 1000,

@@ -1,4 +1,6 @@
-import { type FC, useState } from "react";
+import { cn } from "#shadcn/lib/utils";
+import { useState } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { PromptArgumentFields } from "./PromptArgumentFields";
 import { Button } from "#shadcn/components/ui/button";
@@ -27,7 +29,9 @@ const McpPromptPanel: FC<McpPromptPanelProps> = ({ serverName, open, onOpenChang
     : mcpStore.prompts;
   const selectedPromptObj = serverPrompts.find((p) => p.name === selectedPrompt);
   const defaultPromptParams = (() => {
-    if (!selectedPromptObj) return "{}";
+    if (!selectedPromptObj) {
+      return "{}";
+    }
     const promptArgs = selectedPromptObj.arguments || {};
     if (Array.isArray(promptArgs)) {
       const argsObject: Record<string, string> = {};
@@ -75,8 +79,12 @@ const McpPromptPanel: FC<McpPromptPanelProps> = ({ serverName, open, onOpenChang
     setSelectedPrompt(prompt.name);
   };
   const callPrompt = async (prompt: PromptListEntry) => {
-    if (!prompt) return;
-    if (!validatePromptJson(promptParams)) return;
+    if (!prompt) {
+      return;
+    }
+    if (!validatePromptJson(promptParams)) {
+      return;
+    }
     try {
       setPromptLoading(true);
       const params = JSON.parse(promptParams);
@@ -108,7 +116,9 @@ const McpPromptPanel: FC<McpPromptPanelProps> = ({ serverName, open, onOpenChang
     setPromptParams(formatJson(promptParams));
   };
   const promptArgsDescription = (() => {
-    if (!selectedPromptObj) return [];
+    if (!selectedPromptObj) {
+      return [];
+    }
     const promptArgs = selectedPromptObj.arguments || {};
     if (Array.isArray(promptArgs)) {
       return promptArgs.map((arg) => ({
@@ -220,7 +230,7 @@ const McpPromptPanel: FC<McpPromptPanelProps> = ({ serverName, open, onOpenChang
 };
 interface PromptListPaneProps {
   loading: boolean;
-  prompts: PromptListEntry[];
+  prompts: Array<PromptListEntry>;
   selectedPrompt: string;
   onSelect: (prompt: PromptListEntry) => void;
 }
@@ -248,10 +258,10 @@ function PromptListPane({ loading, prompts, selectedPrompt, onSelect }: PromptLi
             <Button
               key={prompt.name}
               variant="ghost"
-              className={[
+              className={cn(
                 "w-full justify-start h-auto p-3 text-left",
                 selectedPrompt === prompt.name ? "bg-accent text-accent-foreground" : "",
-              ].join(" ")}
+              )}
               onClick={() => onSelect(prompt)}
             >
               <div className="flex items-start space-x-2 w-full">
@@ -273,14 +283,16 @@ interface PromptArgumentSummary {
   required: boolean;
 }
 interface PromptParametersCardProps {
-  args: PromptArgumentSummary[];
+  args: Array<PromptArgumentSummary>;
   expanded: boolean;
   onToggle: () => void;
 }
 
 /** Collapsible card describing the selected prompt's arguments. */
 function PromptParametersCard({ args, expanded, onToggle }: PromptParametersCardProps) {
-  if (args.length === 0) return null;
+  if (args.length === 0) {
+    return null;
+  }
   return (
     <div className="border rounded-lg">
       <Button variant="ghost" className="w-full justify-between p-3 h-auto" onClick={onToggle}>
@@ -341,7 +353,9 @@ function PromptRunCard({
   const fieldValues = (() => {
     try {
       const parsed: unknown = JSON.parse(params);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return {};
+      }
       return Object.fromEntries(
         Object.entries(parsed as Record<string, unknown>).map(([key, value]) => [
           key,
@@ -363,7 +377,9 @@ function PromptRunCard({
   const handleFieldValuesChange = (values: Record<string, string>) => {
     const paramsObject: Record<string, string> = {};
     for (const [key, value] of Object.entries(values)) {
-      if (value !== "") paramsObject[key] = value;
+      if (value !== "") {
+        paramsObject[key] = value;
+      }
     }
     onParamsChange(JSON.stringify(paramsObject, null, 2));
   };
@@ -424,10 +440,10 @@ function PromptRunCard({
             }}
             onBlur={() => onParamsChange(formatJson(params))}
             aria-label="Prompt parameters (JSON)"
-            className={[
+            className={cn(
               "flex h-32 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               jsonError ? "border-destructive" : "",
-            ].join(" ")}
+            )}
             placeholder="{}"
           />
           {jsonError && <div className="absolute right-3 top-3 text-xs text-destructive">Invalid JSON</div>}

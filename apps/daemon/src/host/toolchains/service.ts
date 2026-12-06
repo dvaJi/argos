@@ -51,7 +51,9 @@ export class ToolchainService {
           const timer = setTimeout(() => proc.kill(), 5000);
           const exitCode = await proc.exited;
           clearTimeout(timer);
-          if (exitCode !== 0) return null;
+          if (exitCode !== 0) {
+            return null;
+          }
           const text = await new Response(proc.stdout).text();
           return text.trim().split(/\s+/).pop() || null;
         } catch {
@@ -131,7 +133,7 @@ export class ToolchainService {
 
   /** Warm the synchronous cache (call at daemon startup). */
   async warmup(): Promise<void> {
-    for (const tool of ["node", "uv", "ripgrep"] as ToolchainName[]) {
+    for (const tool of ["node", "uv", "ripgrep"] as Array<ToolchainName>) {
       await this.resolve(tool);
     }
   }
@@ -158,8 +160,8 @@ export class ToolchainService {
     };
   }
 
-  async list(): Promise<ToolchainStatus[]> {
-    return Promise.all((["node", "uv", "ripgrep"] as ToolchainName[]).map((tool) => this.status(tool)));
+  async list(): Promise<Array<ToolchainStatus>> {
+    return Promise.all((["node", "uv", "ripgrep"] as Array<ToolchainName>).map((tool) => this.status(tool)));
   }
 
   async setSource(
@@ -272,7 +274,7 @@ export class ToolchainService {
    * Rewrite a spawn command through the resolved toolchains. Unresolvable
    * commands return unchanged so PATH lookup (and its error) still applies.
    */
-  async resolveCommand(command: string, args: string[]): Promise<{ command: string; args: string[] }> {
+  async resolveCommand(command: string, args: Array<string>): Promise<{ command: string; args: Array<string> }> {
     if (command === "node" || command === "npm" || command === "npx") {
       const node = await this.resolve("node");
       if (!node.path) {
@@ -313,7 +315,7 @@ export class ToolchainService {
    * (MCP `processCommandWithArgs`); callers should have run `warmup()` once
    * at startup — cache misses resolve to the input unchanged.
    */
-  resolveCommandSync(command: string, args: string[]): { command: string; args: string[] } {
+  resolveCommandSync(command: string, args: Array<string>): { command: string; args: Array<string> } {
     if (command === "node" || command === "npm" || command === "npx") {
       const node = this.cached("node");
       if (!node.path) {
@@ -350,9 +352,9 @@ export class ToolchainService {
   }
 
   /** Bin dirs that should be prepended to PATH for spawned consumers. */
-  async binDirs(): Promise<string[]> {
-    const dirs: string[] = [];
-    for (const tool of ["node", "uv", "ripgrep"] as ToolchainName[]) {
+  async binDirs(): Promise<Array<string>> {
+    const dirs: Array<string> = [];
+    for (const tool of ["node", "uv", "ripgrep"] as Array<ToolchainName>) {
       const resolved = await this.resolve(tool);
       if (resolved.path) {
         dirs.push(binDirFor(resolved.path));
@@ -362,9 +364,9 @@ export class ToolchainService {
   }
 
   /** Synchronous `binDirs` backed by the warm cache. */
-  binDirsSync(): string[] {
-    const dirs: string[] = [];
-    for (const tool of ["node", "uv", "ripgrep"] as ToolchainName[]) {
+  binDirsSync(): Array<string> {
+    const dirs: Array<string> = [];
+    for (const tool of ["node", "uv", "ripgrep"] as Array<ToolchainName>) {
       const resolved = this.cached(tool);
       if (resolved.path) {
         dirs.push(binDirFor(resolved.path));

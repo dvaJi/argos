@@ -1,31 +1,29 @@
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
 import { nanoid } from "nanoid";
-import {
-  isSafeAgentId,
-  type AgentMemoryRow,
-  type MemoryCandidate,
-  type MemoryPresenterDeps,
-  type MemoryRecallItem,
-  type MemoryStatus,
-  type MemoryUpdateReason,
-  type MemoryVectorRecord,
-  type WriteMemoriesOptions,
-  type IMemoryVectorStore,
-  type NormalizedMemoryCandidate,
-  type MemoryConflictPair,
-  type MemoryWriteOutcome,
-  type MemoryExtractionInput,
-  type MemoryExtractionResult,
-  type MemoryPersonaDraftResult,
-  type MemoryReflectionResult,
-  type MemoryDecisionsResult,
+import { isSafeAgentId } from "./types";
+import type {
+  AgentMemoryRow,
+  MemoryCandidate,
+  MemoryPresenterDeps,
+  MemoryRecallItem,
+  MemoryStatus,
+  MemoryUpdateReason,
+  MemoryVectorRecord,
+  WriteMemoriesOptions,
+  IMemoryVectorStore,
+  NormalizedMemoryCandidate,
+  MemoryConflictPair,
+  MemoryWriteOutcome,
+  MemoryExtractionInput,
+  MemoryExtractionResult,
+  MemoryPersonaDraftResult,
+  MemoryReflectionResult,
+  MemoryDecisionsResult,
 } from "./types";
-import {
-  CATEGORY_IMPORTANCE_FLOOR,
-  isAgentMemoryCategory,
-  type AgentMemoryCategory,
-} from "@argos/shared/types/agent-memory";
-import { ADD_DECISION, buildDecisionPrompt, parseDecision, type MemoryDecision } from "./decision";
+import { CATEGORY_IMPORTANCE_FLOOR, isAgentMemoryCategory } from "@argos/shared/types/agent-memory";
+import type { AgentMemoryCategory } from "@argos/shared/types/agent-memory";
+import { ADD_DECISION, buildDecisionPrompt, parseDecision } from "./decision";
+import type { MemoryDecision } from "./decision";
 import {
   buildConflictDecisionsRequest,
   buildTriageDecisionsRequest,
@@ -40,10 +38,12 @@ import {
   buildMemorySection,
   estimateTokens,
   resolveInjectionTokenBudget,
-  type MemoryInjectionPayload,
-  type MemoryInjectionPort,
-  type MemoryInjectionResult,
-  type MemoryRuntimePort,
+} from "./injectionPort";
+import type {
+  MemoryInjectionPayload,
+  MemoryInjectionPort,
+  MemoryInjectionResult,
+  MemoryRuntimePort,
 } from "./injectionPort";
 import {
   buildExtractionPrompt,
@@ -72,7 +72,7 @@ const DECISION_NEIGHBOR_TOP_S = 10;
 const CONSOLIDATION_IDLE_MS = 5 * 60 * 1000;
 const CONSOLIDATION_COOLDOWN_MS = 6 * 60 * 60 * 1000;
 const CONSOLIDATION_MAX_LLM_CALLS = 8;
-const CONSOLIDATION_MAX_INPUT_TOKENS = 24000;
+const CONSOLIDATION_MAX_INPUT_TOKENS = 24_000;
 const MAINTENANCE_START_DELAY_MS = 60 * 1000;
 const MAINTENANCE_INTERVAL_MS = 30 * 60 * 1000;
 
@@ -89,7 +89,7 @@ function isUniqueConstraintError(error: unknown): boolean {
   return /UNIQUE constraint failed/i.test(message);
 }
 
-function createdIdsFromOutcome(outcome: MemoryWriteOutcome): string[] {
+function createdIdsFromOutcome(outcome: MemoryWriteOutcome): Array<string> {
   switch (outcome.action) {
     case "created":
       return [outcome.id];
@@ -108,13 +108,17 @@ function outcomeTouched(outcome: MemoryWriteOutcome): boolean {
 
 function clampImportance(value: unknown): number {
   const num = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(num)) return 0.5;
+  if (!Number.isFinite(num)) {
+    return 0.5;
+  }
   return Math.min(1, Math.max(0, num));
 }
 
 function normalizeMemoryCandidate(candidate: MemoryCandidate): NormalizedMemoryCandidate | null {
   const content = candidate.content.trim();
-  if (!content) return null;
+  if (!content) {
+    return null;
+  }
   const rawCategory = typeof candidate.category === "string" ? candidate.category.trim() : "";
   const category = isAgentMemoryCategory(rawCategory) ? rawCategory : null;
   const categoryWasProvided = rawCategory.length > 0;
@@ -172,14 +176,14 @@ export class MemoryPresenter {
     this.deps.onMemoryChanged?.(agentId, reason);
   }
 
-  writeMemoriesSync(candidates: MemoryCandidate[], options: WriteMemoriesOptions): string[] {
+  writeMemoriesSync(candidates: Array<MemoryCandidate>, options: WriteMemoriesOptions): Array<string> {
     if (!candidates.length) {
       return [];
     }
 
     const sourceSession = options.sourceSession ?? null;
     const sourceEntryIds = sourceSession ? (options.sourceEntryIds ?? null) : null;
-    const created: string[] = [];
+    const created: Array<string> = [];
 
     for (const candidate of candidates) {
       const content = candidate.content.trim();
@@ -256,7 +260,7 @@ export class MemoryPresenter {
       return;
     }
 
-    let vectors: number[][];
+    let vectors: Array<Array<number>>;
     try {
       vectors = await this.deps.getEmbeddings(
         embedding.providerId,
@@ -272,7 +276,7 @@ export class MemoryPresenter {
 
     try {
       const dim = vectors.find((vector) => vector?.length)?.length ?? 0;
-      const records: MemoryVectorRecord[] = [];
+      const records: Array<MemoryVectorRecord> = [];
       for (let i = 0; i < pending.length; i += 1) {
         const vector = vectors[i];
         if (dim > 0 && vector?.length === dim) {
@@ -389,7 +393,7 @@ export class MemoryPresenter {
     }
   }
 
-  async recall(agentId: string, query: string, now = Date.now()): Promise<MemoryRecallItem[]> {
+  async recall(agentId: string, query: string, now = Date.now()): Promise<Array<MemoryRecallItem>> {
     const config = await this.deps.resolveAgentConfig(agentId);
     const { topK, rrfK, similarityThreshold, weights } = resolveRetrieval(config?.memoryRetrieval);
     const normalizedQuery = query.trim();
@@ -402,7 +406,7 @@ export class MemoryPresenter {
       .search(agentId, normalizedQuery, candidateLimit)
       .filter((row) => row.kind !== "persona");
 
-    const vecMatches: { row: AgentMemoryRow; similarity: number }[] = [];
+    const vecMatches: Array<{ row: AgentMemoryRow; similarity: number }> = [];
     const embedding = config?.memoryEmbedding;
     if (embedding?.providerId && embedding?.modelId) {
       try {
@@ -411,7 +415,7 @@ export class MemoryPresenter {
         if (vector?.length) {
           const fingerprint = embeddingFingerprint(embedding.providerId, embedding.modelId);
           if (this.hasStaleEmbeddings(agentId, vector.length, fingerprint)) {
-            void this.reindexEmbeddings(agentId).catch(() => undefined);
+            void this.reindexEmbeddings(agentId).catch((error: unknown) => console.error("[background]", error));
           } else {
             const store = await this.getVectorStore(
               agentId,
@@ -432,10 +436,12 @@ export class MemoryPresenter {
                 vecMatches.push({ row, similarity });
               }
               if (!this.reindexing.has(agentId)) {
-                void this.backfillEmbeddings(agentId).catch(() => undefined);
+                void this.backfillEmbeddings(agentId).catch((error: unknown) => console.error("[background]", error));
               }
             } else if (!this.reindexing.has(agentId)) {
-              void this.reindexEmbeddings(agentId, true).catch(() => undefined);
+              void this.reindexEmbeddings(agentId, true).catch((error: unknown) =>
+                console.error("[background]", error),
+              );
             }
           }
         }
@@ -451,7 +457,7 @@ export class MemoryPresenter {
     return results;
   }
 
-  async retrieve(agentId: string, query: string, now = Date.now()): Promise<MemoryRecallItem[]> {
+  async retrieve(agentId: string, query: string, now = Date.now()): Promise<Array<MemoryRecallItem>> {
     return this.recall(agentId, query, now);
   }
 
@@ -469,7 +475,7 @@ export class MemoryPresenter {
     this.deps.repository.delete(memoryId);
     const store = await this.vectorStoreForAgent(agentId);
     if (store) {
-      await store.deleteByMemoryIds([memoryId]).catch(() => undefined);
+      await store.deleteByMemoryIds([memoryId]).catch((error: unknown) => console.error("[background]", error));
     }
     this.emitChanged(agentId, "delete");
     return true;
@@ -485,7 +491,7 @@ export class MemoryPresenter {
     await this.runExclusiveForAgent(agentId, async () => {
       await this.closeVectorStore(agentId);
       await this.deps.resetVectorStore(agentId);
-    }).catch(() => undefined);
+    }).catch((error: unknown) => console.error("[background]", error));
     if (removed > 0) {
       this.emitChanged(agentId, "clear");
     }
@@ -531,7 +537,7 @@ export class MemoryPresenter {
       return { ok: true, createdIds: [] };
     }
 
-    let candidates: MemoryCandidate[];
+    let candidates: Array<MemoryCandidate>;
     try {
       const extractionPrompt = buildExtractionPrompt(trimmed);
       const extractionRaw = await this.deps.generateText(
@@ -548,7 +554,7 @@ export class MemoryPresenter {
       return { ok: false };
     }
 
-    const createdIds: string[] = [];
+    const createdIds: Array<string> = [];
     const now = Date.now();
     for (const candidate of candidates) {
       if (!(await this.canContinueAgentMemoryTask(agentId))) {
@@ -570,7 +576,7 @@ export class MemoryPresenter {
           createdIds.push(...ids);
           this.registerMaintenanceAgent(agentId);
           this.emitChanged(agentId, "extract");
-          void this.processPendingEmbeddings(agentId).catch(() => undefined);
+          void this.processPendingEmbeddings(agentId).catch((error: unknown) => console.error("[background]", error));
           this.scheduleConsolidation(agentId);
         }
       } catch (error) {
@@ -589,7 +595,7 @@ export class MemoryPresenter {
     agentId: string,
     candidate: MemoryCandidate,
     model: { providerId: string; modelId: string },
-    options: { sourceSession?: string | null; sourceEntryIds?: number[] | null },
+    options: { sourceSession?: string | null; sourceEntryIds?: Array<number> | null },
     now: number,
   ): Promise<MemoryWriteOutcome> {
     const normalized = normalizeMemoryCandidate(candidate);
@@ -615,7 +621,7 @@ export class MemoryPresenter {
       return { action: "noop", reason: "insert-failed" };
     }
 
-    let decision: MemoryDecision = await this.resolveWriteDecision(agentId, normalized, neighbors, model);
+    const decision: MemoryDecision = await this.resolveWriteDecision(agentId, normalized, neighbors, model);
 
     switch (decision.decision) {
       case "ADD": {
@@ -712,7 +718,7 @@ export class MemoryPresenter {
     candidate: MemoryCandidate,
     content: string,
     provenanceKey: string,
-    options: { sourceSession?: string | null; sourceEntryIds?: number[] | null },
+    options: { sourceSession?: string | null; sourceEntryIds?: Array<number> | null },
   ): string | null {
     const id = `mem-${nanoid()}`;
     try {
@@ -779,7 +785,9 @@ export class MemoryPresenter {
 
   private bumpConfidence(id: string): void {
     const row = this.deps.repository.getById(id);
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     const newConfidence = Math.min(1, (row.confidence ?? 0.7) + 0.1);
     this.deps.repository.insert({
       id: row.id,
@@ -882,7 +890,7 @@ export class MemoryPresenter {
   private async resolveWriteDecision(
     agentId: string,
     normalized: NormalizedMemoryCandidate,
-    neighbors: MemoryRecallItem[],
+    neighbors: Array<MemoryRecallItem>,
     fallbackModel: { providerId: string; modelId: string },
   ): Promise<MemoryDecision> {
     const decisionsModel = await this.resolveDecisionsModel(agentId);
@@ -924,7 +932,7 @@ export class MemoryPresenter {
     }
     const timer = setTimeout(() => {
       this.consolidationTimers.delete(agentId);
-      void this.runConsolidationPass(agentId).catch(() => undefined);
+      void this.runConsolidationPass(agentId).catch((error: unknown) => console.error("[background]", error));
     }, CONSOLIDATION_IDLE_MS);
     this.consolidationTimers.set(agentId, timer);
   }
@@ -958,20 +966,28 @@ export class MemoryPresenter {
       let llmCalls = 0;
       let inputTokens = 0;
 
-      const pairs: MemoryConflictPair[] = [];
+      const pairs: Array<MemoryConflictPair> = [];
       for (let i = 0; i < memories.length && pairs.length < CONSOLIDATION_MAX_LLM_CALLS; i++) {
         for (let j = i + 1; j < memories.length && pairs.length < CONSOLIDATION_MAX_LLM_CALLS; j++) {
           const a = memories[i];
           const b = memories[j];
-          if (a.kind === "persona" || b.kind === "persona") continue;
-          if (a.superseded_by || b.superseded_by) continue;
+          if (a.kind === "persona" || b.kind === "persona") {
+            continue;
+          }
+          if (a.superseded_by || b.superseded_by) {
+            continue;
+          }
           pairs.push({ a, b });
         }
       }
 
       for (const pair of pairs) {
-        if (llmCalls >= CONSOLIDATION_MAX_LLM_CALLS) break;
-        if (inputTokens >= CONSOLIDATION_MAX_INPUT_TOKENS) break;
+        if (llmCalls >= CONSOLIDATION_MAX_LLM_CALLS) {
+          break;
+        }
+        if (inputTokens >= CONSOLIDATION_MAX_INPUT_TOKENS) {
+          break;
+        }
 
         // The pair snapshot is stale once an earlier iteration supersedes a
         // row: skip pairs whose A or B is no longer active.
@@ -1009,7 +1025,9 @@ export class MemoryPresenter {
 
         // An unresolved decisions call already spent a turn of the budget;
         // honor the cap before spending another on the chat fallback.
-        if (llmCalls >= CONSOLIDATION_MAX_LLM_CALLS) break;
+        if (llmCalls >= CONSOLIDATION_MAX_LLM_CALLS) {
+          break;
+        }
 
         const prompt = buildDecisionPrompt(
           {
@@ -1078,7 +1096,7 @@ export class MemoryPresenter {
 
     const memoriesText = selected.map((m) => m.content);
 
-    let insights: string[];
+    let insights: Array<string>;
     try {
       const prompt = buildReflectionInsightsPrompt(memoriesText);
       const raw = await this.deps.generateText(model.providerId, model.modelId, prompt);
@@ -1091,7 +1109,7 @@ export class MemoryPresenter {
       return null;
     }
 
-    const reflectionIds: string[] = [];
+    const reflectionIds: Array<string> = [];
     for (const insight of insights) {
       const id = `mem-${nanoid()}`;
       const provenanceKey = buildMemoryProvenanceKey(agentId, "semantic", insight);
@@ -1123,7 +1141,7 @@ export class MemoryPresenter {
 
     if (reflectionIds.length > 0) {
       this.emitChanged(agentId, "extract");
-      void this.processPendingEmbeddings(agentId).catch(() => undefined);
+      void this.processPendingEmbeddings(agentId).catch((error: unknown) => console.error("[background]", error));
     }
 
     return {
@@ -1214,7 +1232,7 @@ export class MemoryPresenter {
         }
 
         this.emitChanged(agentId, "persona-evolve");
-        void this.processPendingEmbeddings(agentId).catch(() => undefined);
+        void this.processPendingEmbeddings(agentId).catch((error: unknown) => console.error("[background]", error));
 
         return {
           draftId,
@@ -1279,11 +1297,11 @@ export class MemoryPresenter {
     });
   }
 
-  listPersonaVersions(agentId: string): AgentMemoryRow[] {
+  listPersonaVersions(agentId: string): Array<AgentMemoryRow> {
     return this.deps.repository.listPersonaVersions(agentId);
   }
 
-  listPersonaDrafts(agentId: string): { row: AgentMemoryRow; needsReview: boolean }[] {
+  listPersonaDrafts(agentId: string): Array<{ row: AgentMemoryRow; needsReview: boolean }> {
     const versions = this.deps.repository.listPersonaVersions(agentId);
     return versions
       .filter((v) => v.superseded_by === null)
@@ -1311,7 +1329,7 @@ export class MemoryPresenter {
     });
   }
 
-  listMemories(agentId: string): AgentMemoryRow[] {
+  listMemories(agentId: string): Array<AgentMemoryRow> {
     return this.deps.repository.listByAgent(agentId, { includeSuperseded: true });
   }
 
@@ -1343,7 +1361,9 @@ export class MemoryPresenter {
   private runBackgroundMaintenanceSweep(): void {
     for (const agentId of this.maintenanceAgents) {
       void this.canContinueAgentMemoryTask(agentId).then((ok) => {
-        if (ok) void this.runConsolidationPass(agentId).catch(() => undefined);
+        if (ok) {
+          void this.runConsolidationPass(agentId).catch((error: unknown) => console.error("[background]", error));
+        }
       });
     }
   }
@@ -1418,7 +1438,7 @@ export class MemoryPresenter {
     for (const pending of this.vectorStores.values()) {
       const store = await pending.catch(() => null);
       if (store) {
-        await store.close().catch(() => undefined);
+        await store.close().catch((error: unknown) => console.error("[background]", error));
       }
     }
     this.vectorStores.clear();
@@ -1440,7 +1460,7 @@ export class MemoryPresenter {
     this.vectorStoreIdentities.delete(agentId);
     const store = await pending.catch(() => null);
     if (store) {
-      await store.close().catch(() => undefined);
+      await store.close().catch((error: unknown) => console.error("[background]", error));
     }
   }
 

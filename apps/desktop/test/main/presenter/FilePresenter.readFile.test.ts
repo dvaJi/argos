@@ -60,7 +60,7 @@ describe("FilePresenter.readFile", () => {
     const content = await presenter.readFile("notes/today.md");
 
     expect(content).toBe("hello world");
-    expect(fs.readFile).toHaveBeenCalledWith(path.resolve("/mock/user/data/notes/today.md"), "utf-8");
+    expect(fs.readFile).toHaveBeenCalledWith(path.resolve("/mock/user/data/notes/today.md"), "utf8");
   });
 
   it("rejects absolute paths", async () => {

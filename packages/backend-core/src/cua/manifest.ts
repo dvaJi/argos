@@ -1,4 +1,5 @@
-import { CUA_PLUGIN_ID, type ArgosPluginManifest, type CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
+import { CUA_PLUGIN_ID } from "@argos/shared/types/plugin";
+import type { ArgosPluginManifest, CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
 
 const CONTRACT_FIELDS: Array<keyof CuaEmbeddedRuntimeContract> = [
   "hostBundleId",

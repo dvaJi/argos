@@ -257,7 +257,7 @@ export class BochaSearchServer {
                   Authorization: `Bearer ${this.apiKey}`,
                   "Content-Type": "application/json",
                 },
-                timeout: 10000, // timeout, matches the Python version
+                timeout: 10_000, // timeout, matches the Python version
               },
             );
 
@@ -268,7 +268,7 @@ export class BochaSearchServer {
               aiSearchResponse.messages.forEach((message) => {
                 try {
                   if (message.content_type === "webpage") {
-                    const webData = JSON.parse(message.content) as { value: AiSearchWebPageItem[] };
+                    const webData = JSON.parse(message.content) as { value: Array<AiSearchWebPageItem> };
                     if (webData.value && Array.isArray(webData.value)) {
                       webData.value.forEach((item, index) => {
                         const blobContent = {
@@ -297,8 +297,8 @@ export class BochaSearchServer {
                       text: message.content,
                     });
                   }
-                } catch (e) {
-                  console.error("Error parsing AI search message content:", e);
+                } catch (error) {
+                  console.error("Error parsing AI search message content:", error);
                   // Optionally add an error message to results
                   contentResults.push({
                     type: "text",

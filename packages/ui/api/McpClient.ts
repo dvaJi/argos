@@ -76,7 +76,7 @@ export function createMcpClient(bridge: ArgosBridge = getArgosBridge()) {
     return result.clients;
   }
 
-  async function getAllToolDefinitions(enabledMcpTools?: string[]) {
+  async function getAllToolDefinitions(enabledMcpTools?: Array<string>) {
     const result = await bridge.invoke(mcpListToolDefinitionsRoute.name, {
       enabledMcpTools,
     });
@@ -253,7 +253,7 @@ export function createMcpClient(bridge: ArgosBridge = getArgosBridge()) {
   function onToolCallResult(
     listener: (payload: {
       functionName?: string;
-      content: string | { type: string; text: string }[];
+      content: string | Array<{ type: string; text: string }>;
       version: number;
     }) => void,
   ) {

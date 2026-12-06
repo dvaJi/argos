@@ -32,7 +32,7 @@ export interface ScreenshotOptions {
   fullPage?: boolean;
   quality?: number;
   selector?: string;
-  highlightSelectors?: string[];
+  highlightSelectors?: Array<string>;
   clip?: {
     x: number;
     y: number;

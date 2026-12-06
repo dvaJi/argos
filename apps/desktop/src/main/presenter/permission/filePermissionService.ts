@@ -1,11 +1,11 @@
-import path from "path";
+import path from "node:path";
 
 export interface FilePermissionRequest {
   toolName: string;
   serverName: string;
   permissionType: "read" | "write" | "all";
   description: string;
-  paths?: string[];
+  paths?: Array<string>;
   conversationId?: string;
   rememberable?: boolean;
 }
@@ -26,8 +26,10 @@ export type FilePermissionLevel = FilePermissionRequest["permissionType"];
 export class FilePermissionService {
   private readonly approvals = new Map<string, Map<string, FilePermissionLevel>>();
 
-  approve(conversationId: string, paths: string[], permissionType: FilePermissionLevel, _remember: boolean): void {
-    if (!conversationId || paths.length === 0) return;
+  approve(conversationId: string, paths: Array<string>, permissionType: FilePermissionLevel, _remember: boolean): void {
+    if (!conversationId || paths.length === 0) {
+      return;
+    }
     const existing = this.approvals.get(conversationId) ?? new Map<string, FilePermissionLevel>();
     for (const filePath of paths) {
       const normalizedPath = this.normalizePath(filePath);
@@ -36,8 +38,10 @@ export class FilePermissionService {
     this.approvals.set(conversationId, existing);
   }
 
-  getApprovedPaths(conversationId?: string, requiredPermission: FilePermissionLevel = "read"): string[] {
-    if (!conversationId) return [];
+  getApprovedPaths(conversationId?: string, requiredPermission: FilePermissionLevel = "read"): Array<string> {
+    if (!conversationId) {
+      return [];
+    }
     return Array.from(this.approvals.get(conversationId)?.entries() ?? [])
       .filter(([, permissionType]) => this.allows(permissionType, requiredPermission))
       .map(([filePath]) => filePath);
@@ -57,7 +61,9 @@ export class FilePermissionService {
   }
 
   private mergePermission(existing: FilePermissionLevel | undefined, next: FilePermissionLevel): FilePermissionLevel {
-    if (!existing) return next;
+    if (!existing) {
+      return next;
+    }
     return this.permissionRank(next) > this.permissionRank(existing) ? next : existing;
   }
 

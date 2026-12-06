@@ -96,11 +96,21 @@ function sniffMagicMime(filePath: string): string | null {
     const buffer = Buffer.alloc(8);
     const bytesRead = fs.readSync(fd, buffer, 0, 8, 0);
     fs.closeSync(fd);
-    if (bytesRead < 2) return null;
-    if (buffer[0] === 0x89 && buffer[1] === 0x50) return "image/png";
-    if (buffer[0] === 0xff && buffer[1] === 0xd8) return "image/jpeg";
-    if (buffer[0] === 0x47 && buffer[1] === 0x49) return "image/gif";
-    if (buffer[0] === 0x25 && buffer[1] === 0x50) return "application/pdf";
+    if (bytesRead < 2) {
+      return null;
+    }
+    if (buffer[0] === 0x89 && buffer[1] === 0x50) {
+      return "image/png";
+    }
+    if (buffer[0] === 0xff && buffer[1] === 0xd8) {
+      return "image/jpeg";
+    }
+    if (buffer[0] === 0x47 && buffer[1] === 0x49) {
+      return "image/gif";
+    }
+    if (buffer[0] === 0x25 && buffer[1] === 0x50) {
+      return "application/pdf";
+    }
     if (bytesRead >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04) {
       return "application/zip";
     }
@@ -113,8 +123,12 @@ function sniffMagicMime(filePath: string): string | null {
 function detectMimeType(filePath: string): string {
   const ext = path.extname(filePath).toLowerCase().replace(/^\./, "");
   const magic = sniffMagicMime(filePath);
-  if (magic) return magic;
-  if (EXTENSION_MIME[ext]) return EXTENSION_MIME[ext];
+  if (magic) {
+    return magic;
+  }
+  if (EXTENSION_MIME[ext]) {
+    return EXTENSION_MIME[ext];
+  }
   return "application/octet-stream";
 }
 
@@ -124,9 +138,13 @@ function isLikelyTextFile(filePath: string, bytesToRead = 1024): boolean {
     fd = fs.openSync(filePath, "r");
     const buffer = Buffer.alloc(bytesToRead);
     const bytesRead = fs.readSync(fd, buffer, 0, bytesToRead, 0);
-    if (bytesRead === 0) return false;
+    if (bytesRead === 0) {
+      return false;
+    }
     const content = buffer.subarray(0, bytesRead);
-    if (content.includes(0)) return false;
+    if (content.includes(0)) {
+      return false;
+    }
     let nonTextChars = 0;
     for (let i = 0; i < content.length; i++) {
       const byte = content[i];

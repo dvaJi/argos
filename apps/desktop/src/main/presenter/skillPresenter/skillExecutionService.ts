@@ -1,6 +1,6 @@
-import fs from "fs";
-import path from "path";
-import { spawn } from "child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { spawn } from "node:child_process";
 import logger from "@argos/shared/logger";
 import type { IConfigPresenter } from "@argos/shared/presenter";
 import type {
@@ -19,16 +19,16 @@ import {
 import { resolveSessionDir } from "#/lib/agentRuntime/sessionPaths";
 import { RuntimeHelper } from "#/lib/runtimeHelper";
 
-const DEFAULT_TIMEOUT_MS = 120000;
-const FOREGROUND_OFFLOAD_THRESHOLD = 10000;
-const FOREGROUND_PREVIEW_CHARS = 12000;
+const DEFAULT_TIMEOUT_MS = 120_000;
+const FOREGROUND_OFFLOAD_THRESHOLD = 10_000;
+const FOREGROUND_PREVIEW_CHARS = 12_000;
 const FOREGROUND_KILL_GRACE_MS = 2000;
 const FOREGROUND_FORCE_SETTLE_MS = 500;
 
 export interface SkillRunRequest {
   skill: string;
   script: string;
-  args?: string[];
+  args?: Array<string>;
   stdin?: string;
   background?: boolean;
   timeoutMs?: number;
@@ -36,7 +36,7 @@ export interface SkillRunRequest {
 
 export interface SkillRunOptions {
   conversationId: string;
-  activeSkillNames?: string[];
+  activeSkillNames?: Array<string>;
 }
 
 interface SkillExecutionServiceOptions {
@@ -52,13 +52,13 @@ interface SkillExecutionResult {
 
 interface RuntimeCommand {
   command: string;
-  argsPrefix?: string[];
+  argsPrefix?: Array<string>;
   mode: "uv" | "python" | "node" | "shell";
 }
 
 interface SpawnPlan {
   command: string;
-  args: string[];
+  args: Array<string>;
   cwd: string;
   env: Record<string, string>;
   shellCommand: string;
@@ -112,7 +112,7 @@ export class SkillExecutionService {
   private async buildSpawnPlan(
     input: SkillRunRequest,
     conversationId: string,
-    activeSkillNamesOverride?: string[],
+    activeSkillNamesOverride?: Array<string>,
   ): Promise<SpawnPlan> {
     const activeSkills = await this.resolveActiveSkills(conversationId, activeSkillNamesOverride);
     if (!activeSkills.includes(input.skill)) {
@@ -151,12 +151,12 @@ export class SkillExecutionService {
       cwd: executionCwd,
       env: mergedEnv,
       shellCommand: this.buildShellCommand(runtime.command, args),
-      outputPrefix: `skillrun_${input.skill.replace(/[^a-zA-Z0-9_-]/g, "_")}`,
+      outputPrefix: `skillrun_${input.skill.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}`,
       spawnMode: "direct",
     };
   }
 
-  private async resolveActiveSkills(conversationId: string, override?: string[]): Promise<string[]> {
+  private async resolveActiveSkills(conversationId: string, override?: Array<string>): Promise<Array<string>> {
     if (Array.isArray(override)) {
       return override;
     }
@@ -205,18 +205,21 @@ export class SkillExecutionService {
     return normalizedSkillRoot;
   }
 
-  private resolveRequestedScript(requestedScript: string, scripts: SkillScriptDescriptor[]): SkillScriptDescriptor {
-    const normalized = requestedScript.trim().replace(/\\/g, "/");
+  private resolveRequestedScript(
+    requestedScript: string,
+    scripts: Array<SkillScriptDescriptor>,
+  ): SkillScriptDescriptor {
+    const normalized = requestedScript.trim().replaceAll("\\", "/");
     if (!normalized) {
       throw new Error("script is required");
     }
 
-    const exact = scripts.find((script) => script.relativePath.replace(/\\/g, "/") === normalized);
+    const exact = scripts.find((script) => script.relativePath.replaceAll("\\", "/") === normalized);
     if (exact) {
       return exact;
     }
 
-    const prefixed = scripts.find((script) => script.relativePath.replace(/\\/g, "/") === `scripts/${normalized}`);
+    const prefixed = scripts.find((script) => script.relativePath.replaceAll("\\", "/") === `scripts/${normalized}`);
     if (prefixed) {
       return prefixed;
     }
@@ -321,7 +324,7 @@ export class SkillExecutionService {
   }
 
   private async findSystemPythonRuntime(env: Record<string, string>): Promise<RuntimeCommand | null> {
-    const candidates: Array<{ command: string; probeArgs: string[]; argsPrefix?: string[] }> =
+    const candidates: Array<{ command: string; probeArgs: Array<string>; argsPrefix?: Array<string> }> =
       process.platform === "win32"
         ? [
             { command: "python", probeArgs: ["--version"] },
@@ -349,8 +352,8 @@ export class SkillExecutionService {
     runtime: RuntimeCommand,
     script: SkillScriptDescriptor,
     skillRoot: string,
-    args: string[],
-  ): string[] {
+    args: Array<string>,
+  ): Array<string> {
     if (runtime.mode === "uv") {
       const commandArgs = ["run"];
       if (fs.existsSync(path.join(skillRoot, "pyproject.toml"))) {
@@ -449,7 +452,7 @@ export class SkillExecutionService {
             ? this.readLastCharsFromFile(activeOutputFilePath, FOREGROUND_PREVIEW_CHARS)
             : outputBuffer;
 
-        const lines: string[] = [];
+        const lines: Array<string> = [];
         if (preview.trim()) {
           lines.push(preview.trimEnd());
         }
@@ -503,7 +506,7 @@ export class SkillExecutionService {
               return;
             }
 
-            await fs.promises.appendFile(targetOutputFilePath, data, "utf-8");
+            await fs.promises.appendFile(targetOutputFilePath, data, "utf8");
           })
           .catch((error) => {
             logger.warn("[SkillExecutionService] Failed to flush foreground output", {
@@ -581,15 +584,15 @@ export class SkillExecutionService {
     return plan;
   }
 
-  private buildShellCommand(command: string, args: string[]): string {
+  private buildShellCommand(command: string, args: Array<string>): string {
     return [command, ...args].map((token) => this.quoteForShell(token)).join(" ");
   }
 
   private quoteForShell(token: string): string {
     if (process.platform === "win32") {
-      return `"${token.replace(/%/g, "%%").replace(/"/g, '\\"')}"`;
+      return `"${token.replaceAll("%", "%%").replaceAll('"', String.raw`\"`)}"`;
     }
-    return `'${token.replace(/'/g, `'\\''`)}'`;
+    return `'${token.replaceAll("'", `'\\''`)}'`;
   }
 
   private getBundledRuntimeCommand(command: "uv" | "node"): string | null {
@@ -606,7 +609,7 @@ export class SkillExecutionService {
     return resolved === command ? null : resolved;
   }
 
-  private async hasCommand(command: string, args: string[], env: Record<string, string>): Promise<boolean> {
+  private async hasCommand(command: string, args: Array<string>, env: Record<string, string>): Promise<boolean> {
     return await new Promise((resolve) => {
       const child = spawn(command, args, {
         env,
@@ -648,7 +651,7 @@ export class SkillExecutionService {
       try {
         const buffer = Buffer.alloc(bytesToRead);
         fs.readSync(fd, buffer, 0, bytesToRead, startPosition);
-        const content = buffer.toString("utf-8");
+        const content = buffer.toString("utf8");
         if (startPosition > 0) {
           const firstNewline = content.indexOf("\n");
           if (firstNewline > 0) {

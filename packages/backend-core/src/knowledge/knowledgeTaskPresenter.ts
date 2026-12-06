@@ -6,7 +6,7 @@ import type {
 } from "@argos/shared/presenter";
 
 export class KnowledgeTaskPresenter implements IKnowledgeTaskPresenter {
-  private queue: KnowledgeChunkTask[] = [];
+  private queue: Array<KnowledgeChunkTask> = [];
   private controllers: Map<string, AbortController> = new Map();
   private runningTasks: Map<string, KnowledgeChunkTask> = new Map();
   private maxConcurrency: number;

@@ -19,17 +19,20 @@ export function ElicitationChoices({
   label: string;
   required?: boolean;
   description?: string;
-  options: ElicitationOption[];
+  options: Array<ElicitationOption>;
   multiple: boolean;
-  value: string | string[] | undefined;
+  value: string | Array<string> | undefined;
   disabled?: boolean;
-  onChange: (value: string | string[]) => void;
+  onChange: (value: string | Array<string>) => void;
 }) {
   const selected = Array.isArray(value) ? value : typeof value === "string" && value ? [value] : [];
   const pick = (option: string) => {
     const isOn = selected.includes(option);
-    if (multiple) onChange(isOn ? selected.filter((item) => item !== option) : [...selected, option]);
-    else onChange(isOn ? "" : option);
+    if (multiple) {
+      onChange(isOn ? selected.filter((item) => item !== option) : [...selected, option]);
+    } else {
+      onChange(isOn ? "" : option);
+    }
   };
   return (
     <div className="space-y-1.5" role="group" aria-label={label}>

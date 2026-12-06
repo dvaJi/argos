@@ -1,9 +1,10 @@
-import { defineTool, type InlineExtension } from "@earendil-works/pi-coding-agent";
+import { defineTool } from "@earendil-works/pi-coding-agent";
+import type { InlineExtension } from "@earendil-works/pi-coding-agent";
 import { unsafe } from "@earendil-works/pi-schema";
 import type { MCPToolDefinition, MCPToolResponse } from "@argos/shared/types/core/mcp";
 
 export interface ArgosOrchestratorBridge {
-  tools: MCPToolDefinition[];
+  tools: Array<MCPToolDefinition>;
   call(toolCallId: string, toolName: string, input: Record<string, unknown>): Promise<MCPToolResponse>;
 }
 

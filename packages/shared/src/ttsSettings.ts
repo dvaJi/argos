@@ -33,7 +33,9 @@ const CHAT_AUDIO_TTS_MODEL_MARKER_PATTERN = /(^|-)tts($|-)/;
 
 function normalizeTtsModelId(modelId: string): string {
   const trimmed = modelId.trim().toLowerCase();
-  if (!trimmed) return "";
+  if (!trimmed) {
+    return "";
+  }
   const slashIndex = trimmed.lastIndexOf("/");
   return slashIndex >= 0 ? trimmed.slice(slashIndex + 1) : trimmed;
 }
@@ -43,7 +45,7 @@ function normalizeTtsModelId(modelId: string): string {
  */
 export function isStandardTtsModel(modelId: string): boolean {
   const id = normalizeTtsModelId(modelId);
-  return (OPENAI_STANDARD_TTS_MODELS as readonly string[]).includes(id);
+  return (OPENAI_STANDARD_TTS_MODELS as ReadonlyArray<string>).includes(id);
 }
 
 /**
@@ -51,7 +53,7 @@ export function isStandardTtsModel(modelId: string): boolean {
  */
 export function isGeminiGenerateContentTtsModel(modelId: string): boolean {
   const id = normalizeTtsModelId(modelId);
-  return (GEMINI_GENERATE_CONTENT_TTS_MODELS as readonly string[]).includes(id);
+  return (GEMINI_GENERATE_CONTENT_TTS_MODELS as ReadonlyArray<string>).includes(id);
 }
 
 /**
@@ -105,7 +107,9 @@ export function ttsFormatToMimeType(format: TtsResponseFormat | string | undefin
  * Normalizes TtsSettings, returning undefined when no valid options are present.
  */
 export function normalizeTtsSettings(options?: TtsSettings | null): TtsSettings | undefined {
-  if (!options) return undefined;
+  if (!options) {
+    return undefined;
+  }
   const result: TtsSettings = {};
 
   if (typeof options.voice === "string" && options.voice.trim()) {
@@ -113,7 +117,7 @@ export function normalizeTtsSettings(options?: TtsSettings | null): TtsSettings 
   }
   if (
     typeof options.responseFormat === "string" &&
-    (TTS_RESPONSE_FORMAT_VALUES as readonly string[]).includes(options.responseFormat)
+    (TTS_RESPONSE_FORMAT_VALUES as ReadonlyArray<string>).includes(options.responseFormat)
   ) {
     result.responseFormat = options.responseFormat as TtsResponseFormat;
   }

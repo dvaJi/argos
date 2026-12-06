@@ -1,17 +1,10 @@
-import {
-  ArrowsLeftRight,
-  ChatCenteredDots,
-  Desktop,
-  LinkSimple,
-  Pulse,
-  StopCircle,
-  type Icon,
-} from "@phosphor-icons/react";
+import { ArrowsLeftRight, ChatCenteredDots, Desktop, LinkSimple, Pulse, StopCircle } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { Reveal } from "~/components/Reveal";
 
 const CHANNELS = ["Telegram", "Discord", "Feishu / Lark", "QQBot", "WeChat iLink"];
 
-const DETAILS: { icon: Icon; label: string }[] = [
+const DETAILS: Array<{ icon: Icon; label: string }> = [
   { icon: LinkSimple, label: "Pair over a one-time URL" },
   { icon: ChatCenteredDots, label: "Answer pending prompts" },
   { icon: ArrowsLeftRight, label: "Switch models remotely" },

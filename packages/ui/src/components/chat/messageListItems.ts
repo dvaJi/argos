@@ -34,17 +34,17 @@ export type DisplayUserMessageMentionBlock = {
 
 export type DisplayUserMessageContent = {
   continue?: boolean;
-  files: MessageFile[];
-  resources?: unknown[];
-  prompts?: unknown[];
-  links: string[];
+  files: Array<MessageFile>;
+  resources?: Array<unknown>;
+  prompts?: Array<unknown>;
+  links: Array<string>;
   think: boolean;
   search: boolean;
   text: string;
-  content?: (DisplayUserMessageTextBlock | DisplayUserMessageMentionBlock | DisplayUserMessageCodeBlock)[];
+  content?: Array<DisplayUserMessageTextBlock | DisplayUserMessageMentionBlock | DisplayUserMessageCodeBlock>;
 };
 
-type DisplayAssistantMessageExtra = Record<string, string | number | object[] | boolean> & {
+type DisplayAssistantMessageExtra = Record<string, string | number | Array<object> | boolean> & {
   needsUserAction?: boolean;
   permissionType?: "read" | "write" | "all" | "command";
   grantedPermissions?: "read" | "write" | "all" | "command";
@@ -77,7 +77,7 @@ type DisplayAssistantMessageExtra = Record<string, string | number | object[] | 
   skillDraftStatus?: string;
   skillDraftError?: string;
   internalTool?: boolean;
-  plan_entries?: AgentPlanDisplayItem[];
+  plan_entries?: Array<AgentPlanDisplayItem>;
   plan_explanation?: string;
   plan_revision?: number;
   plan_updated_at?: string;
@@ -124,7 +124,7 @@ export type DisplayAssistantMessageBlock = {
     rtkApplied?: boolean;
     rtkMode?: "rewrite" | "direct" | "bypass";
     rtkFallbackReason?: string;
-    imagePreviews?: ToolCallImagePreview[];
+    imagePreviews?: Array<ToolCallImagePreview>;
     server_name?: string;
     server_icons?: string;
     server_description?: string;
@@ -166,7 +166,7 @@ type DisplayMessageBase = {
   parentId?: string;
   conversationId: string;
   is_variant: number;
-  variants?: DisplayMessage[];
+  variants?: Array<DisplayMessage>;
   orderSeq: number;
   messageType?: "normal" | "compaction";
   compactionStatus?: "compacting" | "compacted";
@@ -180,7 +180,7 @@ export type DisplayUserMessage = DisplayMessageBase & {
 
 export type DisplayAssistantMessage = DisplayMessageBase & {
   role: "assistant";
-  content: DisplayAssistantMessageBlock[];
+  content: Array<DisplayAssistantMessageBlock>;
 };
 
 export type DisplayMessage = DisplayUserMessage | DisplayAssistantMessage;

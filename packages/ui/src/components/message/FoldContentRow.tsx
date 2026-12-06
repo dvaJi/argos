@@ -14,9 +14,11 @@ interface FoldContentRowProps {
 }
 const previewText = (block: DisplayAssistantMessageBlock): string => {
   const text = typeof block.content === "string" ? block.content.trim() : "";
-  if (!text) return "";
+  if (!text) {
+    return "";
+  }
   const firstLine = text.split("\n")[0] ?? "";
-  const compact = firstLine.replace(/\s+/g, " ").trim();
+  const compact = firstLine.replaceAll(/\s+/g, " ").trim();
   return compact.length > 120 ? `${compact.slice(0, 119).trimEnd()}…` : compact;
 };
 export const FoldContentRow: FC<FoldContentRowProps> = ({ block, messageId, threadId }) => {

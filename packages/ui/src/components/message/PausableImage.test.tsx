@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +13,9 @@ async function render(element: React.ReactElement) {
   document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () => root.render(element));
-  for (let i = 0; i < 5; i++) await act(async () => await Promise.resolve());
+  for (let i = 0; i < 5; i++) {
+    await act(async () => await Promise.resolve());
+  }
   return {
     container,
     unmount: async () => {
@@ -29,7 +32,7 @@ function setPreference(prefersAnimatedImagesStartPaused: boolean | undefined) {
       : vi.fn<(route: string, input: unknown) => Promise<unknown>>(async () => ({
           prefersAnimatedImagesStartPaused,
         }));
-  (window as unknown as { argos?: unknown }).argos = invoke ? { invoke } : undefined;
+  unsafeCoerce<{ argos?: unknown }>(window).argos = invoke ? { invoke } : undefined;
   return invoke;
 }
 
@@ -194,7 +197,9 @@ describe("PausableImage", () => {
         </>,
       ),
     );
-    for (let i = 0; i < 5; i++) await act(async () => await Promise.resolve());
+    for (let i = 0; i < 5; i++) {
+      await act(async () => await Promise.resolve());
+    }
 
     expect(invoke).toHaveBeenCalledTimes(1);
     expect(invoke).toHaveBeenCalledWith("system.getAnimationSettings", {});
@@ -214,7 +219,9 @@ describe("PausableImage", () => {
         </>,
       ),
     );
-    for (let i = 0; i < 5; i++) await act(async () => await Promise.resolve());
+    for (let i = 0; i < 5; i++) {
+      await act(async () => await Promise.resolve());
+    }
     expect(container.querySelectorAll("canvas")).toHaveLength(4);
     expect(invoke).toHaveBeenCalledTimes(1);
 

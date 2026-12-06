@@ -34,15 +34,17 @@ interface WorktreeSelectorProps {
 const workspaceClient = createWorkspaceClient();
 function abbreviatePath(targetPath: string): string {
   const parts = targetPath.split(/[/\\]/);
-  if (parts.length <= 3) return targetPath;
+  if (parts.length <= 3) {
+    return targetPath;
+  }
   return `…${parts.slice(-3).join("/")}`;
 }
 
 /** Loads branch + worktree data for a repo (module-level: safe for the React Compiler). */
 export async function fetchGitSummary(workspacePath: string): Promise<{
   isRepo: boolean;
-  branches: BranchInfo[];
-  worktrees: WorktreeInfo[];
+  branches: Array<BranchInfo>;
+  worktrees: Array<WorktreeInfo>;
 }> {
   await workspaceClient.registerWorkspace(workspacePath);
   const [branchResult, worktreeList] = await Promise.all([
@@ -69,26 +71,31 @@ async function removeWorktreeViaDaemon(input: {
 }
 
 /** Picks the default base branch: origin default, then any origin, then local default. */
-export function resolveDefaultBaseBranch(branches: BranchInfo[]): { name: string; fromRemote: boolean } | null {
-  if (branches.length === 0) return null;
+export function resolveDefaultBaseBranch(branches: Array<BranchInfo>): { name: string; fromRemote: boolean } | null {
+  if (branches.length === 0) {
+    return null;
+  }
   const defaultRemote = branches.find((b) => b.kind === "remote" && b.isDefault && b.name.startsWith("origin/"));
-  if (defaultRemote)
+  if (defaultRemote) {
     return {
       name: defaultRemote.name.slice("origin/".length),
       fromRemote: true,
     };
+  }
   const anyOrigin = branches.find((b) => b.kind === "remote" && b.name.startsWith("origin/"));
-  if (anyOrigin)
+  if (anyOrigin) {
     return {
       name: anyOrigin.name.slice("origin/".length),
       fromRemote: true,
     };
+  }
   const localDefault = branches.find((b) => b.kind === "local" && b.isDefault);
-  if (localDefault)
+  if (localDefault) {
     return {
       name: localDefault.name,
       fromRemote: false,
     };
+  }
   return null;
 }
 
@@ -100,18 +107,22 @@ export default function WorktreeSelector({ workspacePath, value, onChange, disab
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [branches, setBranches] = useState<BranchInfo[]>([]);
+  const [branches, setBranches] = useState<Array<BranchInfo>>([]);
   const [isRepo, setIsRepo] = useState(true);
-  const [worktrees, setWorktrees] = useState<WorktreeInfo[]>([]);
+  const [worktrees, setWorktrees] = useState<Array<WorktreeInfo>>([]);
   const [removingPath, setRemovingPath] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const loadSeqRef = useRef(0);
   const refresh = async () => {
-    if (!workspacePath) return;
+    if (!workspacePath) {
+      return;
+    }
     const seq = ++loadSeqRef.current;
     setLoading(true);
     const result = await fetchGitSummary(workspacePath).catch(() => null);
-    if (seq !== loadSeqRef.current) return;
+    if (seq !== loadSeqRef.current) {
+      return;
+    }
     if (result) {
       setBranches(result.branches);
       setIsRepo(result.isRepo);
@@ -125,13 +136,17 @@ export default function WorktreeSelector({ workspacePath, value, onChange, disab
     setLoading(false);
   };
   useEffect(() => {
-    if (!open || !workspacePath) return;
+    if (!open || !workspacePath) {
+      return;
+    }
     let cancelled = false;
     void (async () => {
       const seq = ++loadSeqRef.current;
       setLoading(true);
       const result = await fetchGitSummary(workspacePath).catch(() => null);
-      if (cancelled || seq !== loadSeqRef.current) return;
+      if (cancelled || seq !== loadSeqRef.current) {
+        return;
+      }
       if (result) {
         setBranches(result.branches);
         setIsRepo(result.isRepo);
@@ -150,9 +165,13 @@ export default function WorktreeSelector({ workspacePath, value, onChange, disab
   }, [open, workspacePath]);
   const defaultBaseBranch = resolveDefaultBaseBranch(branches);
   useEffect(() => {
-    if (!open || !defaultBaseBranch || value.baseBranch) return;
+    if (!open || !defaultBaseBranch || value.baseBranch) {
+      return;
+    }
     // Only auto-apply default when in New worktree mode (enabled) and no previous reuse
-    if (!value.enabled || value.reuseWorktreePath) return;
+    if (!value.enabled || value.reuseWorktreePath) {
+      return;
+    }
     onChange({
       ...value,
       baseBranch: defaultBaseBranch.name,
@@ -161,8 +180,12 @@ export default function WorktreeSelector({ workspacePath, value, onChange, disab
   }, [open, defaultBaseBranch, value, onChange]);
   const managedWorktrees = worktrees.filter((w) => w.isManaged);
   const mode = ((): "current" | "new" | "previous" => {
-    if (value.reuseWorktreePath) return "previous";
-    if (value.enabled) return "new";
+    if (value.reuseWorktreePath) {
+      return "previous";
+    }
+    if (value.enabled) {
+      return "new";
+    }
     return "current";
   })();
   const baseRefLabel = value.baseBranch ? (value.fromRemote ? `origin/${value.baseBranch}` : value.baseBranch) : "";
@@ -171,8 +194,12 @@ export default function WorktreeSelector({ workspacePath, value, onChange, disab
       const wt = managedWorktrees.find((w) => w.path === value.reuseWorktreePath);
       return wt?.branch ? `Previous · ${wt.branch}` : "Previous worktree";
     }
-    if (mode === "new" && baseRefLabel) return `Worktree · ${baseRefLabel}`;
-    if (mode === "new") return "New worktree";
+    if (mode === "new" && baseRefLabel) {
+      return `Worktree · ${baseRefLabel}`;
+    }
+    if (mode === "new") {
+      return "New worktree";
+    }
     return "Worktree";
   })();
   const handleModeChange = (nextMode: "current" | "new" | "previous" | null) => {
@@ -206,7 +233,9 @@ export default function WorktreeSelector({ workspacePath, value, onChange, disab
   })();
   const filteredBranches = (() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return allBranchesForSearch;
+    if (!q) {
+      return allBranchesForSearch;
+    }
     return allBranchesForSearch.filter((b) => b.name.toLowerCase().includes(q));
   })();
   const handleSelectBranch = (selected: string) => {
@@ -239,7 +268,9 @@ export default function WorktreeSelector({ workspacePath, value, onChange, disab
     });
   };
   const handleRemoveWorktree = async (worktree: WorktreeInfo) => {
-    if (!workspacePath || !worktree.branch) return;
+    if (!workspacePath || !worktree.branch) {
+      return;
+    }
     setRemovingPath(worktree.path);
     const removed = await removeWorktreeViaDaemon({
       workspacePath,
@@ -376,7 +407,7 @@ function WorktreeModeSection({ mode, managedCount, onModeChange }: WorktreeModeS
   );
 }
 interface PreviousWorktreePickerProps {
-  worktrees: WorktreeInfo[];
+  worktrees: Array<WorktreeInfo>;
   selectedPath: string | null | undefined;
   removingPath: string | null;
   onSelect: (worktreePath: string) => void;
@@ -465,7 +496,7 @@ function PreviousWorktreeItem({ worktree, isSelected, isRemoving, onSelect, onRe
   );
 }
 interface BranchPickerSectionProps {
-  branches: BranchInfo[];
+  branches: Array<BranchInfo>;
   selectedValue: string;
   searchQuery: string;
   onSearchQueryChange: (query: string) => void;

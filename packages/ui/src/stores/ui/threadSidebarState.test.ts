@@ -4,8 +4,8 @@ import {
   parseOverrideRecord,
   parseSnoozeRecord,
   pruneLifecycleEntries,
-  type TransitionMaps,
 } from "./threadSidebarState";
+import type { TransitionMaps } from "./threadSidebarState";
 
 const NOW = 1_000_000;
 const empty = (): TransitionMaps => ({ overrideById: {}, workingSinceById: {}, returnedAtById: {}, snoozeById: {} });

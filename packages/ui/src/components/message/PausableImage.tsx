@@ -1,4 +1,5 @@
-import { useEffect, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useState } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 import { Icon } from "@iconify/react";
 import { isGifImage } from "#/lib/animatedImage";
 import { usePrefersPausedAnimatedImages } from "#/stores/animationSettings";
@@ -33,11 +34,15 @@ export function PausableImage({ src, mimeType, alt = "", className, onError }: P
   const showPaused = prefersPaused && playingSrc !== src && isGifImage(src, mimeType);
 
   useEffect(() => {
-    if (!showPaused || !canvas) return;
+    if (!showPaused || !canvas) {
+      return;
+    }
     let cancelled = false;
     const image = new Image();
     image.onload = () => {
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       canvas.width = image.naturalWidth;
       canvas.height = image.naturalHeight;
       // Drawing a GIF paints its first frame. A cross-origin image only taints
@@ -45,7 +50,9 @@ export function PausableImage({ src, mimeType, alt = "", className, onError }: P
       canvas.getContext("2d")?.drawImage(image, 0, 0);
     };
     image.onerror = () => {
-      if (!cancelled) onError?.();
+      if (!cancelled) {
+        onError?.();
+      }
     };
     image.src = src;
     return () => {
@@ -57,13 +64,19 @@ export function PausableImage({ src, mimeType, alt = "", className, onError }: P
   // from the keyboard. Its keydown targets the button itself, so a handler on
   // this component would never see it.
   useEffect(() => {
-    if (!showPaused || !canvas) return;
+    if (!showPaused || !canvas) {
+      return;
+    }
     const host = canvas.closest("button");
-    if (!host) return;
+    if (!host) {
+      return;
+    }
     const previousLabel = host.getAttribute("aria-label");
     host.setAttribute("aria-label", PLAY_LABEL);
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
+      if (event.key !== "Enter" && event.key !== " ") {
+        return;
+      }
       // The default would click the button, opening the full image.
       event.preventDefault();
       event.stopPropagation();
@@ -72,8 +85,11 @@ export function PausableImage({ src, mimeType, alt = "", className, onError }: P
     host.addEventListener("keydown", onKeyDown);
     return () => {
       host.removeEventListener("keydown", onKeyDown);
-      if (previousLabel === null) host.removeAttribute("aria-label");
-      else host.setAttribute("aria-label", previousLabel);
+      if (previousLabel === null) {
+        host.removeAttribute("aria-label");
+      } else {
+        host.setAttribute("aria-label", previousLabel);
+      }
     };
   }, [showPaused, src, canvas]);
 
@@ -87,7 +103,9 @@ export function PausableImage({ src, mimeType, alt = "", className, onError }: P
     setPlayingSrc(src);
   };
   const playFromKeyboard = (event: KeyboardEvent) => {
-    if (event.key === "Enter" || event.key === " ") play(event);
+    if (event.key === "Enter" || event.key === " ") {
+      play(event);
+    }
   };
   // The parent's button is the keyboard control then; this element must not
   // add a second, nested one.

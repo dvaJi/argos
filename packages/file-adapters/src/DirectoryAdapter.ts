@@ -1,6 +1,6 @@
-import * as fs from "fs";
-import path from "path";
-import { DirectoryMetaData } from "@argos/shared/presenter";
+import * as fs from "node:fs";
+import path from "node:path";
+import type { DirectoryMetaData } from "@argos/shared/presenter";
 
 export class DirectoryAdapter {
   dirPath: string;

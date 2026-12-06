@@ -86,12 +86,12 @@ export interface ArgosTapeViewManifest {
   policyVersion: number | null;
   contextBuilderVersion: "legacy-v1";
   latestEntryId: number;
-  anchorEntryIds: number[];
+  anchorEntryIds: Array<number>;
   reconstructionAnchorEntryId?: number | null;
   parentViewId?: string | null;
-  included: ArgosTapeViewEntryRef[];
-  excluded: ArgosTapeViewExcludedRef[];
-  excludedRanges?: ArgosTapeViewExcludedRange[];
+  included: Array<ArgosTapeViewEntryRef>;
+  excluded: Array<ArgosTapeViewExcludedRef>;
+  excludedRanges?: Array<ArgosTapeViewExcludedRange>;
   tokenBudget: ArgosTapeViewTokenBudget;
   hashes: ArgosTapeViewHashes;
   meta: ArgosTapeViewMeta;

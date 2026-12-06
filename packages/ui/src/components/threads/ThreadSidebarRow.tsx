@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState, type MouseEvent } from "react";
+import { memo, useEffect, useRef, useState } from "react";
+import type { MouseEvent } from "react";
 import { Icon } from "@iconify/react";
 import { useAgentStore } from "#/stores/ui/agent";
 import type { UISession } from "#/stores/ui/session";
@@ -27,9 +28,8 @@ import {
   resolveRowStatus,
   resolveSnoozePresets,
   shouldRecede,
-  type ThreadRowStatus,
-  type ThreadSectionId,
 } from "./threadSidebarLogic";
+import type { ThreadRowStatus, ThreadSectionId } from "./threadSidebarLogic";
 
 interface ThreadSidebarRowProps {
   session: UISession;
@@ -150,11 +150,15 @@ function ThreadSidebarRow({
   // set-state-in-effect (adjust-state-during-render).
   if (session.title !== syncedTitle) {
     setSyncedTitle(session.title);
-    if (!editing) setDraftTitle(session.title);
+    if (!editing) {
+      setDraftTitle(session.title);
+    }
   }
 
   useEffect(() => {
-    if (!editing) return;
+    if (!editing) {
+      return;
+    }
     editInputRef.current?.focus();
     editInputRef.current?.select();
   }, [editing]);
@@ -169,7 +173,9 @@ function ThreadSidebarRow({
   const commitRename = () => {
     const nextTitle = draftTitle.trim();
     setEditing(false);
-    if (nextTitle && nextTitle !== session.title) onRename(session, nextTitle);
+    if (nextTitle && nextTitle !== session.title) {
+      onRename(session, nextTitle);
+    }
   };
 
   const stop = (handler: () => void) => (event: MouseEvent) => {
@@ -259,7 +265,9 @@ function ThreadSidebarRow({
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (event.key === "Enter") commitRename();
+        if (event.key === "Enter") {
+          commitRename();
+        }
         if (event.key === "Escape") {
           setDraftTitle(session.title);
           setEditing(false);
@@ -309,7 +317,9 @@ function ThreadSidebarRow({
       data-editing={editing ? "true" : undefined}
       onClick={() => onSelect(session)}
       onKeyDown={(event) => {
-        if (event.target !== event.currentTarget) return;
+        if (event.target !== event.currentTarget) {
+          return;
+        }
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           onSelect(session);

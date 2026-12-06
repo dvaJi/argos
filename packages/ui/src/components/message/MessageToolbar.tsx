@@ -1,4 +1,6 @@
-import { type FC, type MouseEventHandler, type ReactNode, useState, useRef } from "react";
+import { cn } from "#shadcn/lib/utils";
+import { useState, useRef } from "react";
+import type { FC, MouseEventHandler, ReactNode } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
@@ -71,7 +73,7 @@ const ToolbarIconButton = ({
         <Button
           variant="ghost"
           size="icon"
-          className={[TOOLBAR_BUTTON_BASE_CLASS, className].filter(Boolean).join(" ")}
+          className={cn(TOOLBAR_BUTTON_BASE_CLASS, className)}
           onClick={onClick}
           disabled={disabled}
           onMouseDown={onMouseDown}
@@ -172,7 +174,9 @@ export const MessageToolbar: FC<MessageToolbarProps> = ({
       copyImagePressTimer.current = null;
     }
   };
-  if (isCapturingImage) return null;
+  if (isCapturingImage) {
+    return null;
+  }
   return (
     <div
       className={`w-full h-7 text-xs text-muted-foreground items-center justify-between flex flex-row opacity-0 group-hover:opacity-100 transition-opacity duration-[var(--dc-motion-fast)] ease-[var(--dc-ease-out-soft)] ${isAssistant ? "" : "flex-row-reverse"}`}

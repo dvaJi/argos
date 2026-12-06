@@ -8,12 +8,12 @@ interface SourceTab {
 }
 
 interface SkillsSourceTabsProps {
-  skills: SkillMetadata[];
+  skills: Array<SkillMetadata>;
   activeTab: string;
   onTabChange: (tabId: string) => void;
 }
 
-function getSourceTabs(skills: SkillMetadata[]): SourceTab[] {
+function getSourceTabs(skills: Array<SkillMetadata>): Array<SourceTab> {
   const sourceMap = new Map<string, { label: string; count: number }>();
 
   for (const skill of skills) {
@@ -27,14 +27,18 @@ function getSourceTabs(skills: SkillMetadata[]): SourceTab[] {
     }
   }
 
-  const tabs: SourceTab[] = [];
+  const tabs: Array<SourceTab> = [];
   for (const [id, { label, count }] of sourceMap) {
     tabs.push({ id, label, count });
   }
 
   tabs.sort((a, b) => {
-    if (a.id === "builtin" || a.label === "Argos") return -1;
-    if (b.id === "builtin" || b.label === "Argos") return 1;
+    if (a.id === "builtin" || a.label === "Argos") {
+      return -1;
+    }
+    if (b.id === "builtin" || b.label === "Argos") {
+      return 1;
+    }
     return a.label.localeCompare(b.label);
   });
 
@@ -44,7 +48,9 @@ function getSourceTabs(skills: SkillMetadata[]): SourceTab[] {
 export default function SkillsSourceTabs({ skills, activeTab, onTabChange }: SkillsSourceTabsProps) {
   const tabs = getSourceTabs(skills);
 
-  if (tabs.length <= 1) return null;
+  if (tabs.length <= 1) {
+    return null;
+  }
 
   return (
     <div className="flex items-center gap-1 border-b px-4">

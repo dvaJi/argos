@@ -10,14 +10,14 @@ type CatalogProperty = {
   description: string;
   items?: CatalogProperty;
   properties?: Record<string, CatalogProperty>;
-  required?: string[];
-  enum?: (string | number)[];
+  required?: Array<string>;
+  enum?: Array<string | number>;
 };
 
 type CatalogEntry = {
   description: string;
   properties: Record<string, CatalogProperty>;
-  required?: string[];
+  required?: Array<string>;
 };
 
 const PI_TOOL_CATALOG: Record<string, CatalogEntry> = {
@@ -114,7 +114,7 @@ const PI_SERVER = {
   description: "Pi coding-agent built-in tools",
 } as const;
 
-export function getPiToolDefinitions(): MCPToolDefinition[] {
+export function getPiToolDefinitions(): Array<MCPToolDefinition> {
   return Object.entries(PI_TOOL_CATALOG).map(([name, entry]) => ({
     type: "function",
     source: "agent",

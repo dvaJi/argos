@@ -3,7 +3,7 @@ import { usePageCapture } from "#/composables/usePageCapture";
 import type { CaptureOptions } from "./types";
 
 /** Restores display styles for elements hidden during capture (module-scope: safe for the React Compiler). */
-function restoreCaptureOverlays(captureHiddenElementsRef: { current: HTMLElement[] }): void {
+function restoreCaptureOverlays(captureHiddenElementsRef: { current: Array<HTMLElement> }): void {
   for (const element of captureHiddenElementsRef.current) {
     const original = element.dataset.captureOriginalDisplay;
     if (original !== undefined) {
@@ -20,7 +20,7 @@ export function useMessageCapture() {
   const { isCapturing, captureAndCopy } = usePageCapture();
 
   const containerCacheRef = useRef<Element | null>(null);
-  const captureHiddenElementsRef = useRef<HTMLElement[]>([]);
+  const captureHiddenElementsRef = useRef<Array<HTMLElement>>([]);
 
   const getContainer = () => {
     if (!containerCacheRef.current) {
@@ -30,7 +30,7 @@ export function useMessageCapture() {
   };
 
   const hideCaptureOverlays = () => {
-    const elements = Array.from(document.querySelectorAll(".chat-capture-hide")) as HTMLElement[];
+    const elements = Array.from(document.querySelectorAll(".chat-capture-hide")) as Array<HTMLElement>;
     captureHiddenElementsRef.current = elements;
     elements.forEach((element) => {
       element.dataset.captureOriginalDisplay = element.style.display;
@@ -46,11 +46,17 @@ export function useMessageCapture() {
   }, []);
 
   const findUserMessageElement = (parentId: string): HTMLElement | null => {
-    if (!parentId) return null;
+    if (!parentId) {
+      return null;
+    }
     const userMessageSelector = `[data-message-id="${parentId}"]`;
     const element = document.querySelector(userMessageSelector) as HTMLElement | null;
-    if (!element) return null;
-    if (!element.classList.contains("user-message-item")) return null;
+    if (!element) {
+      return null;
+    }
+    if (!element.classList.contains("user-message-item")) {
+      return null;
+    }
     return element;
   };
 
@@ -104,13 +110,19 @@ export function useMessageCapture() {
     height: number;
   } | null => {
     const currentMessageElement = document.querySelector(`[data-message-id="${messageId}"]`) as HTMLElement;
-    if (!currentMessageElement) return null;
+    if (!currentMessageElement) {
+      return null;
+    }
 
     const container = getContainer();
-    if (!container) return null;
+    if (!container) {
+      return null;
+    }
 
     const allMessages = container.querySelectorAll("[data-message-id]");
-    if (allMessages.length === 0) return null;
+    if (allMessages.length === 0) {
+      return null;
+    }
 
     const firstMessage = allMessages[0] as HTMLElement;
     const currentRect = currentMessageElement.getBoundingClientRect();

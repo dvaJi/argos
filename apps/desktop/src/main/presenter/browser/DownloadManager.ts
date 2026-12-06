@@ -1,4 +1,5 @@
-import { session as electronSession, type DownloadItem, type Session, type WebContents } from "electron";
+import { session as electronSession } from "electron";
+import type { DownloadItem, Session, WebContents } from "electron";
 import { nanoid } from "nanoid";
 import type { DownloadInfo } from "@argos/shared/types/browser";
 
@@ -13,7 +14,7 @@ type PendingDownloadRequest = {
 
 export class DownloadManager {
   private downloads = new Map<string, DownloadInfo>();
-  private pendingRequests = new Map<Session, PendingDownloadRequest[]>();
+  private pendingRequests = new Map<Session, Array<PendingDownloadRequest>>();
   private sessionHandlers = new Map<
     Session,
     (event: Electron.Event, item: DownloadItem, webContents: WebContents) => void
@@ -66,7 +67,7 @@ export class DownloadManager {
     });
   }
 
-  listDownloads(): DownloadInfo[] {
+  listDownloads(): Array<DownloadInfo> {
     return Array.from(this.downloads.values());
   }
 
@@ -105,7 +106,9 @@ export class DownloadManager {
 
   private removePendingRequest(session: Session, pendingRequest: PendingDownloadRequest): void {
     const queue = this.pendingRequests.get(session);
-    if (!queue) return;
+    if (!queue) {
+      return;
+    }
 
     const index = queue.indexOf(pendingRequest);
     if (index !== -1) {
@@ -187,7 +190,9 @@ export class DownloadManager {
 
     item.on("updated", (_updateEvent, state) => {
       const existing = this.downloads.get(id);
-      if (!existing) return;
+      if (!existing) {
+        return;
+      }
       existing.receivedBytes = item.getReceivedBytes();
       existing.totalBytes = item.getTotalBytes();
       existing.status = state === "interrupted" ? "failed" : "in-progress";

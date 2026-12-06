@@ -5,9 +5,9 @@ const EMPTY_TELEGRAM_TEXT = "(No text output)";
 
 export const createTelegramDraftId = (): number => Math.max(1, Math.trunc(Math.random() * 2_000_000_000));
 
-export const safeParseAssistantBlocks = (content: string): AssistantMessageBlock[] => {
+export const safeParseAssistantBlocks = (content: string): Array<AssistantMessageBlock> => {
   try {
-    const parsed = JSON.parse(content) as AssistantMessageBlock[] | string;
+    const parsed = JSON.parse(content) as Array<AssistantMessageBlock> | string;
     if (typeof parsed === "string") {
       return [
         {
@@ -33,21 +33,28 @@ export const safeParseAssistantBlocks = (content: string): AssistantMessageBlock
   }
 };
 
-const collectText = (blocks: AssistantMessageBlock[], predicate: (block: AssistantMessageBlock) => boolean): string =>
+const collectText = (
+  blocks: Array<AssistantMessageBlock>,
+  predicate: (block: AssistantMessageBlock) => boolean,
+): string =>
   blocks
-    .filter(predicate)
-    .map((block) => block.content?.trim() ?? "")
-    .filter(Boolean)
+    .flatMap((block) => {
+      if (!predicate(block)) {
+        return [];
+      }
+      const text = block.content?.trim() ?? "";
+      return text ? [text] : [];
+    })
     .join("\n\n")
     .trim();
 
-export const extractTelegramDraftText = (blocks: AssistantMessageBlock[]): string =>
+export const extractTelegramDraftText = (blocks: Array<AssistantMessageBlock>): string =>
   collectText(blocks, (block) => block.type === "content" && typeof block.content === "string");
 
-export const shouldSendTelegramDraft = (blocks: AssistantMessageBlock[]): boolean =>
+export const shouldSendTelegramDraft = (blocks: Array<AssistantMessageBlock>): boolean =>
   Boolean(extractTelegramDraftText(blocks));
 
-export const extractTelegramStreamText = (blocks: AssistantMessageBlock[]): string => {
+export const extractTelegramStreamText = (blocks: Array<AssistantMessageBlock>): string => {
   const preferred = extractTelegramDraftText(blocks);
 
   if (preferred) {
@@ -64,17 +71,17 @@ export const extractTelegramStreamText = (blocks: AssistantMessageBlock[]): stri
   );
 };
 
-export const buildTelegramFinalText = (blocks: AssistantMessageBlock[]): string => {
+export const buildTelegramFinalText = (blocks: Array<AssistantMessageBlock>): string => {
   return extractTelegramStreamText(blocks) || EMPTY_TELEGRAM_TEXT;
 };
 
-export const chunkTelegramText = (text: string, limit: number = TELEGRAM_OUTBOUND_TEXT_LIMIT): string[] => {
+export const chunkTelegramText = (text: string, limit: number = TELEGRAM_OUTBOUND_TEXT_LIMIT): Array<string> => {
   const normalized = text?.trim() || EMPTY_TELEGRAM_TEXT;
   if (normalized.length <= limit) {
     return [normalized];
   }
 
-  const chunks: string[] = [];
+  const chunks: Array<string> = [];
   let remaining = normalized;
 
   while (remaining.length > limit) {

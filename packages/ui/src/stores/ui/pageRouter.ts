@@ -41,10 +41,10 @@ export const initialize = async (options: InitializePageRouterOptions = {}): Pro
     }
 
     pageRouterStore.setState((prev) => ({ ...prev, route: { name: "newThread" } }));
-  } catch (e) {
+  } catch (error) {
     pageRouterStore.setState((prev) => ({
       ...prev,
-      error: String(e),
+      error: String(error),
       route: { name: "newThread" },
     }));
   }
@@ -54,7 +54,7 @@ export const goToNewThread = (options: GoToNewThreadOptions = {}): void => {
   pageRouterStore.setState((prev) => ({
     ...prev,
     route: { name: "newThread" },
-    ...(options.refresh ? { newThreadRefreshKey: prev.newThreadRefreshKey + 1 } : {}),
+    ...(options.refresh && { newThreadRefreshKey: prev.newThreadRefreshKey + 1 }),
   }));
 };
 

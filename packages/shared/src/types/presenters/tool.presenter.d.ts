@@ -8,10 +8,10 @@ import type { PermissionMode } from "../agent-interface";
 import type { AgentPlanSnapshot } from "../agent-plan";
 
 export interface AgentToolAccessContext {
-  enabledMcpServerIds?: string[];
-  enabledPluginIds?: string[];
-  enabledSkillNames?: string[];
-  activeSkillNames?: string[];
+  enabledMcpServerIds?: Array<string>;
+  enabledPluginIds?: Array<string>;
+  enabledSkillNames?: Array<string>;
+  activeSkillNames?: Array<string>;
   agentId?: string;
 }
 
@@ -38,18 +38,18 @@ export interface IToolPresenter {
    * @param context Context for tool definition retrieval
    */
   getAllToolDefinitions(context: {
-    enabledMcpTools?: string[];
-    disabledAgentTools?: string[];
+    enabledMcpTools?: Array<string>;
+    disabledAgentTools?: Array<string>;
     chatMode?: "agent" | "acp agent";
     supportsVision?: boolean;
     agentWorkspacePath?: string | null;
     conversationId?: string;
-    enabledMcpServerIds?: string[];
-    enabledPluginIds?: string[];
-    enabledSkillNames?: string[];
-    activeSkillNames?: string[];
+    enabledMcpServerIds?: Array<string>;
+    enabledPluginIds?: Array<string>;
+    enabledSkillNames?: Array<string>;
+    activeSkillNames?: Array<string>;
     agentId?: string;
-  }): Promise<MCPToolDefinition[]>;
+  }): Promise<Array<MCPToolDefinition>>;
 
   /**
    * Synchronize agent-tool runtime state without rebuilding tool schemas.
@@ -66,7 +66,7 @@ export interface IToolPresenter {
       onProgress?: (update: AgentToolProgressUpdate) => void;
       signal?: AbortSignal;
       permissionMode?: PermissionMode;
-      activeSkillNames?: string[];
+      activeSkillNames?: Array<string>;
     },
   ): Promise<{ content: unknown; rawData: MCPToolResponse }>;
 
@@ -77,7 +77,7 @@ export interface IToolPresenter {
     request: MCPToolCall,
     options?: {
       permissionMode?: PermissionMode;
-      activeSkillNames?: string[];
+      activeSkillNames?: Array<string>;
     },
   ): Promise<{
     needsPermission: true;
@@ -85,7 +85,7 @@ export interface IToolPresenter {
     serverName: string;
     permissionType: "read" | "write" | "all" | "command";
     description: string;
-    paths?: string[];
+    paths?: Array<string>;
     command?: string;
     commandSignature?: string;
     commandInfo?: {
@@ -113,5 +113,5 @@ export interface IToolPresenter {
   /**
    * Build system prompt section for tool-related behavior.
    */
-  buildToolSystemPrompt(context: { conversationId?: string; toolDefinitions?: MCPToolDefinition[] }): string;
+  buildToolSystemPrompt(context: { conversationId?: string; toolDefinitions?: Array<MCPToolDefinition> }): string;
 }

@@ -4,29 +4,30 @@ import {
   TELEGRAM_REMOTE_POLL_TIMEOUT_SEC,
   TELEGRAM_STREAM_POLL_INTERVAL_MS,
   TELEGRAM_TYPING_DELAY_MS,
-  type RemoteDeliverySegment,
-  type RemotePendingInteraction,
-  type TelegramInboundMessage,
-  type TelegramInlineKeyboardMarkup,
-  type TelegramOutboundAction,
-  type TelegramPollerStatusSnapshot,
-  type TelegramTransportTarget,
 } from "../types";
-import { RemoteBindingStore } from "../services/remoteBindingStore";
+import type {
+  RemoteDeliverySegment,
+  RemotePendingInteraction,
+  TelegramInboundMessage,
+  TelegramInlineKeyboardMarkup,
+  TelegramOutboundAction,
+  TelegramPollerStatusSnapshot,
+  TelegramTransportTarget,
+} from "../types";
+import type { RemoteBindingStore } from "../services/remoteBindingStore";
 import { REMOTE_NO_RESPONSE_TEXT } from "../services/remoteBlockRenderer";
-import {
-  RemoteCommandRouter,
-  type RemoteCommandRouteContinuation,
-  type RemoteCommandRouteResult,
-} from "../services/remoteCommandRouter";
+import type { RemoteCommandRouter } from "../services/remoteCommandRouter";
+import type { RemoteCommandRouteContinuation, RemoteCommandRouteResult } from "../services/remoteCommandRouter";
 import type { RemoteConversationExecution } from "../services/remoteConversationRunner";
 import { chunkTelegramText } from "./telegramOutbound";
 import { convertMarkdownToTelegramHtml } from "./telegramMarkdown";
 import { buildTelegramPendingInteractionPrompt } from "./telegramInteractionPrompt";
-import { TelegramApiRequestError, TelegramClient, type TelegramRawUpdate } from "./telegramClient";
-import { TelegramParser } from "./telegramParser";
+import type { TelegramClient } from "./telegramClient";
+import { TelegramApiRequestError } from "./telegramClient";
+import type { TelegramRawUpdate } from "./telegramClient";
+import type { TelegramParser } from "./telegramParser";
 
-const POLL_BACKOFF_MS = [1_000, 2_000, 5_000, 10_000, 30_000] as const;
+const POLL_BACKOFF_MS = [1000, 2000, 5000, 10_000, 30_000] as const;
 const CALLBACK_QUERY_ACK_TIMEOUT_MS = 500;
 
 const sleep = (ms: number, signal?: AbortSignal): Promise<void> => {
@@ -123,7 +124,7 @@ export class TelegramPoller {
 
     while (this.isCurrentRun(runId)) {
       const pollSignal = this.createPollSignal();
-      let updates: TelegramRawUpdate[];
+      let updates: Array<TelegramRawUpdate>;
 
       try {
         await this.ensureBotIdentity();
@@ -464,7 +465,7 @@ export class TelegramPoller {
   private getSnapshotDeliverySegments(
     snapshot: Awaited<ReturnType<RemoteConversationExecution["getSnapshot"]>>,
     sourceMessageId: string | null,
-  ): RemoteDeliverySegment[] {
+  ): Array<RemoteDeliverySegment> {
     if (snapshot.deliverySegments !== undefined) {
       return snapshot.deliverySegments.filter((segment) => segment.text.trim().length > 0);
     }
@@ -473,7 +474,7 @@ export class TelegramPoller {
       return [];
     }
 
-    const segments: RemoteDeliverySegment[] = [];
+    const segments: Array<RemoteDeliverySegment> = [];
     const traceText = snapshot.traceText?.trim() || "";
     const answerText = snapshot.text?.trim() || "";
 
@@ -527,10 +528,10 @@ export class TelegramPoller {
   }
 
   private appendTerminalDeliverySegment(
-    segments: RemoteDeliverySegment[],
+    segments: Array<RemoteDeliverySegment>,
     sourceMessageId: string | null,
     finalText: string,
-  ): RemoteDeliverySegment[] {
+  ): Array<RemoteDeliverySegment> {
     const normalized = finalText.trim();
     if (!sourceMessageId || !normalized) {
       return segments;
@@ -556,7 +557,10 @@ export class TelegramPoller {
     ];
   }
 
-  private isDeliveryStateCompatible(state: TelegramRemoteDeliveryState, segments: RemoteDeliverySegment[]): boolean {
+  private isDeliveryStateCompatible(
+    state: TelegramRemoteDeliveryState,
+    segments: Array<RemoteDeliverySegment>,
+  ): boolean {
     if (segments.length < state.segments.length) {
       return false;
     }
@@ -568,7 +572,7 @@ export class TelegramPoller {
     target: TelegramTransportTarget,
     endpointKey: string,
     state: TelegramRemoteDeliveryState,
-    segments: RemoteDeliverySegment[],
+    segments: Array<RemoteDeliverySegment>,
   ): Promise<TelegramRemoteDeliveryState> {
     if (segments.length === 0) {
       return state;
@@ -602,7 +606,7 @@ export class TelegramPoller {
     const nextChunks = chunkTelegramText(normalized);
 
     if (!existing) {
-      const messageIds: number[] = [];
+      const messageIds: Array<number> = [];
       for (const chunk of nextChunks) {
         messageIds.push(await this.sendChunk(target, chunk));
       }
@@ -623,7 +627,7 @@ export class TelegramPoller {
         .slice(0, Math.max(0, existing.messageIds.length - 1))
         .some((chunk, index) => chunk !== nextChunks[index])
     ) {
-      const messageIds: number[] = [];
+      const messageIds: Array<number> = [];
       for (const chunk of nextChunks) {
         messageIds.push(await this.sendChunk(target, chunk));
       }
@@ -720,7 +724,7 @@ export class TelegramPoller {
 
   private async dispatchOutboundActions(
     target: TelegramTransportTarget,
-    actions: TelegramOutboundAction[],
+    actions: Array<TelegramOutboundAction>,
   ): Promise<void> {
     for (const action of actions) {
       if (action.type === "sendMessage") {

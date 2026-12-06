@@ -1,4 +1,5 @@
 import { readConfig } from "./serverConfig";
+import { unsafeCoerce } from "./lib/coerce";
 
 export const WORKSPACE_CONFIG_STORAGE_KEY = "argos-workspace-config";
 export const WORKSPACE_CONFIG_CHANGED_EVENT = "argos:workspace-config:changed";
@@ -19,7 +20,7 @@ export type WorkspaceEntry = {
   environmentId?: string;
   lastKnownServerVersion?: string;
   lastKnownProtocolVersion?: number;
-  lastKnownCapabilities?: string[];
+  lastKnownCapabilities?: Array<string>;
   lastConnectedAt?: number;
   trustState?: WorkspaceTrustState;
 };
@@ -29,7 +30,7 @@ export type MachineEntry = WorkspaceEntry;
 
 export type WorkspaceConfig = {
   schemaVersion?: number;
-  workspaces: WorkspaceEntry[];
+  workspaces: Array<WorkspaceEntry>;
   activeWorkspaceId: string;
 };
 
@@ -51,7 +52,9 @@ export const DEFAULT_WORKSPACE_CONFIG: WorkspaceConfig = {
 };
 
 function isWorkspaceEntry(value: unknown): value is WorkspaceEntry {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object") {
+    return false;
+  }
   const c = value as Record<string, unknown>;
   return (
     typeof c.id === "string" &&
@@ -76,7 +79,9 @@ function isWorkspaceEntry(value: unknown): value is WorkspaceEntry {
 }
 
 function isWorkspaceConfig(value: unknown): value is WorkspaceConfig {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object") {
+    return false;
+  }
   const c = value as Record<string, unknown>;
   return Array.isArray(c.workspaces) && c.workspaces.every(isWorkspaceEntry) && typeof c.activeWorkspaceId === "string";
 }
@@ -92,7 +97,9 @@ function migrateFromServerConfig(config: WorkspaceConfig): WorkspaceConfig {
         (workspace.mode === "local" ? "managed-local" : workspace.credentialRef ? "paired" : "pairing-required"),
     })),
   };
-  if (normalized.workspaces.length > 1) return normalized;
+  if (normalized.workspaces.length > 1) {
+    return normalized;
+  }
 
   try {
     const legacy = readConfig();
@@ -145,10 +152,10 @@ export function writeWorkspaceConfig(config: WorkspaceConfig): void {
 }
 
 export function subscribeWorkspaceConfig(callback: (config: WorkspaceConfig) => void): () => void {
-  const eventTarget = globalThis as unknown as {
+  const eventTarget = unsafeCoerce<{
     addEventListener?: (type: string, listener: EventListenerOrEventListenerObject) => void;
     removeEventListener?: (type: string, listener: EventListenerOrEventListenerObject) => void;
-  };
+  }>(globalThis);
   if (typeof eventTarget.addEventListener !== "function" || typeof eventTarget.removeEventListener !== "function") {
     return () => {};
   }
@@ -170,8 +177,10 @@ export function subscribeWorkspaceConfig(callback: (config: WorkspaceConfig) => 
 }
 
 export function notifyWorkspaceConfigChanged(): void {
-  const eventTarget = globalThis as unknown as { dispatchEvent?: (event: Event) => boolean };
-  if (typeof eventTarget.dispatchEvent !== "function") return;
+  const eventTarget = unsafeCoerce<{ dispatchEvent?: (event: Event) => boolean }>(globalThis);
+  if (typeof eventTarget.dispatchEvent !== "function") {
+    return;
+  }
   eventTarget.dispatchEvent(new CustomEvent(WORKSPACE_CONFIG_CHANGED_EVENT));
 }
 

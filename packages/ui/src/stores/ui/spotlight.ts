@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import { createSettingsClient } from "#api/SettingsClient";
@@ -5,7 +6,8 @@ import { createSessionClient } from "#api/SessionClient";
 import { enabledAgents } from "./agent";
 import { goToNewThread } from "./pageRouter";
 import { setSelectedAgent } from "./agent";
-import { SETTINGS_NAVIGATION_ITEMS, type SettingsNavigationItem } from "@argos/shared/settingsNavigation";
+import { SETTINGS_NAVIGATION_ITEMS } from "@argos/shared/settingsNavigation";
+import type { SettingsNavigationItem } from "@argos/shared/settingsNavigation";
 import type { HistorySearchHit } from "@argos/shared/presenter";
 
 type SpotlightItemKind = "session" | "message" | "agent" | "setting" | "action";
@@ -34,7 +36,7 @@ export interface SpotlightItem {
   routeParams?: Record<string, string>;
   actionId?: SpotlightActionId;
   agentId?: string | null;
-  keywords?: string[];
+  keywords?: Array<string>;
 }
 
 const MAX_RESULTS = 12;
@@ -43,18 +45,24 @@ const normalizeQuery = (value: string): string => value.trim().toLowerCase();
 
 const scoreTextMatch = (query: string, ...parts: Array<string | null | undefined>): number => {
   const normalizedQuery = normalizeQuery(query);
-  if (!normalizedQuery) return 0;
+  if (!normalizedQuery) {
+    return 0;
+  }
 
   const values = parts
     .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
     .map((part) => part.toLowerCase());
 
   for (const value of values) {
-    if (value.startsWith(normalizedQuery)) return 320;
+    if (value.startsWith(normalizedQuery)) {
+      return 320;
+    }
   }
 
   for (const value of values) {
-    if (value.includes(normalizedQuery)) return 220;
+    if (value.includes(normalizedQuery)) {
+      return 220;
+    }
   }
 
   return 0;
@@ -65,7 +73,7 @@ const actionItems: Array<{
   titleKey: string;
   routeName?: SettingsNavigationItem["routeName"];
   icon: string;
-  keywords: string[];
+  keywords: Array<string>;
 }> = [
   {
     id: "new-chat",
@@ -150,7 +158,7 @@ export const spotlightStore = new Store({
   open: false,
   activationKey: 0,
   query: "",
-  results: [] as SpotlightItem[],
+  results: [] as Array<SpotlightItem>,
   activeIndex: 0,
   loading: false,
   requestSeq: 0,
@@ -159,7 +167,7 @@ export const spotlightStore = new Store({
 
 const hasResults = () => spotlightStore.state.results.length > 0;
 
-const buildRecentSessionItems = (): SpotlightItem[] =>
+const buildRecentSessionItems = (): Array<SpotlightItem> =>
   !external
     ? []
     : [...external.getSessions()]
@@ -177,7 +185,7 @@ const buildRecentSessionItems = (): SpotlightItem[] =>
           updatedAt: session.updatedAt,
         }));
 
-const buildAgentItems = (): SpotlightItem[] =>
+const buildAgentItems = (): Array<SpotlightItem> =>
   enabledAgents().map((agent) => ({
     id: `agent:${agent.id}`,
     kind: "agent" as const,
@@ -190,7 +198,7 @@ const buildAgentItems = (): SpotlightItem[] =>
     ),
   }));
 
-const buildActionItems = (): SpotlightItem[] =>
+const buildActionItems = (): Array<SpotlightItem> =>
   actionItems.map((action) => ({
     id: `action:${action.id}`,
     kind: "action" as const,
@@ -202,7 +210,7 @@ const buildActionItems = (): SpotlightItem[] =>
     keywords: action.keywords,
   }));
 
-const buildDefaultResults = (): SpotlightItem[] =>
+const buildDefaultResults = (): Array<SpotlightItem> =>
   [...buildRecentSessionItems(), ...buildAgentItems().slice(0, 3), ...buildActionItems()]
     .slice(0, MAX_RESULTS)
     .map((item, index) => ({ ...item, score: MAX_RESULTS - index }));
@@ -237,13 +245,17 @@ const toHistoryItem = (hit: HistorySearchHit, normalizedQuery: string): Spotligh
   };
 };
 
-const buildProviderMatches = (normalizedQuery: string): SpotlightItem[] =>
+const buildProviderMatches = (normalizedQuery: string): Array<SpotlightItem> =>
   !external
     ? []
     : external.getSortedProviders().flatMap((provider) => {
-        if (provider.id === "acp") return [];
+        if (provider.id === "acp") {
+          return [];
+        }
         const score = scoreTextMatch(normalizedQuery, provider.name, provider.id, provider.apiType, provider.baseUrl);
-        if (score <= 0) return [];
+        if (score <= 0) {
+          return [];
+        }
         return [
           {
             id: `setting:provider:${provider.id}`,
@@ -261,11 +273,15 @@ const buildProviderMatches = (normalizedQuery: string): SpotlightItem[] =>
         ];
       });
 
-const buildSettingMatches = (normalizedQuery: string): SpotlightItem[] =>
+const buildSettingMatches = (normalizedQuery: string): Array<SpotlightItem> =>
   SETTINGS_NAVIGATION_ITEMS.flatMap((item) => {
-    if (item.routeName === "settings-provider") return [];
+    if (item.routeName === "settings-provider") {
+      return [];
+    }
     const score = scoreTextMatch(normalizedQuery, item.routeName, item.path, ...item.keywords);
-    if (score <= 0) return [];
+    if (score <= 0) {
+      return [];
+    }
     return [
       {
         id: `setting:${item.routeName}`,
@@ -279,22 +295,24 @@ const buildSettingMatches = (normalizedQuery: string): SpotlightItem[] =>
     ];
   });
 
-const buildAgentMatches = (normalizedQuery: string): SpotlightItem[] =>
+const buildAgentMatches = (normalizedQuery: string): Array<SpotlightItem> =>
   buildAgentItems().flatMap((item) => {
     const score = scoreTextMatch(normalizedQuery, item.title, ...(item.keywords ?? []));
     return score > 0 ? [{ ...item, score }] : [];
   });
 
-const buildActionMatches = (normalizedQuery: string): SpotlightItem[] =>
+const buildActionMatches = (normalizedQuery: string): Array<SpotlightItem> =>
   buildActionItems().flatMap((item) => {
     const score = scoreTextMatch(normalizedQuery, item.titleKey, ...(item.keywords ?? []));
     return score > 0 ? [{ ...item, score }] : [];
   });
 
-const sortResults = (items: SpotlightItem[]) =>
+const sortResults = (items: Array<SpotlightItem>) =>
   items
     .toSorted((left, right) => {
-      if (right.score !== left.score) return right.score - left.score;
+      if (right.score !== left.score) {
+        return right.score - left.score;
+      }
       return (right.updatedAt ?? 0) - (left.updatedAt ?? 0);
     })
     .slice(0, MAX_RESULTS);
@@ -306,16 +324,18 @@ const resetActiveIndex = () => {
   }));
 };
 
-function debounce<T extends (...args: unknown[]) => unknown>(fn: T, delay: number): T {
+function debounce<T extends (...args: Array<unknown>) => unknown>(fn: T, delay: number): T {
   let timer: ReturnType<typeof setTimeout> | null = null;
   return ((...args: Parameters<T>) => {
-    if (timer !== null) clearTimeout(timer);
+    if (timer !== null) {
+      clearTimeout(timer);
+    }
     timer = setTimeout(() => fn(...args), delay);
   }) as T;
 }
 
 const runSearch = debounce(
-  (async (rawQuery: string, seq: number): Promise<void> => {
+  unsafeCoerce<(...args: Array<unknown>) => unknown>(async (rawQuery: string, seq: number): Promise<void> => {
     const normalizedQuery = normalizeQuery(rawQuery);
     if (!normalizedQuery) {
       spotlightStore.setState((prev) => ({ ...prev, loading: false, results: buildDefaultResults() }));
@@ -327,7 +347,9 @@ const runSearch = debounce(
       limit: MAX_RESULTS,
     });
 
-    if (seq !== spotlightStore.state.requestSeq) return;
+    if (seq !== spotlightStore.state.requestSeq) {
+      return;
+    }
 
     spotlightStore.setState((prev) => ({
       ...prev,
@@ -341,7 +363,7 @@ const runSearch = debounce(
       ]),
     }));
     resetActiveIndex();
-  }) as unknown as (...args: unknown[]) => unknown,
+  }),
   SEARCH_DEBOUNCE_DELAY,
 );
 
@@ -349,7 +371,9 @@ const navigateToSettings = async (
   routeName?: SettingsNavigationItem["routeName"],
   routeParams?: Record<string, string>,
 ) => {
-  if (!routeName) return;
+  if (!routeName) {
+    return;
+  }
   await settingsClient.openSettings(routeParams ? { routeName, params: routeParams } : { routeName });
 };
 
@@ -374,7 +398,9 @@ const refreshOpenResults = (currentQuery: string) => {
 
 const setQuery = (value: string) => {
   spotlightStore.setState((prev) => ({ ...prev, query: value }));
-  if (!spotlightStore.state.open) return;
+  if (!spotlightStore.state.open) {
+    return;
+  }
   refreshOpenResults(value);
 };
 
@@ -437,7 +463,9 @@ const moveActiveItem = (delta: number) => {
 };
 
 const executeItem = async (item: SpotlightItem | undefined) => {
-  if (!item) return;
+  if (!item) {
+    return;
+  }
 
   closeSpotlight();
 
@@ -491,7 +519,9 @@ const executeItem = async (item: SpotlightItem | undefined) => {
 
 const executeActiveItem = async () => {
   const { activeIndex, results } = spotlightStore.state;
-  if (activeIndex < 0) return;
+  if (activeIndex < 0) {
+    return;
+  }
   await executeItem(results[activeIndex]);
 };
 

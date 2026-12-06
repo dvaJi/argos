@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "./lib/coerce";
 // Web-safe logger. Uses console in the browser/renderer and lazily adopts
 // electron-log in the Electron main process (process.type === "browser") when
 // available. There are intentionally NO top-level electron imports so the web
@@ -10,7 +11,7 @@
 
 function isDev(): boolean {
   try {
-    const meta = import.meta as unknown as { env?: { DEV?: boolean } };
+    const meta = unsafeCoerce<{ env?: { DEV?: boolean } }>(import.meta);
     if (meta.env?.DEV != null) {
       return Boolean(meta.env.DEV);
     }
@@ -37,13 +38,19 @@ const unhookedConsole = {
 };
 
 function ensureElectronLog(): any {
-  if (electronLogReady) return electronLog;
+  if (electronLogReady) {
+    return electronLog;
+  }
   electronLogReady = true;
   try {
     const proc: any = typeof process !== "undefined" ? process : undefined;
-    if (!proc || proc.type !== "browser") return (electronLog = null);
+    if (!proc || proc.type !== "browser") {
+      return (electronLog = null);
+    }
     const requireFn = (globalThis as any).require;
-    if (typeof requireFn !== "function") return (electronLog = null);
+    if (typeof requireFn !== "function") {
+      return (electronLog = null);
+    }
 
     const elog = requireFn("electron-log");
     const electron = requireFn("electron");
@@ -75,7 +82,7 @@ export function setLoggingEnabled(enabled: boolean): void {
   }
 }
 
-const forward = (level: "error" | "warn" | "info" | "verbose" | "debug" | "silly", ...params: unknown[]): void => {
+const forward = (level: "error" | "warn" | "info" | "verbose" | "debug" | "silly", ...params: Array<unknown>): void => {
   const el = ensureElectronLog();
   if (el) {
     el[level](...params);
@@ -94,13 +101,13 @@ const forward = (level: "error" | "warn" | "info" | "verbose" | "debug" | "silly
 
 // Create different level logging functions
 const logger = {
-  error: (...params: unknown[]) => forward("error", ...params),
-  warn: (...params: unknown[]) => forward("warn", ...params),
-  info: (...params: unknown[]) => forward("info", ...params),
-  verbose: (...params: unknown[]) => forward("verbose", ...params),
-  debug: (...params: unknown[]) => forward("debug", ...params),
-  silly: (...params: unknown[]) => forward("silly", ...params),
-  log: (...params: unknown[]) => forward("info", ...params),
+  error: (...params: Array<unknown>) => forward("error", ...params),
+  warn: (...params: Array<unknown>) => forward("warn", ...params),
+  info: (...params: Array<unknown>) => forward("info", ...params),
+  verbose: (...params: Array<unknown>) => forward("verbose", ...params),
+  debug: (...params: Array<unknown>) => forward("debug", ...params),
+  silly: (...params: Array<unknown>) => forward("silly", ...params),
+  log: (...params: Array<unknown>) => forward("info", ...params),
 };
 
 /**
@@ -111,7 +118,7 @@ const logger = {
 export function createLogger(scope: string) {
   const prefix = `[${scope}]`;
 
-  const withScope = (params: unknown[]): unknown[] => {
+  const withScope = (params: Array<unknown>): Array<unknown> => {
     const [first, ...rest] = params;
     if (typeof first === "string") {
       return [`${prefix} ${first}`, ...rest];
@@ -120,13 +127,13 @@ export function createLogger(scope: string) {
   };
 
   return {
-    error: (...params: unknown[]) => logger.error(...withScope(params)),
-    warn: (...params: unknown[]) => logger.warn(...withScope(params)),
-    info: (...params: unknown[]) => logger.info(...withScope(params)),
-    verbose: (...params: unknown[]) => logger.verbose(...withScope(params)),
-    debug: (...params: unknown[]) => logger.debug(...withScope(params)),
-    silly: (...params: unknown[]) => logger.silly(...withScope(params)),
-    log: (...params: unknown[]) => logger.log(...withScope(params)),
+    error: (...params: Array<unknown>) => logger.error(...withScope(params)),
+    warn: (...params: Array<unknown>) => logger.warn(...withScope(params)),
+    info: (...params: Array<unknown>) => logger.info(...withScope(params)),
+    verbose: (...params: Array<unknown>) => logger.verbose(...withScope(params)),
+    debug: (...params: Array<unknown>) => logger.debug(...withScope(params)),
+    silly: (...params: Array<unknown>) => logger.silly(...withScope(params)),
+    log: (...params: Array<unknown>) => logger.log(...withScope(params)),
   };
 }
 
@@ -140,37 +147,37 @@ function hookConsole() {
   }
 
   // Replace console methods
-  console.log = (...args: unknown[]) => {
+  console.log = (...args: Array<unknown>) => {
     if (loggingEnabled || isDev()) {
       logger.info(...args);
     }
   };
 
-  console.error = (...args: unknown[]) => {
+  console.error = (...args: Array<unknown>) => {
     if (loggingEnabled || isDev()) {
       logger.error(...args);
     }
   };
 
-  console.warn = (...args: unknown[]) => {
+  console.warn = (...args: Array<unknown>) => {
     if (loggingEnabled || isDev()) {
       logger.warn(...args);
     }
   };
 
-  console.info = (...args: unknown[]) => {
+  console.info = (...args: Array<unknown>) => {
     if (loggingEnabled || isDev()) {
       logger.info(...args);
     }
   };
 
-  console.debug = (...args: unknown[]) => {
+  console.debug = (...args: Array<unknown>) => {
     if (loggingEnabled || isDev()) {
       logger.debug(...args);
     }
   };
 
-  console.trace = (...args: unknown[]) => {
+  console.trace = (...args: Array<unknown>) => {
     if (loggingEnabled || isDev()) {
       logger.debug(...args);
     }

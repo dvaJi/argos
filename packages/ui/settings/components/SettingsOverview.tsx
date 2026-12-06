@@ -53,7 +53,7 @@ export default function SettingsOverview() {
   const mcpStore = useMcpStore();
   const syncStore = useSyncStore();
   const agentStore = useAgentStore();
-  const [activities, setActivities] = useState<SettingsActivityRecord[]>([]);
+  const [activities, setActivities] = useState<Array<SettingsActivityRecord>>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const usageDashboardRef = useRef<HTMLDivElement>(null);
   const settingsItemLabels = settingsItems.map((item) => ({
@@ -97,7 +97,9 @@ export default function SettingsOverview() {
   ];
   const searchResults = (() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return [];
+    if (!query) {
+      return [];
+    }
     return settingsItemLabels
       .filter((item) => {
         const title = item.title.toLowerCase();
@@ -112,14 +114,18 @@ export default function SettingsOverview() {
     });
   };
   const openActivity = (activity: SettingsActivityRecord) => {
-    if (!activity.routeName) return;
+    if (!activity.routeName) {
+      return;
+    }
     void router.navigate({
       to: `/settings${resolveSettingsNavigationPath(activity.routeName as any, activity.routeParams as Record<string, string> | undefined)}`,
     });
   };
   const openFirstSearchResult = () => {
     const first = searchResults[0];
-    if (first) openRoute(first.routeName);
+    if (first) {
+      openRoute(first.routeName);
+    }
   };
   const getActivityCategoryLabel = (category: SettingsActivityRecord["category"]) =>
     categoryLabels[category] ?? category;
@@ -134,13 +140,19 @@ export default function SettingsOverview() {
         initializeSync(),
         fetchAgents(),
       ]);
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       try {
         const activities = await settingsClient.listRecentActivity(200);
-        if (!cancelled) setActivities(activities);
+        if (!cancelled) {
+          setActivities(activities);
+        }
       } catch (error) {
         console.warn("[SettingsOverview] Failed to load activity:", error);
-        if (!cancelled) setActivities([]);
+        if (!cancelled) {
+          setActivities([]);
+        }
       }
     })();
     return () => {
@@ -161,7 +173,9 @@ export default function SettingsOverview() {
           value={searchQuery}
           placeholder={resolveTitle("settings.overview.searchPlaceholder")}
           onKeyDown={(e) => {
-            if (e.key === "Enter") openFirstSearchResult();
+            if (e.key === "Enter") {
+              openFirstSearchResult();
+            }
           }}
           onChange={(e) => setSearchQuery(e.target.value)}
         />

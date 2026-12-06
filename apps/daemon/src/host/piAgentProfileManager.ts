@@ -8,17 +8,17 @@ export type PiPackageEntry =
   | string
   | {
       source: string;
-      extensions?: string[];
-      skills?: string[];
-      prompts?: string[];
-      themes?: string[];
+      extensions?: Array<string>;
+      skills?: Array<string>;
+      prompts?: Array<string>;
+      themes?: Array<string>;
     };
 
 export interface PiAgentSettings {
-  packages?: PiPackageEntry[];
-  extensions?: string[];
-  skills?: string[];
-  prompts?: string[];
+  packages?: Array<PiPackageEntry>;
+  extensions?: Array<string>;
+  skills?: Array<string>;
+  prompts?: Array<string>;
   defaultProvider?: string;
   defaultModel?: string;
   defaultThinkingLevel?: string;
@@ -34,8 +34,8 @@ export interface PiAgentSettings {
     maxRetries?: number;
     baseDelayMs?: number;
   };
-  trustedProjects?: string[];
-  appliedArgosDefaults?: string[];
+  trustedProjects?: Array<string>;
+  appliedArgosDefaults?: Array<string>;
   [key: string]: unknown;
 }
 
@@ -53,8 +53,8 @@ export interface ManagedAgentSkillRecord {
 const normalizeAgentId = (agentId: string): string => {
   const normalized = agentId
     .trim()
-    .replace(/[^a-zA-Z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replaceAll(/[^a-zA-Z0-9._-]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "");
   if (!normalized) {
     throw new Error("A valid agent id is required for the Pi profile.");
   }
@@ -116,7 +116,7 @@ export class PiAgentProfileManager {
     return profileDir;
   }
 
-  listManagedSkills(agentId: string): ManagedAgentSkillRecord[] {
+  listManagedSkills(agentId: string): Array<ManagedAgentSkillRecord> {
     this.ensureProfile(agentId);
     return this.readManagedSkillsRegistry(agentId);
   }
@@ -139,10 +139,14 @@ export class PiAgentProfileManager {
     const name = this.normalizeSkillName(input.name);
     const description = input.description.trim();
     const instructions = input.instructions.trim();
-    if (!description) throw new Error("A managed skill description is required.");
-    if (!instructions) throw new Error("Managed skill instructions are required.");
+    if (!description) {
+      throw new Error("A managed skill description is required.");
+    }
+    if (!instructions) {
+      throw new Error("Managed skill instructions are required.");
+    }
 
-    const content = `---\nname: ${name}\ndescription: ${JSON.stringify(description.replace(/\r?\n/g, " "))}\n---\n\n${instructions}\n`;
+    const content = `---\nname: ${name}\ndescription: ${JSON.stringify(description.replaceAll(/\r?\n/g, " "))}\n---\n\n${instructions}\n`;
     const sha256 = createHash("sha256").update(content).digest("hex");
     const skillDir = path.join(this.getManagedSkillsDir(agentId), name);
     fs.mkdirSync(skillDir, { recursive: true });
@@ -170,9 +174,13 @@ export class PiAgentProfileManager {
     const name = this.normalizeSkillName(requestedName);
     const skillsRoot = path.resolve(this.getManagedSkillsDir(agentId));
     const skillDir = path.resolve(skillsRoot, name);
-    if (path.dirname(skillDir) !== skillsRoot) throw new Error("Managed skill path escaped its root.");
+    if (path.dirname(skillDir) !== skillsRoot) {
+      throw new Error("Managed skill path escaped its root.");
+    }
     const existed = fs.existsSync(skillDir);
-    if (existed) fs.rmSync(skillDir, { recursive: true, force: true });
+    if (existed) {
+      fs.rmSync(skillDir, { recursive: true, force: true });
+    }
     const registry = this.readManagedSkillsRegistry(agentId).filter((entry) => entry.name !== name);
     this.writeManagedSkillsRegistry(agentId, registry);
     return existed;
@@ -181,16 +189,22 @@ export class PiAgentProfileManager {
   removeProfile(agentId: string): boolean {
     const profileRoot = path.resolve(path.join(this.dataDir, "agents"));
     const profileDir = path.resolve(this.getProfileDir(agentId));
-    if (path.dirname(path.dirname(profileDir)) !== profileRoot) throw new Error("Agent profile path escaped its root.");
+    if (path.dirname(path.dirname(profileDir)) !== profileRoot) {
+      throw new Error("Agent profile path escaped its root.");
+    }
     const existed = fs.existsSync(profileDir);
-    if (existed) fs.rmSync(profileDir, { recursive: true, force: true });
+    if (existed) {
+      fs.rmSync(profileDir, { recursive: true, force: true });
+    }
     return existed;
   }
 
   readSettings(agentId: string): PiAgentSettings {
     this.ensureProfileDirectories(agentId);
     const settingsPath = this.getSettingsPath(agentId);
-    if (!fs.existsSync(settingsPath)) return {};
+    if (!fs.existsSync(settingsPath)) {
+      return {};
+    }
     try {
       const value = JSON.parse(fs.readFileSync(settingsPath, "utf8")) as unknown;
       return value && typeof value === "object" && !Array.isArray(value) ? (value as PiAgentSettings) : {};
@@ -207,16 +221,18 @@ export class PiAgentProfileManager {
     fs.renameSync(temporaryPath, settingsPath);
   }
 
-  listPackages(agentId: string): PiPackageEntry[] {
+  listPackages(agentId: string): Array<PiPackageEntry> {
     this.ensureProfile(agentId);
     const packages = this.readSettings(agentId).packages;
     return Array.isArray(packages) ? packages : [];
   }
 
-  installPackage(agentId: string, entry: PiPackageEntry): PiPackageEntry[] {
+  installPackage(agentId: string, entry: PiPackageEntry): Array<PiPackageEntry> {
     this.ensureProfile(agentId);
     const source = packageSource(entry).trim();
-    if (!source) throw new Error("A Pi package source is required.");
+    if (!source) {
+      throw new Error("A Pi package source is required.");
+    }
     const settings = this.readSettings(agentId);
     const current = Array.isArray(settings.packages) ? settings.packages : [];
     const next = [...current.filter((item) => packageSource(item) !== source), entry];
@@ -224,7 +240,7 @@ export class PiAgentProfileManager {
     return next;
   }
 
-  removePackage(agentId: string, source: string): PiPackageEntry[] {
+  removePackage(agentId: string, source: string): Array<PiPackageEntry> {
     this.ensureProfile(agentId);
     const settings = this.readSettings(agentId);
     const current = Array.isArray(settings.packages) ? settings.packages : [];
@@ -265,7 +281,9 @@ export class PiAgentProfileManager {
     url.searchParams.set("text", terms);
     url.searchParams.set("size", "30");
     const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
-    if (!response.ok) throw new Error(`npm package search failed (${response.status})`);
+    if (!response.ok) {
+      throw new Error(`npm package search failed (${response.status})`);
+    }
     const body = (await response.json()) as { objects?: Array<{ package?: Record<string, any> }> };
     return (body.objects ?? [])
       .map((item) => item.package ?? {})
@@ -287,7 +305,9 @@ export class PiAgentProfileManager {
   private applyArgosDefaults(agentId: string): void {
     const settings = this.readSettings(agentId);
     const applied = Array.isArray(settings.appliedArgosDefaults) ? settings.appliedArgosDefaults : [];
-    if (applied.includes(FFF_DEFAULT_ID)) return;
+    if (applied.includes(FFF_DEFAULT_ID)) {
+      return;
+    }
     const packages = Array.isArray(settings.packages) ? settings.packages : [];
     const nextPackages = packages.some((entry) => packageSource(entry) === FFF_PACKAGE)
       ? packages
@@ -303,7 +323,9 @@ export class PiAgentProfileManager {
     const managedSkillsDir = this.getManagedSkillsDir(agentId);
     const settings = this.readSettings(agentId);
     const skills = Array.isArray(settings.skills) ? settings.skills : [];
-    if (skills.includes(managedSkillsDir)) return;
+    if (skills.includes(managedSkillsDir)) {
+      return;
+    }
     this.writeSettings(agentId, { ...settings, skills: [...skills, managedSkillsDir] });
   }
 
@@ -329,11 +351,13 @@ export class PiAgentProfileManager {
     }
   }
 
-  private readManagedSkillsRegistry(agentId: string): ManagedAgentSkillRecord[] {
+  private readManagedSkillsRegistry(agentId: string): Array<ManagedAgentSkillRecord> {
     const registryPath = this.getManagedSkillsRegistryPath(agentId);
-    if (!fs.existsSync(registryPath)) return [];
+    if (!fs.existsSync(registryPath)) {
+      return [];
+    }
     try {
-      const parsed = JSON.parse(fs.readFileSync(registryPath, "utf8")) as { skills?: ManagedAgentSkillRecord[] };
+      const parsed = JSON.parse(fs.readFileSync(registryPath, "utf8")) as { skills?: Array<ManagedAgentSkillRecord> };
       return Array.isArray(parsed.skills) ? parsed.skills : [];
     } catch (error) {
       // A corrupt registry must not be silently treated as empty: that would let
@@ -346,7 +370,7 @@ export class PiAgentProfileManager {
     }
   }
 
-  private writeManagedSkillsRegistry(agentId: string, skills: ManagedAgentSkillRecord[]): void {
+  private writeManagedSkillsRegistry(agentId: string, skills: Array<ManagedAgentSkillRecord>): void {
     const registryPath = this.getManagedSkillsRegistryPath(agentId);
     fs.mkdirSync(path.dirname(registryPath), { recursive: true });
     const temporaryPath = `${registryPath}.${process.pid}.${Date.now()}.tmp`;

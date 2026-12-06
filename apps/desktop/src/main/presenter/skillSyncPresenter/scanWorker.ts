@@ -10,23 +10,23 @@ type WorkerExternalSkillInfo = {
 };
 
 type WorkerScanResult = Omit<ScanResult, "skills"> & {
-  skills: WorkerExternalSkillInfo[];
+  skills: Array<WorkerExternalSkillInfo>;
 };
 
 type WorkerNewDiscovery = Omit<NewDiscovery, "newSkills"> & {
-  newSkills: WorkerExternalSkillInfo[];
+  newSkills: Array<WorkerExternalSkillInfo>;
 };
 
 type SkillSyncWorkerInput = {
-  tools: ExternalToolConfig[];
+  tools: Array<ExternalToolConfig>;
   projectRoot?: string;
   cache?: ScanCache | null;
-  existingSkillNames?: string[];
+  existingSkillNames?: Array<string>;
 };
 
 type SkillSyncWorkerOutput = {
-  scanResults: WorkerScanResult[];
-  discoveries: WorkerNewDiscovery[];
+  scanResults: Array<WorkerScanResult>;
+  discoveries: Array<WorkerNewDiscovery>;
 };
 
 const SCAN_WORKER_SOURCE = String.raw`
@@ -346,7 +346,7 @@ try {
 }
 `;
 
-const toScanResults = (results: WorkerScanResult[]): ScanResult[] =>
+const toScanResults = (results: Array<WorkerScanResult>): Array<ScanResult> =>
   results.map((result) => ({
     ...result,
     skills: result.skills.map((skill) => ({
@@ -355,7 +355,7 @@ const toScanResults = (results: WorkerScanResult[]): ScanResult[] =>
     })),
   }));
 
-const toDiscoveries = (discoveries: WorkerNewDiscovery[]): NewDiscovery[] =>
+const toDiscoveries = (discoveries: Array<WorkerNewDiscovery>): Array<NewDiscovery> =>
   discoveries.map((discovery) => ({
     ...discovery,
     newSkills: discovery.newSkills.map((skill) => ({
@@ -367,7 +367,7 @@ const toDiscoveries = (discoveries: WorkerNewDiscovery[]): NewDiscovery[] =>
 export async function scanExternalToolsInWorker(
   input: Pick<SkillSyncWorkerInput, "tools" | "projectRoot">,
   signal?: AbortSignal,
-): Promise<ScanResult[]> {
+): Promise<Array<ScanResult>> {
   const output = await runInlineJsonWorker<SkillSyncWorkerInput, SkillSyncWorkerOutput>({
     name: "skill-sync-scan",
     source: SCAN_WORKER_SOURCE,
@@ -384,7 +384,7 @@ export async function scanExternalToolsInWorker(
 export async function scanAndDetectDiscoveriesInWorker(
   input: SkillSyncWorkerInput,
   signal?: AbortSignal,
-): Promise<{ scanResults: ScanResult[]; discoveries: NewDiscovery[] }> {
+): Promise<{ scanResults: Array<ScanResult>; discoveries: Array<NewDiscovery> }> {
   const output = await runInlineJsonWorker<SkillSyncWorkerInput, SkillSyncWorkerOutput>({
     name: "skill-sync-discovery",
     source: SCAN_WORKER_SOURCE,

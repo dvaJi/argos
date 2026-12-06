@@ -1,4 +1,6 @@
-import { type FC, useState, useEffect } from "react";
+import { cn } from "#shadcn/lib/utils";
+import { useState, useEffect } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Badge } from "#shadcn/components/ui/badge";
@@ -41,7 +43,9 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
     setWasOpen(open);
-    if (open) setSelectedToolName("");
+    if (open) {
+      setSelectedToolName("");
+    }
   }
 
   // Re-run the per-tool reset whenever the selected tool changes — adjusted during render.
@@ -86,7 +90,9 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
     validateJson(value, toolName);
   };
   const callTool = async (toolName: string) => {
-    if (!validateJson(localToolInputs[toolName], toolName)) return;
+    if (!validateJson(localToolInputs[toolName], toolName)) {
+      return;
+    }
     try {
       const params = JSON.parse(localToolInputs[toolName]);
       mcpStoreInstance.setState((s) => ({
@@ -124,7 +130,9 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
     } catch {}
   };
   const toolParametersDescription = (() => {
-    if (!selectedTool?.function.parameters?.properties) return [];
+    if (!selectedTool?.function.parameters?.properties) {
+      return [];
+    }
     const properties = selectedTool.function.parameters.properties;
     const required = selectedTool.function.parameters.required || [];
     const requiredSet = new Set(required);
@@ -233,10 +241,10 @@ type McpToolParameterDescription = {
   originalType: string;
   required: boolean;
   annotations: unknown;
-  enum: string[] | null;
+  enum: Array<string> | null;
   items: {
     type?: string;
-    enum?: string[];
+    enum?: Array<string>;
   } | null;
 };
 
@@ -245,7 +253,7 @@ const McpToolTopSelect = ({
   value,
   onValueChange,
 }: {
-  tools: MCPToolDefinition[];
+  tools: Array<MCPToolDefinition>;
   value: string;
   onValueChange: (value: string) => void;
 }) => (
@@ -271,7 +279,7 @@ const McpToolListPanel = ({
   selectedToolName,
   onSelect,
 }: {
-  tools: MCPToolDefinition[];
+  tools: Array<MCPToolDefinition>;
   selectedToolName: string;
   onSelect: (tool: MCPToolDefinition) => void;
 }) => (
@@ -285,10 +293,10 @@ const McpToolListPanel = ({
           <Button
             key={tool.function.name}
             variant="ghost"
-            className={[
+            className={cn(
               "w-full justify-start h-auto p-3 text-left",
               selectedToolName === tool.function.name ? "bg-accent text-accent-foreground" : "",
-            ].join(" ")}
+            )}
             onClick={() => onSelect(tool)}
           >
             <div className="flex items-start space-x-2 w-full">
@@ -309,7 +317,7 @@ const McpToolParametersSection = ({
   expanded,
   onToggle,
 }: {
-  parameters: McpToolParameterDescription[];
+  parameters: Array<McpToolParameterDescription>;
   expanded: boolean;
   onToggle: () => void;
 }) => (
@@ -331,10 +339,10 @@ const McpToolParametersSection = ({
               )}
               <Badge
                 variant={param.type === "enum" || param.type === "array[enum]" ? "default" : "outline"}
-                className={[
+                className={cn(
                   "text-xs px-1 py-0",
                   param.type === "enum" || param.type === "array[enum]" ? "bg-blue-500 text-white" : "",
-                ].join(" ")}
+                )}
               >
                 {param.type === "enum"
                   ? `enum(${param.originalType})`
@@ -394,10 +402,10 @@ const McpToolInputSection = ({
         value={value}
         onChange={(e) => onValueChange(toolName, e.target.value)}
         aria-label="Tool input parameters (JSON)"
-        className={[
+        className={cn(
           "flex h-32 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           hasJsonError ? "border-destructive" : "",
-        ].join(" ")}
+        )}
         placeholder="{}"
       />
       {hasJsonError && <div className="absolute right-3 top-3 text-xs text-destructive">Invalid JSON</div>}

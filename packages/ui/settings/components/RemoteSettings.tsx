@@ -3,9 +3,12 @@ import { createConfigClient } from "#api/ConfigClient";
 import { useRemoteControlPresenter } from "#api/presenterBridge";
 import { useToast } from "#/components/use-toast";
 import type { TelegramRemoteSettings, TelegramPairingSnapshot } from "@argos/shared/presenter";
-import { CHANNELS, type ChannelKey } from "./remote/channelMeta";
-import { ChannelOverviewCard, type ChannelStatus } from "./remote/ChannelOverviewCard";
-import { ChannelConfigPanel, type ChannelConfigHandlers } from "./remote/ChannelConfigPanel";
+import { CHANNELS } from "./remote/channelMeta";
+import type { ChannelKey } from "./remote/channelMeta";
+import { ChannelOverviewCard } from "./remote/ChannelOverviewCard";
+import type { ChannelStatus } from "./remote/ChannelOverviewCard";
+import { ChannelConfigPanel } from "./remote/ChannelConfigPanel";
+import type { ChannelConfigHandlers } from "./remote/ChannelConfigPanel";
 import "./remote/remote-channels.css";
 const configClient = createConfigClient();
 function deriveStatus(
@@ -13,7 +16,9 @@ function deriveStatus(
   telegramSettings: TelegramRemoteSettings | null,
   telegramPairing: TelegramPairingSnapshot | null,
 ): ChannelStatus {
-  if (channel !== "telegram") return "not-configured";
+  if (channel !== "telegram") {
+    return "not-configured";
+  }
   if (telegramSettings?.remoteEnabled) {
     return telegramPairing?.allowedUserIds?.length ? "connected" : "enabled";
   }
@@ -27,10 +32,10 @@ export default function RemoteSettings() {
   const [telegramSettings, setTelegramSettings] = useState<TelegramRemoteSettings | null>(null);
   const [telegramPairing, setTelegramPairing] = useState<TelegramPairingSnapshot | null>(null);
   const [agents, setAgents] = useState<
-    {
+    Array<{
       id: string;
       name: string;
-    }[]
+    }>
   >([]);
   const [saving, setSaving] = useState(false);
   const [pairBusy, setPairBusy] = useState(false);
@@ -56,7 +61,9 @@ export default function RemoteSettings() {
       } catch {
         // leave defaults if the backend has none yet
       }
-      if (!cancelled) setIsLoading(false);
+      if (!cancelled) {
+        setIsLoading(false);
+      }
     };
     void load();
     return () => {
@@ -118,7 +125,9 @@ export default function RemoteSettings() {
   };
   const handleCopyPairCode = async () => {
     const code = telegramPairing?.pairCode;
-    if (!code) return;
+    if (!code) {
+      return;
+    }
     try {
       await navigator.clipboard.writeText(code);
       toast({
@@ -129,7 +138,9 @@ export default function RemoteSettings() {
     }
   };
   const handleTelegramAgentChange = async (agentId: string) => {
-    if (!telegramSettings) return;
+    if (!telegramSettings) {
+      return;
+    }
     const next = {
       ...telegramSettings,
       defaultAgentId: agentId,

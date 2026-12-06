@@ -1,3 +1,3 @@
-import { BaseFileAdapter } from "./BaseFileAdapter";
+import type { BaseFileAdapter } from "./BaseFileAdapter";
 
 export type FileAdapterConstructor = new (filePath: string, maxFileSize: number) => BaseFileAdapter;

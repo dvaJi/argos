@@ -110,7 +110,8 @@ export function normalizeVertexRequestBody(body: unknown): unknown {
 
           return {
             ...declaration,
-            ...(declaration.parameters ? { parameters: normalizeVertexSchemaNode(declaration.parameters) } : {}),
+            ...(typeof declaration.parameters === "object" &&
+              declaration.parameters !== null && { parameters: normalizeVertexSchemaNode(declaration.parameters) }),
           };
         }),
       };

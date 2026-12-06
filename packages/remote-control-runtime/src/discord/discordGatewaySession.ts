@@ -1,7 +1,8 @@
 // Use the global WebSocket (Bun + Node ≥ 22 ship a standard WebSocket global).
 // Avoids the `undici` dependency so the runtime is portable across hosts.
 import type { DiscordRuntimeStatusSnapshot } from "../types";
-import { DiscordApiRequestError, DiscordClient } from "./discordClient";
+import type { DiscordClient } from "./discordClient";
+import { DiscordApiRequestError } from "./discordClient";
 
 type DiscordGatewayPayload = {
   op: number;
@@ -49,7 +50,7 @@ const DISCORD_RECONNECT_OP = 7;
 const DISCORD_INVALID_SESSION_OP = 9;
 const DISCORD_HELLO_OP = 10;
 const DISCORD_HEARTBEAT_ACK_OP = 11;
-const DISCORD_GATEWAY_RECONNECT_BACKOFF_MS = [1_000, 2_000, 5_000, 10_000, 20_000] as const;
+const DISCORD_GATEWAY_RECONNECT_BACKOFF_MS = [1000, 2000, 5000, 10_000, 20_000] as const;
 const DISCORD_GATEWAY_INTENTS =
   (1 << 0) | // GUILDS
   (1 << 9) | // GUILD_MESSAGES

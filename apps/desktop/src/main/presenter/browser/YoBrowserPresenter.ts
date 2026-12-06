@@ -1,22 +1,22 @@
-import { BrowserWindow, WebContents, WebContentsView } from "electron";
-import type { Rectangle } from "electron";
+import { BrowserWindow, WebContentsView } from "electron";
+import type { Rectangle, WebContents } from "electron";
 import { is } from "@electron-toolkit/utils";
 import { nanoid } from "nanoid";
 import { eventBus, SendTarget } from "#/eventbus";
 import { YO_BROWSER_EVENTS } from "#/events";
 import { publishArgosEvent } from "#/routes/publishArgosEvent";
 import logger from "@argos/shared/logger";
-import {
-  BrowserPageStatus,
-  type BrowserPageInfo,
-  type ScreenshotOptions,
-  type YoBrowserActivityAction,
-  type YoBrowserActivityDirection,
-  type YoBrowserActivityKind,
-  type YoBrowserActivityPayload,
-  type YoBrowserActivityPoint,
-  type YoBrowserActivityRect,
-  type YoBrowserStatus,
+import { BrowserPageStatus } from "@argos/shared/types/browser";
+import type {
+  BrowserPageInfo,
+  ScreenshotOptions,
+  YoBrowserActivityAction,
+  YoBrowserActivityDirection,
+  YoBrowserActivityKind,
+  YoBrowserActivityPayload,
+  YoBrowserActivityPoint,
+  YoBrowserActivityRect,
+  YoBrowserStatus,
 } from "@argos/shared/types/browser";
 import type { DownloadInfo, IWindowPresenter, IYoBrowserPresenter } from "@argos/shared/presenter";
 import { BrowserTab as BrowserPage } from "./BrowserTab";
@@ -110,7 +110,7 @@ export class YoBrowserPresenter implements IYoBrowserPresenter {
 
     this.emitOpenRequested(normalizedSessionId, resolvedHostWindowId, url);
 
-    const navigate = () => state.page.navigateUntilDomReady(url, timeoutMs ?? 30000);
+    const navigate = () => state.page.navigateUntilDomReady(url, timeoutMs ?? 30_000);
     if (activitySource === "agent") {
       await this.runAgentActivity(normalizedSessionId, { kind: "navigation", action: "navigate" }, navigate);
     } else {

@@ -1,10 +1,11 @@
-import { type FC, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import type { PendingSessionInputRecord } from "@argos/shared/types/agent-interface";
 interface PendingInputLaneProps {
-  steerItems: PendingSessionInputRecord[];
-  queueItems: PendingSessionInputRecord[];
+  steerItems: Array<PendingSessionInputRecord>;
+  queueItems: Array<PendingSessionInputRecord>;
   activeLimit?: number;
   disableSteerAction?: boolean;
   isGenerating?: boolean;
@@ -16,9 +17,13 @@ interface PendingInputLaneProps {
 }
 const formatPayloadText = (item: PendingSessionInputRecord): string => {
   const text = item.payload.text?.trim();
-  if (text) return text;
+  if (text) {
+    return text;
+  }
   const fileCount = item.payload.files?.length ?? 0;
-  if (fileCount > 0) return `${fileCount} attachment(s)`;
+  if (fileCount > 0) {
+    return `${fileCount} attachment(s)`;
+  }
   return "(empty)";
 };
 const PendingInputLane: FC<PendingInputLaneProps> = ({
@@ -39,7 +44,9 @@ const PendingInputLane: FC<PendingInputLaneProps> = ({
   const [dropSlot, setDropSlot] = useState<number | null>(null);
   const canReorder = Boolean(onMoveQueueItem) && queueItems.length > 1;
   const showLane = steerItems.length > 0 || queueItems.length > 0;
-  if (!showLane) return null;
+  if (!showLane) {
+    return null;
+  }
 
   const endDrag = () => {
     gripPressed.current = false;
@@ -47,17 +54,23 @@ const PendingInputLane: FC<PendingInputLaneProps> = ({
     setDropSlot(null);
   };
   const commitDrop = () => {
-    if (dragId === null || dropSlot === null) return endDrag();
+    if (dragId === null || dropSlot === null) {
+      return endDrag();
+    }
     const from = queueItems.findIndex((item) => item.id === dragId);
     // Removing the item first shifts later slots down by one.
     const to = dropSlot > from ? dropSlot - 1 : dropSlot;
-    if (from !== -1 && to !== from) onMoveQueueItem?.(dragId, to);
+    if (from !== -1 && to !== from) {
+      onMoveQueueItem?.(dragId, to);
+    }
     endDrag();
   };
   const moveBy = (itemId: string, delta: number) => {
     const from = queueItems.findIndex((item) => item.id === itemId);
     const to = from + delta;
-    if (from === -1 || to < 0 || to >= queueItems.length) return;
+    if (from === -1 || to < 0 || to >= queueItems.length) {
+      return;
+    }
     onMoveQueueItem?.(itemId, to);
   };
 
@@ -85,7 +98,9 @@ const PendingInputLane: FC<PendingInputLaneProps> = ({
           data-scrollable="false"
           // The gaps between rows still accept the drop (at the last shown slot).
           onDragOver={(e) => {
-            if (dragId !== null) e.preventDefault();
+            if (dragId !== null) {
+              e.preventDefault();
+            }
           }}
           onDrop={(e) => {
             e.preventDefault();
@@ -149,7 +164,9 @@ const PendingInputLane: FC<PendingInputLaneProps> = ({
                 setDragId(element.id);
               }}
               onDragOver={(e) => {
-                if (dragId === null) return;
+                if (dragId === null) {
+                  return;
+                }
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
                 const rect = e.currentTarget.getBoundingClientRect();

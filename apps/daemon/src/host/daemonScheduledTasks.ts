@@ -1,5 +1,6 @@
 import type { IEventPublisher, ProviderExecutionPort, SessionRepository } from "@argos/backend-core";
-import { ScheduledTasksService, type ScheduledTasksUpsertInput } from "@argos/backend-core";
+import { ScheduledTasksService } from "@argos/backend-core";
+import type { ScheduledTasksUpsertInput } from "@argos/backend-core";
 import type { CreateSessionInput } from "@argos/shared/types/agent-interface";
 import type { DaemonConfigPresenter } from "./daemonConfigPresenter";
 
@@ -59,9 +60,9 @@ export class DaemonScheduledTasks {
         const sessionInput: CreateSessionInput = {
           agentId: input.agentId,
           message: input.message,
-          ...(input.providerId ? { providerId: input.providerId } : {}),
-          ...(input.modelId ? { modelId: input.modelId } : {}),
-          ...(input.systemPrompt ? { generationSettings: { systemPrompt: input.systemPrompt } } : {}),
+          ...(input.providerId && { providerId: input.providerId }),
+          ...(input.modelId && { modelId: input.modelId }),
+          ...(input.systemPrompt && { generationSettings: { systemPrompt: input.systemPrompt } }),
         };
         const session = await deps.sessionRepository.create(sessionInput, -1);
         if (!session?.id) {

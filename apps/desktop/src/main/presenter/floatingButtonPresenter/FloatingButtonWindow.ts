@@ -1,8 +1,9 @@
 import { BrowserWindow, screen } from "electron";
 import { is } from "@electron-toolkit/utils";
-import { FloatingButtonConfig, FloatingButtonState } from "./types";
+import type { FloatingButtonConfig, FloatingButtonState } from "./types";
 import logger from "@argos/shared/logger";
-import { FLOATING_WIDGET_LAYOUT, inferDockSide, type FloatingWidgetDockSide, type WidgetRect } from "./layout";
+import { FLOATING_WIDGET_LAYOUT, inferDockSide } from "./layout";
+import type { FloatingWidgetDockSide, WidgetRect } from "./layout";
 import type { FloatingButtonBounds } from "@argos/shared/types/floating-widget";
 import { resolveUiUrl } from "#/lib/daemonUi";
 import { getPreloadPath } from "#/lib/paths";

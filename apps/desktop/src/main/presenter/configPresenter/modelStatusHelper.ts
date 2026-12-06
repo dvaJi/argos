@@ -35,11 +35,11 @@ export class ModelStatusHelper {
   }
 
   private getStatusKey(providerId: string, modelId: string): string {
-    const formattedModelId = modelId.replace(/\./g, "-");
+    const formattedModelId = modelId.replaceAll(".", "-");
     return `${MODEL_STATUS_KEY_PREFIX}${providerId}_${formattedModelId}`;
   }
 
-  private getRawStoreEntries(): [string, unknown][] | null {
+  private getRawStoreEntries(): Array<[string, unknown]> | null {
     const candidate = this.store as StoreLike<Record<string, unknown>> & {
       store?: Record<string, unknown>;
     };
@@ -102,7 +102,7 @@ export class ModelStatusHelper {
     return finalStatus;
   }
 
-  getBatchModelStatus(providerId: string, modelIds: string[]): Record<string, boolean> {
+  getBatchModelStatus(providerId: string, modelIds: Array<string>): Record<string, boolean> {
     const result: Record<string, boolean> = {};
     const statusSnapshot = this.getStatusSnapshot();
 
@@ -117,8 +117,8 @@ export class ModelStatusHelper {
       return result;
     }
 
-    const uncachedKeys: string[] = [];
-    const uncachedModelIds: string[] = [];
+    const uncachedKeys: Array<string> = [];
+    const uncachedModelIds: Array<string> = [];
 
     for (const modelId of modelIds) {
       const statusKey = this.getStatusKey(providerId, modelId);
@@ -207,7 +207,7 @@ export class ModelStatusHelper {
 
   clearProviderModelStatusCache(providerId: string): void {
     const prefix = `${MODEL_STATUS_KEY_PREFIX}${providerId}_`;
-    const keysToDelete: string[] = [];
+    const keysToDelete: Array<string> = [];
     for (const key of this.cache.keys()) {
       if (key.startsWith(prefix)) {
         keysToDelete.push(key);
@@ -219,7 +219,7 @@ export class ModelStatusHelper {
 
   batchSetModelStatusQuiet(providerId: string, modelStatusMap: Record<string, boolean>): void {
     const persistedStatuses: Record<string, boolean> = {};
-    const updates: { modelId: string; enabled: boolean }[] = [];
+    const updates: Array<{ modelId: string; enabled: boolean }> = [];
 
     for (const [modelId, enabled] of Object.entries(modelStatusMap)) {
       const statusKey = this.getStatusKey(providerId, modelId);

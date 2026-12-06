@@ -20,25 +20,30 @@ const ALLOWED = /^(create[A-Za-z]*Client|getTerminalClient|isBrowserMode|motion)
 
 const SRC = path.resolve(__dirname, "..");
 
-function listSources(dir: string): string[] {
+function listSources(dir: string): Array<string> {
   return readdirSync(dir).flatMap((name) => {
     const full = path.join(dir, name);
-    if (statSync(full).isDirectory()) return listSources(full);
+    if (statSync(full).isDirectory()) {
+      return listSources(full);
+    }
     return /\.(ts|tsx)$/.test(name) && !/\.(test|d)\.tsx?$/.test(name) ? [full] : [];
   });
 }
 
 /** Bodies of `if ($[n] === Symbol.for("react.memo_cache_sentinel")) { ... }`. */
-function sentinelBlocks(code: string): string[] {
-  const blocks: string[] = [];
+function sentinelBlocks(code: string): Array<string> {
+  const blocks: Array<string> = [];
   const marker = /if \(\$\[\d+\] === Symbol\.for\("react\.memo_cache_sentinel"\)\) \{/g;
   for (const match of code.matchAll(marker)) {
     let depth = 1;
     let index = match.index! + match[0].length;
     const start = index;
     while (index < code.length && depth > 0) {
-      if (code[index] === "{") depth += 1;
-      else if (code[index] === "}") depth -= 1;
+      if (code[index] === "{") {
+        depth += 1;
+      } else if (code[index] === "}") {
+        depth -= 1;
+      }
       index += 1;
     }
     blocks.push(topLevel(code.slice(start, index - 1)));
@@ -51,9 +56,15 @@ function topLevel(block: string): string {
   let depth = 0;
   let out = "";
   for (const char of block) {
-    if (char === "{") depth += 1;
-    if (depth === 0) out += char;
-    if (char === "}") depth -= 1;
+    if (char === "{") {
+      depth += 1;
+    }
+    if (depth === 0) {
+      out += char;
+    }
+    if (char === "}") {
+      depth -= 1;
+    }
   }
   return out;
 }
@@ -61,25 +72,31 @@ function topLevel(block: string): string {
 describe("React Compiler store reads", () => {
   it("never caches a zero-argument store read as a constant", async () => {
     const { transform } = await import("oxc-transform-react");
-    const violations: string[] = [];
+    const violations: Array<string> = [];
     for (const file of listSources(SRC)) {
       const source = readFileSync(file, "utf8");
-      if (!/\buse[A-Z]|<[A-Za-z]/.test(source)) continue; // no hooks or JSX: nothing to compile
+      if (!/\buse[A-Z]|<[A-Za-z]/.test(source)) {
+        continue;
+      } // no hooks or JSX: nothing to compile
       const result = await transform(file, source, {
         jsx: { runtime: "automatic" },
         reactCompiler: {},
       });
-      if (result.fatal || !result.code) continue;
+      if (result.fatal || !result.code) {
+        continue;
+      }
       for (const block of sentinelBlocks(result.code)) {
         for (const call of block.matchAll(/=\s*([A-Za-z_$][\w$]*)\(\)/g)) {
           const callee = call[1];
-          if (ALLOWED.test(callee) || /^[A-Z]/.test(callee) || callee === "Symbol") continue;
+          if (ALLOWED.test(callee) || /^[A-Z]/.test(callee) || callee === "Symbol") {
+            continue;
+          }
           violations.push(`${path.relative(SRC, file)}: ${callee}()`);
         }
       }
     }
     expect([...new Set(violations)]).toEqual([]);
-  }, 120_000);
+  });
 
   it("recomputes pending tool interactions on every stream snapshot", async () => {
     // Streaming snapshots mutate the message cache without a messageStore
@@ -96,5 +113,5 @@ describe("React Compiler store reads", () => {
     expect(call).toBeGreaterThan(-1);
     const guard = code.slice(code.lastIndexOf("if (", call), call);
     expect(guard).toContain("streamState.streamRevision");
-  }, 60_000);
+  });
 });

@@ -14,7 +14,7 @@ export interface AgentSessionManager<
 > {
   getOrCreateSession(conversationId: string, agent: TAgentDescriptor, options: TSessionOptions): Promise<TSession>;
   getSession(conversationId: string): TSession | null;
-  listSessions(): TSession[];
+  listSessions(): Array<TSession>;
   clearSession(conversationId: string): Promise<void>;
   clearSessionsByAgent(agentId: string): Promise<void>;
   clearAllSessions(): Promise<void>;
@@ -23,7 +23,7 @@ export interface AgentSessionManager<
 export interface AgentProcessManager<THandle extends AgentProcessHandle = AgentProcessHandle, TDescriptor = string> {
   getConnection(agent: TDescriptor): Promise<THandle>;
   getProcess(agentId: string): THandle | null;
-  listProcesses(): THandle[];
+  listProcesses(): Array<THandle>;
   release(agentId: string): Promise<void>;
   shutdown(): Promise<void>;
 }
@@ -41,7 +41,7 @@ export interface AgentPermissionRequest {
   toolCallId?: string;
   title?: string;
   description?: string;
-  options: AgentPermissionOption[];
+  options: Array<AgentPermissionOption>;
 }
 
 export type AgentPermissionResult = { outcome: "cancelled" } | { outcome: "selected"; optionId: string };

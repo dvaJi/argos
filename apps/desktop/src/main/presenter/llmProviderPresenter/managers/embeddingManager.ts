@@ -1,5 +1,5 @@
-import { LLM_EMBEDDING_ATTRS } from "@argos/shared/presenter";
-import { BaseLLMProvider } from "../baseProvider";
+import type { LLM_EMBEDDING_ATTRS } from "@argos/shared/presenter";
+import type { BaseLLMProvider } from "../baseProvider";
 
 interface EmbeddingManagerOptions {
   getProviderInstance: (providerId: string) => BaseLLMProvider;
@@ -8,7 +8,7 @@ interface EmbeddingManagerOptions {
 export class EmbeddingManager {
   constructor(private readonly options: EmbeddingManagerOptions) {}
 
-  async getEmbeddings(providerId: string, modelId: string, texts: string[]): Promise<number[][]> {
+  async getEmbeddings(providerId: string, modelId: string, texts: Array<string>): Promise<Array<Array<number>>> {
     try {
       const provider = this.options.getProviderInstance(providerId);
       return await provider.getEmbeddings(modelId, texts);

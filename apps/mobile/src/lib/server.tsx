@@ -1,5 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { listAgents, type AgentSummary } from "./agents";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { listAgents } from "./agents";
+import type { AgentSummary } from "./agents";
 import type { ArgosClient } from "./argos";
 import type { StoredConnection } from "./storage";
 import { CHAT_EVENTS } from "./useArgosChat";
@@ -7,7 +9,7 @@ import { CHAT_EVENTS } from "./useArgosChat";
 type ServerContextValue = {
   client: ArgosClient;
   connection: StoredConnection;
-  agents: AgentSummary[];
+  agents: Array<AgentSummary>;
   onDisconnect: () => void;
 };
 
@@ -28,16 +30,18 @@ export function ServerProvider({
   onDisconnect: () => void;
   children: ReactNode;
 }) {
-  const [agents, setAgents] = useState<AgentSummary[]>([]);
+  const [agents, setAgents] = useState<Array<AgentSummary>>([]);
 
   useEffect(() => {
     const load = () => {
       listAgents(client)
         .then(setAgents)
-        .catch(() => {});
+        .catch((error: unknown) => console.error("[background] listAgents failed", error));
     };
     const offStatus = client.onStatus((next) => {
-      if (next === "online") load();
+      if (next === "online") {
+        load();
+      }
     });
     client.connect(CHAT_EVENTS);
     return () => {
@@ -55,6 +59,8 @@ export function ServerProvider({
 
 export function useServer(): ServerContextValue {
   const value = useContext(ServerContext);
-  if (!value) throw new Error("useServer must be used inside ServerProvider.");
+  if (!value) {
+    throw new Error("useServer must be used inside ServerProvider.");
+  }
   return value;
 }

@@ -8,8 +8,8 @@
  * - Exporting skills from Argos to external tools
  */
 
-import * as fs from "fs";
-import * as path from "path";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { app } from "electron";
 import type {
   ISkillSyncPresenter,
@@ -55,7 +55,9 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
    * Initialize the sync presenter - scan for external tools on startup
    */
   async initialize(): Promise<void> {
-    if (this.initialized) return;
+    if (this.initialized) {
+      return;
+    }
     this.initialized = true;
   }
 
@@ -85,7 +87,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
   /**
    * Save scan results to cache
    */
-  async saveScanCache(results: ScanResult[]): Promise<void> {
+  async saveScanCache(results: Array<ScanResult>): Promise<void> {
     const cache: ScanCache = {
       timestamp: new Date().toISOString(),
       tools: results.map((result) => ({
@@ -104,7 +106,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
    * Scan external tools and detect new discoveries by comparing with cache and current skills
    * This is the main method called on app startup
    */
-  async scanAndDetectNewDiscoveries(): Promise<NewDiscovery[]> {
+  async scanAndDetectNewDiscoveries(): Promise<Array<NewDiscovery>> {
     log.info("Starting background scan for new discoveries");
 
     // 1. Get cached scan results
@@ -141,11 +143,11 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
    * Compare scan results with cache and existing skills to find new discoveries
    */
   private compareWithCacheAndSkills(
-    scanResults: ScanResult[],
+    scanResults: Array<ScanResult>,
     cache: ScanCache | null,
     existingSkillNames: Set<string>,
-  ): NewDiscovery[] {
-    const discoveries: NewDiscovery[] = [];
+  ): Array<NewDiscovery> {
+    const discoveries: Array<NewDiscovery> = [];
 
     // Build cache lookup map
     const cacheMap = new Map<string, Set<string>>();
@@ -162,7 +164,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
       }
 
       const cachedSkillNames = cacheMap.get(result.toolId) || new Set<string>();
-      const newSkills: ExternalSkillInfo[] = [];
+      const newSkills: Array<ExternalSkillInfo> = [];
 
       for (const skill of result.skills) {
         // A skill is "new" if:
@@ -192,7 +194,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
    * Get new discoveries by comparing current scan with cache and existing skills
    * Note: This does trigger a scan to get fresh results
    */
-  async getNewDiscoveries(): Promise<NewDiscovery[]> {
+  async getNewDiscoveries(): Promise<Array<NewDiscovery>> {
     const cache = await this.getScanCache();
     const existingSkills = await this.skillPresenter.getMetadataList();
     const existingSkillNames = new Set(existingSkills.map((s) => s.name));
@@ -204,7 +206,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
    * Get both scan results and new discoveries in a single call
    * This is more efficient than calling scanExternalTools and getNewDiscoveries separately
    */
-  async getToolsAndDiscoveries(): Promise<{ tools: ScanResult[]; discoveries: NewDiscovery[] }> {
+  async getToolsAndDiscoveries(): Promise<{ tools: Array<ScanResult>; discoveries: Array<NewDiscovery> }> {
     const cache = await this.getScanCache();
     const existingSkills = await this.skillPresenter.getMetadataList();
     const existingSkillNames = new Set(existingSkills.map((s) => s.name));
@@ -227,7 +229,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
   /**
    * Scan all registered external tools for skills
    */
-  async scanExternalTools(): Promise<ScanResult[]> {
+  async scanExternalTools(): Promise<Array<ScanResult>> {
     eventBus.sendToRenderer(SKILL_SYNC_EVENTS.SCAN_STARTED, SendTarget.ALL_WINDOWS, {});
     const results = await this.scanExternalToolsWithFallback();
     eventBus.sendToRenderer(SKILL_SYNC_EVENTS.SCAN_COMPLETED, SendTarget.ALL_WINDOWS, { results });
@@ -241,7 +243,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
     return toolScanner.scanTool(toolId, this.syncContext.projectRoot);
   }
 
-  private async scanExternalToolsWithFallback(): Promise<ScanResult[]> {
+  private async scanExternalToolsWithFallback(): Promise<Array<ScanResult>> {
     try {
       return await scanExternalToolsInWorker({
         tools: toolScanner.getAllTools(),
@@ -256,7 +258,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
   private async scanAndDetectDiscoveriesWithFallback(
     cache: ScanCache | null,
     existingSkillNames: Set<string>,
-  ): Promise<{ scanResults: ScanResult[]; discoveries: NewDiscovery[] }> {
+  ): Promise<{ scanResults: Array<ScanResult>; discoveries: Array<NewDiscovery> }> {
     try {
       return await scanAndDetectDiscoveriesInWorker({
         tools: toolScanner.getAllTools(),
@@ -281,8 +283,8 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
   /**
    * Preview import operation - parse skills and detect conflicts
    */
-  async previewImport(toolId: string, skillNames: string[]): Promise<ImportPreview[]> {
-    const previews: ImportPreview[] = [];
+  async previewImport(toolId: string, skillNames: Array<string>): Promise<Array<ImportPreview>> {
+    const previews: Array<ImportPreview> = [];
 
     // Security: Validate tool ID
     if (!isValidToolId(toolId)) {
@@ -349,7 +351,10 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
   /**
    * Execute import operation with conflict strategies
    */
-  async executeImport(previews: ImportPreview[], strategies: Record<string, ConflictStrategy>): Promise<SyncResult> {
+  async executeImport(
+    previews: Array<ImportPreview>,
+    strategies: Record<string, ConflictStrategy>,
+  ): Promise<SyncResult> {
     // Security: Validate all strategies
     for (const [skillName, strategy] of Object.entries(strategies)) {
       if (!isValidConflictStrategy(strategy)) {
@@ -465,12 +470,12 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
    * Preview export operation - convert skills and detect conflicts
    */
   async previewExport(
-    skillNames: string[],
+    skillNames: Array<string>,
     targetToolId: string,
     options?: Record<string, unknown>,
-  ): Promise<ExportPreview[]> {
+  ): Promise<Array<ExportPreview>> {
     log.info(`Preview export: skills=${skillNames.join(", ")}, tool=${targetToolId}`);
-    const previews: ExportPreview[] = [];
+    const previews: Array<ExportPreview> = [];
 
     // Security: Validate tool ID
     if (!isValidToolId(targetToolId)) {
@@ -563,7 +568,10 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
   /**
    * Execute export operation with conflict strategies
    */
-  async executeExport(previews: ExportPreview[], strategies: Record<string, ConflictStrategy>): Promise<SyncResult> {
+  async executeExport(
+    previews: Array<ExportPreview>,
+    strategies: Record<string, ConflictStrategy>,
+  ): Promise<SyncResult> {
     // Security: Validate all strategies
     for (const [skillName, strategy] of Object.entries(strategies)) {
       if (!isValidConflictStrategy(strategy)) {
@@ -651,7 +659,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
 
         // Write the file
         log.info(`Writing file, content length: ${preview.convertedContent.length}`);
-        await fs.promises.writeFile(targetPath, preview.convertedContent, "utf-8");
+        await fs.promises.writeFile(targetPath, preview.convertedContent, "utf8");
         log.info(`Successfully exported: ${preview.skillName}`);
 
         result.exported++;
@@ -696,7 +704,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
   /**
    * Get all registered external tools
    */
-  getRegisteredTools(): ExternalToolConfig[] {
+  getRegisteredTools(): Array<ExternalToolConfig> {
     return toolScanner.getAllTools();
   }
 
@@ -742,7 +750,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
       folderPath = path.dirname(skillInfo.path);
     }
 
-    const content = await fs.promises.readFile(filePath, "utf-8");
+    const content = await fs.promises.readFile(filePath, "utf8");
 
     return formatConverter.parseExternal(
       content,
@@ -777,7 +785,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
     const folderPath = skillMeta.skillRoot;
 
     try {
-      const fileContent = await fs.promises.readFile(skillFilePath, "utf-8");
+      const fileContent = await fs.promises.readFile(skillFilePath, "utf8");
       log.info(`Read skill file, length: ${fileContent.length}`);
       return formatConverter.parseExternal(
         fileContent,
@@ -799,14 +807,14 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
 
     // Write SKILL.md
     const skillMdContent = formatConverter.serializeToSkillMd(skill);
-    await fs.promises.writeFile(path.join(tempDir, "SKILL.md"), skillMdContent, "utf-8");
+    await fs.promises.writeFile(path.join(tempDir, "SKILL.md"), skillMdContent, "utf8");
 
     // Write references if any
     if (skill.references && skill.references.length > 0) {
       const refsDir = path.join(tempDir, "references");
       await fs.promises.mkdir(refsDir, { recursive: true });
       for (const ref of skill.references) {
-        await fs.promises.writeFile(path.join(refsDir, ref.name), ref.content, "utf-8");
+        await fs.promises.writeFile(path.join(refsDir, ref.name), ref.content, "utf8");
       }
     }
 
@@ -815,7 +823,7 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
       const scriptsDir = path.join(tempDir, "scripts");
       await fs.promises.mkdir(scriptsDir, { recursive: true });
       for (const script of skill.scripts) {
-        await fs.promises.writeFile(path.join(scriptsDir, script.name), script.content, "utf-8");
+        await fs.promises.writeFile(path.join(scriptsDir, script.name), script.content, "utf8");
       }
     }
 
@@ -925,8 +933,8 @@ export class SkillSyncPresenter implements ISkillSyncPresenter {
   /**
    * Get import warnings for a skill
    */
-  private getImportWarnings(skill: CanonicalSkill, _sourceToolId: string): string[] {
-    const warnings: string[] = [];
+  private getImportWarnings(skill: CanonicalSkill, _sourceToolId: string): Array<string> {
+    const warnings: Array<string> = [];
 
     // Check if source has features that Argos also supports
     // (no warnings needed for import since Argos supports most features)

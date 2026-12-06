@@ -10,7 +10,7 @@ type ImagePreviewInput = {
 type ExtractToolCallImagePreviewsParams = {
   toolName?: string;
   toolArgs?: string;
-  content: string | MCPContentItem[];
+  content: string | Array<MCPContentItem>;
   cacheImage?: (data: string) => Promise<string>;
 };
 
@@ -51,21 +51,41 @@ function inferMimeType(data: string, fallback = "image/png"): string {
   }
 
   const normalized = data.toLowerCase().split(/[?#]/)[0];
-  if (normalized.endsWith(".jpg") || normalized.endsWith(".jpeg")) return "image/jpeg";
-  if (normalized.endsWith(".gif")) return "image/gif";
-  if (normalized.endsWith(".webp")) return "image/webp";
-  if (normalized.endsWith(".bmp")) return "image/bmp";
-  if (normalized.endsWith(".ico")) return "image/x-icon";
-  if (normalized.endsWith(".avif")) return "image/avif";
-  if (normalized.endsWith(".svg")) return "image/svg+xml";
+  if (normalized.endsWith(".jpg") || normalized.endsWith(".jpeg")) {
+    return "image/jpeg";
+  }
+  if (normalized.endsWith(".gif")) {
+    return "image/gif";
+  }
+  if (normalized.endsWith(".webp")) {
+    return "image/webp";
+  }
+  if (normalized.endsWith(".bmp")) {
+    return "image/bmp";
+  }
+  if (normalized.endsWith(".ico")) {
+    return "image/x-icon";
+  }
+  if (normalized.endsWith(".avif")) {
+    return "image/avif";
+  }
+  if (normalized.endsWith(".svg")) {
+    return "image/svg+xml";
+  }
   return fallback;
 }
 
 function isImageReference(value: string): boolean {
   const trimmed = value.trim();
-  if (!trimmed) return false;
-  if (trimmed.startsWith("data:image/")) return true;
-  if (trimmed.startsWith("imgcache://")) return true;
+  if (!trimmed) {
+    return false;
+  }
+  if (trimmed.startsWith("data:image/")) {
+    return true;
+  }
+  if (trimmed.startsWith("imgcache://")) {
+    return true;
+  }
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
     return IMAGE_URL_EXTENSION_PATTERN.test(trimmed);
   }
@@ -108,15 +128,19 @@ function resolveScreenshotMimeType(format: unknown): string {
     return "image/png";
   }
   const normalized = format.trim().toLowerCase();
-  if (normalized === "jpeg" || normalized === "jpg") return "image/jpeg";
-  if (normalized === "webp") return "image/webp";
+  if (normalized === "jpeg" || normalized === "jpg") {
+    return "image/jpeg";
+  }
+  if (normalized === "webp") {
+    return "image/webp";
+  }
   return "image/png";
 }
 
 function extractScreenshotPreview(
   toolName: string | undefined,
   toolArgs: string | undefined,
-  content: string | MCPContentItem[],
+  content: string | Array<MCPContentItem>,
 ): ImagePreviewInput | null {
   if (toolName !== "cdp_send" || typeof content !== "string") {
     return null;
@@ -144,7 +168,7 @@ function extractScreenshotPreview(
   };
 }
 
-function collectJsonImageReferences(value: unknown, output: ImagePreviewInput[]): void {
+function collectJsonImageReferences(value: unknown, output: Array<ImagePreviewInput>): void {
   if (typeof value === "string") {
     const trimmed = value.trim();
     if (isImageReference(trimmed)) {
@@ -171,8 +195,8 @@ function collectJsonImageReferences(value: unknown, output: ImagePreviewInput[])
   }
 }
 
-function extractStringImagePreviews(content: string): ImagePreviewInput[] {
-  const previews: ImagePreviewInput[] = [];
+function extractStringImagePreviews(content: string): Array<ImagePreviewInput> {
+  const previews: Array<ImagePreviewInput> = [];
   const trimmed = content.trim();
 
   if (isImageReference(trimmed)) {
@@ -186,7 +210,7 @@ function extractStringImagePreviews(content: string): ImagePreviewInput[] {
   const matches = trimmed.match(DATA_IMAGE_URL_PATTERN) ?? [];
   for (const match of matches) {
     previews.push({
-      data: match.replace(/\s+/g, ""),
+      data: match.replaceAll(/\s+/g, ""),
       mimeType: inferMimeType(match),
       source: "tool_output",
     });
@@ -200,23 +224,26 @@ function extractStringImagePreviews(content: string): ImagePreviewInput[] {
   return previews;
 }
 
-function extractStructuredImagePreviews(content: MCPContentItem[]): ImagePreviewInput[] {
-  return content
-    .filter((item) => item.type === "image")
-    .map((item) => {
-      const mimeType = item.mimeType || "image/png";
-      return {
+function extractStructuredImagePreviews(content: Array<MCPContentItem>): Array<ImagePreviewInput> {
+  return content.flatMap((item) => {
+    if (item.type !== "image") {
+      return [];
+    }
+    const mimeType = item.mimeType || "image/png";
+    return [
+      {
         data: normalizeImagePayload(item.data, mimeType),
         mimeType,
         source: "mcp_image" as const,
-      };
-    });
+      },
+    ];
+  });
 }
 
 export async function extractToolCallImagePreviews(
   params: ExtractToolCallImagePreviewsParams,
-): Promise<ToolCallImagePreview[]> {
-  const inputs: ImagePreviewInput[] = [];
+): Promise<Array<ToolCallImagePreview>> {
+  const inputs: Array<ImagePreviewInput> = [];
   const screenshotPreview = extractScreenshotPreview(params.toolName, params.toolArgs, params.content);
   if (screenshotPreview) {
     inputs.push(screenshotPreview);
@@ -228,7 +255,7 @@ export async function extractToolCallImagePreviews(
     inputs.push(...extractStringImagePreviews(params.content));
   }
 
-  const previews: ToolCallImagePreview[] = [];
+  const previews: Array<ToolCallImagePreview> = [];
   const seen = new Set<string>();
   for (const input of inputs) {
     const data = await cachePreviewData(input.data, params.cacheImage);
@@ -240,9 +267,9 @@ export async function extractToolCallImagePreviews(
     }
     previews.push({
       id: `${input.source}-${previews.length + 1}`,
-      ...(data ? { data } : {}),
+      ...(data && { data }),
       mimeType: data ? inferMimeType(data, input.mimeType) : input.mimeType,
-      ...(input.title ? { title: input.title } : {}),
+      ...(input.title && { title: input.title }),
       source: input.source,
     });
   }

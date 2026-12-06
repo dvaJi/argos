@@ -4,9 +4,9 @@
  */
 
 import { protocol, app } from "electron";
-import { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
-import path from "path";
-import fs from "fs";
+import type { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
+import path from "node:path";
+import fs from "node:fs";
 import { is } from "@electron-toolkit/utils";
 import { LifecyclePhase } from "@argos/shared/lifecycle";
 

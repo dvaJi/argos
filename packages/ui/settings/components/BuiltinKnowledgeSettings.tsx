@@ -37,7 +37,7 @@ export default function BuiltinKnowledgeSettings({ onShowDetail }: BuiltinKnowle
   const mcpStore = useMcpStore();
   const { toast } = useToast();
   const [isConfigPanelOpen, setIsConfigPanelOpen] = useState(false);
-  const [configs, setConfigs] = useState<BuiltinKnowledgeConfig[]>([]);
+  const [configs, setConfigs] = useState<Array<BuiltinKnowledgeConfig>>([]);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const loadConfigs = async () => {
     try {
@@ -46,17 +46,23 @@ export default function BuiltinKnowledgeSettings({ onShowDetail }: BuiltinKnowle
     } catch {}
   };
   const toggleMcpServer = async () => {
-    if (!mcpStore.mcpEnabled) return;
+    if (!mcpStore.mcpEnabled) {
+      return;
+    }
     await mcpStore.toggleServer("builtinKnowledge");
   };
   const isMcpEnabled = mcpStore.serverStatuses["builtinKnowledge"] || false;
   useEffect(() => {
-    if (!mcpStore.config.ready) return;
+    if (!mcpStore.config.ready) {
+      return;
+    }
     let cancelled = false;
     void (async () => {
       try {
         const list = await configClient.getKnowledgeConfigs();
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setConfigs(list || []);
       } catch {}
     })();
@@ -237,7 +243,9 @@ function CreateKnowledgeDialog({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const handleSave = () => {
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      return;
+    }
     onCreate(name.trim(), description.trim(), "default");
     setName("");
     setDescription("");

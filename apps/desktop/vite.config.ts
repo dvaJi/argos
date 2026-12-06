@@ -1,7 +1,8 @@
 import path from 'node:path'
 import fs from 'node:fs'
-import { resolve } from 'path'
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { resolve } from 'node:path'
+import { defineConfig, loadEnv } from 'vite';
+import type { Plugin } from 'vite';
 import { electronSimple } from 'vite-plugin-electron/multi-env'
 import { createPathAliasPlugin } from './vite-plugins/path-alias.ts'
 
@@ -27,14 +28,14 @@ function electronAssetPlugin(projectRoot: string): Plugin {
     // Only the main process loads images from disk; the preload never uses `?asset`.
     applyToEnvironment: (environment) => environment.name === 'electron_main',
     resolveId(source, importer) {
-      if (!source.endsWith('?asset')) return null
+      if (!source.endsWith('?asset')) {return null}
       const cleanId = source.slice(0, -'?asset'.length)
       const fromDir = importer ? path.dirname(importer) : projectRoot
       const resolved = path.isAbsolute(cleanId) ? cleanId : path.resolve(fromDir, cleanId)
       return `\0argos-asset:${resolved}`
     },
     load(id) {
-      if (!id.startsWith('\0argos-asset:')) return null
+      if (!id.startsWith('\0argos-asset:')) {return null}
       const filePath = id.slice('\0argos-asset:'.length)
       const inPublicDir = filePath.startsWith(publicDir + path.sep) || filePath === publicDir
       if (inPublicDir) {
@@ -62,7 +63,7 @@ export default defineConfig(({ mode }) => {
   const projectRoot = resolve('.')
   const isDev = mode !== 'production'
 
-  function computeExternalDeps(): string[] {
+  function computeExternalDeps(): Array<string> {
     const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'))
     const all = isDev
       ? {

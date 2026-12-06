@@ -14,7 +14,7 @@ type PermissionArgsSection = {
 export type PermissionArgsView = {
   /** Short one-line summary, e.g. "Write src/server/mod.rs (84 lines)". */
   summary?: string;
-  sections: PermissionArgsSection[];
+  sections: Array<PermissionArgsSection>;
 };
 
 function lineCount(value: string): number {
@@ -31,7 +31,9 @@ function str(value: unknown): string | undefined {
 
 export function describePermissionArgs(toolName: string, rawArgs: string): PermissionArgsView {
   const raw = rawArgs.trim();
-  if (!raw) return { sections: [] };
+  if (!raw) {
+    return { sections: [] };
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -44,9 +46,11 @@ export function describePermissionArgs(toolName: string, rawArgs: string): Permi
   if (args && (name === "bash" || name === "powershell")) {
     const command = str(args.command);
     if (command !== undefined) {
-      const sections: PermissionArgsSection[] = [{ label: "Command", code: command }];
+      const sections: Array<PermissionArgsSection> = [{ label: "Command", code: command }];
       const timeout = args.timeout;
-      if (typeof timeout === "number") sections.push({ label: "Timeout", text: `${timeout}s` });
+      if (typeof timeout === "number") {
+        sections.push({ label: "Timeout", text: `${timeout}s` });
+      }
       const lines = lineCount(command);
       return { summary: lines > 1 ? `Run a ${lines}-line command` : "Run a command", sections };
     }
@@ -71,7 +75,9 @@ export function describePermissionArgs(toolName: string, rawArgs: string): Permi
     const sections = edits.flatMap((edit, index) => {
       const oldText = str(edit.oldText) ?? str(edit.old_string);
       const newText = str(edit.newText) ?? str(edit.new_string);
-      if (oldText === undefined || newText === undefined) return [];
+      if (oldText === undefined || newText === undefined) {
+        return [];
+      }
       const suffix = edits.length > 1 ? ` ${index + 1}` : "";
       return [
         { label: `Replace${suffix}`, code: oldText },

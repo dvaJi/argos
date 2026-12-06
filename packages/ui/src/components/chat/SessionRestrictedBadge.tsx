@@ -3,7 +3,9 @@ import { useSessionAgentMode } from "#/composables/chat/useComposerGenerationCon
 
 export default function SessionRestrictedBadge({ sessionId }: { sessionId: string }) {
   const { restricted } = useSessionAgentMode(sessionId);
-  if (!restricted) return null;
+  if (!restricted) {
+    return null;
+  }
   return (
     <div
       className="mx-auto mb-2 flex w-full max-w-4xl items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-900 dark:text-amber-200"

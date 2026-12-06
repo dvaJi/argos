@@ -7,11 +7,8 @@ import {
   pluginsInvokeDesktopActionRoute,
   pluginsListRoute,
 } from "@argos/shared-contracts/routes";
-import {
-  DESKTOP_ONLY_PLUGIN_ACTION_ERROR,
-  type PluginActionResult,
-  type PluginInvokeActionRequest,
-} from "@argos/shared/types/plugin";
+import { DESKTOP_ONLY_PLUGIN_ACTION_ERROR } from "@argos/shared/types/plugin";
+import type { PluginActionResult, PluginInvokeActionRequest } from "@argos/shared/types/plugin";
 import { getArgosBridge } from "./core";
 
 export function createPluginClient(bridge: ArgosBridge = getArgosBridge()) {

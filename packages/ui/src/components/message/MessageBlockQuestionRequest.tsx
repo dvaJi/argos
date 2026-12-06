@@ -1,4 +1,4 @@
-import { type FC } from "react";
+import type { FC } from "react";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
 interface MessageBlockQuestionRequestProps {
   block: DisplayAssistantMessageBlock;
@@ -17,7 +17,7 @@ export const MessageBlockQuestionRequest: FC<MessageBlockQuestionRequestProps> =
   })();
   const options = (() => {
     const raw = block.extra?.questionOptions;
-    let items: unknown[] = [];
+    let items: Array<unknown> = [];
     if (Array.isArray(raw)) {
       items = raw;
     } else if (typeof raw === "string" && raw.trim()) {
@@ -36,14 +36,20 @@ export const MessageBlockQuestionRequest: FC<MessageBlockQuestionRequestProps> =
           label: string;
           description?: string;
         } | null => {
-          if (!option || typeof option !== "object") return null;
+          if (!option || typeof option !== "object") {
+            return null;
+          }
           const candidate = option as {
             label?: unknown;
             description?: unknown;
           };
-          if (typeof candidate.label !== "string") return null;
+          if (typeof candidate.label !== "string") {
+            return null;
+          }
           const label = candidate.label.trim();
-          if (!label) return null;
+          if (!label) {
+            return null;
+          }
           if (typeof candidate.description === "string") {
             const description = candidate.description.trim();
             if (description) {

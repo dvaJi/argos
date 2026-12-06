@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { BrowserWindow } from "electron";
-import { MessageFile } from "../../chat";
-import { ShowResponse } from "ollama";
-import { ShortcutKeySetting } from "#/presenter/configPresenter/shortcutKeySettings";
+import type { BrowserWindow } from "electron";
+import type { MessageFile } from "../../chat";
+import type { ShowResponse } from "ollama";
+import type { ShortcutKeySetting } from "#/presenter/configPresenter/shortcutKeySettings";
 import type { NewApiEndpointType } from "@argos/shared/model";
 import type { FloatingButtonBounds } from "@argos/shared/types/floating-widget";
-import { ApiEndpointType, ModelType } from "@argos/shared/model";
+import type { ApiEndpointType, ModelType } from "@argos/shared/model";
 import type { ImageGenerationOptions } from "../../imageGenerationSettings";
 import type { VideoGenerationOptions } from "../../videoGenerationSettings";
 import type { TtsSettings } from "../../ttsSettings";
@@ -14,7 +14,8 @@ import type { HookTestResult, HooksNotificationsSettings } from "../../hooksNoti
 import type { ScheduledTasksSettings } from "../../scheduledTasks";
 import type { NowledgeMemThread, NowledgeMemExportSummary } from "../nowledgeMem";
 import type { AcpConfigState } from "./llmprovider.presenter";
-import { ProviderChange, ProviderBatchUpdate } from "../../provider-operations";
+import type { ProviderBatchUpdate } from "../../provider-operations";
+import { ProviderChange } from "../../provider-operations";
 import type { AgentSessionLifecycleStatus } from "./agent-provider";
 import type { DatabaseRepairReport, DatabaseSchemaDiagnosis } from "../databaseSchema";
 import type { ISessionPresenter } from "./session.presenter";
@@ -46,7 +47,7 @@ export type SQLITE_MESSAGE = {
   metadata: string; // JSON string of MESSAGE_METADATA
   is_context_edge: number; // 0 or 1
   is_variant: number;
-  variants?: SQLITE_MESSAGE[];
+  variants?: Array<SQLITE_MESSAGE>;
 };
 
 export interface DirectoryMetaData {
@@ -60,9 +61,9 @@ export interface McpClient {
   name: string;
   icon: string;
   isRunning: boolean;
-  tools: MCPToolDefinition[];
-  prompts?: PromptListEntry[];
-  resources?: ResourceListEntry[];
+  tools: Array<MCPToolDefinition>;
+  prompts?: Array<PromptListEntry>;
+  resources?: Array<ResourceListEntry>;
 }
 
 export interface Resource {
@@ -92,7 +93,7 @@ export interface Prompt {
     description: string;
     required: boolean;
   }>;
-  files?: FileItem[]; // Associated files
+  files?: Array<FileItem>; // Associated files
   messages?: Array<{ role: string; content: { text: string } }>; // Added based on getPrompt example
   enabled?: boolean; // Whether enabled
   source?: "local" | "imported" | "builtin"; // Source type
@@ -111,12 +112,12 @@ export interface SystemPrompt {
 export interface PromptListEntry {
   name: string;
   description?: string;
-  arguments?: {
+  arguments?: Array<{
     name: string;
     description?: string;
     required: boolean;
-  }[];
-  files?: FileItem[]; // Associated files
+  }>;
+  files?: Array<FileItem>; // Associated files
   client: {
     name: string;
     icon: string;
@@ -243,7 +244,7 @@ export interface IYoBrowserPresenter {
   clearSandboxData(): Promise<void>;
   shutdown(): Promise<void>;
   readonly toolHandler: {
-    getToolDefinitions(): any[];
+    getToolDefinitions(): Array<any>;
     callTool(toolName: string, args: Record<string, unknown>, conversationId?: string): Promise<string>;
   };
 }
@@ -284,11 +285,11 @@ export interface IWindowPresenter {
   show(windowId?: number, shouldFocus?: boolean): void;
   isMaximized(windowId: number): boolean;
   isMainWindowFocused(windowId: number): boolean;
-  sendToAllWindows(channel: string, ...args: unknown[]): void;
-  sendToWindow(windowId: number, channel: string, ...args: unknown[]): boolean;
-  sendToDefaultWindow(channel: string, switchToTarget?: boolean, ...args: unknown[]): Promise<boolean>;
+  sendToAllWindows(channel: string, ...args: Array<unknown>): void;
+  sendToWindow(windowId: number, channel: string, ...args: Array<unknown>): boolean;
+  sendToDefaultWindow(channel: string, switchToTarget?: boolean, ...args: Array<unknown>): Promise<boolean>;
   openOrFocusSettingsWindow(): Promise<void>;
-  sendToDefaultTab(channel: string, switchToTarget?: boolean, ...args: unknown[]): Promise<boolean>;
+  sendToDefaultTab(channel: string, switchToTarget?: boolean, ...args: Array<unknown>): Promise<boolean>;
   openOrFocusSettingsTab(windowId: number): Promise<void>;
   closeWindow(windowId: number, forceClose?: boolean): Promise<void>;
   isApplicationQuitting(): boolean;
@@ -297,9 +298,9 @@ export interface IWindowPresenter {
   isFloatingChatWindowVisible(): boolean;
   getFloatingChatWindow(): FloatingChatWindow | null;
   getFocusedWindow(): BrowserWindow | undefined;
-  sendToWebContents(webContentsId: number, channel: string, ...args: unknown[]): Promise<boolean>;
-  sendToActiveTab(windowId: number, channel: string, ...args: unknown[]): Promise<boolean>;
-  getAllWindows(): BrowserWindow[];
+  sendToWebContents(webContentsId: number, channel: string, ...args: Array<unknown>): Promise<boolean>;
+  sendToActiveTab(windowId: number, channel: string, ...args: Array<unknown>): Promise<boolean>;
+  getAllWindows(): Array<BrowserWindow>;
   syncWindowTitleBarAppearance(): void;
   toggleFloatingChatWindow(floatingButtonPosition?: {
     x: number;
@@ -324,7 +325,7 @@ export interface ITabPresenter {
   getTabIdByWebContentsId(webContentsId: number): number | undefined;
   getWindowIdByWebContentsId(webContentsId: number): number | undefined;
   getTabWindowId(tabId: number): number | undefined;
-  reorderTabs(windowId: number, tabIds: number[]): Promise<boolean>;
+  reorderTabs(windowId: number, tabIds: Array<number>): Promise<boolean>;
   moveTabToNewWindow(tabId: number, screenX?: number, screenY?: number): Promise<boolean>;
   captureTabArea(tabId: number, rect: { x: number; y: number; width: number; height: number }): Promise<string | null>;
   // Added renderer process Tab event handling methods
@@ -355,7 +356,7 @@ export interface ISQLitePresenter {
   recordSettingsActivity(
     input: import("@argos/shared-contracts/routes").SettingsActivityInput,
   ): Promise<import("@argos/shared-contracts/routes").SettingsActivityRecord>;
-  listSettingsActivity(limit?: number): Promise<import("@argos/shared-contracts/routes").SettingsActivityRecord[]>;
+  listSettingsActivity(limit?: number): Promise<Array<import("@argos/shared-contracts/routes").SettingsActivityRecord>>;
   diagnoseSchema(): Promise<DatabaseSchemaDiagnosis>;
   repairSchema(): Promise<DatabaseRepairReport>;
   clearNewAgentData(): Promise<void>;
@@ -372,9 +373,9 @@ export interface ISQLitePresenter {
   renameConversation(conversationId: string, title: string): Promise<CONVERSATION>;
   getConversation(conversationId: string): Promise<CONVERSATION>;
   updateConversation(conversationId: string, data: Partial<CONVERSATION>): Promise<void>;
-  getConversationList(page: number, pageSize: number): Promise<{ total: number; list: CONVERSATION[] }>;
-  listChildConversationsByParent(parentConversationId: string): Promise<CONVERSATION[]>;
-  listChildConversationsByMessageIds(parentMessageIds: string[]): Promise<CONVERSATION[]>;
+  getConversationList(page: number, pageSize: number): Promise<{ total: number; list: Array<CONVERSATION> }>;
+  listChildConversationsByParent(parentConversationId: string): Promise<Array<CONVERSATION>>;
+  listChildConversationsByMessageIds(parentMessageIds: Array<string>): Promise<Array<CONVERSATION>>;
   getConversationCount(): Promise<number>;
   insertMessage(
     conversationId: string,
@@ -389,15 +390,15 @@ export interface ISQLitePresenter {
     isVariant: number,
   ): Promise<string>;
   queryMessages(conversationId: string): Promise<Array<SQLITE_MESSAGE>>;
-  queryMessageIds(conversationId: string): Promise<string[]>;
+  queryMessageIds(conversationId: string): Promise<Array<string>>;
   deleteAllMessages(): Promise<void>;
   runTransaction(operations: () => void): Promise<void>;
   getDatabase(): any;
 
   // Added message management methods
   getMessage(messageId: string): Promise<SQLITE_MESSAGE | null>;
-  getMessagesByIds(messageIds: string[]): Promise<SQLITE_MESSAGE[]>;
-  getMessageVariants(messageId: string): Promise<SQLITE_MESSAGE[]>;
+  getMessagesByIds(messageIds: Array<string>): Promise<Array<SQLITE_MESSAGE>>;
+  getMessageVariants(messageId: string): Promise<Array<SQLITE_MESSAGE>>;
   updateMessage(
     messageId: string,
     data: {
@@ -412,7 +413,7 @@ export interface ISQLitePresenter {
   deleteMessage(messageId: string): Promise<void>;
   getMaxOrderSeq(conversationId: string): Promise<number>;
   addMessageAttachment(messageId: string, attachmentType: string, attachmentData: string): Promise<void>;
-  getMessageAttachments(messageId: string, type: string): Promise<{ content: string }[]>;
+  getMessageAttachments(messageId: string, type: string): Promise<Array<{ content: string }>>;
   getLastUserMessage(conversationId: string): Promise<SQLITE_MESSAGE | null>;
   getLastAssistantMessage(conversationId: string): Promise<SQLITE_MESSAGE | null>;
   getMainMessageByParentId(conversationId: string, parentId: string): Promise<SQLITE_MESSAGE | null>;
@@ -488,13 +489,13 @@ export type ProviderDbRefreshResult = {
 export interface IConfigPresenter {
   getSetting<T>(key: string): T | undefined;
   setSetting<T>(key: string, value: T): void;
-  getProviders(): LLM_PROVIDER[];
-  setProviders(providers: LLM_PROVIDER[]): void;
+  getProviders(): Array<LLM_PROVIDER>;
+  setProviders(providers: Array<LLM_PROVIDER>): void;
   cleanupLegacyProviderJsonForDatabaseEncryption?(): number;
   getProviderById(id: string): LLM_PROVIDER | undefined;
   setProviderById(id: string, provider: LLM_PROVIDER): void;
-  getProviderModels(providerId: string): MODEL_META[];
-  getDbProviderModels(providerId: string): RENDERER_MODEL_META[];
+  getProviderModels(providerId: string): Array<MODEL_META>;
+  getDbProviderModels(providerId: string): Array<RENDERER_MODEL_META>;
   getCapabilityProviderId?(providerId: string, modelId: string): string;
   supportsReasoningCapability?(providerId: string, modelId: string): boolean;
   getReasoningPortrait?(providerId: string, modelId: string): ReasoningPortrait | null;
@@ -511,10 +512,10 @@ export interface IConfigPresenter {
   getReasoningEffortDefault?(providerId: string, modelId: string): ReasoningEffort | undefined;
   supportsVerbosityCapability?(providerId: string, modelId: string): boolean;
   getVerbosityDefault?(providerId: string, modelId: string): Verbosity | undefined;
-  setProviderModels(providerId: string, models: MODEL_META[]): void;
-  getEnabledProviders(): LLM_PROVIDER[];
+  setProviderModels(providerId: string, models: Array<MODEL_META>): void;
+  getEnabledProviders(): Array<LLM_PROVIDER>;
   getModelDefaultConfig(modelId: string, providerId?: string): ModelConfig;
-  getAllEnabledModels(): Promise<{ providerId: string; models: RENDERER_MODEL_META[] }[]>;
+  getAllEnabledModels(): Promise<Array<{ providerId: string; models: Array<RENDERER_MODEL_META> }>>;
   // Chain of Thought copy settings
   getCopyWithCotEnabled(): boolean;
   setCopyWithCotEnabled(enabled: boolean): void;
@@ -524,7 +525,7 @@ export interface IConfigPresenter {
   getCodeFontFamily(): string;
   setCodeFontFamily(fontFamily?: string | null): void;
   resetFontSettings(): void;
-  getSystemFonts(): Promise<string[]>;
+  getSystemFonts(): Promise<Array<string>>;
   // Floating button settings
   getFloatingButtonEnabled(): boolean;
   setFloatingButtonEnabled(enabled: boolean): void;
@@ -541,8 +542,8 @@ export interface IConfigPresenter {
   getLaunchAtLoginEnabled(): boolean;
   setLaunchAtLoginEnabled(enabled: boolean): void;
   // Custom model management
-  getCustomModels(providerId: string): MODEL_META[];
-  setCustomModels(providerId: string, models: MODEL_META[]): void;
+  getCustomModels(providerId: string): Array<MODEL_META>;
+  setCustomModels(providerId: string, models: Array<MODEL_META>): void;
   addCustomModel(providerId: string, model: MODEL_META): void;
   removeCustomModel(providerId: string, modelId: string): void;
   updateCustomModel(providerId: string, modelId: string, updates: Partial<MODEL_META>): void;
@@ -555,19 +556,19 @@ export interface IConfigPresenter {
   batchSetModelStatus(providerId: string, modelStatusMap: Record<string, boolean>): void;
   batchSetModelStatusQuiet(providerId: string, modelStatusMap: Record<string, boolean>): void;
   // Batch get model status
-  getBatchModelStatus(providerId: string, modelIds: string[]): Record<string, boolean>;
+  getBatchModelStatus(providerId: string, modelIds: Array<string>): Record<string, boolean>;
   // Language settings
   getLanguage(): string;
   setLanguage(language: string): void;
-  getDefaultProviders(): LLM_PROVIDER[];
+  getDefaultProviders(): Array<LLM_PROVIDER>;
   // Proxy settings
   getProxyMode(): string;
   setProxyMode(mode: string): void;
   getCustomProxyUrl(): string;
   setCustomProxyUrl(url: string): void;
   // Custom search engine
-  getCustomSearchEngines(): Promise<SearchEngineTemplate[]>;
-  setCustomSearchEngines(engines: SearchEngineTemplate[]): Promise<void>;
+  getCustomSearchEngines(): Promise<Array<SearchEngineTemplate>>;
+  setCustomSearchEngines(engines: Array<SearchEngineTemplate>): Promise<void>;
   // Search preview settings
   getSearchPreviewEnabled(): Promise<boolean>;
   setSearchPreviewEnabled(enabled: boolean): void;
@@ -618,7 +619,7 @@ export interface IConfigPresenter {
   // MCP configuration related methods
   getMcpServers(): Promise<Record<string, MCPServerConfig>>;
   setMcpServers(servers: Record<string, MCPServerConfig>): Promise<void>;
-  getEnabledMcpServers(): Promise<string[]>;
+  getEnabledMcpServers(): Promise<Array<string>>;
   setMcpServerEnabled(serverName: string, enabled: boolean): Promise<void>;
   getMcpEnabled(): Promise<boolean>;
   setMcpEnabled(enabled: boolean): Promise<void>;
@@ -628,8 +629,8 @@ export interface IConfigPresenter {
   // ACP configuration methods
   getAcpEnabled(): Promise<boolean>;
   setAcpEnabled(enabled: boolean): Promise<void>;
-  listAcpRegistryAgents(): Promise<AcpRegistryAgent[]>;
-  refreshAcpRegistry(force?: boolean): Promise<AcpRegistryAgent[]>;
+  listAcpRegistryAgents(): Promise<Array<AcpRegistryAgent>>;
+  refreshAcpRegistry(force?: boolean): Promise<Array<AcpRegistryAgent>>;
   getAcpRegistryIconMarkup(agentId: string, iconUrl?: string): Promise<string | null>;
   getAcpAgentState(agentId: string): Promise<AcpAgentState | null>;
   setAcpAgentEnabled(agentId: string, enabled: boolean): Promise<void>;
@@ -639,7 +640,7 @@ export interface IConfigPresenter {
   updateAcpAgent(agentId: string): Promise<AcpAgentInstallState>;
   uninstallAcpRegistryAgent(agentId: string): Promise<void>;
   getAcpAgentInstallStatus(agentId: string): Promise<AcpAgentInstallState | null>;
-  listManualAcpAgents(): Promise<AcpManualAgent[]>;
+  listManualAcpAgents(): Promise<Array<AcpManualAgent>>;
   addManualAcpAgent(agent: Omit<AcpManualAgent, "id" | "source"> & { id?: string }): Promise<AcpManualAgent>;
   updateManualAcpAgent(
     agentId: string,
@@ -648,9 +649,9 @@ export interface IConfigPresenter {
   removeManualAcpAgent(agentId: string): Promise<boolean>;
   /** Daemon-owned (session launch resolution); the desktop shell does not implement this. */
   resolveAcpLaunchSpec?(agentId: string, workdir?: string): Promise<AcpResolvedLaunchSpec>;
-  getAcpSharedMcpSelections(): Promise<string[]>;
-  setAcpSharedMcpSelections(mcpIds: string[]): Promise<void>;
-  listAgents(): Promise<Agent[]>;
+  getAcpSharedMcpSelections(): Promise<Array<string>>;
+  setAcpSharedMcpSelections(mcpIds: Array<string>): Promise<void>;
+  listAgents(): Promise<Array<Agent>>;
   getAgent(agentId: string): Promise<Agent | null>;
   getAgentType(agentId: string): Promise<AgentType | null>;
   getArgosAgentConfig(agentId: string): Promise<ArgosAgentConfig | null>;
@@ -666,8 +667,8 @@ export interface IConfigPresenter {
     timeout: number;
   } | null>;
   setNowledgeMemConfig(config: { baseUrl: string; apiKey?: string; timeout: number }): Promise<void>;
-  getAcpAgents(): Promise<AcpAgentConfig[]>;
-  getAgentMcpSelections(agentId: string): Promise<string[]>;
+  getAcpAgents(): Promise<Array<AcpAgentConfig>>;
+  getAgentMcpSelections(agentId: string): Promise<Array<string>>;
   getMcpConfHelper(): any; // Used to get MCP configuration helper
   isKnownModel?(providerId: string, modelId: string): boolean;
   getModelConfig(modelId: string, providerId?: string): ModelConfig;
@@ -693,8 +694,8 @@ export interface IConfigPresenter {
   getTheme(): Promise<string>;
   getCurrentThemeIsDark(): Promise<boolean>;
   getSystemTheme(): Promise<"dark" | "light">;
-  getCustomPrompts(): Promise<Prompt[]>;
-  setCustomPrompts(prompts: Prompt[]): Promise<void>;
+  getCustomPrompts(): Promise<Array<Prompt>>;
+  setCustomPrompts(prompts: Array<Prompt>): Promise<void>;
   addCustomPrompt(prompt: Prompt): Promise<void>;
   updateCustomPrompt(promptId: string, updates: Partial<Prompt>): Promise<void>;
   deleteCustomPrompt(promptId: string): Promise<void>;
@@ -704,8 +705,8 @@ export interface IConfigPresenter {
   resetToDefaultPrompt(): Promise<void>;
   clearSystemPrompt(): Promise<void>;
   // System prompt management
-  getSystemPrompts(): Promise<SystemPrompt[]>;
-  setSystemPrompts(prompts: SystemPrompt[]): Promise<void>;
+  getSystemPrompts(): Promise<Array<SystemPrompt>>;
+  setSystemPrompts(prompts: Array<SystemPrompt>): Promise<void>;
   addSystemPrompt(prompt: SystemPrompt): Promise<void>;
   updateSystemPrompt(promptId: string, updates: Partial<SystemPrompt>): Promise<void>;
   deleteSystemPrompt(promptId: string): Promise<void>;
@@ -717,12 +718,12 @@ export interface IConfigPresenter {
   setShortcutKey(customShortcutKey: ShortcutKeySetting): void;
   resetShortcutKeys(): void;
   // Knowledge base settings
-  getKnowledgeConfigs(): BuiltinKnowledgeConfig[];
-  setKnowledgeConfigs(configs: BuiltinKnowledgeConfig[]): void;
-  diffKnowledgeConfigs(configs: BuiltinKnowledgeConfig[]): {
-    added: BuiltinKnowledgeConfig[];
-    deleted: BuiltinKnowledgeConfig[];
-    updated: BuiltinKnowledgeConfig[];
+  getKnowledgeConfigs(): Array<BuiltinKnowledgeConfig>;
+  setKnowledgeConfigs(configs: Array<BuiltinKnowledgeConfig>): void;
+  diffKnowledgeConfigs(configs: Array<BuiltinKnowledgeConfig>): {
+    added: Array<BuiltinKnowledgeConfig>;
+    deleted: Array<BuiltinKnowledgeConfig>;
+    updated: Array<BuiltinKnowledgeConfig>;
   };
   // NPM Registry related methods
   getNpmRegistryCache?(): any;
@@ -747,7 +748,7 @@ export interface IConfigPresenter {
   updateProviderAtomic(id: string, updates: Partial<LLM_PROVIDER>): boolean;
   addProviderAtomic(provider: LLM_PROVIDER): void;
   removeProviderAtomic(providerId: string): void;
-  reorderProvidersAtomic(providers: LLM_PROVIDER[]): void;
+  reorderProvidersAtomic(providers: Array<LLM_PROVIDER>): void;
   updateProvidersBatch(batchUpdate: ProviderBatchUpdate): void;
   setTraceDebugEnabled(enabled: boolean): void;
 }
@@ -766,7 +767,7 @@ export type RENDERER_MODEL_META = {
   contextLength?: number;
   maxTokens?: number;
   description?: string;
-  supportedEndpointTypes?: NewApiEndpointType[];
+  supportedEndpointTypes?: Array<NewApiEndpointType>;
   endpointType?: NewApiEndpointType;
   ownedBy?: string;
   isFree?: boolean;
@@ -791,7 +792,7 @@ export type MODEL_META = {
   contextLength?: number;
   maxTokens?: number;
   description?: string;
-  supportedEndpointTypes?: NewApiEndpointType[];
+  supportedEndpointTypes?: Array<NewApiEndpointType>;
   endpointType?: NewApiEndpointType;
   ownedBy?: string;
   isFree?: boolean;
@@ -810,15 +811,15 @@ export type LLM_PROVIDER = {
   apiKey: string;
   copilotClientId?: string;
   baseUrl: string;
-  models?: MODEL_META[];
+  models?: Array<MODEL_META>;
   /** When `models` was last fetched from the provider (epoch ms). */
   modelsFetchedAt?: number;
   /** MODEL_LIST_SCHEMA_VERSION of the fetch that produced `models`. */
   modelsSchemaVersion?: number;
-  customModels?: MODEL_META[];
+  customModels?: Array<MODEL_META>;
   enable: boolean;
-  enabledModels?: string[];
-  disabledModels?: string[];
+  enabledModels?: Array<string>;
+  disabledModels?: Array<string>;
   custom?: boolean;
   oauthToken?: string; // OAuth token
   rateLimit?: {
@@ -841,14 +842,14 @@ export type LLM_PROVIDER = {
 };
 
 export type LLM_PROVIDER_BASE = Omit<LLM_PROVIDER, "models" | "customModels" | "enabledModels" | "disabledModels"> & {
-  models?: MODEL_META[];
+  models?: Array<MODEL_META>;
   /** When `models` was last fetched from the provider (epoch ms). */
   modelsFetchedAt?: number;
   /** MODEL_LIST_SCHEMA_VERSION of the fetch that produced `models`. */
   modelsSchemaVersion?: number;
-  customModels?: MODEL_META[];
-  enabledModels?: string[];
-  disabledModels?: string[];
+  customModels?: Array<MODEL_META>;
+  enabledModels?: Array<string>;
+  disabledModels?: Array<string>;
   websites?: {
     official: string;
     apiKey: string;
@@ -934,7 +935,7 @@ export interface AcpDebugRunResult {
   status: "ok" | "error";
   sessionId?: string;
   error?: string;
-  events: AcpDebugEventEntry[];
+  events: Array<AcpDebugEventEntry>;
 }
 
 export interface AcpDiagnosticsCapabilities {
@@ -967,10 +968,10 @@ export interface AcpAgentDiagnostics {
     id: string;
     name?: string;
     type?: string;
-    vars?: AcpAuthEnvVar[];
+    vars?: Array<AcpAuthEnvVar>;
     link?: string | null;
     /** Terminal methods: extra argv for the agent binary login TUI. */
-    args?: string[];
+    args?: Array<string>;
     /** Terminal methods: extra environment for the login TUI. */
     env?: Record<string, string>;
   }>;
@@ -1002,7 +1003,7 @@ export interface AcpAgentProfile {
   id: string;
   name: string;
   command: string;
-  args?: string[];
+  args?: Array<string>;
   env?: Record<string, string>;
 }
 
@@ -1011,31 +1012,31 @@ export interface AcpBuiltinAgent {
   name: string;
   enabled: boolean;
   activeProfileId: string | null;
-  profiles: AcpAgentProfile[];
+  profiles: Array<AcpAgentProfile>;
   /**
    * Selected MCP server names the agent can access (ACP mode).
    * Empty/undefined means no MCP access.
    */
-  mcpSelections?: string[];
+  mcpSelections?: Array<string>;
 }
 
 export interface AcpCustomAgent {
   id: string;
   name: string;
   command: string;
-  args?: string[];
+  args?: Array<string>;
   env?: Record<string, string>;
   enabled: boolean;
   /**
    * Selected MCP server names the agent can access (ACP mode).
    * Empty/undefined means no MCP access.
    */
-  mcpSelections?: string[];
+  mcpSelections?: Array<string>;
 }
 
 export interface AcpStoreData {
-  builtins: AcpBuiltinAgent[];
-  customs: AcpCustomAgent[];
+  builtins: Array<AcpBuiltinAgent>;
+  customs: Array<AcpCustomAgent>;
   enabled: boolean;
   version?: string;
 }
@@ -1044,7 +1045,7 @@ export interface AcpAgentConfig {
   id: string;
   name: string;
   command: string;
-  args?: string[];
+  args?: Array<string>;
   env?: Record<string, string>;
   description?: string;
   icon?: string;
@@ -1062,13 +1063,13 @@ export interface AcpRegistryBinaryDistribution {
    */
   format?: "archive" | "executable";
   cmd: string;
-  args?: string[];
+  args?: Array<string>;
   env?: Record<string, string>;
 }
 
 export interface AcpRegistryPackageDistribution {
   package: string;
-  args?: string[];
+  args?: Array<string>;
   env?: Record<string, string>;
 }
 
@@ -1107,7 +1108,7 @@ export interface AcpRegistryAgent {
   description?: string;
   repository?: string;
   website?: string;
-  authors?: string[];
+  authors?: Array<string>;
   license?: string;
   icon?: string;
   distribution: AcpRegistryDistribution;
@@ -1121,7 +1122,7 @@ export interface AcpManualAgent {
   id: string;
   name: string;
   command: string;
-  args?: string[];
+  args?: Array<string>;
   env?: Record<string, string>;
   enabled: boolean;
   description?: string;
@@ -1135,7 +1136,7 @@ export interface AcpResolvedLaunchSpec {
   distributionType: AcpRegistryDistributionType | "manual";
   version?: string;
   command: string;
-  args: string[];
+  args: Array<string>;
   env: Record<string, string>;
   cwd?: string;
   installDir?: string | null;
@@ -1197,7 +1198,7 @@ export interface ModelScopeMcpSyncResult {
   synced?: number;
   imported: number;
   skipped: number;
-  errors: string[];
+  errors: Array<string>;
 }
 
 export type AWS_BEDROCK_PROVIDER = LLM_PROVIDER & {
@@ -1220,19 +1221,19 @@ export interface AwsBedrockCredential {
 }
 
 export interface ILlmProviderPresenter {
-  setProviders(provider: LLM_PROVIDER[]): void;
-  getProviders(): LLM_PROVIDER[];
+  setProviders(provider: Array<LLM_PROVIDER>): void;
+  getProviders(): Array<LLM_PROVIDER>;
   getProviderById(id: string): LLM_PROVIDER;
   getExistingProviderInstance?(providerId: string): unknown;
-  getModelList(providerId: string): Promise<MODEL_META[]>;
+  getModelList(providerId: string): Promise<Array<MODEL_META>>;
   updateModelStatus(providerId: string, modelId: string, enabled: boolean): Promise<void>;
   addCustomModel(providerId: string, model: Omit<MODEL_META, "providerId" | "isCustom" | "group">): Promise<MODEL_META>;
   removeCustomModel(providerId: string, modelId: string): Promise<boolean>;
   updateCustomModel(providerId: string, modelId: string, updates: Partial<MODEL_META>): Promise<boolean>;
-  getCustomModels(providerId: string): Promise<MODEL_META[]>;
+  getCustomModels(providerId: string): Promise<Array<MODEL_META>>;
   generateCompletion(
     providerId: string,
-    messages: { role: "system" | "user" | "assistant"; content: string }[],
+    messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -1249,15 +1250,15 @@ export interface ILlmProviderPresenter {
   getKeyStatus(providerId: string): Promise<KeyStatus | null>;
   refreshModels(providerId: string): Promise<void>;
   summaryTitles(
-    messages: { role: "system" | "user" | "assistant"; content: string }[],
+    messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
     providerId: string,
     modelId: string,
   ): Promise<string>;
-  listOllamaModels(providerId: string): Promise<OllamaModel[]>;
+  listOllamaModels(providerId: string): Promise<Array<OllamaModel>>;
   showOllamaModelInfo(providerId: string, modelName: string): Promise<ShowResponse>;
-  listOllamaRunningModels(providerId: string): Promise<OllamaModel[]>;
+  listOllamaRunningModels(providerId: string): Promise<Array<OllamaModel>>;
   pullOllamaModels(providerId: string, modelName: string): Promise<boolean>;
-  getEmbeddings(providerId: string, modelId: string, texts: string[]): Promise<number[][]>;
+  getEmbeddings(providerId: string, modelId: string, texts: Array<string>): Promise<Array<Array<number>>>;
   getDimensions(providerId: string, modelId: string): Promise<{ data: LLM_EMBEDDING_ATTRS; errorMsg?: string }>;
   updateProviderRateLimit(providerId: string, enabled: boolean, qpsLimit: number): void;
   getProviderRateLimitStatus(providerId: string): {
@@ -1295,7 +1296,7 @@ export interface ILlmProviderPresenter {
 
   generateCompletionStandalone(
     providerId: string,
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -1336,7 +1337,7 @@ export type CONVERSATION_SETTINGS = {
   providerId: string;
   modelId: string;
   artifacts: 0 | 1;
-  enabledMcpTools?: string[];
+  enabledMcpTools?: Array<string>;
   thinkingBudget?: number;
   reasoningEffort?: ReasoningEffort;
   verbosity?: Verbosity;
@@ -1344,7 +1345,7 @@ export type CONVERSATION_SETTINGS = {
   acpWorkdirMap?: Record<string, string | null>;
   chatMode?: "agent" | "acp agent";
   agentWorkspacePath?: string | null;
-  activeSkills?: string[]; // Activated skills for this conversation
+  activeSkills?: Array<string>; // Activated skills for this conversation
 };
 
 export type ParentSelection = {
@@ -1405,9 +1406,9 @@ export interface IThreadPresenter {
   }): Promise<string>;
 
   // Conversation list and activation status
-  getConversationList(page: number, pageSize: number): Promise<{ total: number; list: CONVERSATION[] }>;
-  listChildConversationsByParent(parentConversationId: string): Promise<CONVERSATION[]>;
-  listChildConversationsByMessageIds(parentMessageIds: string[]): Promise<CONVERSATION[]>;
+  getConversationList(page: number, pageSize: number): Promise<{ total: number; list: Array<CONVERSATION> }>;
+  listChildConversationsByParent(parentConversationId: string): Promise<Array<CONVERSATION>>;
+  listChildConversationsByMessageIds(parentMessageIds: Array<string>): Promise<Array<CONVERSATION>>;
   loadMoreThreads(): Promise<{ hasMore: boolean; total: number }>;
   setActiveConversation(conversationId: string, tabId: number): Promise<void>;
   openConversationInNewTab(payload: {
@@ -1424,24 +1425,24 @@ export interface IThreadPresenter {
   clearAllMessages(conversationId: string): Promise<void>;
 
   // Message operations
-  getMessages(conversationId: string, page: number, pageSize: number): Promise<{ total: number; list: MESSAGE[] }>;
+  getMessages(conversationId: string, page: number, pageSize: number): Promise<{ total: number; list: Array<MESSAGE> }>;
   getMessageThread(
     conversationId: string,
     page: number,
     pageSize: number,
-  ): Promise<{ total: number; messages: MESSAGE[] }>;
+  ): Promise<{ total: number; messages: Array<MESSAGE> }>;
   editMessage(messageId: string, content: string): Promise<MESSAGE>;
   deleteMessage(messageId: string): Promise<void>;
   getMessage(messageId: string): Promise<MESSAGE>;
-  getMessageVariants(messageId: string): Promise<MESSAGE[]>;
+  getMessageVariants(messageId: string): Promise<Array<MESSAGE>>;
   updateMessageStatus(messageId: string, status: MESSAGE_STATUS): Promise<void>;
   updateMessageMetadata(messageId: string, metadata: Partial<MESSAGE_METADATA>): Promise<void>;
-  getMessageExtraInfo(messageId: string, type: string): Promise<Record<string, unknown>[]>;
+  getMessageExtraInfo(messageId: string, type: string): Promise<Array<Record<string, unknown>>>;
   getMainMessageByParentId(conversationId: string, parentId: string): Promise<MESSAGE | null>;
   getLastUserMessage(conversationId: string): Promise<MESSAGE | null>;
 
   // Context control
-  getContextMessages(conversationId: string): Promise<MESSAGE[]>;
+  getContextMessages(conversationId: string): Promise<Array<MESSAGE>>;
   clearContext(conversationId: string): Promise<void>;
   markMessageAsContextEdge(messageId: string, isEdge: boolean): Promise<void>;
   destroy(): void;
@@ -1481,16 +1482,16 @@ export interface IMessageManager {
 
   // Message queries
   getMessage(messageId: string): Promise<MESSAGE>;
-  getMessageVariants(messageId: string): Promise<MESSAGE[]>;
+  getMessageVariants(messageId: string): Promise<Array<MESSAGE>>;
   getMessageThread(
     conversationId: string,
     page: number,
     pageSize: number,
   ): Promise<{
     total: number;
-    list: MESSAGE[];
+    list: Array<MESSAGE>;
   }>;
-  getContextMessages(conversationId: string, contextLength: number): Promise<MESSAGE[]>;
+  getContextMessages(conversationId: string, contextLength: number): Promise<Array<MESSAGE>>;
 
   // Message status management
   updateMessageStatus(messageId: string, status: MESSAGE_STATUS): Promise<void>;
@@ -1510,11 +1511,11 @@ export interface IDevicePresenter {
   resetDataByType(resetType: "chat" | "knowledge" | "config" | "all"): Promise<void>;
 
   // Directory selection and application restart
-  selectDirectory(): Promise<{ canceled: boolean; filePaths: string[] }>;
+  selectDirectory(): Promise<{ canceled: boolean; filePaths: Array<string> }>;
   selectFiles(options?: {
-    filters?: { name: string; extensions: string[] }[];
+    filters?: Array<{ name: string; extensions: Array<string> }>;
     multiple?: boolean;
-  }): Promise<{ canceled: boolean; filePaths: string[] }>;
+  }): Promise<{ canceled: boolean; filePaths: Array<string> }>;
   restartApp(): Promise<void>;
 
   // Image caching
@@ -1650,7 +1651,7 @@ export interface IFilePresenter {
   }): Promise<{ canceled: boolean; path?: string }>;
   copyImage(file: { source: string; mimeType?: string; suggestedName?: string }): Promise<{ copied: boolean }>;
   validateFileForKnowledgeBase(filePath: string): Promise<FileValidationResult>;
-  getSupportedExtensions(): string[];
+  getSupportedExtensions(): Array<string>;
 }
 
 export interface FileMetaData {
@@ -1671,7 +1672,7 @@ export interface OllamaModel {
   details: {
     format: string;
     family: string;
-    families?: string[];
+    families?: Array<string>;
     parameter_size: string;
     quantization_level: string;
   };
@@ -1683,7 +1684,7 @@ export interface OllamaModel {
       embedding_length: number;
     };
   };
-  capabilities?: string[];
+  capabilities?: Array<string>;
 }
 
 // Define progress callback interface
@@ -1697,11 +1698,11 @@ export interface ProgressResponse {
 // MCP related type definitions
 export interface MCPServerConfig {
   command: string;
-  args: string[];
+  args: Array<string>;
   env: Record<string, unknown>;
   descriptions: string;
   icons: string;
-  autoApprove: string[];
+  autoApprove: Array<string>;
   enabled: boolean;
   disable?: boolean;
   baseUrl?: string;
@@ -1732,7 +1733,7 @@ export interface MCPToolDefinition {
     parameters: {
       type: string;
       properties: Record<string, any>;
-      required?: string[];
+      required?: Array<string>;
     };
   };
   server: {
@@ -1772,7 +1773,7 @@ export interface MCPToolResponse {
    * Tool call response content
    * Can be simple string or structured content array
    */
-  content: string | MCPContentItem[];
+  content: string | Array<MCPContentItem>;
 
   /** Optional metadata */
   _meta?: Record<string, any>;
@@ -1784,7 +1785,7 @@ export interface MCPToolResponse {
   toolResult?: unknown;
 
   /** Image previews extracted from tool output for renderer display */
-  imagePreviews?: import("../core/mcp").ToolCallImagePreview[];
+  imagePreviews?: Array<import("../core/mcp").ToolCallImagePreview>;
 
   /** Whether permission is required */
   requiresPermission?: boolean;
@@ -1850,8 +1851,8 @@ export interface IMCPPresenter {
   getServerManager?(): unknown;
   attachPluginRuntimePort?(port: unknown): void;
   getMcpServers(): Promise<Record<string, MCPServerConfig>>;
-  getMcpClients(): Promise<McpClient[]>;
-  getEnabledMcpServers(): Promise<string[]>;
+  getMcpClients(): Promise<Array<McpClient>>;
+  getEnabledMcpServers(): Promise<Array<string>>;
   setMcpServerEnabled(serverName: string, enabled: boolean): Promise<void>;
   addMcpServer(serverName: string, config: MCPServerConfig): Promise<boolean>;
   removeMcpServer(serverName: string): Promise<void>;
@@ -1862,9 +1863,9 @@ export interface IMCPPresenter {
   shutdown(): Promise<void>;
   getServerLastError?(serverName: string): string | undefined;
   getAllToolDefinitions(
-    enabledMcpTools?: string[],
+    enabledMcpTools?: Array<string>,
     accessContext?: AgentToolAccessContext,
-  ): Promise<MCPToolDefinition[]>;
+  ): Promise<Array<MCPToolDefinition>>;
   getAllPrompts(): Promise<Array<PromptListEntry & { client: { name: string; icon: string } }>>;
   getAllResources(): Promise<Array<ResourceListEntry & { client: { name: string; icon: string } }>>;
   getPrompt(prompt: PromptListEntry, args?: Record<string, unknown>): Promise<unknown>;
@@ -1988,7 +1989,7 @@ export interface ISyncPresenter {
   startBackup(): Promise<SyncBackupInfo | null>;
   cancelBackup(): Promise<void>;
   getBackupStatus(): Promise<{ isBackingUp: boolean; lastBackupTime: number }>;
-  listBackups(): Promise<SyncBackupInfo[]>;
+  listBackups(): Promise<Array<SyncBackupInfo>>;
 
   // Import related operations
   importFromSync(
@@ -2079,7 +2080,7 @@ export interface DefaultModelSetting {
   temperature?: number;
   contextLength: number;
   maxTokens: number;
-  match: string[];
+  match: Array<string>;
   vision: boolean;
   functionCall: boolean;
   reasoning?: boolean;
@@ -2116,7 +2117,7 @@ export interface DialogRequestParams {
   title: string;
   description?: string;
   icon?: DialogIcon;
-  buttons?: DialogButton[];
+  buttons?: Array<DialogButton>;
   timeout?: number;
 }
 
@@ -2125,7 +2126,7 @@ export interface DialogRequest {
   title: string;
   description?: string;
   icon?: DialogIcon;
-  buttons: DialogButton[];
+  buttons: Array<DialogButton>;
   timeout: number;
 }
 
@@ -2283,7 +2284,7 @@ export interface FileValidationResult {
   mimeType?: string;
   adapterType?: string;
   error?: string;
-  suggestedExtensions?: string[];
+  suggestedExtensions?: Array<string>;
 }
 
 /**
@@ -2323,7 +2324,7 @@ export interface IKnowledgePresenter {
    * @param id Knowledge base ID
    * @returns Array of file metadata
    */
-  listFiles(id: string): Promise<KnowledgeFileMessage[]>;
+  listFiles(id: string): Promise<Array<KnowledgeFileMessage>>;
 
   /**
    * Similarity search
@@ -2331,7 +2332,7 @@ export interface IKnowledgePresenter {
    * @param key Query text
    * @returns Array of similar fragment results
    */
-  similarityQuery(id: string, key: string): Promise<QueryResult[]>;
+  similarityQuery(id: string, key: string): Promise<Array<QueryResult>>;
 
   /**
    * Get the status of the task queue
@@ -2360,12 +2361,12 @@ export interface IKnowledgePresenter {
   /**
    * Get the list of supported programming languages
    */
-  getSupportedLanguages(): Promise<string[]>;
+  getSupportedLanguages(): Promise<Array<string>>;
   /**
    * Get the list of separators for a specific programming language
    * @param language The programming language to get separators for
    */
-  getSeparatorsForLanguage(language: string): Promise<string[]>;
+  getSeparatorsForLanguage(language: string): Promise<Array<string>>;
 
   /**
    * Validates if a file is supported for knowledge base processing
@@ -2378,7 +2379,7 @@ export interface IKnowledgePresenter {
    * Gets all supported file extensions for knowledge base processing
    * @returns Array of supported file extensions (without dots)
    */
-  getSupportedFileExtensions(): Promise<string[]>;
+  getSupportedFileExtensions(): Promise<Array<string>>;
 }
 
 type ModelProvider = {
@@ -2396,7 +2397,7 @@ export type BuiltinKnowledgeConfig = {
   chunkSize?: number;
   chunkOverlap?: number;
   fragmentsNumber: number;
-  separators?: string[];
+  separators?: Array<string>;
   enabled: boolean;
 };
 export type MetricType = "l2" | "cosine" | "ip";
@@ -2411,7 +2412,7 @@ export interface IndexOptions {
 }
 export interface VectorInsertOptions {
   /** Numeric array, length equals dimension */
-  vector: number[];
+  vector: Array<number>;
   /** File ID */
   fileId: string;
   /** Chunk ID */
@@ -2478,7 +2479,7 @@ export interface IVectorDatabasePresenter {
    *   - threshold: Minimum distance threshold (optional)
    * @returns Promise<QueryResult[]> Array of search results, including id, metadata, and distance
    */
-  similarityQuery(vector: number[], options: QueryOptions): Promise<QueryResult[]>;
+  similarityQuery(vector: Array<number>, options: QueryOptions): Promise<Array<QueryResult>>;
   /**
    * Delete vector records by file_id
    * @param id File ID
@@ -2505,12 +2506,12 @@ export interface IVectorDatabasePresenter {
    * @param where Query condition
    * @returns Array of file data
    */
-  queryFiles(where: Partial<KnowledgeFileMessage>): Promise<KnowledgeFileMessage[]>;
+  queryFiles(where: Partial<KnowledgeFileMessage>): Promise<Array<KnowledgeFileMessage>>;
   /**
    * List all files in the knowledge base
    * @returns Array of file data
    */
-  listFiles(): Promise<KnowledgeFileMessage[]>;
+  listFiles(): Promise<Array<KnowledgeFileMessage>>;
   /**
    * Delete a file
    * @param id File ID
@@ -2520,7 +2521,7 @@ export interface IVectorDatabasePresenter {
    * Batch insert chunks
    * @param chunks Array of chunk data
    */
-  insertChunks(chunks: KnowledgeChunkMessage[]): Promise<void>;
+  insertChunks(chunks: Array<KnowledgeChunkMessage>): Promise<void>;
   /**
    * Update chunk status. Completed chunks will be automatically deleted.
    * @param chunkId Chunk ID
@@ -2533,7 +2534,7 @@ export interface IVectorDatabasePresenter {
    * @param where Query condition
    * @returns Array of chunk data
    */
-  queryChunks(where: Partial<KnowledgeChunkMessage>): Promise<KnowledgeChunkMessage[]>;
+  queryChunks(where: Partial<KnowledgeChunkMessage>): Promise<Array<KnowledgeChunkMessage>>;
   /**
    * Delete all chunks associated with file id
    * @param fileId File ID

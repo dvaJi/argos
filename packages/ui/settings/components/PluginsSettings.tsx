@@ -21,13 +21,19 @@ type PluginSettingsFrameRequest = {
   requestId: string;
   pluginId: string;
   method: "getStatus" | "enable" | "disable" | "invokeAction";
-  args?: unknown[];
+  args?: Array<unknown>;
 };
 function getSettingsUrl(result: PluginActionResult): string | null {
-  if (!result.data || Array.isArray(result.data) || typeof result.data !== "object") return null;
+  if (!result.data || Array.isArray(result.data) || typeof result.data !== "object") {
+    return null;
+  }
   const settingsUrl = result.data.settingsUrl;
-  if (typeof settingsUrl !== "string") return null;
-  if (settingsUrl.startsWith("/")) return settingsUrl;
+  if (typeof settingsUrl !== "string") {
+    return null;
+  }
+  if (settingsUrl.startsWith("/")) {
+    return settingsUrl;
+  }
   try {
     const url = new URL(settingsUrl);
     return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
@@ -36,7 +42,9 @@ function getSettingsUrl(result: PluginActionResult): string | null {
   }
 }
 function isPluginSettingsFrameRequest(value: unknown): value is PluginSettingsFrameRequest {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object") {
+    return false;
+  }
   const request = value as Partial<PluginSettingsFrameRequest>;
   return (
     request.source === "argos-plugin-settings-frame" &&
@@ -46,7 +54,9 @@ function isPluginSettingsFrameRequest(value: unknown): value is PluginSettingsFr
   );
 }
 function formatRuntimeState(state?: PluginRuntimeState): string {
-  if (!state) return "-";
+  if (!state) {
+    return "-";
+  }
   const labels: Record<PluginRuntimeState, string> = {
     missing: "Missing",
     running: "Running",
@@ -55,13 +65,13 @@ function formatRuntimeState(state?: PluginRuntimeState): string {
   };
   return labels[state] ?? state;
 }
-function getPluginMcpErrors(plugin: PluginListItem): string[] {
+function getPluginMcpErrors(plugin: PluginListItem): Array<string> {
   return (plugin.mcpServers ?? []).flatMap((server) =>
     server.lastError ? [`${server.serverId}: ${server.lastError}`] : [],
   );
 }
 export default function PluginsSettings() {
-  const [plugins, setPlugins] = useState<PluginListItem[]>([]);
+  const [plugins, setPlugins] = useState<Array<PluginListItem>>([]);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [pendingPluginId, setPendingPluginId] = useState<string | null>(null);
@@ -75,13 +85,19 @@ export default function PluginsSettings() {
     setErrorMessage("");
     try {
       const result = await pluginClient.listPlugins();
-      if (!pluginsLiveRef.current) return;
+      if (!pluginsLiveRef.current) {
+        return;
+      }
       setPlugins(result);
     } catch (error) {
-      if (!pluginsLiveRef.current) return;
+      if (!pluginsLiveRef.current) {
+        return;
+      }
       setErrorMessage(error instanceof Error ? error.message : "Failed to load plugins");
     }
-    if (!pluginsLiveRef.current) return;
+    if (!pluginsLiveRef.current) {
+      return;
+    }
     setLoading(false);
   };
   const runPluginAction = async (pluginId: string, action: () => Promise<PluginActionResult>) => {
@@ -134,13 +150,17 @@ export default function PluginsSettings() {
     };
   }, [loadPlugins]);
   useEffect(() => {
-    if (!openPluginSettings) return;
+    if (!openPluginSettings) {
+      return;
+    }
     const handleMessage = (event: MessageEvent) => {
       if (event.source !== settingsFrameRef.current?.contentWindow || !isPluginSettingsFrameRequest(event.data)) {
         return;
       }
       const request = event.data;
-      if (request.pluginId !== openPluginSettings.pluginId) return;
+      if (request.pluginId !== openPluginSettings.pluginId) {
+        return;
+      }
       void (async () => {
         try {
           let value: unknown;

@@ -1,4 +1,5 @@
-import { type DragEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { DragEvent } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
@@ -11,7 +12,8 @@ import { WorkspaceViewer } from "./WorkspaceViewer";
 import { useWorkspaceSync } from "./composables/useWorkspaceSync";
 import { useArtifactStore } from "#/stores/artifact";
 import { useMessageStore, getMessages } from "#/stores/ui/message";
-import { useSidepanelStore, getSessionState, type WorkspaceArtifactContext } from "#/stores/ui/sidepanel";
+import { useSidepanelStore, getSessionState } from "#/stores/ui/sidepanel";
+import type { WorkspaceArtifactContext } from "#/stores/ui/sidepanel";
 import { useSessionStore } from "#/stores/ui/session";
 import type { WorkspaceNavSection } from "@argos/shared/presenter";
 interface WorkspacePanelProps {
@@ -55,10 +57,12 @@ const collectArtifactItems = (
   messages: ReturnType<typeof getMessages>,
   messageStore: ReturnType<typeof useMessageStore>,
   sessionId: string,
-): ArtifactItem[] => {
-  const items: ArtifactItem[] = [];
+): Array<ArtifactItem> => {
+  const items: Array<ArtifactItem> = [];
   for (const message of messages) {
-    if (message.sessionId !== sessionId || message.role !== "assistant") continue;
+    if (message.sessionId !== sessionId || message.role !== "assistant") {
+      continue;
+    }
     for (const block of messageStore.getAssistantMessageBlocks(message)) {
       for (const artifact of extractArtifactsFromContent(block.content ?? "", block.status)) {
         items.push({
@@ -82,9 +86,11 @@ const collectArtifactItems = (
 const resolveSelectedArtifact = (
   context: WorkspaceArtifactContext | null | undefined,
   artifactStore: ReturnType<typeof useArtifactStore>,
-  artifactItems: ArtifactItem[],
+  artifactItems: Array<ArtifactItem>,
 ) => {
-  if (!context) return null;
+  if (!context) {
+    return null;
+  }
   if (
     artifactStore.currentArtifact &&
     artifactStore.currentArtifact.id === context.artifactId &&
@@ -99,7 +105,9 @@ const resolveSelectedArtifact = (
       item.messageId === context.messageId &&
       item.artifactId === context.artifactId,
   );
-  if (!matched) return null;
+  if (!matched) {
+    return null;
+  }
   return {
     id: matched.artifactId,
     type: matched.type,
@@ -130,10 +138,10 @@ export function WorkspacePanel({
   const sessionState = getSessionState(sessionId);
   const navCollapsed = sidepanelStore.navCollapsed;
   const { selectedFilePreview, selectedGitDiff, loadingFilePreview, loadingGitDiff } = useWorkspaceSync({
-    sessionId: sessionId,
-    workspacePath: workspacePath,
+    sessionId,
+    workspacePath,
     active: sidepanelStore.open,
-    sessionState: sessionState,
+    sessionState,
     workspaceClient,
     sidepanelStore,
   });
@@ -142,7 +150,9 @@ export function WorkspacePanel({
   const selectedArtifact = resolveSelectedArtifact(sessionState.selectedArtifactContext, artifactStore, artifactItems);
   useEffect(() => {
     const context = sessionState.selectedArtifactContext;
-    if (!context) return;
+    if (!context) {
+      return;
+    }
     const existsInArtifactItems = artifactItems.some(
       (item) =>
         item.threadId === context.threadId &&
@@ -177,7 +187,9 @@ export function WorkspacePanel({
   const navResizeFrame = useRef<number | null>(null);
   const applyPendingNavResize = () => {
     navResizeFrame.current = null;
-    if (pendingNavWidth.current === null) return;
+    if (pendingNavWidth.current === null) {
+      return;
+    }
     sidepanelStore.setNavWidth(pendingNavWidth.current);
     pendingNavWidth.current = null;
   };
@@ -201,9 +213,13 @@ export function WorkspacePanel({
     setIsNavResizing(true);
   };
   useEffect(() => {
-    if (!isNavResizing) return;
+    if (!isNavResizing) {
+      return;
+    }
     const start = navResizeStartRef.current;
-    if (!start) return;
+    if (!start) {
+      return;
+    }
     const onMouseMove = (moveEvent: MouseEvent) => {
       pendingNavWidth.current = start.startWidth + (moveEvent.clientX - start.startX);
       if (navResizeFrame.current === null) {
@@ -276,8 +292,8 @@ export function WorkspacePanel({
         await sessionStore.setSessionProjectDir(sessionId, selectedPath);
         onUpdateWorkspacePath?.(selectedPath);
       }
-    } catch (e) {
-      console.error("Failed to select folder:", e);
+    } catch (error) {
+      console.error("Failed to select folder:", error);
     }
   };
   const handleDragEnter = (event: DragEvent) => {
@@ -286,8 +302,12 @@ export function WorkspacePanel({
   };
   const handleDragOver = (event: DragEvent) => {
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
-    if (event.dataTransfer?.types.includes("Files")) setIsDragging(true);
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "copy";
+    }
+    if (event.dataTransfer?.types.includes("Files")) {
+      setIsDragging(true);
+    }
   };
   const handleDragLeave = (event: DragEvent) => {
     const relatedTarget = event.relatedTarget as EventTarget | null;
@@ -303,7 +323,9 @@ export function WorkspacePanel({
     event.preventDefault();
     setIsDragging(false);
     const file = event.dataTransfer?.files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     const filePath =
       fileClient.getPathForFile(file).trim() ||
       ((
@@ -312,14 +334,18 @@ export function WorkspacePanel({
         }
       ).path?.trim() ??
         null);
-    if (!filePath) return;
+    if (!filePath) {
+      return;
+    }
     try {
       const isDirectory = await fileClient.isDirectory(filePath);
-      if (!isDirectory) return;
+      if (!isDirectory) {
+        return;
+      }
       await sessionStore.setSessionProjectDir(sessionId, filePath);
       onUpdateWorkspacePath?.(filePath);
-    } catch (e) {
-      console.error("[WorkspacePanel] Failed to set workspace from drop:", e);
+    } catch (error) {
+      console.error("[WorkspacePanel] Failed to set workspace from drop:", error);
     }
   };
   return (
@@ -391,7 +417,7 @@ interface WorkspaceNavProps {
   onDragLeave: (event: DragEvent) => void;
   onDrop: (event: DragEvent) => void;
   onSelectFolder: () => void;
-  artifactItems: ArtifactItem[];
+  artifactItems: Array<ArtifactItem>;
   isArtifactSelected: (item: ArtifactItem) => boolean;
   onArtifactSelect: (item: ArtifactItem) => void;
 }

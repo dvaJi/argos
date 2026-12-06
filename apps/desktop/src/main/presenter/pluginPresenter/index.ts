@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { app, BrowserWindow, shell } from "electron";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -19,15 +20,16 @@ import type {
   PluginSettingsContribution,
   RuntimeDependencyRecord,
 } from "@argos/shared/types/plugin";
-import { OFFICIAL_PLUGIN_SOURCE, type CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
+import { OFFICIAL_PLUGIN_SOURCE } from "@argos/shared/types/plugin";
+import type { CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
 import {
   assertPluginManifestLifecycleContract,
   CuaEmbeddedRuntimeAdapter,
   CuaRuntimeIntegrityVerifier,
   parseCuaRuntimeIntegrityDescriptor,
   parsePluginToolCatalogJson,
-  type CuaRuntimeIntegrityDescriptor,
 } from "@argos/backend-core";
+import type { CuaRuntimeIntegrityDescriptor } from "@argos/backend-core";
 import type { PluginRuntimeRegistry } from "@argos/mcp-runtime";
 import { registerPluginToolPolicy, unregisterPluginToolPolicies } from "./toolPolicyStore";
 import { getPreloadPath } from "#/lib/paths";
@@ -38,9 +40,9 @@ const GITHUB_RELEASE_DOWNLOAD_PREFIX = "https://github.com/dvaJi/argos/releases/
 const PLUGIN_PACKAGE_EXTENSION = ".dcplugin";
 
 type PluginStoreShape = {
-  installations: PluginInstallationRecord[];
-  resources: PluginResourceRecord[];
-  runtimes: RuntimeDependencyRecord[];
+  installations: Array<PluginInstallationRecord>;
+  resources: Array<PluginResourceRecord>;
+  runtimes: Array<RuntimeDependencyRecord>;
 };
 
 type PluginPresenterDeps = {
@@ -134,7 +136,7 @@ export class PluginPresenter {
     }
   }
 
-  async listPlugins(): Promise<PluginListItem[]> {
+  async listPlugins(): Promise<Array<PluginListItem>> {
     await this.loadOfficialPlugins();
     return await Promise.all(
       Array.from(this.officialPlugins.values()).map(async (plugin) => {
@@ -207,7 +209,7 @@ export class PluginPresenter {
         case "runtime.getStatus":
           return {
             ok: true,
-            data: (await this.refreshRuntime(pluginId)) as unknown as PluginActionResult["data"],
+            data: unsafeCoerce<PluginActionResult["data"]>(await this.refreshRuntime(pluginId)),
           };
         case "runtime.test": {
           const plugin = this.getInstalledOrOfficialPluginOrThrow(pluginId);
@@ -240,14 +242,14 @@ export class PluginPresenter {
           if (!fs.existsSync(configPath)) {
             return { ok: true, data: {} };
           }
-          const raw = fs.readFileSync(configPath, "utf-8");
+          const raw = fs.readFileSync(configPath, "utf8");
           return { ok: true, data: JSON.parse(raw) };
         }
         case "config.set": {
           const plugin = this.getInstalledOrOfficialPluginOrThrow(pluginId);
           const payload = (_payload ?? {}) as Record<string, unknown>;
           const configPath = path.join(plugin.root, "config.json");
-          fs.writeFileSync(configPath, JSON.stringify(payload, null, 2), "utf-8");
+          fs.writeFileSync(configPath, JSON.stringify(payload, null, 2), "utf8");
           return { ok: true };
         }
         default:
@@ -390,9 +392,12 @@ export class PluginPresenter {
     this.removeRuntimeRecordsByOwner(pluginId);
   }
 
-  private async registerMcpServers(plugin: ResolvedOfficialPlugin, runtime?: PluginRuntimeStatus): Promise<string[]> {
+  private async registerMcpServers(
+    plugin: ResolvedOfficialPlugin,
+    runtime?: PluginRuntimeStatus,
+  ): Promise<Array<string>> {
     const servers = plugin.manifest.mcpServers ?? [];
-    const registeredServerNames: string[] = [];
+    const registeredServerNames: Array<string> = [];
     const runtimeManifest = plugin.manifest.runtime;
     const adapterContract =
       runtimeManifest?.adapter === "cua-embedded-v1" ? runtimeManifest.adapterContract : undefined;
@@ -510,7 +515,7 @@ export class PluginPresenter {
 
   private integrityErrors = new Map<string, string>();
 
-  private resolveFirstAppHelperCandidate(candidates: string[]): string | undefined {
+  private resolveFirstAppHelperCandidate(candidates: Array<string>): string | undefined {
     for (const candidate of candidates) {
       if (!candidate.startsWith("app-helper:")) {
         continue;
@@ -795,7 +800,7 @@ export class PluginPresenter {
         type: "function",
         function: { name: "check_permissions", arguments: JSON.stringify({ prompt: false }) },
       });
-      const textParts: string[] = [];
+      const textParts: Array<string> = [];
       const rawContent = (result as { content?: unknown }).content;
       if (typeof rawContent === "string") {
         textParts.push(rawContent);
@@ -834,7 +839,7 @@ export class PluginPresenter {
         command,
         ["argos-permission-probe", "--output", outputPath, "--prompt"],
         {
-          timeout: 15000,
+          timeout: 15_000,
           windowsHide: true,
         },
       );
@@ -877,7 +882,7 @@ export class PluginPresenter {
   ): Promise<RuntimePermissionCheckResult> {
     try {
       const { stdout, stderr } = await execFileAsync(command, ["check_permissions"], {
-        timeout: 10000,
+        timeout: 10_000,
         windowsHide: true,
       });
       const output = `${stdout}\n${stderr}`;
@@ -1019,7 +1024,7 @@ export class PluginPresenter {
     }
   }
 
-  private resolveOfficialPluginDirectories(): ResolvedOfficialPlugin[] {
+  private resolveOfficialPluginDirectories(): Array<ResolvedOfficialPlugin> {
     const sourceRoots = this.isPackaged
       ? [this.getPluginInstallRoot()]
       : [path.join(process.cwd(), "plugins"), path.join(this.appPath, "plugins"), this.getPluginInstallRoot()];
@@ -1054,7 +1059,7 @@ export class PluginPresenter {
     }));
   }
 
-  private resolveOfficialPluginPackages(): ResolvedOfficialPlugin[] {
+  private resolveOfficialPluginPackages(): Array<ResolvedOfficialPlugin> {
     const resourceRoots = this.resourcesPath
       ? [path.join(this.resourcesPath, "app.asar.unpacked", "plugins"), path.join(this.resourcesPath, "plugins")]
       : [];
@@ -1330,7 +1335,7 @@ export class PluginPresenter {
   }
 
   private normalizePluginDirectoryName(pluginId: string): string {
-    return pluginId.replace(/[^a-zA-Z0-9._-]/g, "-");
+    return pluginId.replaceAll(/[^a-zA-Z0-9._-]/g, "-");
   }
 
   private async repairMissingPluginResources(): Promise<void> {
@@ -1414,7 +1419,7 @@ export class PluginPresenter {
     return this.getOfficialPluginOrThrow(pluginId);
   }
 
-  private getInstallations(): PluginInstallationRecord[] {
+  private getInstallations(): Array<PluginInstallationRecord> {
     return this.store.get("installations") ?? [];
   }
 
@@ -1436,7 +1441,7 @@ export class PluginPresenter {
     ]);
   }
 
-  private getResources(): PluginResourceRecord[] {
+  private getResources(): Array<PluginResourceRecord> {
     return this.store.get("resources") ?? [];
   }
 
@@ -1533,7 +1538,7 @@ export class PluginPresenter {
     const record = this.getResources().find(
       (resource) => resource.pluginId === pluginId && resource.kind === "settings" && resource.enabled,
     );
-    const stored = record?.payload as unknown as PluginSettingsContribution | undefined;
+    const stored = unsafeCoerce<PluginSettingsContribution | undefined>(record?.payload);
     if (this.isSettingsContributionAvailable(stored)) {
       return stored;
     }
@@ -1625,7 +1630,7 @@ export class PluginPresenter {
     return undefined;
   }
 
-  private async startPluginMcpServersIfReady(pluginId: string, serverNames: string[]): Promise<void> {
+  private async startPluginMcpServersIfReady(pluginId: string, serverNames: Array<string>): Promise<void> {
     if (serverNames.length === 0 || !this.mcpPresenter.isReady()) {
       return;
     }
@@ -1688,7 +1693,7 @@ export class PluginPresenter {
   }
 
   private assertSafeRelativePath(relativePath: string, label: string): string {
-    const normalized = relativePath.replace(/\\/g, "/");
+    const normalized = relativePath.replaceAll("\\", "/");
     if (!normalized || normalized.startsWith("/") || normalized.includes("..") || /^[A-Za-z]:/.test(normalized)) {
       throw new Error(`Unsafe ${label}: ${relativePath}`);
     }

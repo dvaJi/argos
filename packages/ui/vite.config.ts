@@ -1,7 +1,7 @@
 import path from "node:path";
-import { resolve } from "path";
+import { resolve } from "node:path";
 import { defineConfig, loadEnv } from "vite";
-import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import react from "@vitejs/plugin-react";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { createPathAliasPlugin } from "./vite-plugins/path-alias.ts";
@@ -22,7 +22,7 @@ import { createPathAliasPlugin } from "./vite-plugins/path-alias.ts";
 export default defineConfig(({ mode, command }) => {
   const projectRoot = resolve(".");
 
-  const daemonPort = parseInt(process.env.DAEMON_PORT || "9527", 10);
+  const daemonPort = Number.parseInt(process.env.DAEMON_PORT || "9527", 10);
 
   const pathAliasOpts = {
     projectRoot,

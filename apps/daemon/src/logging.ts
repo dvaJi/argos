@@ -22,25 +22,25 @@ export const logger = {
     currentLevel = level;
   },
 
-  debug(message: string, ...args: unknown[]) {
+  debug(message: string, ...args: Array<unknown>) {
     if (shouldLog("debug")) {
       console.debug(`[${formatTimestamp()}] [DEBUG] ${message}`, ...args);
     }
   },
 
-  info(message: string, ...args: unknown[]) {
+  info(message: string, ...args: Array<unknown>) {
     if (shouldLog("info")) {
       console.log(`[${formatTimestamp()}] [INFO] ${message}`, ...args);
     }
   },
 
-  warn(message: string, ...args: unknown[]) {
+  warn(message: string, ...args: Array<unknown>) {
     if (shouldLog("warn")) {
       console.warn(`[${formatTimestamp()}] [WARN] ${message}`, ...args);
     }
   },
 
-  error(message: string, ...args: unknown[]) {
+  error(message: string, ...args: Array<unknown>) {
     if (shouldLog("error")) {
       console.error(`[${formatTimestamp()}] [ERROR] ${message}`, ...args);
     }

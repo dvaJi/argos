@@ -1,7 +1,7 @@
 import type { ProviderCatalogPort, ProviderExecutionPort } from "../ports/hotPathPorts";
 import type { Scheduler } from "../scheduler/scheduler";
 
-const PROVIDER_QUERY_TIMEOUT_MS = 5_000;
+const PROVIDER_QUERY_TIMEOUT_MS = 5000;
 
 export class ProviderService {
   constructor(

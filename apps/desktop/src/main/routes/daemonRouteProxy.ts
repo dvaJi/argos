@@ -30,7 +30,7 @@ class DaemonRouteError extends Error {
   }
 }
 
-async function waitForDaemonHandle(route: string, timeoutMs = 30000, intervalMs = 250): Promise<SidecarHandle> {
+async function waitForDaemonHandle(route: string, timeoutMs = 30_000, intervalMs = 250): Promise<SidecarHandle> {
   const start = Date.now();
 
   while (Date.now() - start < timeoutMs) {

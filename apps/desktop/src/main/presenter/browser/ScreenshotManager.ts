@@ -1,6 +1,6 @@
 import type { Debugger } from "electron";
 import type { ScreenshotOptions } from "@argos/shared/types/browser";
-import { CDPManager } from "./CDPManager";
+import type { CDPManager } from "./CDPManager";
 
 export class ScreenshotManager {
   private readonly cdpManager: CDPManager;

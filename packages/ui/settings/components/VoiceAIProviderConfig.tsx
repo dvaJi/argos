@@ -170,43 +170,59 @@ export default function VoiceAIProviderConfig({ provider }: VoiceAIProviderConfi
     void Promise.resolve().then(() => loadConfigRef.current());
   }, []);
   useEffect(() => {
-    if (hydratingRef.current) return;
+    if (hydratingRef.current) {
+      return;
+    }
     persistUpdates({
       audioFormat: voiceConfig.audioFormat,
     });
   }, [voiceConfig.audioFormat, persistUpdates]);
   useEffect(() => {
-    if (hydratingRef.current) return;
+    if (hydratingRef.current) {
+      return;
+    }
     persistUpdates({
       model: voiceConfig.ttsModel,
     });
   }, [voiceConfig.ttsModel, persistUpdates]);
   useEffect(() => {
-    if (hydratingRef.current) return;
+    if (hydratingRef.current) {
+      return;
+    }
     persistUpdates({
       language: voiceConfig.language,
     });
   }, [voiceConfig.language, persistUpdates]);
   useEffect(() => {
-    if (hydratingRef.current) return;
+    if (hydratingRef.current) {
+      return;
+    }
     persistUpdates({
       agentId: voiceConfig.agentId,
     });
   }, [voiceConfig.agentId, persistUpdates]);
-  const onTemperatureChange = (value: number | readonly number[]) => {
+  const onTemperatureChange = (value: number | ReadonlyArray<number>) => {
     const next = Array.isArray(value) ? value[0] : value;
-    if (next === undefined) return;
+    if (next === undefined) {
+      return;
+    }
     dispatchVoiceConfig({ type: "SET_TEMPERATURE", value: next });
-    if (hydratingRef.current) return;
+    if (hydratingRef.current) {
+      return;
+    }
     persistUpdates({
       temperature: next,
     });
   };
-  const onTopPChange = (value: number | readonly number[]) => {
+  const onTopPChange = (value: number | ReadonlyArray<number>) => {
     const next = Array.isArray(value) ? value[0] : value;
-    if (next === undefined) return;
+    if (next === undefined) {
+      return;
+    }
     dispatchVoiceConfig({ type: "SET_TOP_P", value: next });
-    if (hydratingRef.current) return;
+    if (hydratingRef.current) {
+      return;
+    }
     persistUpdates({
       topP: next,
     });

@@ -30,13 +30,13 @@ const orbit = Array.from({ length: 9 }, (_, i) => {
   return k === -1 ? null : k * 110;
 });
 
-const PATTERNS: Record<string, { delays: (number | null)[]; dur: number; round: boolean }> = {
+const PATTERNS: Record<string, { delays: Array<number | null>; dur: number; round: boolean }> = {
   Drive: { delays: chevron, dur: 650, round: false },
   Dots: { delays: chevron, dur: 650, round: true },
   Orbit: { delays: orbit, dur: 950, round: false },
 };
 
-function LoaderGrid({ delays, dur, round }: { delays: (number | null)[]; dur: number; round: boolean }) {
+function LoaderGrid({ delays, dur, round }: { delays: Array<number | null>; dur: number; round: boolean }) {
   return (
     <span aria-hidden className="grid shrink-0 grid-cols-[repeat(3,4px)] gap-[1.5px]">
       {delays.map((delay, index) => (
@@ -60,7 +60,9 @@ function useElapsed() {
     return () => clearInterval(t);
   }, []);
   const total = ds / 10;
-  if (total < 60) return `${total.toFixed(1)}s`;
+  if (total < 60) {
+    return `${total.toFixed(1)}s`;
+  }
   return `${Math.floor(total / 60)}m ${(total % 60).toFixed(0)}s`;
 }
 

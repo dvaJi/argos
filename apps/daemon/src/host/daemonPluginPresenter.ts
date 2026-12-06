@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
@@ -18,11 +19,8 @@ import type {
   PluginToolPolicyDecision,
   RuntimeDependencyRecord,
 } from "@argos/shared/types/plugin";
-import {
-  DESKTOP_ONLY_PLUGIN_ACTION_ERROR,
-  OFFICIAL_PLUGIN_SOURCE,
-  type CuaEmbeddedRuntimeContract,
-} from "@argos/shared/types/plugin";
+import { DESKTOP_ONLY_PLUGIN_ACTION_ERROR, OFFICIAL_PLUGIN_SOURCE } from "@argos/shared/types/plugin";
+import type { CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
 import {
   assertPluginManifestLifecycleContract,
   CuaEmbeddedRuntimeAdapter,
@@ -39,9 +37,9 @@ const GITHUB_RELEASE_DOWNLOAD_PREFIX = "https://github.com/dvaJi/argos/releases/
 const PLUGIN_PACKAGE_EXTENSION = ".dcplugin";
 
 type PluginStoreShape = {
-  installations: PluginInstallationRecord[];
-  resources: PluginResourceRecord[];
-  runtimes: RuntimeDependencyRecord[];
+  installations: Array<PluginInstallationRecord>;
+  resources: Array<PluginResourceRecord>;
+  runtimes: Array<RuntimeDependencyRecord>;
 };
 
 type ToolPolicyRecord = {
@@ -52,7 +50,7 @@ type ToolPolicyRecord = {
 };
 
 type ToolPolicyStoreShape = {
-  policies: ToolPolicyRecord[];
+  policies: Array<ToolPolicyRecord>;
 };
 
 type PluginPresenterDeps = {
@@ -215,7 +213,7 @@ export class DaemonPluginPresenter {
     }
   }
 
-  async listPlugins(): Promise<PluginListItem[]> {
+  async listPlugins(): Promise<Array<PluginListItem>> {
     await this.loadOfficialPlugins();
     return await Promise.all(
       Array.from(this.officialPlugins.values()).map(async (plugin) => this.buildPluginListItem(plugin.manifest.id)),
@@ -295,7 +293,7 @@ export class DaemonPluginPresenter {
         case "runtime.getStatus":
           return {
             ok: true,
-            data: (await this.refreshRuntime(pluginId)) as unknown as PluginActionResult["data"],
+            data: unsafeCoerce<PluginActionResult["data"]>(await this.refreshRuntime(pluginId)),
           };
         case "runtime.test": {
           const plugin = await this.getInstalledOrOfficialPluginOrThrow(pluginId);
@@ -309,7 +307,7 @@ export class DaemonPluginPresenter {
         case "runtime.checkPermissions":
           return {
             ok: true,
-            data: (await this.checkRuntimePermissions(pluginId)) as unknown as PluginActionResult["data"],
+            data: unsafeCoerce<PluginActionResult["data"]>(await this.checkRuntimePermissions(pluginId)),
           };
         case "runtime.openPermissionGuide":
         case "runtime.openProject":
@@ -458,9 +456,12 @@ export class DaemonPluginPresenter {
     }
   }
 
-  private async registerMcpServers(plugin: ResolvedOfficialPlugin, runtime?: PluginRuntimeStatus): Promise<string[]> {
+  private async registerMcpServers(
+    plugin: ResolvedOfficialPlugin,
+    runtime?: PluginRuntimeStatus,
+  ): Promise<Array<string>> {
     const servers = plugin.manifest.mcpServers ?? [];
-    const registeredServerNames: string[] = [];
+    const registeredServerNames: Array<string> = [];
     const runtimeManifest = plugin.manifest.runtime;
     const adapterContract =
       runtimeManifest?.adapter === "cua-embedded-v1" ? runtimeManifest.adapterContract : undefined;
@@ -840,7 +841,7 @@ export class DaemonPluginPresenter {
         command,
         ["argos-permission-probe", "--output", outputPath, "--prompt"],
         {
-          timeout: 15000,
+          timeout: 15_000,
           windowsHide: true,
         },
       );
@@ -883,7 +884,7 @@ export class DaemonPluginPresenter {
   ): Promise<RuntimePermissionCheckResult> {
     try {
       const { stdout, stderr } = await execFileAsync(command, ["check_permissions"], {
-        timeout: 10000,
+        timeout: 10_000,
         windowsHide: true,
       });
       const output = `${stdout}\n${stderr}`;
@@ -952,7 +953,7 @@ export class DaemonPluginPresenter {
     }
   }
 
-  private async resolveOfficialPluginDirectories(): Promise<ResolvedOfficialPlugin[]> {
+  private async resolveOfficialPluginDirectories(): Promise<Array<ResolvedOfficialPlugin>> {
     const rootCandidates = this.getPluginDiscoveryRoots();
     const pluginRoots = new Set<string>();
 
@@ -977,7 +978,7 @@ export class DaemonPluginPresenter {
       }
     }
 
-    const plugins: ResolvedOfficialPlugin[] = [];
+    const plugins: Array<ResolvedOfficialPlugin> = [];
     for (const root of pluginRoots) {
       plugins.push({
         manifest: await this.readManifest(path.join(root, "plugin.json")),
@@ -989,7 +990,7 @@ export class DaemonPluginPresenter {
     return plugins;
   }
 
-  private async resolveOfficialPluginPackages(): Promise<ResolvedOfficialPlugin[]> {
+  private async resolveOfficialPluginPackages(): Promise<Array<ResolvedOfficialPlugin>> {
     const packageRoots = this.getPluginPackageRoots();
     const packagePaths = new Set<string>();
 
@@ -1005,7 +1006,7 @@ export class DaemonPluginPresenter {
       }
     }
 
-    const plugins: ResolvedOfficialPlugin[] = [];
+    const plugins: Array<ResolvedOfficialPlugin> = [];
     for (const packagePath of packagePaths) {
       plugins.push({
         manifest: await this.readPackageManifest(packagePath),
@@ -1017,7 +1018,7 @@ export class DaemonPluginPresenter {
     return plugins;
   }
 
-  private getPluginDiscoveryRoots(): string[] {
+  private getPluginDiscoveryRoots(): Array<string> {
     const roots = [
       path.join(process.cwd(), "plugins"),
       path.join(process.cwd(), "apps", "daemon", "plugins"),
@@ -1028,7 +1029,7 @@ export class DaemonPluginPresenter {
     return Array.from(new Set(roots));
   }
 
-  private getPluginPackageRoots(): string[] {
+  private getPluginPackageRoots(): Array<string> {
     const roots = [
       path.join(process.cwd(), "build", "bundled-plugins"),
       path.join(process.cwd(), "apps", "daemon", "build", "bundled-plugins"),
@@ -1295,7 +1296,7 @@ export class DaemonPluginPresenter {
     return undefined;
   }
 
-  private async startPluginMcpServersIfReady(pluginId: string, serverNames: string[]): Promise<void> {
+  private async startPluginMcpServersIfReady(pluginId: string, serverNames: Array<string>): Promise<void> {
     if (serverNames.length === 0) {
       return;
     }
@@ -1386,7 +1387,7 @@ export class DaemonPluginPresenter {
     const record = this.getResources().find(
       (resource) => resource.pluginId === pluginId && resource.kind === "settings" && resource.enabled,
     );
-    const stored = record?.payload as unknown as PluginSettingsContribution | undefined;
+    const stored = unsafeCoerce<PluginSettingsContribution | undefined>(record?.payload);
     if (this.isSettingsContributionAvailable(stored)) {
       return stored;
     }
@@ -1481,8 +1482,8 @@ export class DaemonPluginPresenter {
     return this.getOfficialPluginOrThrow(pluginId);
   }
 
-  private getInstallations(): PluginInstallationRecord[] {
-    return this.store.get<PluginInstallationRecord[]>("installations") ?? [];
+  private getInstallations(): Array<PluginInstallationRecord> {
+    return this.store.get<Array<PluginInstallationRecord>>("installations") ?? [];
   }
 
   private getInstallation(pluginId: string): PluginInstallationRecord | undefined {
@@ -1503,8 +1504,8 @@ export class DaemonPluginPresenter {
     ]);
   }
 
-  private getResources(): PluginResourceRecord[] {
-    return this.store.get<PluginResourceRecord[]>("resources") ?? [];
+  private getResources(): Array<PluginResourceRecord> {
+    return this.store.get<Array<PluginResourceRecord>>("resources") ?? [];
   }
 
   private upsertResource(input: Omit<PluginResourceRecord, "createdAt" | "updatedAt">): void {
@@ -1537,7 +1538,7 @@ export class DaemonPluginPresenter {
     if (!runtimeId) {
       return undefined;
     }
-    return (this.store.get<RuntimeDependencyRecord[]>("runtimes") ?? []).find(
+    return (this.store.get<Array<RuntimeDependencyRecord>>("runtimes") ?? []).find(
       (runtime) => runtime.pluginId === pluginId && runtime.runtimeId === runtimeId,
     );
   }
@@ -1545,13 +1546,15 @@ export class DaemonPluginPresenter {
   private removeRuntimeRecordsByOwner(pluginId: string): void {
     this.store.set(
       "runtimes",
-      (this.store.get<RuntimeDependencyRecord[]>("runtimes") ?? []).filter((runtime) => runtime.pluginId !== pluginId),
+      (this.store.get<Array<RuntimeDependencyRecord>>("runtimes") ?? []).filter(
+        (runtime) => runtime.pluginId !== pluginId,
+      ),
     );
   }
 
   private upsertRuntimeRecord(record: RuntimeDependencyRecord): void {
     this.store.set("runtimes", [
-      ...(this.store.get<RuntimeDependencyRecord[]>("runtimes") ?? []).filter(
+      ...(this.store.get<Array<RuntimeDependencyRecord>>("runtimes") ?? []).filter(
         (runtime) => !(runtime.pluginId === record.pluginId && runtime.runtimeId === record.runtimeId),
       ),
       record,
@@ -1559,7 +1562,7 @@ export class DaemonPluginPresenter {
   }
 
   private registerToolPolicy(policy: ToolPolicyRecord): void {
-    const policies = this.toolPolicyStore.get<ToolPolicyRecord[]>("policies") ?? [];
+    const policies = this.toolPolicyStore.get<Array<ToolPolicyRecord>>("policies") ?? [];
     const filtered = policies.filter(
       (item) => !(item.pluginId === policy.pluginId && item.serverId === policy.serverId),
     );
@@ -1567,7 +1570,7 @@ export class DaemonPluginPresenter {
   }
 
   private unregisterToolPolicies(pluginId: string): void {
-    const policies = this.toolPolicyStore.get<ToolPolicyRecord[]>("policies") ?? [];
+    const policies = this.toolPolicyStore.get<Array<ToolPolicyRecord>>("policies") ?? [];
     this.toolPolicyStore.set(
       "policies",
       policies.filter((policy) => policy.pluginId !== pluginId),
@@ -1583,7 +1586,7 @@ export class DaemonPluginPresenter {
   }
 
   private normalizePluginDirectoryName(pluginId: string): string {
-    return pluginId.replace(/[^a-zA-Z0-9._-]/g, "-");
+    return pluginId.replaceAll(/[^a-zA-Z0-9._-]/g, "-");
   }
 
   private async readInstalledPluginConfig(installRoot: string): Promise<string | undefined> {
@@ -1676,7 +1679,7 @@ export class DaemonPluginPresenter {
   }
 
   private assertSafeRelativePath(relativePath: string, label: string): string {
-    const normalized = relativePath.replace(/\\/g, "/");
+    const normalized = relativePath.replaceAll("\\", "/");
     if (!normalized || normalized.startsWith("/") || normalized.includes("..") || /^[A-Za-z]:/.test(normalized)) {
       throw new Error(`Unsafe ${label}: ${relativePath}`);
     }

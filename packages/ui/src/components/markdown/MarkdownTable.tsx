@@ -1,4 +1,6 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Icon } from "@iconify/react";
 import { copyRuntimeText } from "#api/runtime";
 
@@ -25,8 +27,12 @@ const cellAlignment = (cell: HTMLTableCellElement): ColumnAlignment => {
     align = window.getComputedStyle(cell).textAlign;
   }
   align = (align ?? "").toLowerCase();
-  if (align === "center") return "center";
-  if (align === "right" || align === "end") return "right";
+  if (align === "center") {
+    return "center";
+  }
+  if (align === "right" || align === "end") {
+    return "right";
+  }
   return "left";
 };
 
@@ -43,14 +49,14 @@ export function serializeTable(table: HTMLTableElement): string {
   }
   const cellText = (cell: HTMLTableCellElement | undefined): string =>
     (cell?.textContent ?? "")
-      .replace(/\r?\n/g, "<br>")
-      .replace(/[^\S\r\n]+/g, " ")
+      .replaceAll(/\r?\n/g, "<br>")
+      .replaceAll(/[^\S\r\n]+/g, " ")
       .trim()
-      .replace(/\|/g, "\\|");
-  const pad = (cells: HTMLTableCellElement[]): HTMLTableCellElement[] => {
+      .replaceAll("|", String.raw`\|`);
+  const pad = (cells: Array<HTMLTableCellElement>): Array<HTMLTableCellElement> => {
     const padded = [...cells];
     while (padded.length < width) {
-      padded.push(undefined as unknown as HTMLTableCellElement);
+      padded.push(unsafeCoerce<HTMLTableCellElement>(undefined));
     }
     return padded;
   };

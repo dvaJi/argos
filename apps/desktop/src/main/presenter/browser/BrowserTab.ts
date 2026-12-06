@@ -1,8 +1,9 @@
-import { WebContents } from "electron";
+import type { WebContents } from "electron";
 import { nanoid } from "nanoid";
-import { BrowserPageStatus, type BrowserPageInfo, type ScreenshotOptions } from "@argos/shared/types/browser";
-import { CDPManager } from "./CDPManager";
-import { ScreenshotManager } from "./ScreenshotManager";
+import { BrowserPageStatus } from "@argos/shared/types/browser";
+import type { BrowserPageInfo, ScreenshotOptions } from "@argos/shared/types/browser";
+import type { CDPManager } from "./CDPManager";
+import type { ScreenshotManager } from "./ScreenshotManager";
 
 const INTERACTIVE_READY_WAIT_TIMEOUT_MS = 2000;
 const INTERACTIVE_READY_TIMEOUT_MESSAGE_PREFIX = "Timed out waiting for dom-ready:";
@@ -49,7 +50,7 @@ export class BrowserTab {
   async navigate(url: string, timeoutMs?: number): Promise<void> {
     this.beginMainFrameNavigation(url);
     try {
-      await this.withTimeout(this.webContents.loadURL(url), timeoutMs ?? 30000);
+      await this.withTimeout(this.webContents.loadURL(url), timeoutMs ?? 30_000);
       this.title = this.webContents.getTitle() || url;
       this.fullReady = true;
       this.status = BrowserPageStatus.Ready;
@@ -60,7 +61,7 @@ export class BrowserTab {
     }
   }
 
-  async navigateUntilDomReady(url: string, timeoutMs: number = 30000): Promise<void> {
+  async navigateUntilDomReady(url: string, timeoutMs: number = 30_000): Promise<void> {
     this.beginMainFrameNavigation(url);
 
     const loadPromise = this.webContents.loadURL(url);
@@ -174,8 +175,8 @@ export class BrowserTab {
         const image = await this.webContents.capturePage({
           x: 0,
           y: 0,
-          width: Math.min(dimensions.width, 20000),
-          height: Math.min(dimensions.height, 20000),
+          width: Math.min(dimensions.width, 20_000),
+          height: Math.min(dimensions.height, 20_000),
         });
         return image.toPNG().toString("base64");
       }
@@ -260,7 +261,7 @@ export class BrowserTab {
     );
   }
 
-  async select(selector: string, values: string | string[]): Promise<void> {
+  async select(selector: string, values: string | Array<string>): Promise<void> {
     const normalizedValues = Array.isArray(values) ? values : [values];
     await this.evaluate(
       (sel, targetValues) => {
@@ -356,20 +357,22 @@ export class BrowserTab {
       );
 
       const buildSelector = (element: Element): string => {
-        if (element.id) return `#${element.id}`;
-        const parts: string[] = [];
+        if (element.id) {
+          return `#${element.id}`;
+        }
+        const parts: Array<string> = [];
         let current: Element | null = element;
         while (current && current.nodeType === Node.ELEMENT_NODE && parts.length < 5) {
           let selector = current.nodeName.toLowerCase();
           if (current.classList.length > 0) {
             selector += `.${Array.from(current.classList)
               .slice(0, 2)
-              .map((cls) => cls.replace(/\s+/g, "-"))
+              .map((cls) => cls.replaceAll(/\s+/g, "-"))
               .join(".")}`;
           }
           const parent = current.parentElement;
           if (parent) {
-            const siblings = Array.from(parent.children) as Element[];
+            const siblings = Array.from(parent.children) as Array<Element>;
             const matchingSiblings = siblings.filter((child: Element) => child.nodeName === current!.nodeName);
             if (matchingSiblings.length > 1) {
               const index = matchingSiblings.indexOf(current) + 1;
@@ -421,7 +424,7 @@ export class BrowserTab {
 
   async waitForNetworkIdle(options?: { timeout?: number; idleTime?: number }): Promise<void> {
     this.ensureAvailable();
-    const timeout = options?.timeout ?? 15000;
+    const timeout = options?.timeout ?? 15_000;
     const idleTime = options?.idleTime ?? 800;
 
     return new Promise((resolve, reject) => {
@@ -471,7 +474,7 @@ export class BrowserTab {
     });
   }
 
-  private async highlightElements(selectors: string[]): Promise<() => Promise<void>> {
+  private async highlightElements(selectors: Array<string>): Promise<() => Promise<void>> {
     await this.evaluate((list) => {
       list.forEach((selector, index) => {
         const element = document.querySelector<HTMLElement>(selector);
@@ -499,7 +502,7 @@ export class BrowserTab {
     };
   }
 
-  private async evaluate<T>(fn: (...args: any[]) => T, ...args: any[]): Promise<T> {
+  private async evaluate<T>(fn: (...args: Array<any>) => T, ...args: Array<any>): Promise<T> {
     this.ensureAvailable();
     await this.ensureInteractiveReadyOrWait("evaluate script");
     const session = await this.ensureSession();
@@ -609,7 +612,7 @@ export class BrowserTab {
     throw new Error(`Unsupported key "${key}". ${supportedKeysDescription}`);
   }
 
-  async waitForLoad(timeoutMs: number = 30000): Promise<void> {
+  async waitForLoad(timeoutMs: number = 30_000): Promise<void> {
     if (this.webContents.isDestroyed()) {
       throw new Error("WebContents destroyed");
     }
@@ -621,7 +624,7 @@ export class BrowserTab {
     let settled = false;
     let timeoutId: NodeJS.Timeout | null = null;
     let onFinishLoad: (() => void) | null = null;
-    let onFailLoad: ((...args: any[]) => void) | null = null;
+    let onFailLoad: ((...args: Array<any>) => void) | null = null;
 
     const cleanup = () => {
       if (timeoutId) {
@@ -637,7 +640,9 @@ export class BrowserTab {
     };
 
     const settle = (handler: () => void) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       cleanup();
       handler();
@@ -867,7 +872,7 @@ export class BrowserTab {
         reject(new Error(`Timed out waiting for page load: ${this.url}`));
       }, timeoutMs);
 
-      promise.then(
+      void promise.then(
         (value) => {
           clearTimeout(timeoutId);
           resolve(value);

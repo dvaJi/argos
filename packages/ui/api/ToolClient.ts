@@ -4,8 +4,8 @@ import { getArgosBridge } from "./core";
 
 export function createToolClient(bridge: ArgosBridge = getArgosBridge()) {
   async function getAllToolDefinitions(context: {
-    enabledMcpTools?: string[];
-    disabledAgentTools?: string[];
+    enabledMcpTools?: Array<string>;
+    disabledAgentTools?: Array<string>;
     chatMode?: "agent" | "acp agent";
     supportsVision?: boolean;
     agentWorkspacePath?: string | null;

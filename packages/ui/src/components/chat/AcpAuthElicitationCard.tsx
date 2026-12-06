@@ -16,7 +16,9 @@ const ownershipListeners = new Set<() => void>();
 let ownershipVersion = 0;
 const notifyOwnership = () => {
   ownershipVersion += 1;
-  for (const listener of ownershipListeners) listener();
+  for (const listener of ownershipListeners) {
+    listener();
+  }
 };
 const subscribeOwnership = (listener: () => void) => {
   ownershipListeners.add(listener);
@@ -26,13 +28,18 @@ const subscribeOwnership = (listener: () => void) => {
 /** Marks an agent's auth prompts as rendered by an open sign-in dialog. */
 export function useClaimAcpAuthElicitations(agentId: string, active: boolean) {
   useEffect(() => {
-    if (!active || !agentId) return;
+    if (!active || !agentId) {
+      return;
+    }
     dialogOwnedAgents.set(agentId, (dialogOwnedAgents.get(agentId) ?? 0) + 1);
     notifyOwnership();
     return () => {
       const next = (dialogOwnedAgents.get(agentId) ?? 1) - 1;
-      if (next > 0) dialogOwnedAgents.set(agentId, next);
-      else dialogOwnedAgents.delete(agentId);
+      if (next > 0) {
+        dialogOwnedAgents.set(agentId, next);
+      } else {
+        dialogOwnedAgents.delete(agentId);
+      }
       notifyOwnership();
     };
   }, [agentId, active]);
@@ -49,7 +56,7 @@ type AuthElicitationView = {
   agentId: string;
   mode: string;
   message: string;
-  requestedSchema?: { properties?: Record<string, ElicitationPropertyView>; required?: string[] };
+  requestedSchema?: { properties?: Record<string, ElicitationPropertyView>; required?: Array<string> };
   url?: string | null;
 };
 
@@ -72,7 +79,9 @@ export default function AcpAuthElicitationCard({ agentId }: { agentId?: string }
 
   useEffect(() => {
     const offElicitation = providerClient.onAcpAuthElicitation((payload) => {
-      if (agentId && payload.agentId !== agentId) return;
+      if (agentId && payload.agentId !== agentId) {
+        return;
+      }
       setRequest(payload as AuthElicitationView);
       setValues({});
       setError(null);
@@ -87,8 +96,12 @@ export default function AcpAuthElicitationCard({ agentId }: { agentId?: string }
   }, [agentId]);
   useSyncExternalStore(subscribeOwnership, () => ownershipVersion);
 
-  if (!request) return null;
-  if (!agentId && dialogOwnedAgents.has(request.agentId)) return null;
+  if (!request) {
+    return null;
+  }
+  if (!agentId && dialogOwnedAgents.has(request.agentId)) {
+    return null;
+  }
 
   const properties = request.requestedSchema?.properties ?? {};
   const required = new Set(request.requestedSchema?.required ?? []);
@@ -99,17 +112,23 @@ export default function AcpAuthElicitationCard({ agentId }: { agentId?: string }
   const canSubmit = missing.length === 0;
 
   const respond = (action: "accept" | "decline" | "cancel") => {
-    if (submitting) return;
+    if (submitting) {
+      return;
+    }
     setSubmitting(true);
     setError(null);
-    const content: Record<string, string | number | boolean | string[]> = {};
+    const content: Record<string, string | number | boolean | Array<string>> = {};
     if (action === "accept") {
       for (const [key, prop] of Object.entries(properties)) {
         const raw = values[key];
-        if (typeof raw !== "string" || !raw.trim()) continue;
+        if (typeof raw !== "string" || !raw.trim()) {
+          continue;
+        }
         if (prop.type === "number" || prop.type === "integer") {
           const parsed = Number(raw);
-          if (Number.isFinite(parsed)) content[key] = prop.type === "integer" ? Math.trunc(parsed) : parsed;
+          if (Number.isFinite(parsed)) {
+            content[key] = prop.type === "integer" ? Math.trunc(parsed) : parsed;
+          }
           continue;
         }
         if (prop.type === "boolean") {
@@ -121,7 +140,9 @@ export default function AcpAuthElicitationCard({ agentId }: { agentId?: string }
             .split(",")
             .map((item) => item.trim())
             .filter(Boolean);
-          if (list.length > 0) content[key] = list;
+          if (list.length > 0) {
+            content[key] = list;
+          }
           continue;
         }
         content[key] = raw;

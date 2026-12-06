@@ -1,4 +1,4 @@
-import { type FC } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { useMcpTaskProgress } from "#/stores/mcpTaskProgress";
 
@@ -8,7 +8,9 @@ import { useMcpTaskProgress } from "#/stores/mcpTaskProgress";
  */
 const McpTaskProgressIndicator: FC = () => {
   const tasks = useMcpTaskProgress();
-  if (tasks.length === 0) return null;
+  if (tasks.length === 0) {
+    return null;
+  }
 
   return (
     <div className="mx-auto mb-2 w-full max-w-4xl space-y-1" data-testid="mcp-task-progress">

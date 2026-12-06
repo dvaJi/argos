@@ -25,7 +25,7 @@ export interface AcpCapabilitySnapshot {
   agentCapabilities?: schema.AgentCapabilities;
   sessionCapabilities?: schema.SessionCapabilities;
   promptCapabilities?: schema.PromptCapabilities;
-  authMethods: schema.AuthMethod[];
+  authMethods: Array<schema.AuthMethod>;
   mcpCapabilities?: schema.McpCapabilities;
   supports: AcpCapabilitySupport;
 }
@@ -115,10 +115,12 @@ export function buildClientCapabilities(options: AcpCapabilityOptions = {}): sch
  * clearly references authentication as auth-required so the renderer can show
  * a safe, actionable status instead of a raw stack trace.
  */
-export const ACP_AUTH_REQUIRED_ERROR_CODES = new Set<number>([-32042, -32800]);
+export const ACP_AUTH_REQUIRED_ERROR_CODES = new Set<number>([-32_042, -32_800]);
 
 export function isAuthRequiredError(error: unknown): boolean {
-  if (!error) return false;
+  if (!error) {
+    return false;
+  }
   const code = (error as { code?: unknown }).code;
   if (typeof code === "number" && ACP_AUTH_REQUIRED_ERROR_CODES.has(code)) {
     return true;
@@ -131,7 +133,9 @@ export function isAuthRequiredError(error: unknown): boolean {
         : typeof error === "string"
           ? error
           : "";
-  if (!message) return false;
+  if (!message) {
+    return false;
+  }
   return /\b(authentication|authenticate|unauthorized|not authorized|login required|auth token|missing credential)\b/i.test(
     message,
   );
@@ -146,7 +150,9 @@ export function isAuthRequiredError(error: unknown): boolean {
  * surface.
  */
 export function clientSupportsTerminalAuth(authMethods: ReadonlyArray<unknown> | undefined): boolean {
-  if (!Array.isArray(authMethods)) return false;
+  if (!Array.isArray(authMethods)) {
+    return false;
+  }
   return authMethods.some(
     (method) => Boolean(method) && typeof method === "object" && (method as { type?: unknown }).type === "terminal",
   );

@@ -16,18 +16,18 @@ export interface PromptFileItem {
 }
 export function useChatInputFiles(
   fileInputRef: React.RefObject<HTMLInputElement | null>,
-  emit: (event: "file-upload", files: MessageFile[]) => void,
+  emit: (event: "file-upload", files: Array<MessageFile>) => void,
 ) {
   const fileClient = createFileClient();
   const { toast } = useToast();
-  const [selectedFiles, setSelectedFiles] = useState<MessageFile[]>([]);
-  const selectedFilesRef = useRef<MessageFile[]>([]);
+  const [selectedFiles, setSelectedFiles] = useState<Array<MessageFile>>([]);
+  const selectedFilesRef = useRef<Array<MessageFile>>([]);
   const syncFiles = () => {
     setSelectedFiles([...selectedFilesRef.current]);
   };
 
   /** Replace all files from an external source (e.g. props-driven sync). */
-  const syncExternalFiles = (files: MessageFile[]) => {
+  const syncExternalFiles = (files: Array<MessageFile>) => {
     selectedFilesRef.current = [...files];
     setSelectedFiles([...files]);
   };
@@ -37,7 +37,7 @@ export function useChatInputFiles(
   const getDisplayFileName = (file: File): string => {
     return file.name?.trim() || "Unnamed file";
   };
-  const formatFailedFileNames = (fileNames: string[]): string => {
+  const formatFailedFileNames = (fileNames: Array<string>): string => {
     const visibleNames = fileNames.slice(0, 3).join(", ");
     const remainingCount = fileNames.length - 3;
     if (remainingCount <= 0) {
@@ -45,7 +45,7 @@ export function useChatInputFiles(
     }
     return `${visibleNames}, and ${remainingCount} more`;
   };
-  const showFileProcessingError = (fileNames: string[]) => {
+  const showFileProcessingError = (fileNames: Array<string>) => {
     if (fileNames.length === 0) {
       return;
     }
@@ -117,7 +117,7 @@ export function useChatInputFiles(
   };
   const processIncomingFiles = async (files: FileList, processor: (file: File) => Promise<MessageFile | null>) => {
     let addedCount = 0;
-    const failedFileNames: string[] = [];
+    const failedFileNames: Array<string> = [];
     for (const file of Array.from(files)) {
       const fileInfo = await processor(file);
       if (fileInfo) {
@@ -143,7 +143,9 @@ export function useChatInputFiles(
     }
   };
   const handlePaste = async (e: ClipboardEvent, fromCapture = false) => {
-    if (!fromCapture && (e as any)?._argosHandled) return;
+    if (!fromCapture && (e as any)?._argosHandled) {
+      return;
+    }
     (e as any)._argosHandled = true;
     const files = e.clipboardData?.files;
     if (files && files.length > 0) {
@@ -169,8 +171,10 @@ export function useChatInputFiles(
       fileInputRef.current.value = "";
     }
   };
-  const handlePromptFiles = async (files: PromptFileItem[]) => {
-    if (!files || files.length === 0) return;
+  const handlePromptFiles = async (files: Array<PromptFileItem>) => {
+    if (!files || files.length === 0) {
+      return;
+    }
     let addedCount = 0;
     let errorCount = 0;
     for (const fileItem of files) {

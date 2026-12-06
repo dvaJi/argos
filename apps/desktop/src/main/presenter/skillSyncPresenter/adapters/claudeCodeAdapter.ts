@@ -134,7 +134,7 @@ export class ClaudeCodeAdapter implements IFormatAdapter {
     // Fallback: extract from folder path
     if (context.folderPath) {
       const parts = context.folderPath.split("/");
-      return parts[parts.length - 1] || "unnamed-skill";
+      return parts.at(-1) || "unnamed-skill";
     }
 
     return "unnamed-skill";
@@ -153,7 +153,7 @@ export class ClaudeCodeAdapter implements IFormatAdapter {
   /**
    * Parse allowed-tools field (supports both string and array)
    */
-  private parseAllowedTools(value: unknown): string[] | undefined {
+  private parseAllowedTools(value: unknown): Array<string> | undefined {
     if (!value) {
       return undefined;
     }
@@ -177,7 +177,7 @@ export class ClaudeCodeAdapter implements IFormatAdapter {
    * Serialize frontmatter object to YAML string
    */
   private serializeFrontmatter(data: Record<string, unknown>): string {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
 
     for (const [key, value] of Object.entries(data)) {
       if (value === undefined || value === null) {
@@ -232,7 +232,10 @@ export class ClaudeCodeAdapter implements IFormatAdapter {
    * Escape special characters in YAML string
    */
   private escapeYamlString(value: string): string {
-    return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+    return value
+      .replaceAll("\\", String.raw`\\`)
+      .replaceAll('"', String.raw`\"`)
+      .replaceAll("\n", String.raw`\n`);
   }
 
   /**

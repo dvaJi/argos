@@ -14,6 +14,8 @@ export type ComposerModelSelectedDetail = {
 };
 
 export function announceComposerModelSelected(detail: ComposerModelSelectedDetail): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
   window.dispatchEvent(new CustomEvent<ComposerModelSelectedDetail>(COMPOSER_MODEL_SELECTED_EVENT, { detail }));
 }

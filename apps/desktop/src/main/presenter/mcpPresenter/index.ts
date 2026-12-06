@@ -1,4 +1,4 @@
-import {
+import type {
   IMCPPresenter,
   IConfigPresenter,
   MCPServerConfig,
@@ -13,13 +13,8 @@ import {
   McpSamplingRequestPayload,
   McpSamplingDecision,
 } from "@argos/shared/presenter";
-import {
-  McpRouterManager,
-  ServerManager,
-  ToolManager,
-  formatToolCallContent,
-  type McpPluginRuntimePort,
-} from "@argos/mcp-runtime";
+import { McpRouterManager, ServerManager, ToolManager, formatToolCallContent } from "@argos/mcp-runtime";
+import type { McpPluginRuntimePort } from "@argos/mcp-runtime";
 import { createDesktopMcpPorts } from "./desktopMcpPorts";
 import { eventBus, SendTarget } from "#/eventbus";
 import { MCP_EVENTS, NOTIFICATION_EVENTS } from "#/events";
@@ -58,8 +53,8 @@ export class McpPresenter implements IMCPPresenter {
     // init mcprouter manager
     try {
       this.mcprouter = new McpRouterManager(this.configPresenter);
-    } catch (e) {
-      log.warn("McpRouterManager init failed:", e);
+    } catch (error) {
+      log.warn("McpRouterManager init failed:", error);
     }
   }
 
@@ -185,13 +180,17 @@ export class McpPresenter implements IMCPPresenter {
       server_url?: string;
     }>;
   }> {
-    if (!this.mcprouter) throw new Error("McpRouterManager not available");
+    if (!this.mcprouter) {
+      throw new Error("McpRouterManager not available");
+    }
     const data = await this.mcprouter.listServers(page, limit);
     return { servers: data && data.servers ? data.servers : [] };
   }
 
   async installMcpRouterServer(serverKey: string): Promise<boolean> {
-    if (!this.mcprouter) throw new Error("McpRouterManager not available");
+    if (!this.mcprouter) {
+      throw new Error("McpRouterManager not available");
+    }
     return this.mcprouter.installServer(serverKey);
   }
 
@@ -267,15 +266,15 @@ export class McpPresenter implements IMCPPresenter {
   }
 
   // Get all MCP servers
-  async getMcpClients(): Promise<McpClient[]> {
+  async getMcpClients(): Promise<Array<McpClient>> {
     const enabled = await this.configPresenter.getMcpEnabled();
     const servers = await this.configPresenter.getMcpServers();
     const clients = (await this.toolManager.getRunningClients()).filter(
       (client) => enabled || this.isPluginOwnedServerConfig(servers[client.serverName]),
     );
-    const clientsList: McpClient[] = [];
+    const clientsList: Array<McpClient> = [];
     for (const client of clients) {
-      const results: MCPToolDefinition[] = [];
+      const results: Array<MCPToolDefinition> = [];
       const tools = await client.listTools();
       for (const tool of tools) {
         const properties = tool.inputSchema.properties || {};
@@ -351,7 +350,7 @@ export class McpPresenter implements IMCPPresenter {
     return clientsList;
   }
 
-  getEnabledMcpServers(): Promise<string[]> {
+  getEnabledMcpServers(): Promise<Array<string>> {
     return this.configPresenter.getEnabledMcpServers();
   }
 
@@ -419,7 +418,7 @@ export class McpPresenter implements IMCPPresenter {
   }
 
   async isServerRunning(serverName: string): Promise<boolean> {
-    return Promise.resolve(this.serverManager.isServerRunning(serverName));
+    return this.serverManager.isServerRunning(serverName);
   }
 
   async startServer(serverName: string): Promise<void> {
@@ -455,9 +454,9 @@ export class McpPresenter implements IMCPPresenter {
   }
 
   async getAllToolDefinitions(
-    enabledMcpTools?: string[],
+    enabledMcpTools?: Array<string>,
     accessContext?: AgentToolAccessContext,
-  ): Promise<MCPToolDefinition[]> {
+  ): Promise<Array<MCPToolDefinition>> {
     const enabled = await this.configPresenter.getMcpEnabled();
     const tools = await this.toolManager.getAllToolDefinitions(enabledMcpTools, accessContext);
     if (enabled) {
@@ -564,7 +563,7 @@ export class McpPresenter implements IMCPPresenter {
       content: formattedContent,
       rawData: {
         ...toolCallResult,
-        ...(imagePreviews.length > 0 ? { imagePreviews } : {}),
+        ...(imagePreviews.length > 0 && { imagePreviews }),
       },
     };
   }

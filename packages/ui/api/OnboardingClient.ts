@@ -6,9 +6,8 @@ import {
   onboardingResetRoute,
   onboardingSetStepStatusRoute,
   onboardingStartRoute,
-  type GuidedOnboardingState,
-  type GuidedOnboardingStepId,
 } from "@argos/shared-contracts/routes";
+import type { GuidedOnboardingState, GuidedOnboardingStepId } from "@argos/shared-contracts/routes";
 import { getArgosBridge } from "./core";
 
 export function createOnboardingClient(bridge: ArgosBridge = getArgosBridge()) {

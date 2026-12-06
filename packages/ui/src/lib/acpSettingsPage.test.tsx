@@ -39,7 +39,9 @@ vi.mock("#/components/mcp-config/AgentMcpSelector", () => ({ default: () => null
 vi.mock("#/components/agent/AgentTransferDialog", () => ({ default: () => null }));
 
 const flush = async () => {
-  for (let i = 0; i < 5; i++) await act(async () => await Promise.resolve());
+  for (let i = 0; i < 5; i++) {
+    await act(async () => await Promise.resolve());
+  }
 };
 
 describe("AcpSettings page", () => {

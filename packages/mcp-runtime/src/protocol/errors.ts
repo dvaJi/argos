@@ -8,14 +8,14 @@
  * and downstream packages keep their imports stable).
  */
 export const ErrorCode = {
-  ParseError: -32700,
-  InvalidRequest: -32600,
-  MethodNotFound: -32601,
-  InvalidParams: -32602,
-  InternalError: -32603,
-  ResourceNotFound: -32002,
+  ParseError: -32_700,
+  InvalidRequest: -32_600,
+  MethodNotFound: -32_601,
+  InvalidParams: -32_602,
+  InternalError: -32_603,
+  ResourceNotFound: -32_002,
   /** 1.x-defined server-range code, kept for the elicitation-abort path. */
-  RequestTimeout: -32001,
+  RequestTimeout: -32_001,
 } as const;
 
 export { ProtocolError as McpError } from "@modelcontextprotocol/client";

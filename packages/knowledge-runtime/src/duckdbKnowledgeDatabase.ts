@@ -11,7 +11,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { DuckDBConnection, DuckDBInstance, arrayValue } from "@duckdb/node-api";
+import type { DuckDBConnection } from "@duckdb/node-api";
+import { DuckDBInstance, arrayValue } from "@duckdb/node-api";
 import type {
   IndexOptions,
   VectorInsertOptions,
@@ -40,7 +41,7 @@ interface DatabaseMigration {
 }
 
 // Database migration definitions
-const MIGRATIONS: DatabaseMigration[] = [
+const MIGRATIONS: Array<DatabaseMigration> = [
   {
     version: 1,
     description: "Initial database schema",
@@ -74,7 +75,9 @@ export function resolveDuckdbExtensionDir(explicit?: string): string {
   ].filter((value): value is string => typeof value === "string" && value.length > 0);
 
   for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) return candidate;
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
   }
   return candidates[0] ?? path.join(process.cwd(), "runtime", "duckdb", "extensions");
 }
@@ -193,8 +196,8 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
         this.dbInstance.closeSync();
       }
       console.log("[DuckDB] DuckDB connection closed");
-    } catch (err) {
-      console.error("[DuckDB] close error", err);
+    } catch (error) {
+      console.error("[DuckDB] close error", error);
     }
   }
 
@@ -209,8 +212,8 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
         fs.rmSync(this.dbPath + ".wal", { recursive: true });
       }
       console.log(`[DuckDB] Database at ${this.dbPath} destroyed.`);
-    } catch (err) {
-      console.error(`[DuckDB] Error destroying database at ${this.dbPath}:`, err);
+    } catch (error) {
+      console.error(`[DuckDB] Error destroying database at ${this.dbPath}:`, error);
     }
   }
 
@@ -258,22 +261,24 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     try {
       const reader = await this.connection.runAndReadAll(sql, [id]);
       const rows = reader.getRowObjectsJson();
-      if (rows.length === 0) return null;
+      if (rows.length === 0) {
+        return null;
+      }
       const row = rows[0];
       return this.toKnowledgeFileMessage(row);
-    } catch (err) {
-      console.error("[DuckDB] queryFile error", sql, id, err);
-      throw err;
+    } catch (error) {
+      console.error("[DuckDB] queryFile error", sql, id, error);
+      throw error;
     }
   }
 
-  async queryFiles(where: Partial<KnowledgeFileMessage>): Promise<KnowledgeFileMessage[]> {
-    const camelToSnake = (key: string) => key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+  async queryFiles(where: Partial<KnowledgeFileMessage>): Promise<Array<KnowledgeFileMessage>> {
+    const camelToSnake = (key: string) => key.replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
     const entries = Object.entries(where).filter(([, value]) => value !== undefined);
 
     let sql = `SELECT * FROM ${this.fileTable}`;
-    const params: any[] = [];
+    const params: Array<any> = [];
 
     if (entries.length > 0) {
       const conditions = entries.map(([key]) => `${camelToSnake(key)} = ?`).join(" AND ");
@@ -287,21 +292,21 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
       const reader = await this.connection.runAndReadAll(sql, params);
       const rows = reader.getRowObjectsJson();
       return rows.map((row) => this.toKnowledgeFileMessage(row));
-    } catch (err) {
-      console.error("[DuckDB] queryFiles error", sql, params, err);
-      throw err;
+    } catch (error) {
+      console.error("[DuckDB] queryFiles error", sql, params, error);
+      throw error;
     }
   }
 
-  async listFiles(): Promise<KnowledgeFileMessage[]> {
+  async listFiles(): Promise<Array<KnowledgeFileMessage>> {
     const sql = `SELECT * FROM ${this.fileTable} ORDER BY uploaded_at DESC;`;
     try {
       const reader = await this.connection.runAndReadAll(sql);
       const rows = reader.getRowObjectsJson();
       return rows.map((row) => this.toKnowledgeFileMessage(row));
-    } catch (err) {
-      console.error("[DuckDB] listFiles error", sql, err);
-      throw err;
+    } catch (error) {
+      console.error("[DuckDB] listFiles error", sql, error);
+      throw error;
     }
   }
 
@@ -313,11 +318,13 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     });
   }
 
-  async insertChunks(chunks: KnowledgeChunkMessage[]): Promise<void> {
-    if (!chunks.length) return;
+  async insertChunks(chunks: Array<KnowledgeChunkMessage>): Promise<void> {
+    if (!chunks.length) {
+      return;
+    }
     const valuesSql = chunks.map(() => "(?, ?, ?, ?, ?, ?)").join(", ");
     const sql = `INSERT INTO ${this.chunkTable} (id, file_id, chunk_index, content, status, error) VALUES ${valuesSql};`;
-    const params: any[] = [];
+    const params: Array<any> = [];
     for (const chunk of chunks) {
       params.push(chunk.id, chunk.fileId, chunk.chunkIndex, chunk.content, chunk.status, chunk.error ?? "");
     }
@@ -336,13 +343,13 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     });
   }
 
-  async queryChunks(where: Partial<KnowledgeChunkMessage>): Promise<KnowledgeChunkMessage[]> {
-    const camelToSnake = (key: string) => key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+  async queryChunks(where: Partial<KnowledgeChunkMessage>): Promise<Array<KnowledgeChunkMessage>> {
+    const camelToSnake = (key: string) => key.replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
     const entries = Object.entries(where).filter(([, value]) => value !== undefined);
 
     let sql = `SELECT * FROM ${this.chunkTable}`;
-    const params: any[] = [];
+    const params: Array<any> = [];
 
     if (entries.length > 0) {
       const conditions = entries.map(([key]) => `${camelToSnake(key)} = ?`).join(" AND ");
@@ -354,9 +361,9 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
       const reader = await this.connection.runAndReadAll(sql, params);
       const rows = reader.getRowObjectsJson();
       return rows.map((row) => this.toKnowledgeChunkMessage(row));
-    } catch (err) {
-      console.error("[DuckDB] queryChunks error", sql, params, err);
-      throw err;
+    } catch (error) {
+      console.error("[DuckDB] queryChunks error", sql, params, error);
+      throw error;
     }
   }
 
@@ -382,24 +389,23 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     });
   }
 
-  async insertVectors(records: VectorInsertOptions[]): Promise<void> {
-    if (!records.length) return;
+  async insertVectors(records: Array<VectorInsertOptions>): Promise<void> {
+    if (!records.length) {
+      return;
+    }
     // Build the batch insert SQL
     const valuesSql = records.map(() => "(?, ?::FLOAT[], ?, ?)").join(", ");
     const sql = `INSERT INTO ${this.vectorTable} (id, embedding, file_id, chunk_id) VALUES ${valuesSql};`;
-    const params: any[] = [];
+    const params: Array<any> = [];
     for (const r of records) {
-      params.push(nanoid());
-      params.push(arrayValue(Array.from(r.vector)));
-      params.push(r.fileId);
-      params.push(r.chunkId);
+      params.push(nanoid(), arrayValue(Array.from(r.vector)), r.fileId, r.chunkId);
     }
     await this.executeInTransaction(async () => {
       await this.safeRun(sql, params);
     });
   }
 
-  async similarityQuery(vector: number[], options: QueryOptions): Promise<QueryResult[]> {
+  async similarityQuery(vector: Array<number>, options: QueryOptions): Promise<Array<QueryResult>> {
     const k = options.topK;
     const fn =
       options.metric === "ip"
@@ -416,7 +422,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
       LIMIT ?;
     `;
     const embParam = arrayValue(Array.from(vector));
-    const paramsArr: any[] = [embParam];
+    const paramsArr: Array<any> = [embParam];
     if (options.threshold != null) {
       paramsArr.push(options.threshold);
     }
@@ -433,9 +439,9 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
           content: r.content,
         },
       }));
-    } catch (err) {
-      console.error("[DuckDB] similarityQuery error", sql, paramsArr, err);
-      throw err;
+    } catch (error) {
+      console.error("[DuckDB] similarityQuery error", sql, paramsArr, error);
+      throw error;
     }
   }
 
@@ -480,7 +486,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
 
   private isProcessingTransaction = false;
   private currentTransactionPromise: Promise<void> | null = null;
-  private readonly TRANSACTION_TIMEOUT = 30000; // 30s timeout
+  private readonly TRANSACTION_TIMEOUT = 30_000; // 30s timeout
 
   /**
    * Enqueue an operation in the transaction queue to ensure all database operations execute serially
@@ -540,7 +546,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
           return; // No valid operations to process
         }
 
-        const results: any[] = [];
+        const results: Array<any> = [];
         let hasError = false;
         let errorToThrow: any = null;
 
@@ -608,17 +614,19 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     await this.currentTransactionPromise;
   }
 
-  private async safeRun(sql: string, params?: any[]): Promise<any> {
+  private async safeRun(sql: string, params?: Array<any>): Promise<any> {
     try {
-      if (!this.connection) await this.create();
+      if (!this.connection) {
+        await this.create();
+      }
       if (params) {
         return await this.connection.run(sql, params);
       } else {
         return await this.connection.run(sql);
       }
-    } catch (err) {
-      console.error("[DuckDB] sql error", sql, params, err);
-      throw err;
+    } catch (error) {
+      console.error("[DuckDB] sql error", sql, params, error);
+      throw error;
     }
   }
 
@@ -672,7 +680,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     // load vss
     const extensionPath = path.join(this.extensionDir, `vss${extensionSuffix}`);
     if (fs.existsSync(extensionPath)) {
-      const escapedPath = extensionPath.replace(/\\/g, "\\\\");
+      const escapedPath = extensionPath.replaceAll("\\", String.raw`\\`);
       console.log(`[DuckDB] LOAD VSS extension from ${escapedPath}`);
       await conn.run(`LOAD '${escapedPath}';`);
     } else {
@@ -695,7 +703,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
   private async installAndLoadExtension(name: string, afterRun?: () => Promise<void>): Promise<void> {
     const extensionPath = path.join(this.extensionDir, `${name}${extensionSuffix}`);
     if (fs.existsSync(extensionPath)) {
-      const escapedPath = extensionPath.replace(/\\/g, "\\\\");
+      const escapedPath = extensionPath.replaceAll("\\", String.raw`\\`);
       console.log(`[DuckDB] LOAD ${name} extension from ${escapedPath}`);
       await this.safeRun(`LOAD '${escapedPath}';`);
     } else {
@@ -703,7 +711,9 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
       await this.safeRun(`INSTALL ${name};`);
       await this.safeRun(`LOAD ${name};`);
     }
-    if (afterRun instanceof Function) await afterRun();
+    if (afterRun instanceof Function) {
+      await afterRun();
+    }
   }
 
   /** Create file metadata table */
@@ -911,7 +921,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     try {
       const metadata = await this.getDatabaseMetadata();
       const version = metadata[DB_VERSION_KEY];
-      return version ? parseInt(typeof version === "string" ? version : String(version), 10) : 0;
+      return version ? Number.parseInt(typeof version === "string" ? version : String(version), 10) : 0;
     } catch (error) {
       // If the metadata table does not exist, this is an older database version
       console.warn("[DuckDB] Cannot get database version, assuming version 0:", error);

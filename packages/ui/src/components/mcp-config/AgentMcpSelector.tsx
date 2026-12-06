@@ -1,4 +1,5 @@
-import { type FC, useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import type { FC } from "react";
 import { createConfigClient } from "#api/ConfigClient";
 import { Checkbox } from "#shadcn/components/ui/checkbox";
 import { useToast } from "#/components/use-toast";
@@ -8,7 +9,7 @@ type AgentMcpServerConfig = {
   ownerPluginId?: string;
 };
 interface AgentMcpSelectorProps {
-  onUpdateSelections?: (selections: string[]) => void;
+  onUpdateSelections?: (selections: Array<string>) => void;
 }
 const configClient = createConfigClient();
 const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => {
@@ -21,7 +22,7 @@ const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => 
       config: AgentMcpServerConfig;
     }>
   >([]);
-  const [selections, setSelections] = useState<string[]>([]);
+  const [selections, setSelections] = useState<Array<string>>([]);
   // Liveness flag flipped by the load effect; post-await state writes are skipped
   // once the effect is torn down so unmounted loads never write state.
   const loadLiveRef = useRef(false);
@@ -35,7 +36,7 @@ const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => 
   // don't support it simply don't receive them.
   const selectableServers = availableServers;
   const selectionSet = new Set(selections);
-  const persist = async (nextSelections: string[], previousSelections: string[] = selections) => {
+  const persist = async (nextSelections: Array<string>, previousSelections: Array<string> = selections) => {
     setSaving(true);
     try {
       await configClient.setAcpSharedMcpSelections(nextSelections);
@@ -77,7 +78,9 @@ const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => 
           configClient.getMcpServers(),
           configClient.getAcpSharedMcpSelections(),
         ]);
-        if (!loadLiveRef.current) return;
+        if (!loadLiveRef.current) {
+          return;
+        }
         const filtered = Object.entries(servers ?? {}).flatMap(([name, config]) =>
           isPluginOwnedServerConfig(config)
             ? []
@@ -98,7 +101,9 @@ const AgentMcpSelector: FC<AgentMcpSelectorProps> = ({ onUpdateSelections }) => 
         onUpdateSelectionsRef.current?.(next);
         setLoading(false);
       } catch (error) {
-        if (!loadLiveRef.current) return;
+        if (!loadLiveRef.current) {
+          return;
+        }
         setLoading(false);
         throw error;
       }

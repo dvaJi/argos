@@ -53,8 +53,8 @@ export interface CuaEmbeddedRuntimeContract {
 
 export interface PluginEngineManifest {
   argos: string;
-  platforms: string[];
-  targets?: string[];
+  platforms: Array<string>;
+  targets?: Array<string>;
 }
 
 export interface PluginSourceManifest {
@@ -74,7 +74,7 @@ export interface PluginRuntimeManifest {
   id: string;
   type: PluginRuntimeType;
   displayName: string;
-  detect: string[];
+  detect: Array<string>;
   adapter?: PluginRuntimeAdapter;
   adapterContract?: CuaEmbeddedRuntimeContract;
   integrityDescriptor?: string;
@@ -92,12 +92,12 @@ export interface PluginMcpServerManifest {
   displayName: string;
   transport: "stdio";
   command: string;
-  args: string[];
+  args: Array<string>;
   env?: Record<string, string>;
   /** @deprecated MCP permissions are host-owned; retained only for manifest compatibility. */
-  autoApprove?: string[];
+  autoApprove?: Array<string>;
   startMode?: PluginMcpStartMode;
-  surfaces?: PluginMcpSurface[];
+  surfaces?: Array<PluginMcpSurface>;
   toolCatalog?: string;
   inheritEnv?: PluginProcessEnvInheritance;
 }
@@ -127,15 +127,15 @@ export interface ArgosPluginManifest {
   version: string;
   publisher: string;
   engines: PluginEngineManifest;
-  activationEvents: PluginActivationEvent[];
-  capabilities: PluginCapability[];
+  activationEvents: Array<PluginActivationEvent>;
+  capabilities: Array<PluginCapability>;
   source: PluginSourceManifest;
   settings?: PluginSettingsManifest;
   runtime?: PluginRuntimeManifest;
-  mcpServers?: PluginMcpServerManifest[];
-  skills?: PluginSkillManifest[];
-  settingsContributions?: PluginSettingsContributionManifest[];
-  toolPolicies?: PluginToolPolicyManifest[];
+  mcpServers?: Array<PluginMcpServerManifest>;
+  skills?: Array<PluginSkillManifest>;
+  settingsContributions?: Array<PluginSettingsContributionManifest>;
+  toolPolicies?: Array<PluginToolPolicyManifest>;
 }
 
 export interface PluginInstallationRecord {
@@ -212,9 +212,9 @@ export interface PluginListItem {
   trusted: boolean;
   trustState: PluginTrustState;
   official: boolean;
-  capabilities: PluginCapability[];
+  capabilities: Array<PluginCapability>;
   runtime?: PluginRuntimeStatus;
-  mcpServers?: PluginMcpRuntimeStatus[];
+  mcpServers?: Array<PluginMcpRuntimeStatus>;
   settings?: PluginSettingsContribution;
   activationError?: string;
 }
@@ -238,6 +238,6 @@ export interface PluginSettingsApiStatus {
   arch: string;
   enabled: boolean;
   runtime?: PluginRuntimeStatus;
-  mcpServers?: PluginMcpRuntimeStatus[];
+  mcpServers?: Array<PluginMcpRuntimeStatus>;
   activationError?: string;
 }

@@ -7,11 +7,8 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import {
-  isValidProjectFolderName,
-  parseRepositoryInput,
-  type ParsedRepositoryInput,
-} from "@argos/shared/repositoryInput";
+import { isValidProjectFolderName, parseRepositoryInput } from "@argos/shared/repositoryInput";
+import type { ParsedRepositoryInput } from "@argos/shared/repositoryInput";
 import type { GithubRepository, SourceControlStatus } from "@argos/shared-contracts/routes";
 
 export interface CommandResult {
@@ -26,7 +23,7 @@ export interface CommandResult {
 
 export type CommandRunner = (
   command: string,
-  args: string[],
+  args: Array<string>,
   options?: { cwd?: string; timeoutMs?: number },
 ) => Promise<CommandResult>;
 
@@ -34,7 +31,7 @@ const CLONE_TIMEOUT_MS = 10 * 60_000;
 const QUERY_TIMEOUT_MS = 20_000;
 const MAX_OUTPUT = 16 * 1024 * 1024;
 /** After a timeout kill, settle anyway if the pipes never close (orphaned helpers holding them). */
-const KILL_GRACE_MS = 5_000;
+const KILL_GRACE_MS = 5000;
 
 /**
  * Environment for git/gh: never block on a prompt the user can't see
@@ -66,7 +63,7 @@ export const defaultCommandRunner: CommandRunner = async (command, args, options
 
 function spawnCommand(
   command: string,
-  args: string[],
+  args: Array<string>,
   options: { cwd?: string; timeoutMs?: number },
   extraEnv: Record<string, string>,
 ): Promise<CommandResult> {
@@ -76,7 +73,9 @@ function spawnCommand(
     let timedOut = false;
     let settled = false;
     const finish = (result: Omit<CommandResult, "stdout" | "stderr" | "timedOut">) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       clearTimeout(timer);
       clearTimeout(graceTimer);
@@ -112,13 +111,19 @@ function spawnCommand(
       }, KILL_GRACE_MS);
     }, options.timeoutMs ?? QUERY_TIMEOUT_MS);
     child.stdout?.on("data", (chunk: Buffer) => {
-      if (stdout.length < MAX_OUTPUT) stdout += chunk.toString("utf8");
+      if (stdout.length < MAX_OUTPUT) {
+        stdout += chunk.toString("utf8");
+      }
     });
     child.stderr?.on("data", (chunk: Buffer) => {
-      if (stderr.length < MAX_OUTPUT) stderr += chunk.toString("utf8");
+      if (stderr.length < MAX_OUTPUT) {
+        stderr += chunk.toString("utf8");
+      }
     });
     child.on("error", (error) => {
-      if (!stderr) stderr = error.message;
+      if (!stderr) {
+        stderr = error.message;
+      }
       finish({ code: null, notFound: isNotFound(error) });
     });
     child.on("close", (code) => finish({ code, notFound: false }));
@@ -130,7 +135,9 @@ function isNotFound(error: unknown): boolean {
 }
 
 function killTree(pid: number | undefined): void {
-  if (!pid) return;
+  if (!pid) {
+    return;
+  }
   try {
     if (process.platform === "win32") {
       // git clone spawns helpers (git-remote-https); kill the whole tree.
@@ -146,7 +153,9 @@ function killTree(pid: number | undefined): void {
 
 /** Last meaningful line(s) of a failed command, for user-facing errors. */
 function commandError(result: CommandResult, fallback: string): Error {
-  if (result.timedOut) return new Error(`${fallback}: timed out`);
+  if (result.timedOut) {
+    return new Error(`${fallback}: timed out`);
+  }
   const detail = (result.stderr || result.stdout)
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -174,26 +183,34 @@ const COMMON_PROJECT_DIRS = [
  * Where new projects should go: the parent of the most recently used project,
  * else a conventional code folder in home, else home itself.
  */
-export function suggestProjectsRoot(recentProjectPaths: readonly string[], home: string = homedir()): string {
+export function suggestProjectsRoot(recentProjectPaths: ReadonlyArray<string>, home: string = homedir()): string {
   for (const projectPath of recentProjectPaths) {
-    if (!path.isAbsolute(projectPath)) continue;
+    if (!path.isAbsolute(projectPath)) {
+      continue;
+    }
     const segments = projectPath.split(/[/\\]/);
     // Agent worktrees / daemon scratch dirs are not where the user keeps projects.
-    if (segments.some((segment) => segment === "worktrees" || segment.startsWith(".argos"))) continue;
+    if (segments.some((segment) => segment === "worktrees" || segment.startsWith(".argos"))) {
+      continue;
+    }
     const parent = path.dirname(projectPath);
-    if (parent === projectPath || !isDirectory(parent)) continue;
+    if (parent === projectPath || !isDirectory(parent)) {
+      continue;
+    }
     return parent;
   }
   for (const candidate of COMMON_PROJECT_DIRS) {
     const dir = path.join(home, candidate);
-    if (isDirectory(dir)) return dir;
+    if (isDirectory(dir)) {
+      return dir;
+    }
   }
   return home;
 }
 
 export async function getSourceControlStatus(
   runner: CommandRunner,
-  recentProjectPaths: readonly string[],
+  recentProjectPaths: ReadonlyArray<string>,
 ): Promise<SourceControlStatus> {
   const [git, gh] = await Promise.all([
     runner("git", ["--version"]),
@@ -223,13 +240,17 @@ interface GhRepoListItem {
   updatedAt?: string | null;
 }
 
-export function mapGhRepositories(json: string): GithubRepository[] {
+export function mapGhRepositories(json: string): Array<GithubRepository> {
   const parsed = JSON.parse(json) as unknown;
-  if (!Array.isArray(parsed)) return [];
-  const repositories: GithubRepository[] = [];
-  for (const item of parsed as GhRepoListItem[]) {
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
+  const repositories: Array<GithubRepository> = [];
+  for (const item of parsed as Array<GhRepoListItem>) {
     const nameWithOwner = item.nameWithOwner ?? item.fullName;
-    if (!nameWithOwner) continue;
+    if (!nameWithOwner) {
+      continue;
+    }
     repositories.push({
       nameWithOwner,
       description: item.description || null,
@@ -245,7 +266,7 @@ export function mapGhRepositories(json: string): GithubRepository[] {
 export async function listGithubRepositories(
   runner: CommandRunner,
   input: { query?: string; limit?: number },
-): Promise<GithubRepository[]> {
+): Promise<Array<GithubRepository>> {
   const query = input.query?.trim() ?? "";
   // `gh search repos` and `gh repo list` expose different JSON fields.
   const args = query
@@ -269,8 +290,12 @@ export async function listGithubRepositories(
         "nameWithOwner,description,url,isPrivate,isFork,updatedAt",
       ];
   const result = await runner("gh", args);
-  if (result.notFound) throw new Error("GitHub CLI (gh) is not installed on the daemon host");
-  if (result.code !== 0) throw commandError(result, "Could not list GitHub repositories");
+  if (result.notFound) {
+    throw new Error("GitHub CLI (gh) is not installed on the daemon host");
+  }
+  if (result.code !== 0) {
+    throw commandError(result, "Could not list GitHub repositories");
+  }
   return mapGhRepositories(result.stdout || "[]");
 }
 
@@ -288,20 +313,26 @@ function isDirectory(target: string): boolean {
 export function resolveParentDir(parentDir: string, home: string = homedir()): string {
   const trimmed = parentDir.trim();
   const expanded = trimmed === "~" ? home : trimmed.replace(/^~(?=[/\\])/, home);
-  if (!path.isAbsolute(expanded)) throw new Error(`Location must be an absolute path: ${parentDir}`);
+  if (!path.isAbsolute(expanded)) {
+    throw new Error(`Location must be an absolute path: ${parentDir}`);
+  }
   return path.normalize(expanded);
 }
 
 function resolveTarget(parentDir: string, folderName: string): string {
   const name = folderName.trim();
-  if (!isValidProjectFolderName(name)) throw new Error(`Invalid folder name: ${folderName}`);
+  if (!isValidProjectFolderName(name)) {
+    throw new Error(`Invalid folder name: ${folderName}`);
+  }
   return path.join(resolveParentDir(parentDir), name);
 }
 
 /** Does `origin` of the repo at `target` point at the same repository as `parsed`? */
 export function sameRepository(originUrl: string, parsed: ParsedRepositoryInput): boolean {
   const origin = parseRepositoryInput(originUrl);
-  if (!origin) return false;
+  if (!origin) {
+    return false;
+  }
   if (origin.kind === "github" && parsed.kind === "github") {
     return origin.nameWithOwner.toLowerCase() === parsed.nameWithOwner.toLowerCase();
   }
@@ -319,10 +350,14 @@ export async function cloneRepository(
   input: { repository: string; parentDir: string; folderName: string; useGh: boolean },
 ): Promise<{ path: string; alreadyExisted: boolean }> {
   const parsed = parseRepositoryInput(input.repository);
-  if (!parsed) throw new Error(`Not a repository URL or owner/name: ${input.repository}`);
+  if (!parsed) {
+    throw new Error(`Not a repository URL or owner/name: ${input.repository}`);
+  }
   const target = resolveTarget(input.parentDir, input.folderName);
   const lockKey = process.platform === "win32" || process.platform === "darwin" ? target.toLowerCase() : target;
-  if (cloningTargets.has(lockKey)) throw new Error(`A clone into ${target} is already in progress`);
+  if (cloningTargets.has(lockKey)) {
+    throw new Error(`A clone into ${target} is already in progress`);
+  }
   cloningTargets.add(lockKey);
   try {
     return await cloneInto(runner, parsed, target, input.useGh);
@@ -348,10 +383,14 @@ async function cloneInto(
     mkdirSync(target);
     createdTarget = true;
   } catch (error) {
-    if ((error as { code?: unknown }).code !== "EEXIST") throw error;
+    if ((error as { code?: unknown }).code !== "EEXIST") {
+      throw error;
+    }
   }
   if (!createdTarget) {
-    if (!isDirectory(target)) throw new Error(`A file already exists at ${target}`);
+    if (!isDirectory(target)) {
+      throw new Error(`A file already exists at ${target}`);
+    }
     if (readdirSync(target).length > 0) {
       const origin = await runner("git", ["-C", target, "remote", "get-url", "origin"]);
       if (origin.code === 0 && sameRepository(origin.stdout.trim(), parsed)) {
@@ -380,8 +419,9 @@ async function cloneInto(
         /* best-effort cleanup of a partial clone */
       }
     }
-    if (result.notFound)
+    if (result.notFound) {
       throw new Error(`${parsed.kind === "github" && useGh ? "gh" : "git"} is not installed on the daemon host`);
+    }
     throw commandError(result, "Clone failed");
   }
   return { path: target, alreadyExisted: false };
@@ -398,13 +438,17 @@ export async function createProject(
   mkdirSync(target, { recursive: true });
   if (input.initGit) {
     const result = await runner("git", ["init"], { cwd: target });
-    if (result.code !== 0) throw commandError(result, "git init failed");
+    if (result.code !== 0) {
+      throw commandError(result, "git init failed");
+    }
   }
   return { path: target };
 }
 
 export function assertExistingDirectory(target: string): string {
   const resolved = resolveParentDir(target);
-  if (!isDirectory(resolved)) throw new Error(`Folder does not exist: ${target}`);
+  if (!isDirectory(resolved)) {
+    throw new Error(`Folder does not exist: ${target}`);
+  }
   return resolved;
 }

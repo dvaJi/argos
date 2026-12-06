@@ -87,7 +87,7 @@ export function createModelClient(bridge: ArgosBridge = getArgosBridge()) {
     return catalog.dbProviderModels;
   }
 
-  async function getBatchModelStatus(providerId: string, modelIds: string[]) {
+  async function getBatchModelStatus(providerId: string, modelIds: Array<string>) {
     const catalog = await getProviderCatalog(providerId);
     const result: Record<string, boolean> = {};
     for (const modelId of modelIds) {
@@ -112,7 +112,7 @@ export function createModelClient(bridge: ArgosBridge = getArgosBridge()) {
     return result;
   }
 
-  async function setBatchModelStatus(providerId: string, updates: { modelId: string; enabled: boolean }[]) {
+  async function setBatchModelStatus(providerId: string, updates: Array<{ modelId: string; enabled: boolean }>) {
     const result = await bridge.invoke(modelsSetBatchStatusRoute.name, {
       providerId,
       updates,
@@ -286,7 +286,7 @@ export function createModelClient(bridge: ArgosBridge = getArgosBridge()) {
   function onModelBatchStatusChanged(
     listener: (payload: {
       providerId: string;
-      updates: { modelId: string; enabled: boolean }[];
+      updates: Array<{ modelId: string; enabled: boolean }>;
       version: number;
     }) => void,
   ) {

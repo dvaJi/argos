@@ -1,8 +1,8 @@
 import type { ChannelAdapterConfig, SendMessageOptions } from "../../types/channel";
 import { ChannelAdapter } from "../../channelAdapter";
 import type { WeixinIlinkRuntimeStatusSnapshot } from "../../types";
-import { RemoteBindingStore } from "../../services/remoteBindingStore";
-import { RemoteConversationRunner } from "../../services/remoteConversationRunner";
+import type { RemoteBindingStore } from "../../services/remoteBindingStore";
+import type { RemoteConversationRunner } from "../../services/remoteConversationRunner";
 import { WeixinIlinkAuthGuard } from "../../services/weixinIlinkAuthGuard";
 import { WeixinIlinkCommandRouter } from "../../services/weixinIlinkCommandRouter";
 import { WeixinIlinkClient } from "../../weixinIlink/weixinIlinkClient";

@@ -71,7 +71,7 @@ const normalizeRouteParams = (params?: Record<string, string>) =>
 type QueuedError = { id: string; title: string; message: string; type: string };
 
 const createErrorToastQueue = () => {
-  const queue: QueuedError[] = [];
+  const queue: Array<QueuedError> = [];
   let currentId: string | null = null;
   let displayTimer: number | null = null;
 
@@ -483,7 +483,9 @@ export default function SettingsApp() {
   const handleSettingsNavigate = async (_event: unknown, payload?: SettingsNavigationPayload) => {
     const routeName = payload?.routeName;
     const params = normalizeRouteParams(payload?.params);
-    if (!routeName) return;
+    if (!routeName) {
+      return;
+    }
     await routerInstance.load();
     const currentLocation = routerInstance.state.location;
     const currentRouteName = currentLocation.pathname;
@@ -614,11 +616,12 @@ export default function SettingsApp() {
         open={modelCheckOpen}
         providerId={modelCheckState.currentProviderId}
         onOpenChange={(open) => {
-          if (!open)
+          if (!open) {
             modelCheckStore.setState((s) => ({
               ...s,
               isDialogOpen: false,
             }));
+          }
         }}
       />
       <ProviderDeeplinkImportDialog

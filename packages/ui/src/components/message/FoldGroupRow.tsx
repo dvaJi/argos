@@ -1,7 +1,9 @@
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
-import { DURATION_LABELS, isReasoningBlock, type FoldGroup } from "./MessageTurnFold.shared";
+import { DURATION_LABELS, isReasoningBlock } from "./MessageTurnFold.shared";
+import type { FoldGroup } from "./MessageTurnFold.shared";
 import { formatActivityDuration } from "./messageActivityGroups";
 
 // ---------------------------------------------------------------------------
@@ -15,12 +17,14 @@ const capitalize = (value: string): string => (value.length > 0 ? value[0].toUpp
 const truncateText = (value: string, max = 72): string =>
   value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
 const basename = (value: string): string => {
-  const normalized = value.replace(/\\/g, "/");
+  const normalized = value.replaceAll("\\", "/");
   const index = normalized.lastIndexOf("/");
   return index >= 0 ? normalized.slice(index + 1) : normalized;
 };
 const parseToolParams = (raw?: string): Record<string, unknown> => {
-  if (!raw) return {};
+  if (!raw) {
+    return {};
+  }
   try {
     const parsed: unknown = JSON.parse(raw);
     return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
@@ -30,10 +34,12 @@ const parseToolParams = (raw?: string): Record<string, unknown> => {
     return {};
   }
 };
-const firstString = (params: Record<string, unknown>, keys: string[]): string => {
+const firstString = (params: Record<string, unknown>, keys: Array<string>): string => {
   for (const key of keys) {
     const value = params[key];
-    if (typeof value === "string" && value.length > 0) return value;
+    if (typeof value === "string" && value.length > 0) {
+      return value;
+    }
   }
   return "";
 };
@@ -85,7 +91,7 @@ const toolRowMeta = (block: DisplayAssistantMessageBlock): ToolRowMeta => {
   if (READ_TOOL_RE.test(name)) {
     return {
       icon: "hugeicons:eye",
-      heading: file ? `Read ${file}` : capitalize(name.replace(/[_-]+/g, " ")),
+      heading: file ? `Read ${file}` : capitalize(name.replaceAll(/[_-]+/g, " ")),
     };
   }
   if (WRITE_TOOL_RE.test(name)) {
@@ -108,7 +114,7 @@ const toolRowMeta = (block: DisplayAssistantMessageBlock): ToolRowMeta => {
 };
 
 /** Sums the reasoning time across a group's thinking blocks. */
-const sumReasoningMs = (blocks: DisplayAssistantMessageBlock[]): number => {
+const sumReasoningMs = (blocks: Array<DisplayAssistantMessageBlock>): number => {
   let totalMs = 0;
   for (const block of blocks) {
     const range = block.reasoning_time;
@@ -146,7 +152,7 @@ const groupIcon = (group: FoldGroup): string => {
   const firstTool = toolBlocks[0];
   return FOLD_KIND_ICON[firstTool ? toolRowKind(firstTool) : "tool"];
 };
-const groupBodyParts = (group: FoldGroup): string[] => {
+const groupBodyParts = (group: FoldGroup): Array<string> => {
   return group.blocks.flatMap((block) => {
     if (isReasoningBlock(block)) {
       const text = (block.content ?? "").trim();

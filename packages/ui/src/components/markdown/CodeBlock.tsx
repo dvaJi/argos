@@ -1,4 +1,5 @@
-import { useState, Fragment, type ReactNode } from "react";
+import { useState, Fragment } from "react";
+import type { ReactNode } from "react";
 import { Icon } from "@iconify/react";
 import { highlighter } from "./highlight";
 export interface CodeBlockNodeData {
@@ -15,7 +16,7 @@ interface CodeBlockProps {
   isDark?: boolean;
   darkTheme?: string;
   lightTheme?: string;
-  themes?: string[];
+  themes?: Array<string>;
   showHeader?: boolean;
   isShowPreview?: boolean;
   showCopyButton?: boolean;
@@ -66,7 +67,7 @@ export function CodeBlock({ node, showHeader = true, showCopyButton = true, clas
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       })
-      .catch(() => {});
+      .catch((error: unknown) => console.error("[background] clipboard copy failed", error));
   };
   const lang = node.language || "";
   return (

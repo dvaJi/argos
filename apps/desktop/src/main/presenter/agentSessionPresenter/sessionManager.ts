@@ -7,7 +7,7 @@ import type {
 } from "@argos/shared/types/agent-interface";
 
 interface InternalSessionRecord extends SessionRecord {
-  disabledAgentTools: string[];
+  disabledAgentTools: Array<string>;
 }
 
 /**
@@ -29,7 +29,7 @@ export class NewSessionManager {
     projectDir: string | null,
     options?: {
       isDraft?: boolean;
-      disabledAgentTools?: string[];
+      disabledAgentTools?: Array<string>;
       subagentEnabled?: boolean;
       sessionKind?: SessionKind;
       parentSessionId?: string | null;
@@ -64,8 +64,8 @@ export class NewSessionManager {
     return this.toPublicRecord(record);
   }
 
-  getMany(ids: string[]): SessionRecord[] {
-    const records: SessionRecord[] = [];
+  getMany(ids: Array<string>): Array<SessionRecord> {
+    const records: Array<SessionRecord> = [];
     for (const id of ids) {
       const record = this.sessions.get(id);
       if (record) {
@@ -82,7 +82,7 @@ export class NewSessionManager {
     includeSubagents?: boolean;
     parentSessionId?: string;
   }): {
-    records: SessionRecord[];
+    records: Array<SessionRecord>;
     nextCursor: SessionPageCursor | null;
     hasMore: boolean;
   } {
@@ -119,8 +119,8 @@ export class NewSessionManager {
     projectDir?: string;
     includeSubagents?: boolean;
     parentSessionId?: string;
-  }): SessionRecord[] {
-    const records: SessionRecord[] = [];
+  }): Array<SessionRecord> {
+    const records: Array<SessionRecord> = [];
     for (const record of this.sessions.values()) {
       if (filters?.agentId !== undefined && record.agentId !== filters.agentId) {
         continue;
@@ -162,14 +162,14 @@ export class NewSessionManager {
 
     const updated: InternalSessionRecord = {
       ...current,
-      ...(fields.title !== undefined ? { title: fields.title } : {}),
-      ...(fields.projectDir !== undefined ? { projectDir: fields.projectDir } : {}),
-      ...(fields.isPinned !== undefined ? { isPinned: fields.isPinned } : {}),
-      ...(fields.isDraft !== undefined ? { isDraft: fields.isDraft } : {}),
-      ...(fields.sessionKind !== undefined ? { sessionKind: fields.sessionKind } : {}),
-      ...(fields.parentSessionId !== undefined ? { parentSessionId: fields.parentSessionId } : {}),
-      ...(fields.subagentEnabled !== undefined ? { subagentEnabled: fields.subagentEnabled } : {}),
-      ...(fields.subagentMeta !== undefined ? { subagentMeta: fields.subagentMeta } : {}),
+      ...(fields.title !== undefined && { title: fields.title }),
+      ...(fields.projectDir !== undefined && { projectDir: fields.projectDir }),
+      ...(fields.isPinned !== undefined && { isPinned: fields.isPinned }),
+      ...(fields.isDraft !== undefined && { isDraft: fields.isDraft }),
+      ...(fields.sessionKind !== undefined && { sessionKind: fields.sessionKind }),
+      ...(fields.parentSessionId !== undefined && { parentSessionId: fields.parentSessionId }),
+      ...(fields.subagentEnabled !== undefined && { subagentEnabled: fields.subagentEnabled }),
+      ...(fields.subagentMeta !== undefined && { subagentMeta: fields.subagentMeta }),
       updatedAt: Date.now(),
     };
     this.sessions.set(id, updated);
@@ -184,11 +184,11 @@ export class NewSessionManager {
     }
   }
 
-  getDisabledAgentTools(id: string): string[] {
+  getDisabledAgentTools(id: string): Array<string> {
     return this.sessions.get(id)?.disabledAgentTools ?? [];
   }
 
-  updateDisabledAgentTools(id: string, disabledAgentTools: string[]): void {
+  updateDisabledAgentTools(id: string, disabledAgentTools: Array<string>): void {
     const current = this.sessions.get(id);
     if (!current) {
       return;

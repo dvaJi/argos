@@ -42,7 +42,9 @@ const handleProgress = (payload: {
   // Key by toolCallId when available (chat-block correlation) so multiple
   // concurrent calls to the same server stay separate; fall back to taskId.
   const key = payload.toolCallId ?? payload.taskId;
-  if (!key) return;
+  if (!key) {
+    return;
+  }
   mcpTaskProgressStore.setState((prev) => ({
     tasks: {
       ...prev.tasks,
@@ -84,7 +86,7 @@ const cleanupMcpTaskProgress = () => {
   }
 };
 
-export function useMcpTaskProgress(): McpTaskProgressEntry[] {
+export function useMcpTaskProgress(): Array<McpTaskProgressEntry> {
   const state = useSelector(mcpTaskProgressStore);
   useEffect(() => {
     initMcpTaskProgress();
@@ -95,6 +97,8 @@ export function useMcpTaskProgress(): McpTaskProgressEntry[] {
 
 export function useMcpToolCallProgress(toolCallId: string | null): McpTaskProgressEntry | null {
   const tasks = useMcpTaskProgress();
-  if (!toolCallId) return null;
+  if (!toolCallId) {
+    return null;
+  }
   return tasks.find((task) => task.toolCallId === toolCallId) ?? null;
 }

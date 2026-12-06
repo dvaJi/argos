@@ -14,10 +14,10 @@ import type { UsageStatRecord, UsageWindow } from "./bun-session-repository";
 
 export interface UsageAggregation {
   summary: UsageSummary;
-  dailySeries: UsageDailySeriesPoint[];
-  serviceDailySeries: UsageServiceDailySeries[];
-  services: UsageServiceShare[];
-  modelBreakdown: UsageModelBreakdownItem[];
+  dailySeries: Array<UsageDailySeriesPoint>;
+  serviceDailySeries: Array<UsageServiceDailySeries>;
+  services: Array<UsageServiceShare>;
+  modelBreakdown: Array<UsageModelBreakdownItem>;
 }
 
 /**
@@ -78,7 +78,7 @@ export function resolveBuiltinModelPrice(modelId: string): {
 }
 
 export function aggregateUsageStats(
-  rows: UsageStatRecord[],
+  rows: Array<UsageStatRecord>,
   window: UsageWindow,
   estimateCost?: UsageCostEstimator,
 ): UsageAggregation {
@@ -103,7 +103,9 @@ function estimateRowCost(row: UsageStatRecord, estimateCost: UsageCostEstimator)
   // The context size that drives long-context tiered pricing is the prompt
   // size (inputTokens includes cached + cache-write portions; output excluded).
   const rate = estimateCost(row.providerId, row.modelId, row.inputTokens);
-  if (!rate) return row;
+  if (!rate) {
+    return row;
+  }
   const uncachedInput = Math.max(row.inputTokens - row.cachedInputTokens - row.cacheWriteInputTokens, 0);
   const costUsd =
     (uncachedInput * rate.input +
@@ -114,14 +116,18 @@ function estimateRowCost(row: UsageStatRecord, estimateCost: UsageCostEstimator)
   return { ...row, costUsd, costSource: "estimated" };
 }
 
-function costSourceFor(rows: UsageStatRecord[]): UsageSummary["costSource"] {
+function costSourceFor(rows: Array<UsageStatRecord>): UsageSummary["costSource"] {
   const sources = new Set(rows.map((row) => row.costSource));
-  if (sources.size === 0) return "none";
-  if (sources.size === 1) return sources.has("reported") ? "reported" : sources.has("estimated") ? "estimated" : "none";
+  if (sources.size === 0) {
+    return "none";
+  }
+  if (sources.size === 1) {
+    return sources.has("reported") ? "reported" : sources.has("estimated") ? "estimated" : "none";
+  }
   return "mixed";
 }
 
-function buildSummary(rows: UsageStatRecord[], estimateCost?: UsageCostEstimator): UsageSummary {
+function buildSummary(rows: Array<UsageStatRecord>, estimateCost?: UsageCostEstimator): UsageSummary {
   const inputTokens = rows.reduce((sum, row) => sum + row.inputTokens, 0);
   const outputTokens = rows.reduce((sum, row) => sum + row.outputTokens, 0);
   const cachedInputTokens = rows.reduce((sum, row) => sum + row.cachedInputTokens, 0);
@@ -139,9 +145,13 @@ function buildSummary(rows: UsageStatRecord[], estimateCost?: UsageCostEstimator
     let savings = 0;
     let anyPriced = false;
     for (const row of rows) {
-      if (row.cachedInputTokens <= 0) continue;
+      if (row.cachedInputTokens <= 0) {
+        continue;
+      }
       const rate = estimateCost(row.providerId, row.modelId, row.inputTokens);
-      if (!rate) continue;
+      if (!rate) {
+        continue;
+      }
       savings += (row.cachedInputTokens * rate.input) / 1_000_000;
       anyPriced = true;
     }
@@ -158,9 +168,13 @@ function buildSummary(rows: UsageStatRecord[], estimateCost?: UsageCostEstimator
   let estimatedCostUsd = 0;
   let unpricedTurns = 0;
   for (const row of rows) {
-    if (row.costSource === "reported" && row.costUsd !== null) reportedCostUsd += row.costUsd;
-    else if (row.costSource === "estimated" && row.costUsd !== null) estimatedCostUsd += row.costUsd;
-    else unpricedTurns += 1;
+    if (row.costSource === "reported" && row.costUsd !== null) {
+      reportedCostUsd += row.costUsd;
+    } else if (row.costSource === "estimated" && row.costUsd !== null) {
+      estimatedCostUsd += row.costUsd;
+    } else {
+      unpricedTurns += 1;
+    }
   }
   const qualityTotal = reportedCostUsd + estimatedCostUsd;
   const costQuality: UsageSummary["costQuality"] = {
@@ -185,7 +199,7 @@ function buildSummary(rows: UsageStatRecord[], estimateCost?: UsageCostEstimator
   };
 }
 
-function buildDailySeries(rows: UsageStatRecord[], window: UsageWindow): UsageDailySeriesPoint[] {
+function buildDailySeries(rows: Array<UsageStatRecord>, window: UsageWindow): Array<UsageDailySeriesPoint> {
   const byDate = new Map<string, { costUsd: number; input: number; output: number; cached: number; total: number }>();
   for (const row of rows) {
     const bucket = byDate.get(row.usageDate) ?? { costUsd: 0, input: 0, output: 0, cached: 0, total: 0 };
@@ -197,7 +211,7 @@ function buildDailySeries(rows: UsageStatRecord[], window: UsageWindow): UsageDa
     byDate.set(row.usageDate, bucket);
   }
 
-  const days: UsageDailySeriesPoint[] = [];
+  const days: Array<UsageDailySeriesPoint> = [];
   const now = new Date();
   const count = window === "past24h" ? 1 : window === "7d" ? 7 : window === "30d" ? 30 : 90;
   for (let i = count - 1; i >= 0; i -= 1) {
@@ -219,8 +233,8 @@ function buildDailySeries(rows: UsageStatRecord[], window: UsageWindow): UsageDa
 }
 
 /** Per-service daily series, so the UI can filter the chart by harness client-side. */
-function buildServiceDailySeries(rows: UsageStatRecord[], window: UsageWindow): UsageServiceDailySeries[] {
-  const byService = new Map<string, UsageStatRecord[]>();
+function buildServiceDailySeries(rows: Array<UsageStatRecord>, window: UsageWindow): Array<UsageServiceDailySeries> {
+  const byService = new Map<string, Array<UsageStatRecord>>();
   for (const row of rows) {
     const list = byService.get(row.providerId) ?? [];
     list.push(row);
@@ -242,7 +256,7 @@ const SERVICE_LABELS: Record<string, string> = {
   pi: "Argos",
 };
 
-function buildServices(rows: UsageStatRecord[]): UsageServiceShare[] {
+function buildServices(rows: Array<UsageStatRecord>): Array<UsageServiceShare> {
   const byProvider = new Map<string, { id: string; costUsd: number; totalTokens: number; messageCount: number }>();
   for (const row of rows) {
     const bucket = byProvider.get(row.providerId) ?? {
@@ -267,7 +281,7 @@ function buildServices(rows: UsageStatRecord[]): UsageServiceShare[] {
   return services;
 }
 
-function buildModelBreakdown(rows: UsageStatRecord[]): UsageModelBreakdownItem[] {
+function buildModelBreakdown(rows: Array<UsageStatRecord>): Array<UsageModelBreakdownItem> {
   const byModel = new Map<
     string,
     {

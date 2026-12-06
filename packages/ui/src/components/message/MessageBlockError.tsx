@@ -1,4 +1,5 @@
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
 
@@ -11,15 +12,33 @@ export const MessageBlockError: FC<MessageBlockErrorProps> = ({ block }) => {
 
   const errorExplanation = (() => {
     const content = block.content || "";
-    if (content.includes("400")) return "Bad request (400)";
-    if (content.includes("401")) return "Unauthorized (401)";
-    if (content.includes("403")) return "Forbidden (403)";
-    if (content.includes("404")) return "Not found (404)";
-    if (content.includes("429")) return "Rate limited (429)";
-    if (content.includes("500")) return "Server error (500)";
-    if (content.includes("502")) return "Bad gateway (502)";
-    if (content.includes("503")) return "Service unavailable (503)";
-    if (content.includes("504")) return "Gateway timeout (504)";
+    if (content.includes("400")) {
+      return "Bad request (400)";
+    }
+    if (content.includes("401")) {
+      return "Unauthorized (401)";
+    }
+    if (content.includes("403")) {
+      return "Forbidden (403)";
+    }
+    if (content.includes("404")) {
+      return "Not found (404)";
+    }
+    if (content.includes("429")) {
+      return "Rate limited (429)";
+    }
+    if (content.includes("500")) {
+      return "Server error (500)";
+    }
+    if (content.includes("502")) {
+      return "Bad gateway (502)";
+    }
+    if (content.includes("503")) {
+      return "Service unavailable (503)";
+    }
+    if (content.includes("504")) {
+      return "Gateway timeout (504)";
+    }
     return "";
   })();
 

@@ -8,8 +8,8 @@ import {
   createHashHistory,
   redirect,
   RouterProvider,
-  type ErrorComponentProps,
 } from "@tanstack/react-router";
+import type { ErrorComponentProps } from "@tanstack/react-router";
 import { getSettingsRouteItems } from "@argos/shared/settingsNavigation";
 import { preloadIcons } from "../src/lib/iconLoader";
 import { getRuntimePlatform } from "#api/runtime";
@@ -100,7 +100,9 @@ const settingsRoutes = settingsRouteItems
     }
 
     const Comp = componentMap[item.routeName as string];
-    if (!Comp) return null;
+    if (!Comp) {
+      return null;
+    }
 
     if (item.path.includes(":providerId?")) {
       const providerRoute = createRoute({

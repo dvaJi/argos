@@ -1,4 +1,4 @@
-import { type FC } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Label } from "#shadcn/components/ui/label";
@@ -12,9 +12,9 @@ export interface ConflictItem {
 }
 
 interface ConflictResolverProps {
-  conflicts: ConflictItem[];
+  conflicts: Array<ConflictItem>;
   strategies: Record<string, ConflictStrategy>;
-  warnings: string[];
+  warnings: Array<string>;
   onStrategiesChange: (value: Record<string, ConflictStrategy>) => void;
 }
 

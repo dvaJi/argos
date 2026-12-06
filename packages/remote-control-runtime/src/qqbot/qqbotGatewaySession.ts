@@ -1,7 +1,8 @@
 // Use the global WebSocket (Bun + Node ≥ 22 ship a standard WebSocket global).
 import type { QQBotRuntimeStatusSnapshot } from "../types";
 import { QQBOT_GROUP_AND_C2C_INTENT } from "../types";
-import { QQBotApiRequestError, QQBotClient } from "./qqbotClient";
+import type { QQBotClient } from "./qqbotClient";
+import { QQBotApiRequestError } from "./qqbotClient";
 
 type QQBotGatewayPayload = {
   op: number;
@@ -39,7 +40,7 @@ const QQBOT_RECONNECT_OP = 7;
 const QQBOT_INVALID_SESSION_OP = 9;
 const QQBOT_HELLO_OP = 10;
 const QQBOT_HEARTBEAT_ACK_OP = 11;
-const QQBOT_RECONNECT_BACKOFF_MS = [1_000, 2_000, 5_000, 10_000, 20_000] as const;
+const QQBOT_RECONNECT_BACKOFF_MS = [1000, 2000, 5000, 10_000, 20_000] as const;
 
 const parseGatewayMessage = (input: string): QQBotGatewayPayload => {
   const payload = JSON.parse(input) as QQBotGatewayPayload;

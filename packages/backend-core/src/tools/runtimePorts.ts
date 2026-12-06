@@ -29,13 +29,13 @@ export interface ConversationSessionInfo {
   projectDir: string | null;
   permissionMode: PermissionMode;
   generationSettings: SessionGenerationSettings | null;
-  disabledAgentTools: string[];
-  activeSkills: string[];
+  disabledAgentTools: Array<string>;
+  activeSkills: Array<string>;
   sessionKind: SessionKind;
   parentSessionId: string | null;
   subagentEnabled: boolean;
   subagentMeta: ArgosSubagentMeta | null;
-  availableSubagentSlots: ArgosSubagentSlot[];
+  availableSubagentSlots: Array<ArgosSubagentSlot>;
 }
 
 export interface CreateSubagentSessionInput {
@@ -49,8 +49,8 @@ export interface CreateSubagentSessionInput {
   modelId: string;
   permissionMode: PermissionMode;
   generationSettings?: Partial<SessionGenerationSettings>;
-  disabledAgentTools?: string[];
-  activeSkills?: string[];
+  disabledAgentTools?: Array<string>;
+  activeSkills?: Array<string>;
 }
 
 export interface AgentToolRuntimePort {
@@ -61,8 +61,8 @@ export interface AgentToolRuntimePort {
     conversationId: string,
     query: string,
     options?: AgentTapeSearchOptions,
-  ): Promise<AgentTapeSearchResult[]>;
-  listTapeAnchors?(conversationId: string, options?: AgentTapeAnchorsOptions): Promise<AgentTapeAnchorResult[]>;
+  ): Promise<Array<AgentTapeSearchResult>>;
+  listTapeAnchors?(conversationId: string, options?: AgentTapeAnchorsOptions): Promise<Array<AgentTapeAnchorResult>>;
   handoffTape?(conversationId: string, name: string, state?: Record<string, unknown>): Promise<AgentTapeAnchorResult>;
   createSubagentSession(input: CreateSubagentSessionInput): Promise<ConversationSessionInfo | null>;
   mergeSubagentTape?(parentSessionId: string, childSessionId: string, meta?: Record<string, unknown>): Promise<void>;
@@ -78,7 +78,11 @@ export interface AgentToolRuntimePort {
   >;
   cacheImage?(data: string): Promise<string>;
   createSettingsWindow(): ReturnType<IWindowPresenter["createSettingsWindow"]>;
-  sendToWindow(windowId: number, channel: string, ...args: unknown[]): ReturnType<IWindowPresenter["sendToWindow"]>;
-  getApprovedFilePaths(conversationId: string, requiredPermission?: "read" | "write" | "all"): string[];
+  sendToWindow(
+    windowId: number,
+    channel: string,
+    ...args: Array<unknown>
+  ): ReturnType<IWindowPresenter["sendToWindow"]>;
+  getApprovedFilePaths(conversationId: string, requiredPermission?: "read" | "write" | "all"): Array<string>;
   consumeSettingsApproval(conversationId: string, toolName: string): boolean;
 }

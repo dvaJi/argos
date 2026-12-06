@@ -13,23 +13,25 @@ import {
   buildTelegramEndpointKey,
   buildTelegramPairingSnapshot,
   parseWeixinIlinkEndpointKey,
-  type DiscordPairingState,
-  type DiscordRemoteRuntimeConfig,
-  type QQBotPairingState,
-  type QQBotRemoteRuntimeConfig,
-  type RemoteControlConfig,
-  type RemoteEndpointBinding,
-  type RemoteEndpointBindingMeta,
-  type RemotePendingInteraction,
-  type TelegramAgentMenuState,
-  type TelegramAgentOption,
-  type TelegramInboundEvent,
-  type TelegramPendingInteractionState,
-  type TelegramModelMenuState,
-  type TelegramPairingState,
-  type TelegramRemoteRuntimeConfig,
-  type WeixinIlinkAccountRuntimeConfig,
-  type WeixinIlinkRemoteRuntimeConfig,
+} from "../types";
+import type {
+  DiscordPairingState,
+  DiscordRemoteRuntimeConfig,
+  QQBotPairingState,
+  QQBotRemoteRuntimeConfig,
+  RemoteControlConfig,
+  RemoteEndpointBinding,
+  RemoteEndpointBindingMeta,
+  RemotePendingInteraction,
+  TelegramAgentMenuState,
+  TelegramAgentOption,
+  TelegramInboundEvent,
+  TelegramPendingInteractionState,
+  TelegramModelMenuState,
+  TelegramPairingState,
+  TelegramRemoteRuntimeConfig,
+  WeixinIlinkAccountRuntimeConfig,
+  WeixinIlinkRemoteRuntimeConfig,
 } from "../types";
 
 export interface RemoteDeliveryState {
@@ -44,7 +46,7 @@ export interface RemoteDeliveryState {
 
 export class RemoteBindingStore {
   private readonly activeEvents = new Map<string, string>();
-  private readonly sessionSnapshots = new Map<string, string[]>();
+  private readonly sessionSnapshots = new Map<string, Array<string>>();
   private readonly modelMenuStates = new Map<string, TelegramModelMenuState>();
   private readonly agentMenuStates = new Map<string, TelegramAgentMenuState>();
   private readonly pendingInteractionStates = new Map<string, TelegramPendingInteractionState>();
@@ -335,7 +337,7 @@ export class RemoteBindingStore {
     }));
   }
 
-  getAllowedUserIds(): number[] {
+  getAllowedUserIds(): Array<number> {
     return this.getTelegramConfig().allowlist;
   }
 
@@ -375,7 +377,7 @@ export class RemoteBindingStore {
     return this.getWeixinIlinkConfig().defaultWorkdir;
   }
 
-  getWeixinIlinkAccounts(): WeixinIlinkAccountRuntimeConfig[] {
+  getWeixinIlinkAccounts(): Array<WeixinIlinkAccountRuntimeConfig> {
     return this.getWeixinIlinkConfig().accounts.map((account) => ({
       ...account,
       bindings: { ...account.bindings },
@@ -507,11 +509,11 @@ export class RemoteBindingStore {
     }));
   }
 
-  getQQBotPairedUserIds(): string[] {
+  getQQBotPairedUserIds(): Array<string> {
     return this.getQQBotConfig().pairedUserIds;
   }
 
-  getQQBotPairedGroupIds(): string[] {
+  getQQBotPairedGroupIds(): Array<string> {
     return this.getQQBotConfig().pairedGroupIds;
   }
 
@@ -567,7 +569,7 @@ export class RemoteBindingStore {
     }));
   }
 
-  getDiscordPairedChannelIds(): string[] {
+  getDiscordPairedChannelIds(): Array<string> {
     return this.getDiscordConfig().pairedChannelIds;
   }
 
@@ -817,11 +819,11 @@ export class RemoteBindingStore {
     this.remoteDeliveryStates.delete(endpointKey);
   }
 
-  rememberSessionSnapshot(endpointKey: string, sessionIds: string[]): void {
+  rememberSessionSnapshot(endpointKey: string, sessionIds: Array<string>): void {
     this.sessionSnapshots.set(endpointKey, [...sessionIds]);
   }
 
-  getSessionSnapshot(endpointKey: string): string[] {
+  getSessionSnapshot(endpointKey: string): Array<string> {
     return this.sessionSnapshots.get(endpointKey) ?? [];
   }
 
@@ -866,7 +868,7 @@ export class RemoteBindingStore {
     this.modelMenuStates.delete(token);
   }
 
-  createAgentMenuState(endpointKey: string, sessionId: string, agents: TelegramAgentOption[]): string {
+  createAgentMenuState(endpointKey: string, sessionId: string, agents: Array<TelegramAgentOption>): string {
     this.clearExpiredAgentMenuStates();
     this.clearAgentMenuStatesForEndpoint(endpointKey);
     const token = createTelegramCallbackToken();

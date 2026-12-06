@@ -3,14 +3,14 @@ import type { AssistantMessageBlock } from "@argos/shared/types/agent-interface"
 
 export const streamStateStore = new Store({
   isStreaming: false,
-  streamingBlocks: [] as AssistantMessageBlock[],
+  streamingBlocks: [] as Array<AssistantMessageBlock>,
   currentStreamSessionId: null as string | null,
   currentStreamMessageId: null as string | null,
   streamRevision: 0,
   streamStartedAt: 0,
 });
 
-export const setStream = (sessionId: string, blocks: AssistantMessageBlock[], messageId?: string): void => {
+export const setStream = (sessionId: string, blocks: Array<AssistantMessageBlock>, messageId?: string): void => {
   streamStateStore.setState((prev) => ({
     ...prev,
     isStreaming: true,

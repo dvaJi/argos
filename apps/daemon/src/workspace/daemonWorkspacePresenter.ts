@@ -7,7 +7,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
-import { watch, type FSWatcher } from "chokidar";
+import { watch } from "chokidar";
+import type { FSWatcher } from "chokidar";
 import type { IEventPublisher } from "@argos/backend-core";
 import { workspaceInvalidatedEvent } from "@argos/shared-contracts/events";
 import type {
@@ -31,7 +32,7 @@ import type {
 
 const execFileAsync = promisify(execFile);
 
-const execGit = async (workspacePath: string, args: string[]): Promise<string | null> => {
+const execGit = async (workspacePath: string, args: Array<string>): Promise<string | null> => {
   try {
     const result = await execFileAsync("git", args, {
       cwd: workspacePath,
@@ -248,14 +249,18 @@ export class DaemonWorkspacePresenter {
   destroy(): void {
     const runtimes = Array.from(this.watchRuntimes.values());
     this.watchRuntimes.clear();
-    for (const runtime of runtimes) void this.disposeRuntime(runtime);
+    for (const runtime of runtimes) {
+      void this.disposeRuntime(runtime);
+    }
   }
 
   // ---- watchers ----
 
   async watchWorkspace(workspacePath: string): Promise<void> {
     const normalized = path.resolve(workspacePath);
-    if (!this.isPathAllowed(normalized)) return;
+    if (!this.isPathAllowed(normalized)) {
+      return;
+    }
 
     const existing = this.watchRuntimes.get(normalized);
     if (existing) {
@@ -281,9 +286,13 @@ export class DaemonWorkspacePresenter {
   async unwatchWorkspace(workspacePath: string): Promise<void> {
     const normalized = path.resolve(workspacePath);
     const runtime = this.watchRuntimes.get(normalized);
-    if (!runtime) return;
+    if (!runtime) {
+      return;
+    }
     runtime.refCount -= 1;
-    if (runtime.refCount > 0) return;
+    if (runtime.refCount > 0) {
+      return;
+    }
     this.watchRuntimes.delete(normalized);
     await this.disposeRuntime(runtime);
   }
@@ -302,7 +311,9 @@ export class DaemonWorkspacePresenter {
 
     watcher.on("all", (_eventName, targetPath: string) => {
       const runtime = this.watchRuntimes.get(workspacePath);
-      if (!runtime || runtime.disposed) return;
+      if (!runtime || runtime.disposed) {
+        return;
+      }
       if (path.basename(path.normalize(targetPath)) === ".git") {
         void this.refreshGitWatcher(runtime);
         this.scheduleInvalidation(runtime, "full", "watcher");
@@ -320,9 +331,13 @@ export class DaemonWorkspacePresenter {
 
   private shouldIgnoreContentWatchPath(watchPath: string): boolean {
     const normalizedPath = path.normalize(watchPath);
-    if (normalizedPath.includes(`${path.sep}.git${path.sep}`)) return true;
+    if (normalizedPath.includes(`${path.sep}.git${path.sep}`)) {
+      return true;
+    }
     const baseName = path.basename(normalizedPath);
-    if (WATCH_IGNORED_DIRS.includes(baseName as (typeof WATCH_IGNORED_DIRS)[number])) return true;
+    if (WATCH_IGNORED_DIRS.includes(baseName as (typeof WATCH_IGNORED_DIRS)[number])) {
+      return true;
+    }
     return WATCH_IGNORED_DIRS.some((segment) => normalizedPath.includes(`${path.sep}${segment}${path.sep}`));
   }
 
@@ -331,16 +346,22 @@ export class DaemonWorkspacePresenter {
     kind: WorkspaceInvalidationKind,
     source: WorkspaceInvalidationSource,
   ): void {
-    if (runtime.disposed) return;
+    if (runtime.disposed) {
+      return;
+    }
     if (!runtime.pendingKind || getInvalidationPriority(kind) >= getInvalidationPriority(runtime.pendingKind)) {
       runtime.pendingKind = kind;
       runtime.pendingSource = source;
     }
-    if (runtime.debounceTimer) clearTimeout(runtime.debounceTimer);
+    if (runtime.debounceTimer) {
+      clearTimeout(runtime.debounceTimer);
+    }
     runtime.debounceTimer = setTimeout(() => {
       runtime.debounceTimer = null;
       const current = this.watchRuntimes.get(runtime.workspacePath);
-      if (!current || current !== runtime || runtime.disposed) return;
+      if (!current || current !== runtime || runtime.disposed) {
+        return;
+      }
       const payload: WorkspaceInvalidationEvent = {
         workspacePath: runtime.workspacePath,
         kind: runtime.pendingKind ?? kind,
@@ -354,14 +375,22 @@ export class DaemonWorkspacePresenter {
 
   private async refreshGitWatcher(runtime: WorkspaceWatchRuntime): Promise<void> {
     const metadata = await this.resolveGitWatchMetadata(runtime.workspacePath);
-    if (runtime.disposed || this.watchRuntimes.get(runtime.workspacePath) !== runtime) return;
+    if (runtime.disposed || this.watchRuntimes.get(runtime.workspacePath) !== runtime) {
+      return;
+    }
     const nextWatchKey = metadata ? metadata.paths.join("\0") : null;
-    if (runtime.gitWatchKey === nextWatchKey) return;
+    if (runtime.gitWatchKey === nextWatchKey) {
+      return;
+    }
     const previous = runtime.gitWatcher;
     runtime.gitWatcher = null;
     runtime.gitWatchKey = nextWatchKey;
-    if (previous) await previous.close();
-    if (!metadata) return;
+    if (previous) {
+      await previous.close();
+    }
+    if (!metadata) {
+      return;
+    }
     const gitWatcher = watch(metadata.paths, {
       ignoreInitial: true,
       atomic: true,
@@ -370,7 +399,9 @@ export class DaemonWorkspacePresenter {
     });
     gitWatcher.on("all", () => {
       const current = this.watchRuntimes.get(runtime.workspacePath);
-      if (!current || current !== runtime || runtime.disposed) return;
+      if (!current || current !== runtime || runtime.disposed) {
+        return;
+      }
       this.scheduleInvalidation(runtime, "git", "watcher");
     });
     gitWatcher.on("error", (error: unknown) => {
@@ -383,9 +414,13 @@ export class DaemonWorkspacePresenter {
     runtime.gitWatcher = gitWatcher;
   }
 
-  private async resolveGitWatchMetadata(workspacePath: string): Promise<{ repoRoot: string; paths: string[] } | null> {
+  private async resolveGitWatchMetadata(
+    workspacePath: string,
+  ): Promise<{ repoRoot: string; paths: Array<string> } | null> {
     const repoRoot = await this.resolveGitWorkspace(workspacePath);
-    if (!repoRoot) return null;
+    if (!repoRoot) {
+      return null;
+    }
     const [headPath, indexPath, packedRefsPath, refsPath] = await Promise.all([
       this.resolveGitPath(workspacePath, "HEAD"),
       this.resolveGitPath(workspacePath, "index"),
@@ -397,7 +432,9 @@ export class DaemonWorkspacePresenter {
         [headPath, indexPath, packedRefsPath, refsPath].filter((value): value is string => typeof value === "string"),
       ),
     );
-    if (paths.length === 0) return null;
+    if (paths.length === 0) {
+      return null;
+    }
     return { repoRoot, paths };
   }
 
@@ -405,7 +442,9 @@ export class DaemonWorkspacePresenter {
     try {
       const value = await execGit(workspacePath, ["rev-parse", "--git-path", key]);
       const resolved = value?.split(/\r?\n/)[0]?.trim();
-      if (!resolved) return null;
+      if (!resolved) {
+        return null;
+      }
       return path.isAbsolute(resolved)
         ? path.normalize(resolved)
         : path.normalize(path.resolve(workspacePath, resolved));
@@ -430,24 +469,32 @@ export class DaemonWorkspacePresenter {
 
   // ---- directory reads ----
 
-  async readDirectory(dirPath: string): Promise<WorkspaceFileNode[]> {
-    if (!this.isPathAllowed(dirPath)) return [];
+  async readDirectory(dirPath: string): Promise<Array<WorkspaceFileNode>> {
+    if (!this.isPathAllowed(dirPath)) {
+      return [];
+    }
     return readDirectoryShallow(dirPath);
   }
 
-  async expandDirectory(dirPath: string): Promise<WorkspaceFileNode[]> {
-    if (!this.isPathAllowed(dirPath)) return [];
+  async expandDirectory(dirPath: string): Promise<Array<WorkspaceFileNode>> {
+    if (!this.isPathAllowed(dirPath)) {
+      return [];
+    }
     return readDirectoryShallow(dirPath);
   }
 
   // ---- file preview ----
 
   async readFilePreview(filePath: string): Promise<WorkspaceFilePreview | null> {
-    if (!this.isPathAllowed(filePath)) return null;
+    if (!this.isPathAllowed(filePath)) {
+      return null;
+    }
     let stats: fs.Stats;
     try {
       stats = fs.statSync(filePath);
-      if (!stats.isFile()) return null;
+      if (!stats.isFile()) {
+        return null;
+      }
     } catch {
       return null;
     }
@@ -520,7 +567,9 @@ export class DaemonWorkspacePresenter {
     kind: WorkspaceFilePreviewKind,
     _workspaceRoot: string | null,
   ): string | undefined {
-    if (kind !== "html" && kind !== "pdf" && kind !== "svg") return undefined;
+    if (kind !== "html" && kind !== "pdf" && kind !== "svg") {
+      return undefined;
+    }
     return `${this.baseUrl}/api/v1/workspace/preview?path=${encodeURIComponent(normalizedPath)}`;
   }
 
@@ -528,14 +577,18 @@ export class DaemonWorkspacePresenter {
     input: ResolveMarkdownLinkedFileInput,
   ): Promise<WorkspaceLinkedFileResolution | null> {
     const resolvedPath = this.resolveMarkdownLinkedPath(input);
-    if (!resolvedPath) return null;
+    if (!resolvedPath) {
+      return null;
+    }
     let stat: fs.Stats;
     try {
       stat = fs.statSync(resolvedPath);
     } catch {
       return null;
     }
-    if (!stat.isFile()) return null;
+    if (!stat.isFile()) {
+      return null;
+    }
     // Authorize the resolved file for subsequent preview/open reads, even when it
     // lives outside a registered workspace (e.g. a chat link to another project).
     const normalizedPath = this.authorizeExactFile(resolvedPath);
@@ -550,7 +603,9 @@ export class DaemonWorkspacePresenter {
 
   private resolveMarkdownLinkedPath(input: ResolveMarkdownLinkedFileInput): string | null {
     const rawHref = stripMarkdownLinkDecorators(input.href);
-    if (!rawHref) return null;
+    if (!rawHref) {
+      return null;
+    }
     if (rawHref.startsWith("file://")) {
       try {
         return this.normalizePathForAccess(fileURLToPath(rawHref));
@@ -564,25 +619,35 @@ export class DaemonWorkspacePresenter {
     const sourceFilePath = input.sourceFilePath?.trim() || null;
     const workspacePath = input.workspacePath?.trim() || null;
     const baseDir = sourceFilePath ? path.dirname(sourceFilePath) : workspacePath ? workspacePath : null;
-    if (!baseDir) return null;
+    if (!baseDir) {
+      return null;
+    }
     return this.normalizePathForAccess(path.resolve(baseDir, rawHref));
   }
 
   // ---- file editing ----
 
   async readFileText(filePath: string): Promise<{ content: string | null; exists: boolean }> {
-    if (!this.isPathAllowed(filePath)) return { content: null, exists: false };
+    if (!this.isPathAllowed(filePath)) {
+      return { content: null, exists: false };
+    }
     let stats: fs.Stats;
     try {
       stats = fs.statSync(filePath);
     } catch {
       return { content: null, exists: false };
     }
-    if (!stats.isFile()) return { content: null, exists: true };
-    if (stats.size > READ_TEXT_MAX_BYTES) return { content: null, exists: true };
+    if (!stats.isFile()) {
+      return { content: null, exists: true };
+    }
+    if (stats.size > READ_TEXT_MAX_BYTES) {
+      return { content: null, exists: true };
+    }
     try {
       const bytes = await Bun.file(filePath).bytes();
-      if (looksBinary(bytes)) return { content: null, exists: true };
+      if (looksBinary(bytes)) {
+        return { content: null, exists: true };
+      }
       return { content: Buffer.from(bytes).toString("utf8"), exists: true };
     } catch (error) {
       console.error(`[DaemonWorkspace] Failed to read file text: ${filePath}`, error);
@@ -600,7 +665,9 @@ export class DaemonWorkspacePresenter {
   }
 
   async createEntry(parentDir: string, name: string, isDirectory: boolean): Promise<string> {
-    if (!isSafeEntryName(name)) throw new Error(`[DaemonWorkspace] Invalid entry name: ${name}`);
+    if (!isSafeEntryName(name)) {
+      throw new Error(`[DaemonWorkspace] Invalid entry name: ${name}`);
+    }
     if (!this.isPathWithinRegisteredWorkspace(parentDir)) {
       throw new Error(`[DaemonWorkspace] Unauthorized parent: ${parentDir}`);
     }
@@ -608,8 +675,11 @@ export class DaemonWorkspacePresenter {
     if (!this.isPathWithinRegisteredWorkspace(targetPath)) {
       throw new Error(`[DaemonWorkspace] Unauthorized entry path: ${targetPath}`);
     }
-    if (isDirectory) await fsp.mkdir(targetPath, { recursive: false });
-    else await Bun.write(targetPath, "");
+    if (isDirectory) {
+      await fsp.mkdir(targetPath, { recursive: false });
+    } else {
+      await Bun.write(targetPath, "");
+    }
     return targetPath;
   }
 
@@ -636,16 +706,22 @@ export class DaemonWorkspacePresenter {
   // ---- git ----
 
   async getGitStatus(workspacePath: string): Promise<WorkspaceGitState | null> {
-    if (!this.isPathAllowed(workspacePath)) return null;
+    if (!this.isPathAllowed(workspacePath)) {
+      return null;
+    }
     const repoRoot = await this.resolveGitWorkspace(workspacePath);
-    if (!repoRoot) return null;
+    if (!repoRoot) {
+      return null;
+    }
     try {
       const output = await execGit(workspacePath, ["status", "--porcelain=v1", "--branch"]);
-      if (output == null) return null;
+      if (output == null) {
+        return null;
+      }
       const lines = output.split(/\r?\n/).filter(Boolean);
       const branchLine = lines.find((line) => line.startsWith("##"));
       const branchSummary = parseBranchSummary(branchLine ?? "");
-      const changes: WorkspaceGitFileChange[] = lines
+      const changes: Array<WorkspaceGitFileChange> = lines
         .filter((line) => !line.startsWith("##"))
         .map((line) => {
           const stagedStatus = line[0] && line[0] !== " " ? line[0] : null;
@@ -679,10 +755,16 @@ export class DaemonWorkspacePresenter {
   }
 
   async getGitDiff(workspacePath: string, filePath?: string): Promise<WorkspaceGitDiff | null> {
-    if (!this.isPathAllowed(workspacePath)) return null;
-    if (filePath && !this.isPathAllowed(filePath)) return null;
+    if (!this.isPathAllowed(workspacePath)) {
+      return null;
+    }
+    if (filePath && !this.isPathAllowed(filePath)) {
+      return null;
+    }
     const repoRoot = await this.resolveGitWorkspace(workspacePath);
-    if (!repoRoot) return null;
+    if (!repoRoot) {
+      return null;
+    }
     const relativePath = filePath ? this.toRelativeWorkspacePath(repoRoot, filePath) : null;
     const fileArgs = relativePath ? ["--", relativePath] : [];
     try {
@@ -728,10 +810,14 @@ export class DaemonWorkspacePresenter {
         .map((value) => value.trim())
         .filter(Boolean)
         .slice(0, UNTRACKED_FULL_DIFF_MAX_FILES);
-      if (untrackedFiles.length === 0) return unstagedPatch;
+      if (untrackedFiles.length === 0) {
+        return unstagedPatch;
+      }
       const diffs = await Promise.all(untrackedFiles.map((file) => this.runGitDiffNoIndex(workspacePath, file)));
       const combined = diffs.filter(Boolean).join("\n");
-      if (!combined) return unstagedPatch;
+      if (!combined) {
+        return unstagedPatch;
+      }
       return unstagedPatch ? `${unstagedPatch}\n${combined}` : combined;
     } catch (error) {
       console.warn(`[DaemonWorkspace] Failed to enumerate untracked files for ${workspacePath}`, error);
@@ -787,7 +873,7 @@ export class DaemonWorkspacePresenter {
    * Run git expecting success and surface git's own error detail on failure
    * (unlike `execGit`, which only swallows a missing git binary).
    */
-  private async runGitStrict(workspacePath: string, args: string[]): Promise<string> {
+  private async runGitStrict(workspacePath: string, args: Array<string>): Promise<string> {
     try {
       const result = await execFileAsync("git", args, {
         cwd: workspacePath,
@@ -818,7 +904,7 @@ export class DaemonWorkspacePresenter {
    * non-zero exit) for optional lookups such as `symbolic-ref origin/HEAD`
    * that legitimately fail in repos without remotes.
    */
-  private async tryGit(workspacePath: string, args: string[]): Promise<string | null> {
+  private async tryGit(workspacePath: string, args: Array<string>): Promise<string | null> {
     try {
       return await this.runGitStrict(workspacePath, args);
     } catch {
@@ -836,11 +922,13 @@ export class DaemonWorkspacePresenter {
     }
   }
 
-  private parseWorktreeList(output: string): WorkspaceGitWorktree[] {
-    const parsed: { path: string; head: string; branch: string | null }[] = [];
+  private parseWorktreeList(output: string): Array<WorkspaceGitWorktree> {
+    const parsed: Array<{ path: string; head: string; branch: string | null }> = [];
     let current: { path: string; head: string; branch: string | null } | null = null;
     const flush = () => {
-      if (current) parsed.push(current);
+      if (current) {
+        parsed.push(current);
+      }
       current = null;
     };
     for (const rawLine of output.split(/\r?\n/)) {
@@ -891,29 +979,43 @@ export class DaemonWorkspacePresenter {
   ): Promise<{ repoRoot: string | null; isLinkedWorktree: boolean; branch: string | null }> {
     const none = { repoRoot: null, isLinkedWorktree: false, branch: null };
     try {
-      if (!fs.existsSync(checkoutPath) || !fs.statSync(checkoutPath).isDirectory()) return none;
+      if (!fs.existsSync(checkoutPath) || !fs.statSync(checkoutPath).isDirectory()) {
+        return none;
+      }
       const output = await execGit(checkoutPath, ["worktree", "list", "--porcelain"]);
-      if (output == null) return none;
+      if (output == null) {
+        return none;
+      }
       const entries = this.parseWorktreeList(output);
       const main = entries.find((entry) => entry.isMain);
-      if (!main) return none;
+      if (!main) {
+        return none;
+      }
       const containing = entries
         .filter((entry) => isProjectPathWithin(checkoutPath, entry.path))
         .sort((a, b) => normalizeProjectKey(b.path).length - normalizeProjectKey(a.path).length)[0];
-      if (!containing) return none;
+      if (!containing) {
+        return none;
+      }
       return { repoRoot: main.path, isLinkedWorktree: !containing.isMain, branch: containing.branch };
     } catch {
       return none;
     }
   }
 
-  async listGitWorktrees(workspacePath: string): Promise<WorkspaceGitWorktree[]> {
-    if (!this.isPathAllowed(workspacePath)) return [];
+  async listGitWorktrees(workspacePath: string): Promise<Array<WorkspaceGitWorktree>> {
+    if (!this.isPathAllowed(workspacePath)) {
+      return [];
+    }
     const repoRoot = await this.resolveGitWorkspace(workspacePath);
-    if (!repoRoot) return [];
+    if (!repoRoot) {
+      return [];
+    }
     try {
       const output = await execGit(repoRoot, ["worktree", "list", "--porcelain"]);
-      if (output == null) return [];
+      if (output == null) {
+        return [];
+      }
       return this.parseWorktreeList(output);
     } catch (error) {
       console.warn(`[DaemonWorkspace] Failed git worktree list for ${workspacePath}`, error);
@@ -923,7 +1025,7 @@ export class DaemonWorkspacePresenter {
 
   async listGitBranches(
     workspacePath: string,
-  ): Promise<{ isRepo: boolean; defaultBranch: string | null; branches: WorkspaceGitBranch[] }> {
+  ): Promise<{ isRepo: boolean; defaultBranch: string | null; branches: Array<WorkspaceGitBranch> }> {
     if (!this.isPathAllowed(workspacePath)) {
       return { isRepo: false, defaultBranch: null, branches: [] };
     }
@@ -955,11 +1057,13 @@ export class DaemonWorkspacePresenter {
         defaultBranch = originHead.slice("origin/".length).trim();
       }
 
-      const branches: WorkspaceGitBranch[] = [];
+      const branches: Array<WorkspaceGitBranch> = [];
       let headBranch: string | null = null;
       for (const line of refsOutput.split(/\r?\n/).filter(Boolean)) {
         const [refname, headMarker] = line.split("\t");
-        if (!refname) continue;
+        if (!refname) {
+          continue;
+        }
         let kind: "local" | "remote";
         let name: string;
         if (refname.startsWith("refs/heads/")) {
@@ -972,9 +1076,13 @@ export class DaemonWorkspacePresenter {
           continue;
         }
         // Skip symbolic remote HEAD placeholders (e.g. `origin/HEAD`).
-        if (name.endsWith("/HEAD")) continue;
+        if (name.endsWith("/HEAD")) {
+          continue;
+        }
         const isHead = headMarker === "*";
-        if (isHead && kind === "local") headBranch = name;
+        if (isHead && kind === "local") {
+          headBranch = name;
+        }
         branches.push({
           name,
           kind,
@@ -984,17 +1092,27 @@ export class DaemonWorkspacePresenter {
         });
       }
 
-      if (!defaultBranch) defaultBranch = headBranch;
+      if (!defaultBranch) {
+        defaultBranch = headBranch;
+      }
       for (const branch of branches) {
-        if (!defaultBranch) break;
-        if (branch.name === defaultBranch) branch.isDefault = true;
-        if (branch.kind === "remote" && branch.name === `origin/${defaultBranch}`) branch.isDefault = true;
+        if (!defaultBranch) {
+          break;
+        }
+        if (branch.name === defaultBranch) {
+          branch.isDefault = true;
+        }
+        if (branch.kind === "remote" && branch.name === `origin/${defaultBranch}`) {
+          branch.isDefault = true;
+        }
       }
 
       // Remote-tracking refs first (the worktree flow prefers origin-based
       // start points), then local branches; alphabetical within each group.
       branches.sort((a, b) => {
-        if (a.kind !== b.kind) return a.kind === "remote" ? -1 : 1;
+        if (a.kind !== b.kind) {
+          return a.kind === "remote" ? -1 : 1;
+        }
         return a.name.localeCompare(b.name);
       });
 
@@ -1079,7 +1197,11 @@ export class DaemonWorkspacePresenter {
     // user's repository, and namespaced so same-named repos never collide.
     const repoName = path.basename(repoRoot);
     const repoKey = createHash("sha1").update(repoRoot.toLowerCase()).digest("hex").slice(0, 6);
-    const worktreePath = path.join(this.worktreesRootDir, `${repoName}-${repoKey}`, branchName.replace(/[/\\]/g, "-"));
+    const worktreePath = path.join(
+      this.worktreesRootDir,
+      `${repoName}-${repoKey}`,
+      branchName.replaceAll(/[/\\]/g, "-"),
+    );
     if (fs.existsSync(worktreePath)) {
       throw new Error(`Worktree path already exists: ${worktreePath}`);
     }
@@ -1141,7 +1263,9 @@ export class DaemonWorkspacePresenter {
     }
 
     const args = ["worktree", "remove"];
-    if (force) args.push("--force");
+    if (force) {
+      args.push("--force");
+    }
     args.push(targetPath);
     await this.runGitStrict(repoRoot, args);
     try {
@@ -1157,9 +1281,11 @@ export class DaemonWorkspacePresenter {
 
   // ---- search ----
 
-  async searchFiles(workspacePath: string, query: string): Promise<WorkspaceFileNode[]> {
-    if (!this.isPathWithinRegisteredWorkspace(workspacePath) || !query.trim()) return [];
-    const results: WorkspaceFileNode[] = [];
+  async searchFiles(workspacePath: string, query: string): Promise<Array<WorkspaceFileNode>> {
+    if (!this.isPathWithinRegisteredWorkspace(workspacePath) || !query.trim()) {
+      return [];
+    }
+    const results: Array<WorkspaceFileNode> = [];
     const needle = query.toLowerCase();
     const visited = new Set<string>();
     await this.collectSearchMatches(path.resolve(workspacePath), needle, "", results, SEARCH_MAX_RESULTS, visited);
@@ -1170,11 +1296,13 @@ export class DaemonWorkspacePresenter {
     dirPath: string,
     needle: string,
     relativePrefix: string,
-    results: WorkspaceFileNode[],
+    results: Array<WorkspaceFileNode>,
     limit: number,
     visited: Set<string>,
   ): Promise<void> {
-    if (results.length >= limit) return;
+    if (results.length >= limit) {
+      return;
+    }
     // Cycle guard: track visited real paths so a symlink loop can't exhaust CPU/IO.
     let resolvedDir: string;
     try {
@@ -1183,17 +1311,21 @@ export class DaemonWorkspacePresenter {
       return;
     }
     const key = `${resolvedDir}\0`;
-    if (visited.has(key)) return;
+    if (visited.has(key)) {
+      return;
+    }
     visited.add(key);
 
-    let names: string[];
+    let names: Array<string>;
     try {
-      names = (await fsp.readdir(dirPath)) as string[];
+      names = (await fsp.readdir(dirPath)) as Array<string>;
     } catch {
       return;
     }
     for (const name of names) {
-      if (results.length >= limit) return;
+      if (results.length >= limit) {
+        return;
+      }
       if (name.startsWith(".") || WATCH_IGNORED_DIRS.includes(name as (typeof WATCH_IGNORED_DIRS)[number])) {
         continue;
       }
@@ -1206,7 +1338,9 @@ export class DaemonWorkspacePresenter {
       } catch {
         continue;
       }
-      if (lstat.isSymbolicLink()) continue;
+      if (lstat.isSymbolicLink()) {
+        continue;
+      }
       const isDirectory = lstat.isDirectory();
       const relativePath = relativePrefix ? `${relativePrefix}/${name}` : name;
       if (name.toLowerCase().includes(needle)) {
@@ -1231,7 +1365,7 @@ export class DaemonWorkspacePresenter {
 
 // ---- pure helpers (ported from the desktop presenter) ----
 
-const IGNORED_PATTERNS = [
+const IGNORED_PATTERNS = new Set([
   "node_modules",
   ".git",
   ".DS_Store",
@@ -1248,17 +1382,19 @@ const IGNORED_PATTERNS = [
   ".nuxt",
   "out",
   ".turbo",
-];
+]);
 
-async function readDirectoryShallow(dirPath: string): Promise<WorkspaceFileNode[]> {
+async function readDirectoryShallow(dirPath: string): Promise<Array<WorkspaceFileNode>> {
   try {
     // Plain readdir + stat per entry. Bun's `readdir({ withFileTypes })` /
     // Dirent helpers are less reliable than Node's, so mirror the daemon's
     // existing browseDirectory pattern instead.
-    const names = (await fsp.readdir(dirPath)) as string[];
-    const nodes: WorkspaceFileNode[] = [];
+    const names = (await fsp.readdir(dirPath)) as Array<string>;
+    const nodes: Array<WorkspaceFileNode> = [];
     for (const name of names) {
-      if (IGNORED_PATTERNS.includes(name) || name.startsWith(".")) continue;
+      if (IGNORED_PATTERNS.has(name) || name.startsWith(".")) {
+        continue;
+      }
       const childPath = path.join(dirPath, name);
       let isDirectory = false;
       try {
@@ -1290,11 +1426,21 @@ const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".ic
  * else — text-vs-binary is decided by content sniffing (see sniffFileBinary).
  */
 function previewKindFromExtension(extension: string): WorkspaceFilePreviewKind | undefined {
-  if (extension === ".md" || extension === ".markdown" || extension === ".mdx") return "markdown";
-  if (extension === ".html" || extension === ".htm") return "html";
-  if (extension === ".pdf") return "pdf";
-  if (extension === ".svg") return "svg";
-  if (IMAGE_EXTENSIONS.has(extension)) return "image";
+  if (extension === ".md" || extension === ".markdown" || extension === ".mdx") {
+    return "markdown";
+  }
+  if (extension === ".html" || extension === ".htm") {
+    return "html";
+  }
+  if (extension === ".pdf") {
+    return "pdf";
+  }
+  if (extension === ".svg") {
+    return "svg";
+  }
+  if (IMAGE_EXTENSIONS.has(extension)) {
+    return "image";
+  }
   return undefined;
 }
 
@@ -1312,26 +1458,39 @@ async function sniffFileBinary(filePath: string): Promise<boolean> {
 }
 
 function inferLanguage(filePath: string, kind: WorkspaceFilePreviewKind): string | null {
-  if (kind === "markdown") return "markdown";
-  if (kind === "html") return "html";
-  if (kind === "svg") return "svg";
-  if (kind !== "text") return null;
+  if (kind === "markdown") {
+    return "markdown";
+  }
+  if (kind === "html") {
+    return "html";
+  }
+  if (kind === "svg") {
+    return "svg";
+  }
+  if (kind !== "text") {
+    return null;
+  }
   return path.extname(filePath).slice(1).toLowerCase() || null;
 }
 
 function looksBinary(buffer: Uint8Array): boolean {
   const scanLength = Math.min(buffer.length, BINARY_SNIFF_BYTES);
   for (let index = 0; index < scanLength; index += 1) {
-    if (buffer[index] === 0) return true;
+    if (buffer[index] === 0) {
+      return true;
+    }
   }
   return false;
 }
 
 function isSafeEntryName(name: string): boolean {
   const trimmed = name.trim();
-  if (!trimmed || trimmed === "." || trimmed === "..") return false;
-  if (trimmed.includes("/") || trimmed.includes("\\") || trimmed.includes(path.sep) || trimmed.includes("\0"))
+  if (!trimmed || trimmed === "." || trimmed === "..") {
     return false;
+  }
+  if (trimmed.includes("/") || trimmed.includes("\\") || trimmed.includes(path.sep) || trimmed.includes("\0")) {
+    return false;
+  }
   return true;
 }
 
@@ -1340,7 +1499,9 @@ function stripMarkdownLinkDecorators(href: string): string {
   const queryIndex = trimmed.indexOf("?");
   const hashIndex = trimmed.indexOf("#");
   const firstDecoratorIndex = [queryIndex, hashIndex].filter((index) => index >= 0).sort((a, b) => a - b)[0];
-  if (firstDecoratorIndex == null) return trimmed;
+  if (firstDecoratorIndex == null) {
+    return trimmed;
+  }
   return trimmed.slice(0, firstDecoratorIndex);
 }
 
@@ -1380,7 +1541,9 @@ function resolveGitChangeType(stagedStatus: string | null, unstagedStatus: strin
 
 function parseBranchSummary(summary: string): { branch: string | null; ahead: number; behind: number } {
   const trimmed = summary.replace(/^##\s*/, "").trim();
-  if (!trimmed) return { branch: null, ahead: 0, behind: 0 };
+  if (!trimmed) {
+    return { branch: null, ahead: 0, behind: 0 };
+  }
   const branchToken = trimmed.split(" ")[0] || "";
   const branchName = branchToken.split("...")[0];
   const aheadMatch = trimmed.match(/ahead (\d+)/);

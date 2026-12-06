@@ -5,7 +5,7 @@ import { Badge } from "#shadcn/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "#shadcn/components/ui/popover";
 import { Icon } from "@iconify/react";
 import ModelConfigItem from "#/components/settings/ModelConfigItem";
-import { type RENDERER_MODEL_META } from "@argos/shared/presenter";
+import type { RENDERER_MODEL_META } from "@argos/shared/presenter";
 import { ModelType } from "@argos/shared/model";
 import { useModelStore } from "#/stores/modelStore";
 import AddCustomModelButton from "./AddCustomModelButton";
@@ -28,8 +28,8 @@ const modelNameCollator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: "base",
 });
-const CAPABILITY_ORDER: ModelCapabilityKey[] = ["free", "vision", "functionCall", "reasoning", "search"];
-const TYPE_ORDER: ModelType[] = [
+const CAPABILITY_ORDER: Array<ModelCapabilityKey> = ["free", "vision", "functionCall", "reasoning", "search"];
+const TYPE_ORDER: Array<ModelType> = [
   ModelType.Chat,
   ModelType.Embedding,
   ModelType.Rerank,
@@ -54,7 +54,7 @@ const TYPE_ICONS: Record<ModelType, string> = {
   [ModelType.TTS]: "lucide:volume-2",
   [ModelType.Decisions]: "lucide:git-branch",
 };
-const SORT_OPTIONS: { value: ModelSortKey; label: string }[] = [
+const SORT_OPTIONS: Array<{ value: ModelSortKey; label: string }> = [
   {
     value: "newest",
     label: "Newest",
@@ -107,10 +107,12 @@ const getModelTypeLabel = (type: ModelType) => {
 };
 const getModelKey = (model: RENDERER_MODEL_META) => `${model.providerId}:${model.id}`;
 const statusSortWeight = (model: RENDERER_MODEL_META) => (model.enabled ? 0 : 1);
-const buildStatusSortOrder = (models: RENDERER_MODEL_META[]) => {
+const buildStatusSortOrder = (models: Array<RENDERER_MODEL_META>) => {
   const orderedModels = models.toSorted((left, right) => {
     const statusDifference = statusSortWeight(left) - statusSortWeight(right);
-    if (statusDifference !== 0) return statusDifference;
+    if (statusDifference !== 0) {
+      return statusDifference;
+    }
     return modelNameCollator.compare(left.name, right.name);
   });
   const nextOrder: Record<string, number> = {};
@@ -123,11 +125,13 @@ type ModelFilterContext = {
   filterSort: ModelSortKey;
   statusSortOrder: Record<string, number>;
   normalizedSearchQuery: string;
-  selectedCapabilities: ModelCapabilityKey[];
-  selectedTypes: ModelType[];
+  selectedCapabilities: Array<ModelCapabilityKey>;
+  selectedTypes: Array<ModelType>;
 };
 const matchesSearch = (model: RENDERER_MODEL_META, normalizedSearchQuery: string) => {
-  if (!normalizedSearchQuery) return true;
+  if (!normalizedSearchQuery) {
+    return true;
+  }
   return (
     model.name.toLowerCase().includes(normalizedSearchQuery) ||
     model.id.toLowerCase().includes(normalizedSearchQuery) ||
@@ -137,8 +141,8 @@ const matchesSearch = (model: RENDERER_MODEL_META, normalizedSearchQuery: string
 };
 const matchesAdvancedFilters = (
   model: RENDERER_MODEL_META,
-  selectedCapabilities: ModelCapabilityKey[],
-  selectedTypes: ModelType[],
+  selectedCapabilities: Array<ModelCapabilityKey>,
+  selectedTypes: Array<ModelType>,
 ) => {
   const type = getModelTypeValue(model);
   if (
@@ -152,7 +156,11 @@ const matchesAdvancedFilters = (
   }
   return true;
 };
-const sortModels = (models: RENDERER_MODEL_META[], filterSort: ModelSortKey, statusSortOrder: Record<string, number>) =>
+const sortModels = (
+  models: Array<RENDERER_MODEL_META>,
+  filterSort: ModelSortKey,
+  statusSortOrder: Record<string, number>,
+) =>
   models.toSorted((left, right) => {
     if (filterSort === "name") {
       return modelNameCollator.compare(left.name, right.name);
@@ -160,19 +168,27 @@ const sortModels = (models: RENDERER_MODEL_META[], filterSort: ModelSortKey, sta
     if (filterSort === "newest") {
       // Undated models sink below dated ones; ties fall back to name.
       const dateDifference = (right.createdAt ?? 0) - (left.createdAt ?? 0);
-      if (dateDifference !== 0) return dateDifference;
+      if (dateDifference !== 0) {
+        return dateDifference;
+      }
       return modelNameCollator.compare(left.name, right.name);
     }
     const leftRank = statusSortOrder[getModelKey(left)];
     const rightRank = statusSortOrder[getModelKey(right)];
     if (leftRank !== undefined || rightRank !== undefined) {
-      if (leftRank === undefined) return 1;
-      if (rightRank === undefined) return -1;
-      if (leftRank !== rightRank) return leftRank - rightRank;
+      if (leftRank === undefined) {
+        return 1;
+      }
+      if (rightRank === undefined) {
+        return -1;
+      }
+      if (leftRank !== rightRank) {
+        return leftRank - rightRank;
+      }
     }
     return modelNameCollator.compare(left.name, right.name);
   });
-const filterAndSortModels = (models: RENDERER_MODEL_META[], ctx: ModelFilterContext) =>
+const filterAndSortModels = (models: Array<RENDERER_MODEL_META>, ctx: ModelFilterContext) =>
   sortModels(
     models.filter(
       (model) =>
@@ -187,7 +203,7 @@ type ModelFacetCounts = {
   capabilities: Record<ModelCapabilityKey, number>;
   types: Partial<Record<ModelType, number>>;
 };
-const buildFacetCounts = (allModels: RENDERER_MODEL_META[]): ModelFacetCounts => {
+const buildFacetCounts = (allModels: Array<RENDERER_MODEL_META>): ModelFacetCounts => {
   const counts = {
     total: 0,
     capabilities: {
@@ -201,35 +217,51 @@ const buildFacetCounts = (allModels: RENDERER_MODEL_META[]): ModelFacetCounts =>
   };
   for (const model of allModels) {
     counts.total += 1;
-    if (model.vision) counts.capabilities.vision += 1;
-    if (model.functionCall) counts.capabilities.functionCall += 1;
-    if (model.reasoning) counts.capabilities.reasoning += 1;
-    if (model.enableSearch) counts.capabilities.search += 1;
-    if (model.isFree) counts.capabilities.free += 1;
+    if (model.vision) {
+      counts.capabilities.vision += 1;
+    }
+    if (model.functionCall) {
+      counts.capabilities.functionCall += 1;
+    }
+    if (model.reasoning) {
+      counts.capabilities.reasoning += 1;
+    }
+    if (model.enableSearch) {
+      counts.capabilities.search += 1;
+    }
+    if (model.isFree) {
+      counts.capabilities.free += 1;
+    }
     const type = getModelTypeValue(model);
     counts.types[type] = (counts.types[type] ?? 0) + 1;
   }
   return counts;
 };
-const buildCapabilityFilterOptions = (facetCounts: ModelFacetCounts): FacetOption<ModelCapabilityKey>[] =>
-  CAPABILITY_ORDER.map((capability) => ({
-    value: capability,
-    label: getCapabilityLabel(capability),
-    icon: CAPABILITY_ICONS[capability],
-    count: facetCounts.capabilities[capability],
-  })).filter((option) => option.count > 0);
-const buildTypeFilterOptions = (facetCounts: ModelFacetCounts): FacetOption<ModelType>[] =>
-  TYPE_ORDER.map((type) => ({
-    value: type,
-    label: getModelTypeLabel(type),
-    icon: TYPE_ICONS[type],
-    count: facetCounts.types[type] ?? 0,
-  })).filter((option) => option.count > 0);
+const buildCapabilityFilterOptions = (facetCounts: ModelFacetCounts): Array<FacetOption<ModelCapabilityKey>> =>
+  CAPABILITY_ORDER.flatMap((capability) => {
+    const option = {
+      value: capability,
+      label: getCapabilityLabel(capability),
+      icon: CAPABILITY_ICONS[capability],
+      count: facetCounts.capabilities[capability],
+    };
+    return option.count > 0 ? [option] : [];
+  });
+const buildTypeFilterOptions = (facetCounts: ModelFacetCounts): Array<FacetOption<ModelType>> =>
+  TYPE_ORDER.flatMap((type) => {
+    const option = {
+      value: type,
+      label: getModelTypeLabel(type),
+      icon: TYPE_ICONS[type],
+      count: facetCounts.types[type] ?? 0,
+    };
+    return option.count > 0 ? [option] : [];
+  });
 const buildActiveFilterTokens = (
-  selectedCapabilities: ModelCapabilityKey[],
-  selectedTypes: ModelType[],
-): FilterToken[] => {
-  const tokens: FilterToken[] = [];
+  selectedCapabilities: Array<ModelCapabilityKey>,
+  selectedTypes: Array<ModelType>,
+): Array<FilterToken> => {
+  const tokens: Array<FilterToken> = [];
   selectedCapabilities.forEach((capability) => {
     tokens.push({
       kind: "capability",
@@ -248,15 +280,15 @@ const buildActiveFilterTokens = (
 };
 interface ProviderModelListProps {
   providerId?: string;
-  providerModels: {
+  providerModels: Array<{
     providerId: string;
-    models: RENDERER_MODEL_META[];
-  }[];
-  customModels: RENDERER_MODEL_META[];
-  providers: {
+    models: Array<RENDERER_MODEL_META>;
+  }>;
+  customModels: Array<RENDERER_MODEL_META>;
+  providers: Array<{
     id: string;
     name: string;
-  }[];
+  }>;
   isLoading?: boolean;
   stickyOffset?: number;
   onEnabledChange?: (model: RENDERER_MODEL_META, enabled: boolean) => void;
@@ -267,10 +299,10 @@ interface ModelFilterPopoverProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   activeAdvancedFilterCount: number;
-  capabilityFilterOptions: FacetOption<ModelCapabilityKey>[];
-  typeFilterOptions: FacetOption<ModelType>[];
-  selectedCapabilities: ModelCapabilityKey[];
-  selectedTypes: ModelType[];
+  capabilityFilterOptions: Array<FacetOption<ModelCapabilityKey>>;
+  typeFilterOptions: Array<FacetOption<ModelType>>;
+  selectedCapabilities: Array<ModelCapabilityKey>;
+  selectedTypes: Array<ModelType>;
   onToggleCapability: (capability: ModelCapabilityKey) => void;
   onToggleType: (type: ModelType) => void;
   onClear: () => void;
@@ -409,7 +441,7 @@ function ModelSortPopover({ open, onOpenChange, currentSortLabel, filterSort, on
   );
 }
 interface ModelToolbarMetaProps {
-  activeFilterTokens: FilterToken[];
+  activeFilterTokens: Array<FilterToken>;
   visibleModelCount: number;
   totalModelCount: number;
   onRemoveFilterToken: (token: FilterToken) => void;
@@ -451,7 +483,7 @@ function ModelToolbarMeta({
   );
 }
 interface CustomModelsSectionProps {
-  models: RENDERER_MODEL_META[];
+  models: Array<RENDERER_MODEL_META>;
   onEnabledChange: (model: RENDERER_MODEL_META, enabled: boolean) => void;
   onDeleteModel: (model: RENDERER_MODEL_META) => void;
   onConfigChanged: () => void;
@@ -492,7 +524,7 @@ function CustomModelsSection({ models, onEnabledChange, onDeleteModel, onConfigC
   );
 }
 interface ProviderModelGroupProps {
-  providerGroup: { providerId: string; models: RENDERER_MODEL_META[] };
+  providerGroup: { providerId: string; models: Array<RENDERER_MODEL_META> };
   providerName: string;
   showBatchActions: boolean;
   pendingAction: BatchAction | undefined;
@@ -594,8 +626,8 @@ export default function ProviderModelList({
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
   const [sortPopoverOpen, setSortPopoverOpen] = useState(false);
   const [filterSort, setFilterSort] = useState<ModelSortKey>("newest");
-  const [selectedCapabilities, setSelectedCapabilities] = useState<ModelCapabilityKey[]>([]);
-  const [selectedTypes, setSelectedTypes] = useState<ModelType[]>([]);
+  const [selectedCapabilities, setSelectedCapabilities] = useState<Array<ModelCapabilityKey>>([]);
+  const [selectedTypes, setSelectedTypes] = useState<Array<ModelType>>([]);
   const [providerBatchPending, setProviderBatchPending] = useState<Record<string, BatchAction | undefined>>({});
   const isLoading = isLoadingProp ?? false;
   const newProviderModel = providers?.[0]?.id ?? "";
@@ -665,14 +697,22 @@ export default function ProviderModelList({
   const getBatchTargetModels = (providerId: string) => {
     const pModels = filteredProviderModels.find((p) => p.providerId === providerId)?.models ?? [];
     const pCustomModels = filteredCustomModels.filter((model) => model.providerId === providerId);
-    if (pCustomModels.length === 0) return pModels;
+    if (pCustomModels.length === 0) {
+      return pModels;
+    }
     const dedupedModels = new Map<string, RENDERER_MODEL_META>();
-    for (const model of pModels) dedupedModels.set(getModelKey(model), model);
-    for (const model of pCustomModels) dedupedModels.set(getModelKey(model), model);
+    for (const model of pModels) {
+      dedupedModels.set(getModelKey(model), model);
+    }
+    for (const model of pCustomModels) {
+      dedupedModels.set(getModelKey(model), model);
+    }
     return Array.from(dedupedModels.values());
   };
   const enableAllModels = async (providerId: string) => {
-    if (isProviderBatchPending(providerId)) return;
+    if (isProviderBatchPending(providerId)) {
+      return;
+    }
     setProviderBatchPendingAction(providerId, "enable");
     try {
       await modelStore.enableAllModels(providerId, getBatchTargetModels(providerId));
@@ -682,7 +722,9 @@ export default function ProviderModelList({
     setProviderBatchPendingAction(providerId);
   };
   const disableAllModels = async (providerId: string) => {
-    if (isProviderBatchPending(providerId)) return;
+    if (isProviderBatchPending(providerId)) {
+      return;
+    }
     setProviderBatchPendingAction(providerId, "disable");
     try {
       await modelStore.disableAllModels(providerId, getBatchTargetModels(providerId));

@@ -47,7 +47,10 @@ export function tryParseJson(value: string): unknown {
   }
 }
 
-export function parseLegacyFunctionCalls(response: string, fallbackIdPrefix = "tool-call"): ParsedLegacyToolCall[] {
+export function parseLegacyFunctionCalls(
+  response: string,
+  fallbackIdPrefix = "tool-call",
+): Array<ParsedLegacyToolCall> {
   const functionCallMatches = [...response.matchAll(/<function_call>([\s\S]*?)<\/function_call>/g)].map(
     (match) => match[1],
   );
@@ -61,65 +64,65 @@ export function parseLegacyFunctionCalls(response: string, fallbackIdPrefix = "t
     return [];
   }
 
-  return functionCallMatches
-    .map((match, index) => {
-      const content = normalizeLegacyFunctionCallContent(match);
-      if (!content) {
-        return null;
-      }
+  return functionCallMatches.flatMap((match, index): Array<ParsedLegacyToolCall> => {
+    const content = normalizeLegacyFunctionCallContent(match);
+    if (!content) {
+      return [];
+    }
 
-      const parsed = tryParseJson(content);
-      if (!parsed || typeof parsed !== "object") {
-        return null;
-      }
+    const parsed = tryParseJson(content);
+    if (!parsed || typeof parsed !== "object") {
+      return [];
+    }
 
-      const record = parsed as Record<string, unknown>;
-      let functionName: string | undefined;
-      let functionArgs: unknown;
+    const record = parsed as Record<string, unknown>;
+    let functionName: string | undefined;
+    let functionArgs: unknown;
 
-      if (record.function_call && typeof record.function_call === "object") {
-        const call = record.function_call as Record<string, unknown>;
-        functionName = typeof call.name === "string" ? call.name : undefined;
-        functionArgs = call.arguments;
-      } else if (typeof record.name === "string" && record.arguments !== undefined) {
-        functionName = record.name;
-        functionArgs = record.arguments;
-      } else if (record.function && typeof record.function === "object") {
-        const call = record.function as Record<string, unknown>;
-        functionName = typeof call.name === "string" ? call.name : undefined;
-        functionArgs = call.arguments;
-      } else {
-        const keys = Object.keys(record);
-        if (keys.length === 1) {
-          const inner = record[keys[0]];
-          if (inner && typeof inner === "object") {
-            const nested = inner as Record<string, unknown>;
-            if (typeof nested.name === "string" && nested.arguments !== undefined) {
-              functionName = nested.name;
-              functionArgs = nested.arguments;
-            }
+    if (record.function_call && typeof record.function_call === "object") {
+      const call = record.function_call as Record<string, unknown>;
+      functionName = typeof call.name === "string" ? call.name : undefined;
+      functionArgs = call.arguments;
+    } else if (typeof record.name === "string" && record.arguments !== undefined) {
+      functionName = record.name;
+      functionArgs = record.arguments;
+    } else if (record.function && typeof record.function === "object") {
+      const call = record.function as Record<string, unknown>;
+      functionName = typeof call.name === "string" ? call.name : undefined;
+      functionArgs = call.arguments;
+    } else {
+      const keys = Object.keys(record);
+      if (keys.length === 1) {
+        const inner = record[keys[0]];
+        if (inner && typeof inner === "object") {
+          const nested = inner as Record<string, unknown>;
+          if (typeof nested.name === "string" && nested.arguments !== undefined) {
+            functionName = nested.name;
+            functionArgs = nested.arguments;
           }
         }
       }
+    }
 
-      if (!functionName || functionArgs === undefined) {
-        return null;
-      }
+    if (!functionName || functionArgs === undefined) {
+      return [];
+    }
 
-      return {
+    return [
+      {
         id: `${fallbackIdPrefix}-${index}-${generateId()}`,
         type: "function" as const,
         function: {
           name: functionName,
           arguments: typeof functionArgs === "string" ? functionArgs : JSON.stringify(functionArgs ?? {}),
         },
-      };
-    })
-    .filter((call): call is ParsedLegacyToolCall => call !== null);
+      },
+    ];
+  });
 }
 
 function normalizeLegacyFunctionCallContent(content: string): string {
-  let normalized = content.replace(/<\/?function_call>/g, "").trim();
+  let normalized = content.replaceAll(/<\/?function_call>/g, "").trim();
 
   const fenced = normalized.match(/^```(?:json|JSON)?\s*([\s\S]*?)\s*```$/);
   if (fenced?.[1]) {
@@ -139,7 +142,7 @@ export function buildFunctionCallRecordContent(name: string, args: unknown, resp
   })}</function_call>`;
 }
 
-export function splitMergedToolContent(content: string, expectedParts: number): string[] | null {
+export function splitMergedToolContent(content: string, expectedParts: number): Array<string> | null {
   if (!content || expectedParts <= 1) {
     return null;
   }
@@ -149,7 +152,7 @@ export function splitMergedToolContent(content: string, expectedParts: number): 
     return null;
   }
 
-  const splitByDelimiter = (delimiter: RegExp): string[] | null => {
+  const splitByDelimiter = (delimiter: RegExp): Array<string> | null => {
     const parts = trimmed
       .split(delimiter)
       .map((part) => part.trim())
@@ -158,7 +161,7 @@ export function splitMergedToolContent(content: string, expectedParts: number): 
     return parts.length === expectedParts ? parts : null;
   };
 
-  const tryJsonArray = (): string[] | null => {
+  const tryJsonArray = (): Array<string> | null => {
     if (!trimmed.startsWith("[")) {
       return null;
     }
@@ -171,7 +174,7 @@ export function splitMergedToolContent(content: string, expectedParts: number): 
     return parsed.map((part) => (typeof part === "string" ? part : JSON.stringify(part)));
   };
 
-  const strategies: Array<() => string[] | null> = [
+  const strategies: Array<() => Array<string> | null> = [
     tryJsonArray,
     () => splitByDelimiter(/\n-{3,}\n+/g),
     () => splitByDelimiter(/\n={3,}\n+/g),

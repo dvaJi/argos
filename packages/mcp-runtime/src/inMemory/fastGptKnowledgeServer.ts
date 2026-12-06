@@ -144,7 +144,7 @@ export class FastGptKnowledgeServer {
           let configIndex = 0;
           const match = name.match(/_([0-9]+)$/);
           if (match) {
-            configIndex = parseInt(match[1], 10) - 1;
+            configIndex = Number.parseInt(match[1], 10) - 1;
           }
 
           // Ensure the index is valid
@@ -152,7 +152,7 @@ export class FastGptKnowledgeServer {
             throw new Error(`Invalid knowledge base index: ${configIndex}`);
           }
           // Resolve the actual config index
-          const actualConfigIndex = this.configs.findIndex((config) => config === enabledConfigs[configIndex]);
+          const actualConfigIndex = this.configs.indexOf(enabledConfigs[configIndex]);
 
           return await this.performFastGptKnowledgeSearch(parameters, actualConfigIndex);
         } catch (error) {
@@ -183,7 +183,7 @@ export class FastGptKnowledgeServer {
   private async performFastGptKnowledgeSearch(
     parameters: Record<string, unknown> | undefined,
     configIndex: number = 0,
-  ): Promise<{ content: MCPTextContent[] }> {
+  ): Promise<{ content: Array<MCPTextContent> }> {
     const {
       query,
       topK = 5,
@@ -209,7 +209,7 @@ export class FastGptKnowledgeServer {
         {
           datasetId: config.datasetId,
           text: query,
-          limit: 20000,
+          limit: 20_000,
           similarity: scoreThreshold,
           searchMode: "embedding",
           usingReRank: false,

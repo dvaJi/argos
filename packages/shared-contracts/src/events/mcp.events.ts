@@ -52,7 +52,7 @@ export const mcpToolCallResultEvent = defineEventContract({
   name: "mcp.toolCall.result",
   payload: zod.object({
     functionName: zod.string().optional(),
-    content: zod.custom<string | { type: string; text: string }[]>(),
+    content: zod.custom<string | Array<{ type: string; text: string }>>(),
     version: zod.number().int(),
   }),
 });

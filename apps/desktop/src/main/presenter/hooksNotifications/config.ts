@@ -1,13 +1,8 @@
 import { randomUUID } from "node:crypto";
 import log from "electron-log";
 import { z } from "zod";
-import {
-  DEFAULT_IMPORTANT_HOOK_EVENTS,
-  HOOK_EVENT_NAMES,
-  HookCommandItem,
-  HookEventName,
-  HooksNotificationsSettings,
-} from "@argos/shared/hooksNotifications";
+import type { HookCommandItem, HookEventName, HooksNotificationsSettings } from "@argos/shared/hooksNotifications";
+import { DEFAULT_IMPORTANT_HOOK_EVENTS, HOOK_EVENT_NAMES } from "@argos/shared/hooksNotifications";
 
 const HookCommandItemSchema = z.object({
   id: z.unknown().optional(),
@@ -23,7 +18,7 @@ const HooksNotificationsSchema = z.object({
 
 type LooseHookCommandItem = z.infer<typeof HookCommandItemSchema>;
 
-const sanitizeEvents = (events?: string[] | null): HookEventName[] => {
+const sanitizeEvents = (events?: Array<string> | null): Array<HookEventName> => {
   if (!Array.isArray(events)) {
     return [];
   }
@@ -40,7 +35,7 @@ const sanitizeEvents = (events?: string[] | null): HookEventName[] => {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value && typeof value === "object" && !Array.isArray(value));
 
-const warnUnknownKeys = (label: string, value: unknown, allowed: string[]) => {
+const warnUnknownKeys = (label: string, value: unknown, allowed: Array<string>) => {
   if (!isRecord(value)) {
     return;
   }
@@ -90,7 +85,7 @@ export const normalizeHooksNotificationsConfig = (input: unknown): HooksNotifica
   }
 
   const rawHooks = parsed.data.hooks ?? [];
-  const hooks = rawHooks.reduce<HookCommandItem[]>((items, item, index) => {
+  const hooks = rawHooks.reduce<Array<HookCommandItem>>((items, item, index) => {
     const parsedItem = HookCommandItemSchema.safeParse(item);
     if (!parsedItem.success) {
       log.warn(`[HooksNotifications] Invalid hook at index ${index}, skipping: ${parsedItem.error?.message}`);

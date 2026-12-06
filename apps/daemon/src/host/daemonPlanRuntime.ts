@@ -1,4 +1,5 @@
-import { type PlanInput, planInputSchema } from "./planTool";
+import { planInputSchema } from "./planTool";
+import type { PlanInput } from "./planTool";
 
 interface PlanStore {
   getPlanJson(sessionId: string): Promise<string | null>;
@@ -40,7 +41,9 @@ export class DaemonPlanRuntime {
 
   async get(sessionId: string): Promise<StoredPlan | null> {
     const raw = await this.deps.sessionRepository.getPlanJson(sessionId);
-    if (!raw) return null;
+    if (!raw) {
+      return null;
+    }
     try {
       const parsed = JSON.parse(raw) as StoredPlan;
       return parsed && typeof parsed === "object" ? parsed : null;

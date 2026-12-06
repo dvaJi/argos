@@ -3,24 +3,28 @@ import {
   REMOTE_CONVERSATION_POLL_TIMEOUT_MS,
   TELEGRAM_STREAM_POLL_INTERVAL_MS,
   buildDiscordEndpointKey,
-  type DiscordInboundMessage,
-  type DiscordRuntimeStatusSnapshot,
-  type DiscordTransportTarget,
-  type RemoteDeliverySegment,
 } from "../types";
-import { RemoteBindingStore } from "../services/remoteBindingStore";
+import type {
+  DiscordInboundMessage,
+  DiscordRuntimeStatusSnapshot,
+  DiscordTransportTarget,
+  RemoteDeliverySegment,
+} from "../types";
+import type { RemoteBindingStore } from "../services/remoteBindingStore";
 import type { DiscordCommandRouteResult } from "../services/discordCommandRouter";
-import { DiscordCommandRouter } from "../services/discordCommandRouter";
+import type { DiscordCommandRouter } from "../services/discordCommandRouter";
 import type { RemoteConversationExecution } from "../services/remoteConversationRunner";
 import { REMOTE_NO_RESPONSE_TEXT } from "../services/remoteBlockRenderer";
 import { buildPendingInteractionText } from "../services/pendingInteractionPrompt";
-import { DiscordClient, type DiscordBotIdentity, type DiscordSlashCommandDefinition } from "./discordClient";
-import { DiscordGatewaySession, type DiscordGatewayBotUser } from "./discordGatewaySession";
-import { DiscordParser } from "./discordParser";
+import type { DiscordClient } from "./discordClient";
+import type { DiscordBotIdentity, DiscordSlashCommandDefinition } from "./discordClient";
+import { DiscordGatewaySession } from "./discordGatewaySession";
+import type { DiscordGatewayBotUser } from "./discordGatewaySession";
+import type { DiscordParser } from "./discordParser";
 
 const DISCORD_INBOUND_DEDUP_LIMIT = 500;
 const DISCORD_INBOUND_DEDUP_TTL_MS = 10 * 60 * 1000;
-const DISCORD_OUTBOUND_TEXT_LIMIT = 1_900;
+const DISCORD_OUTBOUND_TEXT_LIMIT = 1900;
 const DISCORD_STREAM_EDIT_INTERVAL_MS = 700;
 const DISCORD_INTERNAL_ERROR_REPLY = "An internal error occurred while processing your request.";
 
@@ -34,7 +38,7 @@ type DiscordRuntimeDeps = {
   router: DiscordCommandRouter;
   bindingStore: RemoteBindingStore;
   logger?: {
-    error: (...params: unknown[]) => void;
+    error: (...params: Array<unknown>) => void;
   };
   onStatusChange?: (snapshot: DiscordRuntimeStatusSnapshot) => void;
   onFatalError?: (message: string) => void;
@@ -49,18 +53,18 @@ type DiscordRemoteDeliveryState = {
   segments: Array<{
     key: string;
     kind: "process" | "answer" | "terminal";
-    messageIds: string[];
+    messageIds: Array<string>;
     lastText: string;
   }>;
 };
 
-const chunkDiscordText = (text: string, limit: number = DISCORD_OUTBOUND_TEXT_LIMIT): string[] => {
+const chunkDiscordText = (text: string, limit: number = DISCORD_OUTBOUND_TEXT_LIMIT): Array<string> => {
   const normalized = text.trim() || "(No text output)";
   if (normalized.length <= limit) {
     return [normalized];
   }
 
-  const chunks: string[] = [];
+  const chunks: Array<string> = [];
   let remaining = normalized;
 
   while (remaining.length > limit) {
@@ -78,23 +82,21 @@ const chunkDiscordText = (text: string, limit: number = DISCORD_OUTBOUND_TEXT_LI
   return chunks;
 };
 
-const discordSlashCommands = (): DiscordSlashCommandDefinition[] => {
+const discordSlashCommands = (): Array<DiscordSlashCommandDefinition> => {
   const commandsWithArgs = new Set(["pair", "new", "use", "model"]);
   return DISCORD_REMOTE_COMMANDS.map((command) => ({
     name: command.command,
     description: command.description,
-    ...(commandsWithArgs.has(command.command)
-      ? {
-          options: [
-            {
-              type: 3 as const,
-              name: "args",
-              description: "Command arguments",
-              required: false,
-            },
-          ],
-        }
-      : {}),
+    ...(commandsWithArgs.has(command.command) && {
+      options: [
+        {
+          type: 3 as const,
+          name: "args",
+          description: "Command arguments",
+          required: false,
+        },
+      ],
+    }),
   }));
 };
 
@@ -375,7 +377,7 @@ export class DiscordRuntime {
     await this.safeRespondToInteraction(message, replies);
   }
 
-  private async safeRespondToInteraction(message: DiscordInboundMessage, replies: string[]): Promise<void> {
+  private async safeRespondToInteraction(message: DiscordInboundMessage, replies: Array<string>): Promise<void> {
     if (!message.applicationId || !message.interactionToken) {
       return;
     }
@@ -520,7 +522,7 @@ export class DiscordRuntime {
   private getSnapshotDeliverySegments(
     snapshot: Awaited<ReturnType<RemoteConversationExecution["getSnapshot"]>>,
     sourceMessageId: string | null,
-  ): RemoteDeliverySegment[] {
+  ): Array<RemoteDeliverySegment> {
     if (snapshot.deliverySegments !== undefined) {
       return snapshot.deliverySegments.filter((segment) => segment.text.trim().length > 0);
     }
@@ -529,7 +531,7 @@ export class DiscordRuntime {
       return [];
     }
 
-    const segments: RemoteDeliverySegment[] = [];
+    const segments: Array<RemoteDeliverySegment> = [];
     const traceText = snapshot.traceText?.trim() || "";
     const answerText = snapshot.text?.trim() || "";
 
@@ -583,10 +585,10 @@ export class DiscordRuntime {
   }
 
   private appendTerminalDeliverySegment(
-    segments: RemoteDeliverySegment[],
+    segments: Array<RemoteDeliverySegment>,
     sourceMessageId: string | null,
     finalText: string,
-  ): RemoteDeliverySegment[] {
+  ): Array<RemoteDeliverySegment> {
     const normalized = finalText.trim();
     if (!sourceMessageId || !normalized) {
       return segments;
@@ -612,7 +614,10 @@ export class DiscordRuntime {
     ];
   }
 
-  private isDeliveryStateCompatible(state: DiscordRemoteDeliveryState, segments: RemoteDeliverySegment[]): boolean {
+  private isDeliveryStateCompatible(
+    state: DiscordRemoteDeliveryState,
+    segments: Array<RemoteDeliverySegment>,
+  ): boolean {
     if (segments.length < state.segments.length) {
       return false;
     }
@@ -624,7 +629,7 @@ export class DiscordRuntime {
     target: DiscordTransportTarget,
     endpointKey: string,
     state: DiscordRemoteDeliveryState,
-    segments: RemoteDeliverySegment[],
+    segments: Array<RemoteDeliverySegment>,
   ): Promise<DiscordRemoteDeliveryState> {
     if (segments.length === 0) {
       return state;
@@ -657,7 +662,7 @@ export class DiscordRuntime {
     const nextChunks = chunkDiscordText(normalized);
 
     if (!existing) {
-      const messageIds: string[] = [];
+      const messageIds: Array<string> = [];
       for (const chunk of nextChunks) {
         const messageId = await this.deps.client.sendMessage(target.channelId, chunk);
         if (messageId) {
@@ -685,7 +690,7 @@ export class DiscordRuntime {
         await this.deps.client.deleteMessage(target.channelId, messageId).catch(() => undefined);
       }
 
-      const messageIds: string[] = [];
+      const messageIds: Array<string> = [];
       for (const chunk of nextChunks) {
         const messageId = await this.deps.client.sendMessage(target.channelId, chunk);
         if (messageId) {

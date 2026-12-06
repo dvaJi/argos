@@ -1,4 +1,5 @@
-import { type FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { createSessionClient } from "#api/SessionClient";
@@ -23,7 +24,7 @@ const describeCursor = (cursor: CursorView): string => {
     tool_call: "tool call",
     compaction: "compaction",
   };
-  const anchor = anchorLabels[cursor.anchorType] ?? cursor.anchorType.replace(/_/g, " ");
+  const anchor = anchorLabels[cursor.anchorType] ?? cursor.anchorType.replaceAll("_", " ");
   const position = cursor.position && cursor.position !== "at" ? `${cursor.position} ` : "";
   const suffix = cursor.anchorId ? ` (${cursor.anchorId.slice(0, 8)}…)` : "";
   return `Fork ${position}${anchor}${suffix}`;
@@ -36,25 +37,31 @@ const describeCursor = (cursor: CursorView): string => {
  * Cursors arrive during turns, so the list is re-fetched when one settles.
  */
 const AcpCursorForkMenu: FC<{ sessionId: string; turnActive?: boolean }> = ({ sessionId, turnActive = false }) => {
-  const [cursors, setCursors] = useState<CursorView[]>([]);
+  const [cursors, setCursors] = useState<Array<CursorView>>([]);
   const [open, setOpen] = useState(false);
   const [forking, setForking] = useState(false);
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
-    if (turnActive) return;
+    if (turnActive) {
+      return;
+    }
     sessionClient
       .getAcpCursors(sessionId)
       .then((list) => {
-        if (mountedRef.current) setCursors(list.filter((cursor) => cursor.forkable));
+        if (mountedRef.current) {
+          setCursors(list.filter((cursor) => cursor.forkable));
+        }
       })
-      .catch(() => {});
+      .catch((error: unknown) => console.error("[background]", error));
     return () => {
       mountedRef.current = false;
     };
   }, [sessionId, turnActive]);
 
-  if (cursors.length === 0) return null;
+  if (cursors.length === 0) {
+    return null;
+  }
 
   const onFork = async (cursorId?: string) => {
     setForking(true);

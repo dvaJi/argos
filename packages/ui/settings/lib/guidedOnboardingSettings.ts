@@ -76,7 +76,9 @@ export async function continueGuidedOnboardingFromSettings(options: {
   }
 
   const destination = resolveGuidedOnboardingSettingsDestination({ stepId, pathname, providerId });
-  if (destination.kind === "stay") return;
+  if (destination.kind === "stay") {
+    return;
+  }
   if (destination.kind === "settings") {
     await navigate(destination.path);
     return;

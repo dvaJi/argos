@@ -49,7 +49,9 @@ const toCustomApiType = (value: string): ProviderImportCustomApiType =>
     ? (value as ProviderImportCustomApiType)
     : "openai-completions";
 const providerTargetKey = (provider: ProviderImportProviderPreview): string => {
-  if (provider.targetKind === "unsupported" || !provider.targetProviderId) return "";
+  if (provider.targetKind === "unsupported" || !provider.targetProviderId) {
+    return "";
+  }
   if (provider.targetKind === "custom") {
     return `${provider.targetKind}:${provider.targetProviderId}:${provider.baseUrl}:${provider.apiKeyMasked}`;
   }
@@ -59,15 +61,20 @@ const customApiTypeOptions = PROVIDER_IMPORT_CUSTOM_API_TYPES.map((value) => ({
   value,
   label: apiTypeLabel(value),
 }));
-const buildOrderedSources = (scanResult: ProviderImportScanResult | null): ProviderImportSourceScan[] => {
-  if (!scanResult) return [];
+const buildOrderedSources = (scanResult: ProviderImportScanResult | null): Array<ProviderImportSourceScan> => {
+  if (!scanResult) {
+    return [];
+  }
   const sourceById = new Map(scanResult.sources.map((s) => [s.id, s]));
   return scanResult.sourceOrder.flatMap((sourceId) => {
     const source = sourceById.get(sourceId);
     return source ? [source] : [];
   });
 };
-const buildVisibleSteps = (selectedSourceIds: ProviderImportSourceId[], orderedSources: ProviderImportSourceScan[]) => {
+const buildVisibleSteps = (
+  selectedSourceIds: Array<ProviderImportSourceId>,
+  orderedSources: Array<ProviderImportSourceScan>,
+) => {
   const sources = selectedSourceIds.map((sourceId) => {
     const source = orderedSources.find((item) => item.id === sourceId);
     return {
@@ -88,7 +95,9 @@ const buildVisibleSteps = (selectedSourceIds: ProviderImportSourceId[], orderedS
   ];
 };
 const buildSummaryMetrics = (applyResult: ProviderImportApplyResult | null) => {
-  if (!applyResult) return [];
+  if (!applyResult) {
+    return [];
+  }
   return [
     {
       key: "imported",
@@ -124,14 +133,18 @@ const buildSummaryMetrics = (applyResult: ProviderImportApplyResult | null) => {
 };
 const buildProviderOptions = (
   scanResult: ProviderImportScanResult | null,
-  providerIds: string[],
+  providerIds: Array<string>,
   selectedProviderApiTypes: Record<string, ProviderImportCustomApiType>,
 ): ProviderImportSelection["providerOptions"] => {
-  if (!scanResult) return undefined;
+  if (!scanResult) {
+    return undefined;
+  }
   const selectedIds = new Set(providerIds);
   const options: NonNullable<ProviderImportSelection["providerOptions"]> = {};
   for (const provider of scanResult.providers) {
-    if (!selectedIds.has(provider.id) || provider.targetKind !== "custom") continue;
+    if (!selectedIds.has(provider.id) || provider.targetKind !== "custom") {
+      continue;
+    }
     options[provider.id] = {
       targetApiType: selectedProviderApiTypes[provider.id] || toCustomApiType(provider.targetApiType),
     };
@@ -142,7 +155,9 @@ const hasRequiredPreviewCredentials = (provider: ProviderImportProviderPreview, 
   if (provider.targetKind !== "custom") {
     return !provider.warnings.includes("missing_api_key");
   }
-  if (apiType === "ollama") return Boolean(provider.baseUrl.trim());
+  if (apiType === "ollama") {
+    return Boolean(provider.baseUrl.trim());
+  }
   return Boolean(provider.apiKeyMasked.trim()) && Boolean(provider.baseUrl.trim());
 };
 const canEditProviderApiType = (provider: ProviderImportProviderPreview): boolean =>
@@ -153,7 +168,7 @@ const isProviderSelectable = (provider: ProviderImportProviderPreview, apiType: 
   }
   return provider.selectable;
 };
-const warningTextsFor = (provider: ProviderImportProviderPreview, apiType: string): string[] => {
+const warningTextsFor = (provider: ProviderImportProviderPreview, apiType: string): Array<string> => {
   const warnings = provider.warnings.filter((w) => w !== "missing_api_key" || provider.targetKind !== "custom");
   if (provider.targetKind === "custom" && !hasRequiredPreviewCredentials(provider, apiType)) {
     warnings.push("missing_api_key");
@@ -164,13 +179,17 @@ const warningTextsFor = (provider: ProviderImportProviderPreview, apiType: strin
   };
   return warnings.map((w) => warningLabels[w] ?? w);
 };
-const buildSelectionConflictMaps = (selectedProviderOrder: ProviderImportProviderPreview[]) => {
+const buildSelectionConflictMaps = (selectedProviderOrder: Array<ProviderImportProviderPreview>) => {
   const lastByTarget = new Map<string, ProviderImportProviderPreview>();
   const firstByTarget = new Map<string, ProviderImportProviderPreview>();
   for (const provider of selectedProviderOrder) {
     const key = providerTargetKey(provider);
-    if (!key) continue;
-    if (!firstByTarget.has(key)) firstByTarget.set(key, provider);
+    if (!key) {
+      continue;
+    }
+    if (!firstByTarget.has(key)) {
+      firstByTarget.set(key, provider);
+    }
     lastByTarget.set(key, provider);
   }
   return {
@@ -199,7 +218,7 @@ const targetKindLabel = (targetKind: ProviderImportProviderPreview["targetKind"]
   return labels[targetKind] ?? targetKind;
 };
 interface ImportWizardHeaderProps {
-  visibleSteps: { key: string; label: string }[];
+  visibleSteps: Array<{ key: string; label: string }>;
   activeStepKey: string;
 }
 function ImportWizardHeader({ visibleSteps, activeStepKey }: ImportWizardHeaderProps) {
@@ -290,7 +309,7 @@ interface ScanStepContentProps {
   isScanning: boolean;
   scanError: string;
   scanResult: ProviderImportScanResult | null;
-  visibleSources: ProviderImportSourceScan[];
+  visibleSources: Array<ProviderImportSourceScan>;
   selectableSourceCount: number;
   selectedSources: Set<ProviderImportSourceId>;
   onToggleSource: (sourceId: ProviderImportSourceId) => void;
@@ -386,7 +405,7 @@ interface ImportProviderCardProps {
   selectable: boolean;
   canEditApiType: boolean;
   selectedApiType: ProviderImportCustomApiType;
-  warnings: string[];
+  warnings: Array<string>;
   conflictText: string;
   onToggle: () => void;
   onApiTypeChange: (value: ProviderImportCustomApiType) => void;
@@ -443,7 +462,9 @@ function ImportProviderCard({
                     value={selectedApiType}
                     disabled={!canEditApiType}
                     onValueChange={(value) => {
-                      if (!PROVIDER_IMPORT_CUSTOM_API_TYPES.includes(value as ProviderImportCustomApiType)) return;
+                      if (!PROVIDER_IMPORT_CUSTOM_API_TYPES.includes(value as ProviderImportCustomApiType)) {
+                        return;
+                      }
                       onApiTypeChange(value as ProviderImportCustomApiType);
                     }}
                   >
@@ -494,16 +515,16 @@ interface ProvidersStepContentProps {
   currentSource: ProviderImportSourceScan;
   currentSourceIndex: number;
   selectedSourceCount: number;
-  currentSourceProviders: ProviderImportProviderPreview[];
+  currentSourceProviders: Array<ProviderImportProviderPreview>;
   applyError: string;
-  selectedProvidersBySource: Record<string, string[]>;
+  selectedProvidersBySource: Record<string, Array<string>>;
   selectedProviderApiTypes: Record<string, ProviderImportCustomApiType>;
   onToggleProvider: (providerId: string) => void;
   onSelectAll: () => void;
   onClearAll: () => void;
   onApiTypeChange: (providerId: string, value: ProviderImportCustomApiType) => void;
   isProviderSelectable: (provider: ProviderImportProviderPreview) => boolean;
-  warningTexts: (provider: ProviderImportProviderPreview) => string[];
+  warningTexts: (provider: ProviderImportProviderPreview) => Array<string>;
   selectionConflictText: (provider: ProviderImportProviderPreview) => string;
 }
 function ProvidersStepContent({
@@ -635,7 +656,7 @@ export default function ProviderConfigImportDialog({
   const [applyError, setApplyError] = useState("");
   const [currentSourceIndex, setCurrentSourceIndex] = useState(0);
   const [selectedSources, setSelectedSources] = useState<Set<ProviderImportSourceId>>(new Set());
-  const [selectedProvidersBySource, setSelectedProvidersBySource] = useState<Record<string, string[]>>({});
+  const [selectedProvidersBySource, setSelectedProvidersBySource] = useState<Record<string, Array<string>>>({});
   const [selectedProviderApiTypes, setSelectedProviderApiTypes] = useState<Record<string, ProviderImportCustomApiType>>(
     {},
   );
@@ -657,7 +678,9 @@ export default function ProviderConfigImportDialog({
     step === "providers" && (currentSourceIndex < selectedSourceIds.length - 1 || selectedProviderCount > 0);
   const providerActionLabel = currentSourceIndex < selectedSourceIds.length - 1 ? "Next" : "Import";
   const activeStepKey = (() => {
-    if (step === "providers") return `source-${currentSource?.id ?? "unknown"}`;
+    if (step === "providers") {
+      return `source-${currentSource?.id ?? "unknown"}`;
+    }
     return step;
   })();
   const visibleSteps = buildVisibleSteps(selectedSourceIds, orderedSources);
@@ -671,15 +694,19 @@ export default function ProviderConfigImportDialog({
       const result = await providerClient.scanProviderImports();
       setScanResult(result);
       setSelectedSources(new Set(result.sources.flatMap((s) => (s.selectable && s.defaultSelected ? [s.id] : []))));
-      const bySource: Record<string, string[]> = {};
+      const bySource: Record<string, Array<string>> = {};
       result.providers.forEach((p) => {
-        if (!p.defaultSelected) return;
+        if (!p.defaultSelected) {
+          return;
+        }
         bySource[p.sourceId] = [...(bySource[p.sourceId] ?? []), p.id];
       });
       setSelectedProvidersBySource(bySource);
       const apiTypes: Record<string, ProviderImportCustomApiType> = {};
       result.providers.forEach((p) => {
-        if (p.targetKind !== "custom") return;
+        if (p.targetKind !== "custom") {
+          return;
+        }
         apiTypes[p.id] = toCustomApiType(p.targetApiType);
       });
       setSelectedProviderApiTypes(apiTypes);
@@ -702,28 +729,39 @@ export default function ProviderConfigImportDialog({
     initializeRef.current = initialize;
   }, [initialize]);
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     void Promise.resolve().then(() => initializeRef.current());
   }, [open]);
   const toggleSource = (sourceId: ProviderImportSourceId) => {
     setSelectedSources((prev) => {
       const next = new Set(prev);
-      if (next.has(sourceId)) next.delete(sourceId);
-      else next.add(sourceId);
+      if (next.has(sourceId)) {
+        next.delete(sourceId);
+      } else {
+        next.add(sourceId);
+      }
       return next;
     });
   };
   const toggleProvider = (providerId: string) => {
     const sourceId = currentSource?.id;
-    if (!sourceId) return;
+    if (!sourceId) {
+      return;
+    }
     const provider = currentSourceProviders.find((item) => item.id === providerId);
-    if (!provider) return;
+    if (!provider) {
+      return;
+    }
     setSelectedProvidersBySource((prev) => {
       const selected = new Set(prev[sourceId] ?? []);
       if (selected.has(providerId)) {
         selected.delete(providerId);
       } else {
-        if (!isProviderSelectable(provider, resolvedApiType(provider))) return prev;
+        if (!isProviderSelectable(provider, resolvedApiType(provider))) {
+          return prev;
+        }
         selected.add(providerId);
       }
       return {
@@ -734,7 +772,9 @@ export default function ProviderConfigImportDialog({
   };
   const selectAllCurrentProviders = () => {
     const sourceId = currentSource?.id;
-    if (!sourceId) return;
+    if (!sourceId) {
+      return;
+    }
     setSelectedProvidersBySource((prev) => ({
       ...prev,
       [sourceId]: currentSourceProviders.flatMap((p) => (isProviderSelectable(p, resolvedApiType(p)) ? [p.id] : [])),
@@ -742,7 +782,9 @@ export default function ProviderConfigImportDialog({
   };
   const clearCurrentProviders = () => {
     const sourceId = currentSource?.id;
-    if (!sourceId) return;
+    if (!sourceId) {
+      return;
+    }
     setSelectedProvidersBySource((prev) => ({
       ...prev,
       [sourceId]: [],
@@ -753,7 +795,9 @@ export default function ProviderConfigImportDialog({
     setStep("providers");
   };
   const goBack = () => {
-    if (step !== "providers") return;
+    if (step !== "providers") {
+      return;
+    }
     if (currentSourceIndex === 0) {
       setStep("scan");
       return;
@@ -765,7 +809,9 @@ export default function ProviderConfigImportDialog({
       setCurrentSourceIndex((prev) => prev + 1);
       return;
     }
-    if (!scanResult || selectedProviderCount === 0) return;
+    if (!scanResult || selectedProviderCount === 0) {
+      return;
+    }
     setStep("applying");
     setApplyError("");
     try {
@@ -793,10 +839,12 @@ export default function ProviderConfigImportDialog({
     selectedProviderApiTypes[provider.id] || toCustomApiType(provider.targetApiType);
   const isProviderSelectableFor = (provider: ProviderImportProviderPreview): boolean =>
     isProviderSelectable(provider, resolvedApiType(provider));
-  const warningTexts = (provider: ProviderImportProviderPreview): string[] =>
+  const warningTexts = (provider: ProviderImportProviderPreview): Array<string> =>
     warningTextsFor(provider, resolvedApiType(provider));
   const selectedProviderOrder = (() => {
-    if (!scanResult) return [];
+    if (!scanResult) {
+      return [];
+    }
     return selectedSourceIds.flatMap((sourceId) => {
       const selected = new Set(selectedProvidersBySource[sourceId] ?? []);
       return scanResult!.providers.filter((p) => p.sourceId === sourceId && selected.has(p.id));
@@ -804,13 +852,21 @@ export default function ProviderConfigImportDialog({
   })();
   const selectedProviderConflict = buildSelectionConflictMaps(selectedProviderOrder);
   const selectionConflictText = (provider: ProviderImportProviderPreview): string => {
-    if (!selectedProvidersBySource[provider.sourceId]?.includes(provider.id)) return "";
+    if (!selectedProvidersBySource[provider.sourceId]?.includes(provider.id)) {
+      return "";
+    }
     const key = providerTargetKey(provider);
-    if (!key) return "";
+    if (!key) {
+      return "";
+    }
     const first = selectedProviderConflict.firstByTarget.get(key);
     const last = selectedProviderConflict.lastByTarget.get(key);
-    if (!first || !last || first.id === last.id) return "";
-    if (last.id === provider.id) return "This will override a previous selection.";
+    if (!first || !last || first.id === last.id) {
+      return "";
+    }
+    if (last.id === provider.id) {
+      return "This will override a previous selection.";
+    }
     return "This will be overwritten by a later selection.";
   };
   return (

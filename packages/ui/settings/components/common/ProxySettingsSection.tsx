@@ -62,7 +62,9 @@ export default function ProxySettingsSection() {
     let cancelled = false;
     const init = async () => {
       const [mode, url] = await Promise.all([configClient.getProxyMode(), configClient.getCustomProxyUrl()]);
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       setSelectedProxyMode(mode ?? "none");
       setCustomProxyUrl(url ?? "");
       if (mode === "custom" && url) {

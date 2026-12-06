@@ -1,4 +1,4 @@
-import { type FC } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
@@ -42,14 +42,24 @@ const ChatInputToolbar: FC<ChatInputToolbarProps> = ({
   onStop,
 }) => {
   const buttonMode = (() => {
-    if (isGenerating && !hasInput) return "stop";
-    if (isGenerating) return "queue";
+    if (isGenerating && !hasInput) {
+      return "stop";
+    }
+    if (isGenerating) {
+      return "queue";
+    }
     return "send";
   })();
   const primaryTooltip = (() => {
-    if (buttonMode === "stop") return isCancelling ? "Cancelling…" : "Stop";
-    if (buttonMode === "queue") return "Queue";
-    if (isSending) return "Sending…";
+    if (buttonMode === "stop") {
+      return isCancelling ? "Cancelling…" : "Stop";
+    }
+    if (buttonMode === "queue") {
+      return "Queue";
+    }
+    if (isSending) {
+      return "Sending…";
+    }
     return "Send";
   })();
   const handlePrimaryAction = () => {

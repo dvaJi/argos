@@ -1,7 +1,7 @@
 import { RATE_LIMIT_EVENTS } from "#/events";
 import { eventBus, SendTarget } from "#/eventbus";
-import { IConfigPresenter, LLM_PROVIDER } from "@argos/shared/presenter";
-import {
+import type { IConfigPresenter, LLM_PROVIDER } from "@argos/shared/presenter";
+import type {
   ExecuteWithRateLimitOptions,
   ProviderRateLimitState,
   QueueItem,
@@ -42,8 +42,8 @@ export class RateLimitManager {
   }
 
   updateProviderRateLimit(providerId: string, enabled: boolean, qpsLimit: number): void {
-    let finalConfig = { enabled, qpsLimit };
-    if (finalConfig.qpsLimit !== undefined && (finalConfig.qpsLimit <= 0 || !isFinite(finalConfig.qpsLimit))) {
+    const finalConfig = { enabled, qpsLimit };
+    if (finalConfig.qpsLimit !== undefined && (finalConfig.qpsLimit <= 0 || !Number.isFinite(finalConfig.qpsLimit))) {
       if (finalConfig.enabled === true) {
         console.warn(
           `[RateLimitManager] Invalid qpsLimit (${finalConfig.qpsLimit}) for provider ${providerId}, disabling rate limit`,
@@ -115,11 +115,11 @@ export class RateLimitManager {
     }
     if (!state.config.enabled) {
       this.recordRequest(providerId);
-      return Promise.resolve();
+      return;
     }
     if (this.canExecuteImmediately(providerId)) {
       this.recordRequest(providerId);
-      return Promise.resolve();
+      return;
     }
     return new Promise<void>((resolve, reject) => {
       let settled = false;
@@ -176,7 +176,7 @@ export class RateLimitManager {
     });
   }
 
-  syncProviders(providers: LLM_PROVIDER[]): void {
+  syncProviders(providers: Array<LLM_PROVIDER>): void {
     for (const provider of providers) {
       if (provider.rateLimit) {
         this.setProviderRateLimitConfig(provider.id, {
@@ -314,7 +314,9 @@ export class RateLimitManager {
 
   getCurrentQps(providerId: string): number {
     const state = this.providerRateLimitStates.get(providerId);
-    if (!state || !state.config.enabled || state.lastRequestTime === 0) return 0;
+    if (!state || !state.config.enabled || state.lastRequestTime === 0) {
+      return 0;
+    }
     const now = Date.now();
     const timeSinceLastRequest = now - state.lastRequestTime;
     const intervalMs = (1 / state.config.qpsLimit) * 1000;

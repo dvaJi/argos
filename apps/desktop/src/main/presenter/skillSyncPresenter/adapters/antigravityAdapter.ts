@@ -140,7 +140,10 @@ export class AntigravityAdapter implements IFormatAdapter {
       value.startsWith(" ") ||
       value.endsWith(" ")
     ) {
-      return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n")}"`;
+      return `"${value
+        .replaceAll("\\", String.raw`\\`)
+        .replaceAll('"', String.raw`\"`)
+        .replaceAll("\n", String.raw`\n`)}"`;
     }
     return value;
   }

@@ -1,8 +1,6 @@
 import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import {
-  type WorkspaceEntry,
-  type WorkspaceConfig,
   LOCAL_WORKSPACE_ID,
   DEFAULT_WORKSPACE_CONFIG,
   readWorkspaceConfig,
@@ -11,6 +9,7 @@ import {
   generateWorkspaceId,
   subscribeWorkspaceConfig,
 } from "@argos/shared/workspaceConfig";
+import type { WorkspaceEntry, WorkspaceConfig } from "@argos/shared/workspaceConfig";
 import type { ConnectionState } from "@argos/shared-contracts/connection";
 
 export type { WorkspaceEntry };
@@ -36,7 +35,9 @@ function persist(): void {
  */
 function reloadForMachineSwitch(): void {
   // Sessions are per-machine: don't reopen a chat id the new machine lacks.
-  if (window.location.hash.startsWith("#/chat")) window.location.hash = "#/";
+  if (window.location.hash.startsWith("#/chat")) {
+    window.location.hash = "#/";
+  }
   window.location.reload();
 }
 
@@ -47,14 +48,18 @@ function syncFromConfig(config: WorkspaceConfig): void {
     workspaces: config.workspaces,
     activeWorkspaceId: config.activeWorkspaceId,
   }));
-  if (watching && config.activeWorkspaceId !== previousActiveId) reloadForMachineSwitch();
+  if (watching && config.activeWorkspaceId !== previousActiveId) {
+    reloadForMachineSwitch();
+  }
 }
 
 let watching = false;
 
 export function initWorkspaceStore(): void {
   syncFromConfig(readWorkspaceConfig());
-  if (watching) return;
+  if (watching) {
+    return;
+  }
   watching = true;
   // Machines added/renamed/switched in Settings or another window.
   subscribeWorkspaceConfig(syncFromConfig);
@@ -74,7 +79,7 @@ export function getConnectionStates(): Record<string, ConnectionState> {
   return connectionStore.state.connections;
 }
 
-export function getWorkspaces(): WorkspaceEntry[] {
+export function getWorkspaces(): Array<WorkspaceEntry> {
   return workspaceStore.state.workspaces;
 }
 
@@ -97,15 +102,17 @@ async function removeWorkspace(
   id: string,
   revokeRemoteSession = false,
 ): Promise<{ localRemoved: boolean; remoteRevoked: boolean | null }> {
-  if (id === LOCAL_WORKSPACE_ID) return { localRemoved: false, remoteRevoked: null };
+  if (id === LOCAL_WORKSPACE_ID) {
+    return { localRemoved: false, remoteRevoked: null };
+  }
 
   let removal = { localRemoved: true, remoteRevoked: null as boolean | null };
   try {
     removal =
       (await window.argos?.workspace?.remove(id, revokeRemoteSession)) ??
       ({ localRemoved: true, remoteRevoked: null } as const);
-  } catch (err) {
-    console.warn("[workspaceStore] Preload remove failed:", err);
+  } catch (error) {
+    console.warn("[workspaceStore] Preload remove failed:", error);
     removal = { localRemoved: true, remoteRevoked: revokeRemoteSession ? false : null };
   }
 
@@ -140,16 +147,20 @@ export function updateWorkspace(id: string, patch: Partial<Omit<WorkspaceEntry, 
 
 export async function switchWorkspace(id: string): Promise<void> {
   const target = workspaceStore.state.workspaces.find((w) => w.id === id);
-  if (!target) return;
-  if (id === workspaceStore.state.activeWorkspaceId) return;
+  if (!target) {
+    return;
+  }
+  if (id === workspaceStore.state.activeWorkspaceId) {
+    return;
+  }
 
   const workspaceApi = window.argos?.workspace;
   if (workspaceApi) {
     try {
       // Persists the new active machine; the config watcher then reloads.
       await workspaceApi.switchTo(id);
-    } catch (err) {
-      console.warn("[workspaceStore] Preload switchTo failed:", err);
+    } catch (error) {
+      console.warn("[workspaceStore] Preload switchTo failed:", error);
       return;
     }
   } else {

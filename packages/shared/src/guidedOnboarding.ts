@@ -152,7 +152,7 @@ export const resolveCurrentGuidedOnboardingStepId = <
   state:
     | {
         currentStepId: SharedGuidedOnboardingStepId | null;
-        steps: TStepStatus[];
+        steps: Array<TStepStatus>;
       }
     | null
     | undefined,

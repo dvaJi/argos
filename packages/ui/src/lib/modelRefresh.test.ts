@@ -12,12 +12,12 @@ import { describe, expect, it, vi } from "vitest";
 
 const shared = vi.hoisted(() => ({
   catalog: {
-    providerModels: [] as unknown[],
-    customModels: [] as unknown[],
-    dbProviderModels: [] as unknown[],
+    providerModels: [] as Array<unknown>,
+    customModels: [] as Array<unknown>,
+    dbProviderModels: [] as Array<unknown>,
     modelStatusMap: {} as Record<string, boolean>,
   },
-  storeClient: null as null | { getDbProviderModels: (providerId: string) => Promise<unknown[]> },
+  storeClient: null as null | { getDbProviderModels: (providerId: string) => Promise<Array<unknown>> },
 }));
 
 vi.mock("../../api/core", () => ({
@@ -45,6 +45,9 @@ const model = (id: string) => ({ id, name: id, group: "default" });
 
 describe("refreshProviderModels", () => {
   it("reads the daemon's current catalog even when the store's client just cached one", async () => {
+    // Deliberate fresh-module import: the test asserts store state under
+    // this module's own client wiring, not the file-level shared stub.
+    // oxlint-disable-next-line landmines/no-cold-import-in-test -- module-state reset pattern
     const { modelStore, refreshProviderModels } = await import("#/stores/modelStore");
     const storeClient = shared.storeClient!;
 

@@ -13,7 +13,7 @@ type ProvisioningActions = {
   updateAgent(agentId: string, updates: Record<string, unknown>): Promise<unknown>;
   listMcpServers(): Promise<unknown>;
   upsertMcpServer(serverName: string, config: Record<string, unknown>): Promise<unknown>;
-  setAgentMcpServers(agentId: string, serverNames: string[]): Promise<unknown>;
+  setAgentMcpServers(agentId: string, serverNames: Array<string>): Promise<unknown>;
   listAgentSkills(agentId: string): Promise<unknown>;
   writeAgentSkill(
     agentId: string,
@@ -28,7 +28,7 @@ const tool = (
   name: string,
   description: string,
   properties: Record<string, unknown>,
-  required?: string[],
+  required?: Array<string>,
 ): MCPToolDefinition => ({
   type: "function",
   source: "agent",
@@ -42,7 +42,7 @@ export class ArgosOrchestrationRuntime {
 
   constructor(
     private readonly db: Database,
-    private readonly listAgents: () => Promise<unknown[]>,
+    private readonly listAgents: () => Promise<Array<unknown>>,
   ) {
     db.exec(
       `CREATE TABLE IF NOT EXISTS argos_orchestration_projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, path TEXT, description TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
@@ -52,7 +52,7 @@ export class ArgosOrchestrationRuntime {
     );
   }
 
-  definitions(): MCPToolDefinition[] {
+  definitions(): Array<MCPToolDefinition> {
     return [
       tool("argos_projects_list", "List Argos orchestration projects.", {}),
       tool(
@@ -266,8 +266,8 @@ export class ArgosOrchestrationRuntime {
         break;
       }
       case "argos_tasks_list": {
-        const clauses: string[] = [];
-        const values: string[] = [];
+        const clauses: Array<string> = [];
+        const values: Array<string> = [];
         if (typeof args.projectId === "string") {
           clauses.push("project_id=?");
           values.push(args.projectId);
@@ -335,16 +335,22 @@ export class ArgosOrchestrationRuntime {
           .all(String(args.sessionId), Math.min(Math.max(Number(args.limit) || 100, 1), 500));
         break;
       case "argos_session_send_message":
-        if (!this.sessionActions) throw new Error("Argos session control is not ready.");
+        if (!this.sessionActions) {
+          throw new Error("Argos session control is not ready.");
+        }
         result = await this.sessionActions.send(String(args.sessionId), String(args.text));
         break;
       case "argos_session_steer":
-        if (!this.sessionActions) throw new Error("Argos session control is not ready.");
+        if (!this.sessionActions) {
+          throw new Error("Argos session control is not ready.");
+        }
         await this.sessionActions.steer(String(args.sessionId), String(args.text));
         result = { steered: true };
         break;
       case "argos_session_stop":
-        if (!this.sessionActions) throw new Error("Argos session control is not ready.");
+        if (!this.sessionActions) {
+          throw new Error("Argos session control is not ready.");
+        }
         await this.sessionActions.stop(String(args.sessionId));
         result = { stopped: true };
         break;
@@ -354,9 +360,9 @@ export class ArgosOrchestrationRuntime {
       case "argos_agents_create":
         result = await this.requireProvisioning().createAgent({
           name: this.requireString(args, "name"),
-          ...(typeof args.description === "string" ? { description: args.description } : {}),
-          ...(typeof args.enabled === "boolean" ? { enabled: args.enabled } : {}),
-          ...(this.asRecord(args.config) ? { config: this.asRecord(args.config) } : {}),
+          ...(typeof args.description === "string" && { description: args.description }),
+          ...(typeof args.enabled === "boolean" && { enabled: args.enabled }),
+          ...(this.asRecord(args.config) && { config: this.asRecord(args.config) }),
         });
         break;
       case "argos_agents_update":
@@ -414,7 +420,9 @@ export class ArgosOrchestrationRuntime {
   }
 
   private requireProvisioning(): ProvisioningActions {
-    if (!this.provisioningActions) throw new Error("Argos provisioning is not ready.");
+    if (!this.provisioningActions) {
+      throw new Error("Argos provisioning is not ready.");
+    }
     return this.provisioningActions;
   }
 

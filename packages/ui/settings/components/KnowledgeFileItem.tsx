@@ -28,9 +28,15 @@ interface KnowledgeFileItemProps {
 }
 const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const formatFileSize = (bytes: number): string => {
-  if (bytes < 1024) return bytes + " B";
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + " KB";
-  if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + " MB";
+  if (bytes < 1024) {
+    return bytes + " B";
+  }
+  if (bytes < 1024 * 1024) {
+    return (bytes / 1024).toFixed(2) + " KB";
+  }
+  if (bytes < 1024 * 1024 * 1024) {
+    return (bytes / 1024 / 1024).toFixed(2) + " MB";
+  }
   return (bytes / 1024 / 1024 / 1024).toFixed(2) + " GB";
 };
 const getStatusTitle = (status: string): string => {
@@ -56,7 +62,9 @@ export default function KnowledgeFileItem({ file, onDelete, onReAdd }: Knowledge
     total: 0,
   });
   const progressPercent = (() => {
-    if (!progress.total) return 0;
+    if (!progress.total) {
+      return 0;
+    }
     return ((progress.completed + progress.error) / progress.total) * 100;
   })();
   useEffect(() => {

@@ -24,9 +24,9 @@ export interface McpPathsPort {
 export interface McpRuntimePort {
   initializeRuntimes(): void;
   expandPath(target: string): string;
-  processCommandWithArgs(command: string, args: string[]): { command: string; args: string[] };
-  normalizePathEnv(paths: string[]): { key: string; value: string };
-  getDefaultPaths(homeDir?: string): string[];
+  processCommandWithArgs(command: string, args: Array<string>): { command: string; args: Array<string> };
+  normalizePathEnv(paths: Array<string>): { key: string; value: string };
+  getDefaultPaths(homeDir?: string): Array<string>;
   getBunRuntimePath(): string | null;
   getUvRuntimePath(): string | null;
   setBunRuntimePath(path: string | null): void;
@@ -56,7 +56,7 @@ export interface McpPluginRuntimePort {
   isServerAvailable(serverName: string): boolean;
   getOwnerPluginId(serverName: string): string | undefined;
   getRegistration(serverName: string): PluginOwnedServerRegistration | undefined;
-  getAvailableToolCatalogs(): PluginOwnedServerRegistration[];
+  getAvailableToolCatalogs(): Array<PluginOwnedServerRegistration>;
 }
 
 /**
@@ -76,17 +76,17 @@ export interface McpHostServices {
   /** Small persisted JSON values for MCP client state (OAuth tokens etc.). */
   readJsonFile?(key: string): Promise<unknown>;
   writeJsonFile?(key: string, value: unknown): Promise<void>;
-  generateCompletionStandalone?(...args: unknown[]): Promise<string>;
-  getProviderModels?(providerId: string): unknown[];
-  getCustomModels?(providerId: string): unknown[];
+  generateCompletionStandalone?(...args: Array<unknown>): Promise<string>;
+  getProviderModels?(providerId: string): Array<unknown>;
+  getCustomModels?(providerId: string): Array<unknown>;
   /** Plugin tool-permission policy (desktop or daemon plugin host). */
   getPluginToolPolicy?(serverId: string, toolName: string): unknown;
   /** Plugin runtime supervision port (on-demand starts + tool catalogs). */
   pluginRuntime?: McpPluginRuntimePort;
   /** ACP context for per-agent MCP gating. */
   getSession?(conversationId: string): unknown;
-  getAcpAgents?(): Promise<unknown[]>;
-  getAgentMcpSelections?(agentId: string): Promise<string[]>;
+  getAcpAgents?(): Promise<Array<unknown>>;
+  getAgentMcpSelections?(agentId: string): Promise<Array<string>>;
   /**
    * In-memory MCP servers supplied by the host. `shared` carries the state
    * that must outlive a single instance when the caller builds a fresh server
@@ -94,7 +94,7 @@ export interface McpHostServices {
    */
   getInMemoryServer?(
     name: string,
-    args: string[],
+    args: Array<string>,
     env: Record<string, unknown>,
     shared?: InMemoryServerSharedState,
   ): InMemoryMcpServer | null;

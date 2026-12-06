@@ -1,4 +1,4 @@
-import { RemoteBindingStore } from "./remoteBindingStore";
+import type { RemoteBindingStore } from "./remoteBindingStore";
 import type { WeixinIlinkInboundMessage } from "../types";
 
 export type WeixinIlinkAuthResult =

@@ -22,11 +22,11 @@ export interface SkillMetadata {
   /** Optional category path derived from nested folders under the skills root */
   category?: string | null;
   /** Optional platform restrictions declared in SKILL.md */
-  platforms?: string[];
+  platforms?: Array<string>;
   /** Optional arbitrary metadata declared in SKILL.md */
   metadata?: Record<string, unknown>;
   /** Optional additional tools required by this skill */
-  allowedTools?: string[];
+  allowedTools?: Array<string>;
   /** Plugin owner id when the skill is contributed by a plugin */
   ownerPluginId?: string;
   /** Source where this skill was discovered */
@@ -103,7 +103,7 @@ export interface SkillFolderNode {
   name: string;
   type: "file" | "directory";
   path: string;
-  children?: SkillFolderNode[];
+  children?: Array<SkillFolderNode>;
 }
 
 /**
@@ -114,7 +114,7 @@ export interface SkillState {
   /** Associated conversation ID */
   conversationId: string;
   /** Persisted pinned skill names (legacy field name kept for compatibility) */
-  activeSkills: string[];
+  activeSkills: Array<string>;
 }
 
 /**
@@ -124,7 +124,7 @@ export interface SkillListItem {
   name: string;
   description: string;
   category?: string | null;
-  platforms?: string[];
+  platforms?: Array<string>;
   metadata?: Record<string, unknown>;
   isPinned: boolean;
   active?: boolean;
@@ -142,9 +142,9 @@ export interface SkillViewResult {
   skillRoot?: string;
   filePath?: string | null;
   content?: string;
-  platforms?: string[];
+  platforms?: Array<string>;
   metadata?: Record<string, unknown>;
-  linkedFiles?: SkillLinkedFile[];
+  linkedFiles?: Array<SkillLinkedFile>;
   isPinned?: boolean;
   error?: string;
 }
@@ -188,8 +188,8 @@ export interface SkillDraftActionResult {
 export interface ISkillPresenter {
   // Discovery and listing
   getSkillsDir(): Promise<string>;
-  discoverSkills(): Promise<SkillMetadata[]>;
-  getMetadataList(): Promise<SkillMetadata[]>;
+  discoverSkills(): Promise<Array<SkillMetadata>>;
+  getMetadataList(): Promise<Array<SkillMetadata>>;
   getMetadataPrompt(): Promise<string>;
 
   // Content loading
@@ -224,20 +224,20 @@ export interface ISkillPresenter {
   readSkillFile(name: string): Promise<string>;
   updateSkillFile(name: string, content: string): Promise<SkillInstallResult>;
   saveSkillWithExtension(name: string, content: string, config: SkillExtensionConfig): Promise<SkillInstallResult>;
-  getSkillFolderTree(name: string): Promise<SkillFolderNode[]>;
+  getSkillFolderTree(name: string): Promise<Array<SkillFolderNode>>;
   openSkillsFolder(): Promise<void>;
   getSkillExtension(name: string): Promise<SkillExtensionConfig>;
   saveSkillExtension(name: string, config: SkillExtensionConfig): Promise<void>;
-  listSkillScripts(name: string): Promise<SkillScriptDescriptor[]>;
+  listSkillScripts(name: string): Promise<Array<SkillScriptDescriptor>>;
 
   // Session state management
-  getActiveSkills(conversationId: string): Promise<string[]>;
-  setActiveSkills(conversationId: string, skills: string[]): Promise<string[]>;
+  getActiveSkills(conversationId: string): Promise<Array<string>>;
+  setActiveSkills(conversationId: string, skills: Array<string>): Promise<Array<string>>;
   clearNewAgentSessionSkills?(conversationId: string): Promise<void>;
-  validateSkillNames(names: string[]): Promise<string[]>;
+  validateSkillNames(names: Array<string>): Promise<Array<string>>;
 
   // Tool integration
-  getActiveSkillsAllowedTools(conversationId: string): Promise<string[]>;
+  getActiveSkillsAllowedTools(conversationId: string): Promise<Array<string>>;
 
   // Hot reload
   watchSkillFiles(): void;

@@ -91,7 +91,7 @@ function buildToolDefinition(name: TapeToolName, description: string, schema: z.
       parameters: toJSONSchema(schema, { unrepresentable: "any" }) as {
         type: string;
         properties: Record<string, unknown>;
-        required?: string[];
+        required?: Array<string>;
       },
     },
     server: {
@@ -158,7 +158,7 @@ export class AgentTapeToolHandler {
     return session?.agentType === "argos";
   }
 
-  getToolDefinitions(): MCPToolDefinition[] {
+  getToolDefinitions(): Array<MCPToolDefinition> {
     return [
       buildToolDefinition(
         TAPE_TOOL_NAMES.info,

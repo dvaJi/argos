@@ -17,7 +17,9 @@ export const loadShortcutKeys = async () => {
 };
 
 export const saveShortcutKeys = async () => {
-  if (!shortcutKeyStore.state.shortcutKeys) return;
+  if (!shortcutKeyStore.state.shortcutKeys) {
+    return;
+  }
   await configClient.setShortcutKey(shortcutKeyStore.state.shortcutKeys);
 };
 

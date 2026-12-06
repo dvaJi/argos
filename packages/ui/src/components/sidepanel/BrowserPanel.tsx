@@ -1,4 +1,5 @@
-import { type FormEvent, useEffect, useRef, useReducer } from "react";
+import { useEffect, useRef, useReducer } from "react";
+import type { FormEvent } from "react";
 import type { Rectangle } from "electron";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
@@ -28,8 +29,12 @@ const areBoundsEqual = (left: Rectangle | null, right: Rectangle): boolean =>
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 const normalizeUrl = (value: string) => {
   const trimmed = value.trim();
-  if (!trimmed) return "";
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return trimmed;
+  if (!trimmed) {
+    return "";
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    return trimmed;
+  }
   return `https://${trimmed}`;
 };
 const emptyBrowserStatus = (): YoBrowserStatus => ({
@@ -113,7 +118,9 @@ export function BrowserPanel({ sessionId }: BrowserPanelProps) {
     dispatchBrowser({ type: "APPLY_STATUS", status });
   };
   const captureContainerBounds = (): Rectangle | null => {
-    if (!containerRef.current) return null;
+    if (!containerRef.current) {
+      return null;
+    }
     const rect = containerRef.current.getBoundingClientRect();
     return {
       x: rect.left,
@@ -134,7 +141,9 @@ export function BrowserPanel({ sessionId }: BrowserPanelProps) {
         const key = `${Math.round(rect.x)}:${Math.round(rect.y)}:${Math.round(rect.width)}:${Math.round(rect.height)}`;
         stableCount = key === previousKey ? stableCount + 1 : 1;
         previousKey = key;
-        if (stableCount >= 2) return rect;
+        if (stableCount >= 2) {
+          return rect;
+        }
       } else {
         previousKey = "";
         stableCount = 0;
@@ -153,7 +162,9 @@ export function BrowserPanel({ sessionId }: BrowserPanelProps) {
       return;
     }
     const status = await callBrowserAction("getStatus", () => browserClient.getStatus(sid));
-    if (sid !== currentSessionId) return;
+    if (sid !== currentSessionId) {
+      return;
+    }
     if (!status) {
       resetBrowserState();
       return;
@@ -161,33 +172,45 @@ export function BrowserPanel({ sessionId }: BrowserPanelProps) {
     applyBrowserStatus(status);
   };
   const syncVisibleBounds = async () => {
-    if (!canSyncVisibleBounds()) return;
+    if (!canSyncVisibleBounds()) {
+      return;
+    }
     const sid = currentSessionId;
     const capturedBounds = captureContainerBounds();
     const rect = capturedBounds ? roundBounds(capturedBounds) : null;
-    if (!rect || rect.width <= 0 || rect.height <= 0) return;
-    if (areBoundsEqual(lastSyncedBounds.current, rect)) return;
+    if (!rect || rect.width <= 0 || rect.height <= 0) {
+      return;
+    }
+    if (areBoundsEqual(lastSyncedBounds.current, rect)) {
+      return;
+    }
     lastSyncedBounds.current = rect;
     await callBrowserAction("updateCurrentWindowBounds", () =>
       browserClient.updateCurrentWindowBounds(sid, rect, true),
     );
   };
   const scheduleVisibleBoundsSync = () => {
-    if (!canSyncVisibleBounds() || pendingBoundsSyncFrame.current !== null) return;
+    if (!canSyncVisibleBounds() || pendingBoundsSyncFrame.current !== null) {
+      return;
+    }
     pendingBoundsSyncFrame.current = window.requestAnimationFrame(() => {
       pendingBoundsSyncFrame.current = null;
       void syncVisibleBounds();
     });
   };
   const cancelScheduledBoundsSync = () => {
-    if (pendingBoundsSyncFrame.current === null) return;
+    if (pendingBoundsSyncFrame.current === null) {
+      return;
+    }
     window.cancelAnimationFrame(pendingBoundsSyncFrame.current);
     pendingBoundsSyncFrame.current = null;
   };
   const hideEmbedded = async (sid: string = currentSessionId) => {
     visibilityRunId.current += 1;
     cancelScheduledBoundsSync();
-    if (!sid) return;
+    if (!sid) {
+      return;
+    }
     const hiddenBounds = lastSyncedBounds.current ??
       captureContainerBounds() ?? {
         x: 0,
@@ -201,15 +224,21 @@ export function BrowserPanel({ sessionId }: BrowserPanelProps) {
     await callBrowserAction("detach", () => browserClient.detach(sid));
   };
   const ensureVisibleAttachment = async () => {
-    if (!currentSessionId || !browser.browserStatus.initialized || !isBrowserPanelVisible) return;
+    if (!currentSessionId || !browser.browserStatus.initialized || !isBrowserPanelVisible) {
+      return;
+    }
     const runId = ++visibilityRunId.current;
     await new Promise((r) => setTimeout(r, 0));
     const stableRect = await waitForStableRect(runId);
-    if (stableRect == null || runId !== visibilityRunId.current || !isBrowserPanelVisible) return;
+    if (stableRect == null || runId !== visibilityRunId.current || !isBrowserPanelVisible) {
+      return;
+    }
     const attached = await callBrowserAction("attachCurrentWindow", () =>
       browserClient.attachCurrentWindow(currentSessionId),
     );
-    if (!attached || runId !== visibilityRunId.current) return;
+    if (!attached || runId !== visibilityRunId.current) {
+      return;
+    }
     const visibleBounds = roundBounds(stableRect);
     lastSyncedBounds.current = visibleBounds;
     await callBrowserAction("updateCurrentWindowBounds(visible)", () =>
@@ -218,19 +247,29 @@ export function BrowserPanel({ sessionId }: BrowserPanelProps) {
     await loadState(currentSessionId);
   };
   const handleStatusChanged = async (payload: { sessionId: string; status: YoBrowserStatus | null }) => {
-    if (payload.sessionId !== currentSessionId) return;
+    if (payload.sessionId !== currentSessionId) {
+      return;
+    }
     await loadState(currentSessionId);
   };
   const handleOpenRequested = async (payload: { sessionId: string; url: string }) => {
-    if (payload.sessionId !== currentSessionId) return;
-    if (payload.url) dispatchBrowser({ type: "SET_URL_INPUT", value: payload.url });
+    if (payload.sessionId !== currentSessionId) {
+      return;
+    }
+    if (payload.url) {
+      dispatchBrowser({ type: "SET_URL_INPUT", value: payload.url });
+    }
     await loadState(currentSessionId);
-    if (isBrowserPanelVisible) await ensureVisibleAttachment();
+    if (isBrowserPanelVisible) {
+      await ensureVisibleAttachment();
+    }
   };
   const flushPendingSessionDestroys = async () => {
     await Promise.all(
       Array.from(pendingBrowserDestroySessionIds.current).map(async (sid) => {
-        if (getSessionUiStatus(sid) === "working") return;
+        if (getSessionUiStatus(sid) === "working") {
+          return;
+        }
         pendingBrowserDestroySessionIds.current.delete(sid);
         await callBrowserAction("destroy", () => browserClient.destroy(sid));
       }),
@@ -238,26 +277,38 @@ export function BrowserPanel({ sessionId }: BrowserPanelProps) {
   };
   const navigate = async (e: FormEvent) => {
     e.preventDefault();
-    if (!currentSessionId) return;
+    if (!currentSessionId) {
+      return;
+    }
     const nextUrl = normalizeUrl(browser.urlInput);
-    if (!nextUrl) return;
+    if (!nextUrl) {
+      return;
+    }
     const result = await callBrowserAction("loadUrl", () => browserClient.loadUrl(currentSessionId, nextUrl));
-    if (result === null) return;
+    if (result === null) {
+      return;
+    }
     applyBrowserStatus(result);
     await loadState(currentSessionId);
   };
   const goBack = async () => {
-    if (!currentSessionId || !browser.browserStatus.initialized) return;
+    if (!currentSessionId || !browser.browserStatus.initialized) {
+      return;
+    }
     await callBrowserAction("goBack", () => browserClient.goBack(currentSessionId));
     await loadState(currentSessionId);
   };
   const goForward = async () => {
-    if (!currentSessionId || !browser.browserStatus.initialized) return;
+    if (!currentSessionId || !browser.browserStatus.initialized) {
+      return;
+    }
     await callBrowserAction("goForward", () => browserClient.goForward(currentSessionId));
     await loadState(currentSessionId);
   };
   const reloadPage = async () => {
-    if (!currentSessionId || !browser.browserStatus.initialized) return;
+    if (!currentSessionId || !browser.browserStatus.initialized) {
+      return;
+    }
     await callBrowserAction("reload", () => browserClient.reload(currentSessionId));
     await loadState(currentSessionId);
   };
@@ -301,7 +352,9 @@ export function BrowserPanel({ sessionId }: BrowserPanelProps) {
     isBrowserPanelVisible,
   ]);
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current) {
+      return;
+    }
     const observer = new ResizeObserver(() => scheduleVisibleBoundsSync());
     observer.observe(containerRef.current);
     return () => observer.disconnect();
@@ -317,14 +370,18 @@ export function BrowserPanel({ sessionId }: BrowserPanelProps) {
   useEffect(() => {
     if (sessionId) {
       void loadStateRef.current(sessionId);
-      if (isBrowserPanelVisibleRef.current) void ensureVisibleAttachmentRef.current();
+      if (isBrowserPanelVisibleRef.current) {
+        void ensureVisibleAttachmentRef.current();
+      }
     } else {
       resetBrowserStateRef.current();
     }
   }, [sessionId]);
   useEffect(() => {
     void flushPendingSessionDestroys();
-    if (currentSessionId) void loadStateRef.current(currentSessionId);
+    if (currentSessionId) {
+      void loadStateRef.current(currentSessionId);
+    }
   }, [flushPendingSessionDestroys, currentSessionId]);
   useEffect(() => {
     const onResize = () => scheduleVisibleBoundsSyncRef.current();
@@ -335,8 +392,12 @@ export function BrowserPanel({ sessionId }: BrowserPanelProps) {
     stopStatusChangedListener.current = browserClient.onStatusChanged((payload) =>
       handleStatusChangedRef.current(payload),
     );
-    if (currentSessionIdRef.current) void loadStateRef.current(currentSessionIdRef.current);
-    if (isBrowserPanelVisibleRef.current) void ensureVisibleAttachmentRef.current();
+    if (currentSessionIdRef.current) {
+      void loadStateRef.current(currentSessionIdRef.current);
+    }
+    if (isBrowserPanelVisibleRef.current) {
+      void ensureVisibleAttachmentRef.current();
+    }
     return () => {
       window.removeEventListener("resize", onResize);
       cancelScheduledBoundsSyncRef.current();

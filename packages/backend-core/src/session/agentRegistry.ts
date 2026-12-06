@@ -9,11 +9,13 @@ export class AgentRegistry {
 
   resolve(agentId: string): IAgentImplementation {
     const entry = this.agents.get(agentId);
-    if (!entry) throw new Error(`Agent not found: ${agentId}`);
+    if (!entry) {
+      throw new Error(`Agent not found: ${agentId}`);
+    }
     return entry.impl;
   }
 
-  getAll(): Agent[] {
+  getAll(): Array<Agent> {
     return Array.from(this.agents.values()).map((e) => e.meta);
   }
 

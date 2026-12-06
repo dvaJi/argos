@@ -1,4 +1,5 @@
-import { type FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import { Input } from "#shadcn/components/ui/input";
 import { Label } from "#shadcn/components/ui/label";
 import { createMcpClient } from "#api/McpClient";
@@ -14,7 +15,7 @@ interface PromptArgumentFieldDef {
 interface PromptArgumentFieldProps {
   serverName: string;
   promptName: string;
-  args: PromptArgumentFieldDef[];
+  args: Array<PromptArgumentFieldDef>;
   disabled: boolean;
   values: Record<string, string>;
   onValuesChange: (values: Record<string, string>) => void;
@@ -33,13 +34,15 @@ export const PromptArgumentFields: FC<PromptArgumentFieldProps> = ({
   values,
   onValuesChange,
 }) => {
-  const [openSuggestions, setOpenSuggestions] = useState<Record<string, string[]>>({});
+  const [openSuggestions, setOpenSuggestions] = useState<Record<string, Array<string>>>({});
   const debounceTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   useEffect(() => {
     const timers = debounceTimers.current;
     return () => {
-      for (const timer of timers.values()) clearTimeout(timer);
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
       timers.clear();
     };
   }, [debounceTimers]);
@@ -51,7 +54,9 @@ export const PromptArgumentFields: FC<PromptArgumentFieldProps> = ({
   const fetchCompletions = (argName: string, currentValue: string) => {
     const timerKey = `${promptName}:${argName}`;
     const existing = debounceTimers.current.get(timerKey);
-    if (existing) clearTimeout(existing);
+    if (existing) {
+      clearTimeout(existing);
+    }
     debounceTimers.current.set(
       timerKey,
       setTimeout(async () => {
@@ -61,7 +66,7 @@ export const PromptArgumentFields: FC<PromptArgumentFieldProps> = ({
             ref: { type: "ref/prompt", name: promptName },
             argument: { name: argName, value: currentValue },
           });
-          const completion = (result as { completion?: { values?: string[] } })?.completion;
+          const completion = (result as { completion?: { values?: Array<string> } })?.completion;
           const suggestionValues = completion?.values;
           if (Array.isArray(suggestionValues) && suggestionValues.length > 0) {
             setOpenSuggestions((prev) => ({ ...prev, [argName]: suggestionValues }));

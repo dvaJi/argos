@@ -1,4 +1,4 @@
-import { EventEmitter } from "node:events";
+import type { EventEmitter } from "node:events";
 import { z } from "zod";
 import type { RemoteRuntimeState } from "@argos/shared/presenter";
 
@@ -23,8 +23,8 @@ export type ChannelMessageEvent = {
   userId: string;
   userName: string;
   text: string;
-  images?: ImageAttachment[];
-  files?: FileAttachment[];
+  images?: Array<ImageAttachment>;
+  files?: Array<FileAttachment>;
 };
 
 export type ChannelCommandEvent = {
@@ -77,7 +77,7 @@ export interface IChannelAdapter extends EventEmitter {
   readonly agentId: string;
   readonly connected: boolean;
   readonly configSignature?: string;
-  notifyChatIds: string[];
+  notifyChatIds: Array<string>;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   getStatusSnapshot(): ChannelStatusSnapshot;

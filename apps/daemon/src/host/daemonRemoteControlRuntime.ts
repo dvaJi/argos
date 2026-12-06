@@ -5,7 +5,12 @@ import type {
   RemoteConfigPort,
   RemoteModelGroupInfo,
 } from "@argos/remote-control-runtime";
-import type { CreateSessionInput, SendMessageInput, SessionWithState } from "@argos/shared/types/agent-interface";
+import type {
+  ChatMessageRecord,
+  CreateSessionInput,
+  SendMessageInput,
+  SessionWithState,
+} from "@argos/shared/types/agent-interface";
 import type { SearchResult } from "@argos/shared/types/core/search";
 
 type ProviderExecutionWithGeneration = {
@@ -23,12 +28,12 @@ type ProviderExecutionWithGeneration = {
 type SessionRepositoryLike = {
   create(input: CreateSessionInput, webContentsId: number): Promise<SessionWithState>;
   get(sessionId: string): Promise<SessionWithState | null>;
-  list(filters?: { agentId?: string; includeSubagents?: boolean }): Promise<SessionWithState[]>;
+  list(filters?: { agentId?: string; includeSubagents?: boolean }): Promise<Array<SessionWithState>>;
   rename(sessionId: string, title: string): Promise<void>;
-  listMessages(sessionId: string): Promise<import("@argos/shared/types/agent-interface").ChatMessageRecord[]>;
-  getMessage(messageId: string): Promise<import("@argos/shared/types/agent-interface").ChatMessageRecord | null>;
+  listMessages(sessionId: string): Promise<Array<ChatMessageRecord>>;
+  getMessage(messageId: string): Promise<ChatMessageRecord | null>;
   setProviderModel(sessionId: string, providerId: string, modelId: string): Promise<void>;
-  getSearchResults(messageId: string, searchId?: string): Promise<SearchResult[]>;
+  getSearchResults(messageId: string, searchId?: string): Promise<Array<SearchResult>>;
 };
 
 /**
@@ -101,7 +106,7 @@ function adaptConfigPort(config: RemoteConfigPresenterLike): RemoteConfigPort {
         .getProviders()
         .filter((provider) => provider.enable !== false)
         .map(({ id, name }) => ({ id, name })),
-    getAllEnabledModels: async (): Promise<RemoteModelGroupInfo[]> =>
+    getAllEnabledModels: async (): Promise<Array<RemoteModelGroupInfo>> =>
       config
         .getProviders()
         .filter((provider) => provider.enable !== false)
@@ -159,7 +164,9 @@ function adaptSessionPort(deps: {
     async setSessionModel(sessionId, providerId, modelId) {
       await sessionRepository.setProviderModel(sessionId, providerId, modelId);
       const session = await sessionRepository.get(sessionId);
-      if (!session) throw new Error(`Session not found after model update: ${sessionId}`);
+      if (!session) {
+        throw new Error(`Session not found after model update: ${sessionId}`);
+      }
       return session;
     },
     async respondToolInteraction(sessionId, messageId, toolCallId, response) {
@@ -175,7 +182,9 @@ function adaptGenerationPort(providerExecutionPort: ProviderExecutionWithGenerat
     getActiveGeneration: (sessionId) => providerExecutionPort.getActiveGeneration(sessionId),
     cancelGenerationByEventId(sessionId, eventId) {
       const active = providerExecutionPort.getActiveGeneration(sessionId);
-      if (!active || active.eventId !== eventId) return false;
+      if (!active || active.eventId !== eventId) {
+        return false;
+      }
       void providerExecutionPort.cancelGeneration(sessionId);
       return true;
     },

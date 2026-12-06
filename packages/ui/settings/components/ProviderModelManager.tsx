@@ -3,10 +3,10 @@ import type { LLM_PROVIDER, RENDERER_MODEL_META } from "@argos/shared/presenter"
 import ProviderModelList from "./ProviderModelList";
 interface ProviderModelManagerProps {
   provider: LLM_PROVIDER;
-  enabledModels: RENDERER_MODEL_META[];
+  enabledModels: Array<RENDERER_MODEL_META>;
   totalModelsCount: number;
-  providerModels: RENDERER_MODEL_META[];
-  customModels: RENDERER_MODEL_META[];
+  providerModels: Array<RENDERER_MODEL_META>;
+  customModels: Array<RENDERER_MODEL_META>;
   isModelListLoading?: boolean;
   onDisableAllModels?: () => void;
   onModelEnabledChange?: (model: RENDERER_MODEL_META, enabled: boolean) => void;

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { BaseFileAdapter } from "./BaseFileAdapter";
-import fs from "fs/promises";
+import fs from "node:fs/promises";
 import mammoth from "mammoth";
 import TurndownService from "turndown";
 
@@ -59,7 +59,7 @@ export class DocFileAdapter extends BaseFileAdapter {
     return this.htmlContent;
   }
 
-  private paginateContent(markdown: string): string[] {
+  private paginateContent(markdown: string): Array<string> {
     // Simple pagination by headings (h1, h2)
     const headingRegex = /^(# |## )/m;
     const pages = markdown.split(headingRegex);
@@ -70,7 +70,7 @@ export class DocFileAdapter extends BaseFileAdapter {
     }
 
     // Reconstruct pages with headings
-    const result: string[] = [];
+    const result: Array<string> = [];
     for (let i = 0; i < pages.length; i += 2) {
       if (i + 1 < pages.length) {
         result.push(`${pages[i]}${pages[i + 1]}`);
@@ -98,7 +98,9 @@ export class DocFileAdapter extends BaseFileAdapter {
 
   public async getLLMContent(): Promise<string | undefined> {
     const html = await this.loadDocumentContent();
-    if (!html) return this.documentError;
+    if (!html) {
+      return this.documentError;
+    }
 
     const markdown = this.turndownService.turndown(html);
     const pages = this.paginateContent(markdown);
@@ -133,9 +135,9 @@ export class DocFileAdapter extends BaseFileAdapter {
 
 function escapeHtml(value: string): string {
   return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }

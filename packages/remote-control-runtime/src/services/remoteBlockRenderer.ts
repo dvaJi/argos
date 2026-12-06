@@ -3,8 +3,8 @@ import type { SearchResult } from "@argos/shared/types/core/search";
 import { summarizeToolCallPreview } from "@argos/shared/lib/toolCallSummary";
 import type { RemoteDeliverySegment, RemoteGeneratedImageAsset, RemoteRenderableBlock } from "../types";
 
-const TOOL_ARGS_PREVIEW_LIMIT = 1_200;
-const TOOL_RESULT_PREVIEW_LIMIT = 1_600;
+const TOOL_ARGS_PREVIEW_LIMIT = 1200;
+const TOOL_RESULT_PREVIEW_LIMIT = 1600;
 const SEARCH_RESULT_LIMIT = 5;
 const SEARCH_SNIPPET_LIMIT = 220;
 const TRACE_PREVIEW_LIMIT = 160;
@@ -13,7 +13,7 @@ export const REMOTE_WAITING_STATUS_TEXT = "Waiting for your response...";
 const DEFAULT_REMOTE_ERROR_TEXT = "The conversation ended with an error.";
 export const REMOTE_NO_RESPONSE_TEXT = "No assistant response was produced.";
 
-const normalizeText = (value: string | undefined | null): string => (value ?? "").replace(/\r\n/g, "\n").trim();
+const normalizeText = (value: string | undefined | null): string => (value ?? "").replaceAll("\r\n", "\n").trim();
 
 const summarizeText = (
   value: string | undefined | null,
@@ -62,8 +62,7 @@ const formatToolCallBlock = (
   if (serverName) {
     lines.push(`Server: ${serverName}`);
   }
-  lines.push("Arguments:");
-  lines.push(argsSummary.preview || "(none)");
+  lines.push("Arguments:", argsSummary.preview || "(none)");
 
   return {
     text: lines.join("\n"),
@@ -86,10 +85,12 @@ const formatToolResultBlock = (
   if (serverName) {
     lines.push(`Server: ${serverName}`);
   }
-  lines.push(`Characters: ${outputSummary.charCount}`);
-  lines.push(`Lines: ${outputSummary.lineCount}`);
-  lines.push("Preview:");
-  lines.push(outputSummary.preview || "(no output)");
+  lines.push(
+    `Characters: ${outputSummary.charCount}`,
+    `Lines: ${outputSummary.lineCount}`,
+    "Preview:",
+    outputSummary.preview || "(no output)",
+  );
 
   return {
     text: lines.join("\n"),
@@ -106,7 +107,7 @@ const formatSearchSnippet = (result: SearchResult): string => {
   return snippet.length > SEARCH_SNIPPET_LIMIT ? `${snippet.slice(0, SEARCH_SNIPPET_LIMIT).trimEnd()}...` : snippet;
 };
 
-const fallbackSearchResults = (block: AssistantMessageBlock): SearchResult[] => {
+const fallbackSearchResults = (block: AssistantMessageBlock): Array<SearchResult> => {
   const pages = Array.isArray(block.extra?.pages) ? block.extra.pages : [];
   return pages
     .map((page, index) => {
@@ -131,7 +132,7 @@ const fallbackSearchResults = (block: AssistantMessageBlock): SearchResult[] => 
 
 const formatSearchBlock = (
   block: AssistantMessageBlock,
-  results: SearchResult[],
+  results: Array<SearchResult>,
 ): {
   text: string;
   truncated: boolean;
@@ -149,8 +150,7 @@ const formatSearchBlock = (
 
   for (const [index, result] of limited.entries()) {
     const title = normalizeText(result.title) || `Result ${index + 1}`;
-    lines.push(`${index + 1}. ${title}`);
-    lines.push(result.url);
+    lines.push(`${index + 1}. ${title}`, result.url);
     const snippet = formatSearchSnippet(result);
     if (snippet) {
       lines.push(snippet);
@@ -209,7 +209,8 @@ const truncateSingleLine = (value: string, limit: number): string => {
   return `${normalized.slice(0, Math.max(0, limit - 3)).trimEnd()}...`;
 };
 
-const escapeTracePreview = (value: string): string => value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+const escapeTracePreview = (value: string): string =>
+  value.replaceAll("\\", String.raw`\\`).replaceAll('"', String.raw`\"`);
 
 const getTracePreview = (
   value: string | undefined | null,
@@ -263,7 +264,7 @@ const getTraceEmoji = (toolName: string): string => {
   return "🛠";
 };
 
-const getProcessLogLines = (block: AssistantMessageBlock): string[] => {
+const getProcessLogLines = (block: AssistantMessageBlock): Array<string> => {
   if (block.type !== "tool_call" || !isToolCallArgsComplete(block)) {
     return [];
   }
@@ -278,7 +279,7 @@ const getProcessLogLines = (block: AssistantMessageBlock): string[] => {
   return lines;
 };
 
-export const buildRemoteTraceText = (blocks: AssistantMessageBlock[]): string =>
+export const buildRemoteTraceText = (blocks: Array<AssistantMessageBlock>): string =>
   blocks.flatMap(getProcessLogLines).join("\n").trim();
 
 const isRenderableNarrativeBlock = (block: AssistantMessageBlock): boolean =>
@@ -286,8 +287,8 @@ const isRenderableNarrativeBlock = (block: AssistantMessageBlock): boolean =>
   block.status !== "pending" &&
   normalizeText(block.content).length > 0;
 
-const extractTrailingPendingNarrativeBlocks = (blocks: AssistantMessageBlock[]): AssistantMessageBlock[] => {
-  const trailing: AssistantMessageBlock[] = [];
+const extractTrailingPendingNarrativeBlocks = (blocks: Array<AssistantMessageBlock>): Array<AssistantMessageBlock> => {
+  const trailing: Array<AssistantMessageBlock> = [];
 
   for (let index = blocks.length - 1; index >= 0; index -= 1) {
     const block = blocks[index];
@@ -300,7 +301,7 @@ const extractTrailingPendingNarrativeBlocks = (blocks: AssistantMessageBlock[]):
   return trailing;
 };
 
-export const buildRemoteDraftText = (blocks: AssistantMessageBlock[]): string =>
+export const buildRemoteDraftText = (blocks: Array<AssistantMessageBlock>): string =>
   extractTrailingPendingNarrativeBlocks(blocks)
     .map((block) => {
       const content = normalizeText(block.content);
@@ -314,23 +315,27 @@ export const buildRemoteDraftText = (blocks: AssistantMessageBlock[]): string =>
     .join("\n\n")
     .trim();
 
-export const buildRemoteStreamText = (blocks: AssistantMessageBlock[]): string =>
+export const buildRemoteStreamText = (blocks: Array<AssistantMessageBlock>): string =>
   blocks
-    .filter((block) => block.type === "content")
-    .map((block) => normalizeText(block.content))
-    .filter(Boolean)
+    .flatMap((block) => {
+      if (block.type !== "content") {
+        return [];
+      }
+      const text = normalizeText(block.content);
+      return text ? [text] : [];
+    })
     .join("\n\n")
     .trim();
 
 export const buildRemoteDeliverySegments = (
   messageId: string,
-  blocks: AssistantMessageBlock[],
-): RemoteDeliverySegment[] => {
-  const segments: RemoteDeliverySegment[] = [];
+  blocks: Array<AssistantMessageBlock>,
+): Array<RemoteDeliverySegment> => {
+  const segments: Array<RemoteDeliverySegment> = [];
   let current: {
     key: string;
     kind: "process" | "answer";
-    parts: string[];
+    parts: Array<string>;
   } | null = null;
 
   const flushCurrent = () => {
@@ -397,7 +402,7 @@ export const buildRemoteDeliverySegments = (
 const isToolCallArgsComplete = (block: AssistantMessageBlock): boolean =>
   block.status !== "pending" || block.extra?.toolCallArgsComplete === true;
 
-const getLastMeaningfulBlock = (blocks: AssistantMessageBlock[]): AssistantMessageBlock | null => {
+const getLastMeaningfulBlock = (blocks: Array<AssistantMessageBlock>): AssistantMessageBlock | null => {
   for (let index = blocks.length - 1; index >= 0; index -= 1) {
     const block = blocks[index];
     if (block.type === "action" && block.extra?.needsUserAction) {
@@ -417,7 +422,10 @@ const getLastMeaningfulBlock = (blocks: AssistantMessageBlock[]): AssistantMessa
   return null;
 };
 
-export const buildRemoteStatusText = (blocks: AssistantMessageBlock[], pendingInteraction: boolean = false): string => {
+export const buildRemoteStatusText = (
+  blocks: Array<AssistantMessageBlock>,
+  pendingInteraction: boolean = false,
+): string => {
   if (pendingInteraction) {
     return REMOTE_WAITING_STATUS_TEXT;
   }
@@ -452,7 +460,7 @@ export const buildRemoteStatusText = (blocks: AssistantMessageBlock[], pendingIn
 };
 
 export const buildRemoteFinalText = (
-  blocks: AssistantMessageBlock[],
+  blocks: Array<AssistantMessageBlock>,
   options?: {
     preferTerminalError?: boolean;
     fallbackErrorText?: string;
@@ -474,9 +482,13 @@ export const buildRemoteFinalText = (
   }
 
   const answer = blocks
-    .filter((block) => block.type === "content" && block.status !== "pending")
-    .map((block) => normalizeText(block.content))
-    .filter(Boolean)
+    .flatMap((block) => {
+      if (block.type !== "content" || block.status === "pending") {
+        return [];
+      }
+      const text = normalizeText(block.content);
+      return text ? [text] : [];
+    })
     .join("\n\n")
     .trim();
   if (answer) {
@@ -508,16 +520,16 @@ export const buildRemoteFinalText = (
 
 type BuildRemoteRenderableBlocksParams = {
   messageId: string;
-  blocks: AssistantMessageBlock[];
-  loadSearchResults: (messageId: string, searchId?: string) => Promise<SearchResult[]>;
+  blocks: Array<AssistantMessageBlock>;
+  loadSearchResults: (messageId: string, searchId?: string) => Promise<Array<SearchResult>>;
   imageAssetsByKey?: Map<string, RemoteGeneratedImageAsset>;
 };
 
 export const buildRemoteRenderableBlocks = async (
   params: BuildRemoteRenderableBlocksParams,
-): Promise<RemoteRenderableBlock[]> => {
+): Promise<Array<RemoteRenderableBlock>> => {
   const { messageId, blocks, loadSearchResults } = params;
-  const rendered: RemoteRenderableBlock[] = [];
+  const rendered: Array<RemoteRenderableBlock> = [];
 
   for (const [index, block] of blocks.entries()) {
     // Remote rendering intentionally leaves `plan`, `action`, `audio`, and
@@ -591,7 +603,7 @@ export const buildRemoteRenderableBlocks = async (
         text: formatImageNoticeBlock(block, asset),
         truncated: false,
         sourceMessageId: messageId,
-        ...(asset ? { asset } : {}),
+        ...(asset && { asset }),
       });
       continue;
     }
@@ -610,9 +622,11 @@ export const buildRemoteRenderableBlocks = async (
   return rendered;
 };
 
-export const buildRemoteFullText = (renderBlocks: RemoteRenderableBlock[]): string =>
+export const buildRemoteFullText = (renderBlocks: Array<RemoteRenderableBlock>): string =>
   renderBlocks
-    .map((block) => normalizeText(block.text))
-    .filter(Boolean)
+    .flatMap((block) => {
+      const text = normalizeText(block.text);
+      return text ? [text] : [];
+    })
     .join("\n\n")
     .trim();

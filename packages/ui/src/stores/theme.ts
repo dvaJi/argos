@@ -47,7 +47,9 @@ const handleUserThemeChange = (payload: { theme: ThemeMode }) => {
 };
 
 const setupThemeListeners = () => {
-  if (listenersRegistered) return;
+  if (listenersRegistered) {
+    return;
+  }
   listenersRegistered = true;
   configClient.onSystemThemeChanged(handleSystemThemeChange);
   configClient.onThemeChanged(handleUserThemeChange);
@@ -73,9 +75,13 @@ const setThemeMode = async (mode: ThemeMode) => {
 };
 
 const cycleTheme = async () => {
-  if (themeStore.state.themeMode === "light") await setThemeMode("dark");
-  else if (themeStore.state.themeMode === "dark") await setThemeMode("system");
-  else await setThemeMode("light");
+  if (themeStore.state.themeMode === "light") {
+    await setThemeMode("dark");
+  } else if (themeStore.state.themeMode === "dark") {
+    await setThemeMode("system");
+  } else {
+    await setThemeMode("light");
+  }
 };
 
 const toggleDark = (isDark?: boolean) => {

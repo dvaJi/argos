@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { TapGestureRecognizer, Text, View, type ViewProps } from "nitro-ui-renderer";
+import { useEffect, useMemo, useRef } from "react";
+import type { ReactNode } from "react";
+import { TapGestureRecognizer, Text, View } from "nitro-ui-renderer";
+import type { ViewProps } from "nitro-ui-renderer";
 import { colors, radius, space } from "./theme";
 
 type PressableProps = Omit<ViewProps, "gestureRecognizers" | "children"> & {
@@ -19,7 +21,9 @@ export function Pressable({ onPress, disabled = false, children, ...viewProps }:
   const gestures = useMemo(() => {
     const tap = new TapGestureRecognizer();
     tap.onTap = () => {
-      if (enabled.current) handler.current();
+      if (enabled.current) {
+        handler.current();
+      }
     };
     return [tap];
   }, []);

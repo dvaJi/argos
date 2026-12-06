@@ -23,7 +23,9 @@ export function useInView<T extends HTMLElement = HTMLDivElement>(options?: {
 
   useEffect(() => {
     const node = ref.current;
-    if (!node) return;
+    if (!node) {
+      return;
+    }
     if (typeof IntersectionObserver === "undefined") {
       return;
     }
@@ -32,7 +34,9 @@ export function useInView<T extends HTMLElement = HTMLDivElement>(options?: {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setInView(true);
-            if (once) observer.unobserve(entry.target);
+            if (once) {
+              observer.unobserve(entry.target);
+            }
           } else if (!once) {
             setInView(false);
           }

@@ -1,4 +1,4 @@
-import {
+import type {
   LLM_PROVIDER,
   MODEL_META,
   LLMResponse,
@@ -15,7 +15,8 @@ import { jsonrepair } from "jsonrepair";
 import { eventBus, SendTarget } from "#/eventbus";
 import { CONFIG_EVENTS } from "#/events";
 import logger from "@argos/shared/logger";
-import { resolveRequestTraceContext, type ProviderRequestTracePayload } from "./requestTrace";
+import { resolveRequestTraceContext } from "./requestTrace";
+import type { ProviderRequestTracePayload } from "./requestTrace";
 import type { ProviderMcpRuntimePort } from "./runtimePorts";
 import { normalizeToolInputSchema } from "./aiSdk/toolMapper";
 
@@ -39,12 +40,12 @@ export function isAudioTranscriptionNotSupportedError(error: unknown): boolean {
  */
 export abstract class BaseLLMProvider {
   // Maximum tool calls limit in a single conversation turn
-  protected static readonly MAX_TOOL_CALLS = 12800;
-  protected static readonly DEFAULT_MODEL_FETCH_TIMEOUT = 12000; // Increased to 12 seconds as universal default
+  protected static readonly MAX_TOOL_CALLS = 12_800;
+  protected static readonly DEFAULT_MODEL_FETCH_TIMEOUT = 12_000; // Increased to 12 seconds as universal default
 
   protected provider: LLM_PROVIDER;
-  protected models: MODEL_META[] = [];
-  protected customModels: MODEL_META[] = [];
+  protected models: Array<MODEL_META> = [];
+  protected customModels: Array<MODEL_META> = [];
   protected isInitialized: boolean = false;
   protected configPresenter: IConfigPresenter;
   protected readonly mcpRuntime?: ProviderMcpRuntimePort;
@@ -141,7 +142,7 @@ export abstract class BaseLLMProvider {
   }
 
   private escapeXmlAttribute(value: string): string {
-    return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   }
 
   /**
@@ -202,17 +203,23 @@ export abstract class BaseLLMProvider {
    * If no models are enabled, automatically enable all models
    */
   protected async autoEnableModelsIfNeeded() {
-    if (!this.models || this.models.length === 0) return;
+    if (!this.models || this.models.length === 0) {
+      return;
+    }
     const providerId = this.provider.id;
 
     // Check if there are custom models (use cached customModels)
-    if (this.customModels && this.customModels.length > 0) return;
+    if (this.customModels && this.customModels.length > 0) {
+      return;
+    }
 
     // Check if any model's status has been manually modified
     const hasManuallyModifiedModels = this.models.some((model) =>
       this.configPresenter.getModelStatus(providerId, model.id),
     );
-    if (hasManuallyModifiedModels) return;
+    if (hasManuallyModifiedModels) {
+      return;
+    }
 
     // Check whether any models are enabled
     const hasEnabledModels = this.models.some((model) => this.configPresenter.getModelStatus(providerId, model.id));
@@ -227,7 +234,7 @@ export abstract class BaseLLMProvider {
    * Fetch the provider's model list
    * @returns the model list
    */
-  public async fetchModels(options?: { suppressErrors?: boolean }): Promise<MODEL_META[]> {
+  public async fetchModels(options?: { suppressErrors?: boolean }): Promise<Array<MODEL_META>> {
     const suppressErrors = options?.suppressErrors ?? true;
     try {
       return this.fetchProviderModels().then((models) => {
@@ -246,10 +253,10 @@ export abstract class BaseLLMProvider {
         this.configPresenter.setProviderModels(this.provider.id, validatedModels);
         return validatedModels;
       });
-    } catch (e) {
-      logger.error(`[Provider] fetchModels: Failed to fetch models for provider "${this.provider.id}":`, e);
+    } catch (error) {
+      logger.error(`[Provider] fetchModels: Failed to fetch models for provider "${this.provider.id}":`, error);
       if (!suppressErrors) {
-        throw e;
+        throw error;
       }
       if (!this.models) {
         this.models = [];
@@ -278,13 +285,13 @@ export abstract class BaseLLMProvider {
    * Implemented by concrete provider subclasses
    * @returns the list of models supported by the provider
    */
-  protected abstract fetchProviderModels(): Promise<MODEL_META[]>;
+  protected abstract fetchProviderModels(): Promise<Array<MODEL_META>>;
 
   /**
    * Get all models (including custom models)
    * @returns the model list
    */
-  public getModels(): MODEL_META[] {
+  public getModels(): Array<MODEL_META> {
     return [...this.models, ...this.customModels];
   }
 
@@ -353,7 +360,7 @@ export abstract class BaseLLMProvider {
    * Get all custom models
    * @returns the custom model list
    */
-  public getCustomModels(): MODEL_META[] {
+  public getCustomModels(): Array<MODEL_META> {
     return this.customModels;
   }
 
@@ -363,7 +370,7 @@ export abstract class BaseLLMProvider {
    * @param tools the list of tool definitions
    * @returns the formatted prompt
    */
-  protected getFunctionCallWrapPrompt(tools: MCPToolDefinition[]): string {
+  protected getFunctionCallWrapPrompt(tools: Array<MCPToolDefinition>): string {
     const locale = this.configPresenter.getLanguage?.() || "zh-CN";
 
     return `You can call external tools to help solve the user's problems.
@@ -505,7 +512,7 @@ The user's instructions are as follows:
    */
   protected parseFunctionCalls(
     response: string,
-  ): { id: string; type: string; function: { name: string; arguments: string } }[] {
+  ): Array<{ id: string; type: string; function: { name: string; arguments: string } }> {
     try {
       // Use a regex to match all function_call tag pairs
       const functionCallMatches = response.match(/<function_call>(.*?)<\/function_call>/gs);
@@ -518,7 +525,7 @@ The user's instructions are as follows:
       // Parse each matched function call and build the array
       const toolCalls = functionCallMatches
         .map((match) => {
-          const content = match.replace(/<function_call>|<\/function_call>/g, "").trim();
+          const content = match.replaceAll(/<function_call>|<\/function_call>/g, "").trim();
           try {
             // Try to parse several possible formats
             let parsedCall;
@@ -625,7 +632,7 @@ The user's instructions are as follows:
    * @param modelId the model ID
    * @returns the conversation title
    */
-  public abstract summaryTitles(messages: ChatMessage[], modelId: string): Promise<string>;
+  public abstract summaryTitles(messages: Array<ChatMessage>, modelId: string): Promise<string>;
 
   /**
    * Synchronously get the full LLM response
@@ -644,7 +651,7 @@ The user's instructions are as follows:
    * @returns the response object containing content, reasoning_content, and totalUsage
    */
   abstract completions(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -688,12 +695,12 @@ The user's instructions are as follows:
    * @returns an async generator of normalized stream events (LLMCoreStreamEvent)
    */
   abstract coreStream(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     modelConfig: ModelConfig,
     temperature: number,
     maxTokens: number,
-    tools: MCPToolDefinition[],
+    tools: Array<MCPToolDefinition>,
   ): AsyncGenerator<LLMCoreStreamEvent>;
 
   /**
@@ -703,7 +710,7 @@ The user's instructions are as follows:
    * @returns an array of embeddings, each element is number[]
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public async getEmbeddings(_modelId: string, _texts: string[]): Promise<number[][]> {
+  public async getEmbeddings(_modelId: string, _texts: Array<string>): Promise<Array<Array<number>>> {
     throw new Error("embedding is not supported by this provider");
   }
 
@@ -766,7 +773,7 @@ The user's instructions are as follows:
    * @param tools an array of MCPToolDefinition
    * @returns the XML-formatted tool definition string
    */
-  protected convertToolsToXml(tools: MCPToolDefinition[]): string {
+  protected convertToolsToXml(tools: Array<MCPToolDefinition>): string {
     const resolveParameterType = (parameter: unknown): string | undefined => {
       if (!parameter || typeof parameter !== "object" || Array.isArray(parameter)) {
         return undefined;

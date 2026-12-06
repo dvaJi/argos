@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DuckDBConnection, DuckDBInstance, arrayValue } from "@duckdb/node-api";
+import type { DuckDBConnection } from "@duckdb/node-api";
+import { DuckDBInstance, arrayValue } from "@duckdb/node-api";
 
 import type { IMemoryVectorStore, MemoryVectorMatch, MemoryVectorQueryOptions, MemoryVectorRecord } from "./types";
 
@@ -15,7 +16,9 @@ interface EmbeddingIdentity {
  */
 function resolveExtensionDir(): string {
   const envDir = process.env.ARGOS_DUCKDB_EXTENSION_DIR;
-  if (envDir) return envDir;
+  if (envDir) {
+    return envDir;
+  }
   return path.join(process.cwd(), "runtime", "duckdb", "extensions");
 }
 
@@ -63,7 +66,7 @@ export class MemoryVectorStore implements IMemoryVectorStore {
   private async loadVss(): Promise<void> {
     const extensionPath = path.join(resolveExtensionDir(), "vss.duckdb_extension");
     if (fs.existsSync(extensionPath)) {
-      const escapedPath = extensionPath.replace(/\\/g, "\\\\").replace(/'/g, "''");
+      const escapedPath = extensionPath.replaceAll("\\", String.raw`\\`).replaceAll("'", "''");
       await this.connection.run(`LOAD '${escapedPath}';`);
     } else {
       await this.connection.run("INSTALL vss;");
@@ -129,7 +132,7 @@ export class MemoryVectorStore implements IMemoryVectorStore {
     }
   }
 
-  async upsert(records: MemoryVectorRecord[]): Promise<void> {
+  async upsert(records: Array<MemoryVectorRecord>): Promise<void> {
     if (!records.length) {
       return;
     }
@@ -151,7 +154,7 @@ export class MemoryVectorStore implements IMemoryVectorStore {
     }
   }
 
-  async query(embedding: number[], options: MemoryVectorQueryOptions): Promise<MemoryVectorMatch[]> {
+  async query(embedding: Array<number>, options: MemoryVectorQueryOptions): Promise<Array<MemoryVectorMatch>> {
     const fn =
       this.metric === "ip"
         ? "array_negative_inner_product"
@@ -170,7 +173,7 @@ export class MemoryVectorStore implements IMemoryVectorStore {
     return rows.map((row) => ({ memoryId: String(row.memory_id), distance: Number(row.distance) }));
   }
 
-  async deleteByMemoryIds(memoryIds: string[]): Promise<void> {
+  async deleteByMemoryIds(memoryIds: Array<string>): Promise<void> {
     if (!memoryIds.length) {
       return;
     }
@@ -179,7 +182,7 @@ export class MemoryVectorStore implements IMemoryVectorStore {
   }
 
   static destroyFile(dbPath: string): void {
-    const failures: string[] = [];
+    const failures: Array<string> = [];
     for (const file of [dbPath, `${dbPath}.wal`]) {
       try {
         fs.rmSync(file, { force: true });

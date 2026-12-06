@@ -34,8 +34,8 @@ type EditableScript = SkillScriptDescriptor & {
 type SkillRuntimeState = {
   pythonRuntime: SkillRuntimePreference;
   nodeRuntime: SkillRuntimePreference;
-  envRows: EnvRow[];
-  scriptRows: EditableScript[];
+  envRows: Array<EnvRow>;
+  scriptRows: Array<EditableScript>;
   loaded: boolean;
 };
 type SkillRuntimeAction =
@@ -43,8 +43,8 @@ type SkillRuntimeAction =
       type: "LOADED";
       pythonRuntime: SkillRuntimePreference;
       nodeRuntime: SkillRuntimePreference;
-      envRows: EnvRow[];
-      scriptRows: EditableScript[];
+      envRows: Array<EnvRow>;
+      scriptRows: Array<EditableScript>;
     }
   | { type: "SET_PYTHON_RUNTIME"; value: SkillRuntimePreference }
   | { type: "SET_NODE_RUNTIME"; value: SkillRuntimePreference }
@@ -123,14 +123,17 @@ interface SkillEditorFormProps {
   onClose: () => void;
 }
 function parseSkillContent(content: string | null): string {
-  if (!content) return "";
+  if (!content) {
+    return "";
+  }
   const lines = content.split("\n");
   let inFrontmatter = false;
   let frontmatterEnd = 0;
   for (let i = 0; i < lines.length; i++) {
     if (lines[i].trim() === "---") {
-      if (!inFrontmatter) inFrontmatter = true;
-      else {
+      if (!inFrontmatter) {
+        inFrontmatter = true;
+      } else {
         frontmatterEnd = i + 1;
         break;
       }
@@ -158,12 +161,16 @@ const SkillEditorForm = function SkillEditorForm({ skill, onSaved, onClose }: Sk
     skillClient
       .readSkillFile(name)
       .then((content: string) => {
-        if (loadRequestId.current !== rid) return;
+        if (loadRequestId.current !== rid) {
+          return;
+        }
         setEditContent(parseSkillContent(content));
       })
-      .catch(() => {});
-    loadSkillRuntime(name).then(() => {
-      if (loadRequestId.current !== rid) return;
+      .catch((error: unknown) => console.error("[background]", error));
+    void loadSkillRuntime(name).then(() => {
+      if (loadRequestId.current !== rid) {
+        return;
+      }
       const ext = skillsStoreRef.current.skillExtensions[name] ?? {
         version: 1,
         env: {},
@@ -205,7 +212,9 @@ const SkillEditorForm = function SkillEditorForm({ skill, onSaved, onClose }: Sk
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
-      if (tools.length) frontmatter.allowedTools = tools;
+      if (tools.length) {
+        frontmatter.allowedTools = tools;
+      }
     }
     return `---\n${yaml.stringify(frontmatter, {
       lineWidth: 0,

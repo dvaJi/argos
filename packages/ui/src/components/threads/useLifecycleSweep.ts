@@ -3,7 +3,8 @@ import { useSelector } from "@tanstack/react-store";
 import { createSessionClient } from "#api/SessionClient";
 import { archiveSession, mapToUISession, sessionStore } from "#/stores/ui/session";
 import { lifecycleContext, notifySessionDeleted, threadSidebarStore } from "#/stores/ui/threadSidebar";
-import { planLifecycleSweep, type LifecycleSettings } from "./threadSidebarLogic";
+import { planLifecycleSweep } from "./threadSidebarLogic";
+import type { LifecycleSettings } from "./threadSidebarLogic";
 
 const SWEEP_INTERVAL_MS = 30 * 60_000;
 const sessionClient = createSessionClient();
@@ -16,7 +17,9 @@ let sweepInFlight = false;
  * are never mistaken for idle ones.
  */
 async function runLifecycleSweep(settings: LifecycleSettings): Promise<void> {
-  if (sweepInFlight) return;
+  if (sweepInFlight) {
+    return;
+  }
   sweepInFlight = true;
   try {
     const { sessions } = await sessionClient.list({});
@@ -50,7 +53,9 @@ async function runLifecycleSweep(settings: LifecycleSettings): Promise<void> {
     }
     for (const id of plan.delete) {
       try {
-        if (id === sessionStore.state.activeSessionId || !stillArchived.has(id)) continue;
+        if (id === sessionStore.state.activeSessionId || !stillArchived.has(id)) {
+          continue;
+        }
         await sessionClient.deleteSession(id);
         notifySessionDeleted(id);
       } catch (deleteError) {
@@ -70,7 +75,9 @@ export function useLifecycleSweep(enabled: boolean): void {
   const settingsLoaded = useSelector(threadSidebarStore, (state) => state.lifecycleLoaded);
   const initialPageLoaded = useSelector(sessionStore, (state) => state.hasLoadedInitialPage);
   useEffect(() => {
-    if (!enabled || !settingsLoaded || !initialPageLoaded) return;
+    if (!enabled || !settingsLoaded || !initialPageLoaded) {
+      return;
+    }
     void runLifecycleSweep(settings);
     const interval = window.setInterval(() => void runLifecycleSweep(settings), SWEEP_INTERVAL_MS);
     return () => window.clearInterval(interval);

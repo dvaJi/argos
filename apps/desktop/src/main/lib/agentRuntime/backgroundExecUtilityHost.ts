@@ -1,8 +1,6 @@
-import {
-  BackgroundExecSessionManager,
-  type BackgroundExecRpcRequest,
-  type BackgroundExecRpcResponse,
-} from "./backgroundExecSessionManager";
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
+import { BackgroundExecSessionManager } from "./backgroundExecSessionManager";
+import type { BackgroundExecRpcRequest, BackgroundExecRpcResponse } from "./backgroundExecSessionManager";
 
 const EXEC_UTILITY_HOST_ARG = "--argos-exec-utility-host";
 
@@ -69,7 +67,7 @@ async function handleRequest(
   request: BackgroundExecRpcRequest,
 ): Promise<void> {
   try {
-    const target = manager as unknown as Record<string, (...args: unknown[]) => unknown>;
+    const target = unsafeCoerce<Record<string, (...args: Array<unknown>) => unknown>>(manager);
     const method = target[request.method];
     if (typeof method !== "function") {
       throw new Error(`Unknown background exec method: ${request.method}`);

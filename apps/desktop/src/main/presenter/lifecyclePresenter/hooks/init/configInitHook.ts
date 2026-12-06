@@ -5,9 +5,10 @@
  * Setup log and proxy
  */
 
-import { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
+import type { LifecycleHook, LifecycleContext } from "@argos/shared/presenter";
 import { createLogger, setLoggingEnabled } from "@argos/shared/logger";
-import { proxyConfig, ProxyMode } from "#/presenter/proxyConfig";
+import type { ProxyMode } from "#/presenter/proxyConfig";
+import { proxyConfig } from "#/presenter/proxyConfig";
 import { ConfigPresenter } from "#/presenter/configPresenter";
 import { LifecyclePhase } from "@argos/shared/lifecycle";
 

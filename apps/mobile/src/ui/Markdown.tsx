@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { Linking, Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";
 import { RichTextView } from "app-richtext";
-import { parseMarkdown, spansToText, type Block, type Span, type TableAlign } from "../lib/markdown";
+import { parseMarkdown, spansToText } from "../lib/markdown";
+import type { Block, Span, TableAlign } from "../lib/markdown";
 import { colors, radius, space } from "./theme";
 
 // Inline styling needs the app's native RichText view, which exists on Android only.
@@ -14,11 +15,11 @@ const BODY_LINE = 24;
 const HEADING_SIZES = [24, 21, 18, 17, 16, 16];
 
 function openLink(url: string) {
-  Linking.openURL(url).catch(() => {});
+  Linking.openURL(url).catch((error: unknown) => console.warn("[markdown] openLink failed", error));
 }
 
 type InlineProps = {
-  spans: Span[];
+  spans: Array<Span>;
   fontSize?: number;
   lineHeight?: number;
   bold?: boolean;
@@ -60,7 +61,7 @@ export function Markdown({ text, color = colors.text }: { text: string; color?: 
   return <BlockList blocks={blocks} color={color} />;
 }
 
-function BlockList({ blocks, color }: { blocks: Block[]; color: string }) {
+function BlockList({ blocks, color }: { blocks: Array<Block>; color: string }) {
   return (
     <View layout={{ gap: space.md }}>
       {blocks.map((block, index) => (
@@ -163,13 +164,13 @@ function TableView({
   rows,
   color,
 }: {
-  header: Span[][];
-  align: TableAlign[];
-  rows: Span[][][];
+  header: Array<Array<Span>>;
+  align: Array<TableAlign>;
+  rows: Array<Array<Array<Span>>>;
   color: string;
 }) {
   const columns = header.length;
-  const renderRow = (cells: Span[][], key: string, isHeader: boolean) => (
+  const renderRow = (cells: Array<Array<Span>>, key: string, isHeader: boolean) => (
     <View
       key={key}
       layout={{ flexDirection: "row", borderWidth: 0 }}

@@ -47,7 +47,7 @@ export type TelegramRawMessage = {
   from?: TelegramUser;
   text?: string;
   caption?: string;
-  photo?: TelegramRawPhotoSize[];
+  photo?: Array<TelegramRawPhotoSize>;
   document?: TelegramRawDocument;
 };
 
@@ -138,10 +138,10 @@ export class TelegramClient {
     offset?: number;
     limit?: number;
     timeout?: number;
-    allowedUpdates?: string[];
+    allowedUpdates?: Array<string>;
     signal?: AbortSignal;
-  }): Promise<TelegramRawUpdate[]> {
-    return await this.request<TelegramRawUpdate[]>(
+  }): Promise<Array<TelegramRawUpdate>> {
+    return await this.request<Array<TelegramRawUpdate>>(
       "getUpdates",
       {
         offset: params.offset,
@@ -249,7 +249,7 @@ export class TelegramClient {
     });
   }
 
-  async setMyCommands(commands: TelegramBotCommand[]): Promise<void> {
+  async setMyCommands(commands: Array<TelegramBotCommand>): Promise<void> {
     await this.request("setMyCommands", {
       commands,
     });

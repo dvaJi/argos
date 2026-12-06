@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, type RefObject } from "react";
+import { useState, useEffect, useRef } from "react";
+import type { RefObject } from "react";
 import { Icon } from "@iconify/react";
 import { createFileRoute, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
@@ -317,7 +318,9 @@ function createSettingsNavigationHandlers(input: {
   const handleSettingsNavigate = async (_event: unknown, payload?: SettingsNavigationPayload) => {
     const routeName = payload?.routeName;
     const params = normalizeRouteParams(payload?.params);
-    if (!routeName) return;
+    if (!routeName) {
+      return;
+    }
     await routerInstance.load();
     const currentLocation = routerInstance.state.location;
     const currentRouteName = currentLocation.pathname;
@@ -402,7 +405,9 @@ function SettingsLayout() {
       void handleProviderInstall();
     };
     const ipcRenderer = window?.electron?.ipcRenderer;
-    if (!ipcRenderer) return;
+    if (!ipcRenderer) {
+      return;
+    }
     ipcRenderer.on(SETTINGS_EVENTS.NAVIGATE, navigateHandler);
     ipcRenderer.on(SETTINGS_EVENTS.PROVIDER_INSTALL, installHandler);
     return () => {

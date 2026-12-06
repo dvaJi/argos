@@ -27,7 +27,7 @@ export interface VideoGenerationOptions {
   watermark?: boolean;
   generateAudio?: boolean;
   inputReference?: string | VideoGenerationInputReference;
-  references?: VideoGenerationReference[];
+  references?: Array<VideoGenerationReference>;
 }
 
 export interface VideoGenerationDetectionTarget {
@@ -39,11 +39,11 @@ export interface VideoGenerationDetectionTarget {
   baseUrl?: unknown;
   apiEndpoint?: unknown;
   endpointType?: unknown;
-  supportedEndpointTypes?: readonly unknown[];
+  supportedEndpointTypes?: ReadonlyArray<unknown>;
   type?: unknown;
   modalities?: {
-    input?: readonly unknown[];
-    output?: readonly unknown[];
+    input?: ReadonlyArray<unknown>;
+    output?: ReadonlyArray<unknown>;
   } | null;
 }
 
@@ -92,7 +92,7 @@ function normalizeModelId(value: unknown): string {
   return slashIndex >= 0 ? normalized.slice(slashIndex + 1) : normalized;
 }
 
-function normalizeStringArray(values: readonly unknown[] | undefined): string[] {
+function normalizeStringArray(values: ReadonlyArray<unknown> | undefined): Array<string> {
   if (!Array.isArray(values)) {
     return [];
   }
@@ -121,9 +121,9 @@ function normalizeVideoReference(value: unknown): VideoGenerationReference | und
 
   return {
     type,
-    ...(url ? { url } : {}),
-    ...(data ? { data } : {}),
-    ...(mimeType ? { mimeType } : {}),
+    ...(url && { url }),
+    ...(data && { data }),
+    ...(mimeType && { mimeType }),
   };
 }
 
@@ -147,7 +147,7 @@ function normalizeInputReference(
   const mimeType = normalizeOptionalString(value.mimeType);
   return {
     data,
-    ...(mimeType ? { mimeType } : {}),
+    ...(mimeType && { mimeType }),
   };
 }
 
@@ -196,7 +196,7 @@ export function isVideoGenerationModelConfig(
     type?: ModelType;
     apiEndpoint?: ApiEndpointType;
     endpointType?: unknown;
-    supportedEndpointTypes?: readonly unknown[];
+    supportedEndpointTypes?: ReadonlyArray<unknown>;
   },
   modelId?: string,
 ): boolean {

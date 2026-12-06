@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 const execAsync = promisify(nodeExec);
 
 export class ElectronSubprocessRunner implements ISubprocessRunner {
-  spawn(command: string, args: string[], options?: Record<string, unknown>): ReturnType<typeof spawn> {
+  spawn(command: string, args: Array<string>, options?: Record<string, unknown>): ReturnType<typeof spawn> {
     return spawn(command, args, options as Parameters<typeof spawn>[2]);
   }
 

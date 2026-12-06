@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { serve } from "bun";
 import { join as pathJoin, resolve } from "node:path";
 import { handleRouteDispatch, dispatchRoute, setRouteDispatcher } from "./transport/http";
@@ -177,9 +178,15 @@ function withCors(response: Response): Response {
 
 function inferPreviewContentType(filePath: string): string {
   const ext = filePath.slice(filePath.lastIndexOf(".") + 1).toLowerCase();
-  if (ext === "html" || ext === "htm") return "text/html; charset=utf-8";
-  if (ext === "svg") return "image/svg+xml";
-  if (ext === "pdf") return "application/pdf";
+  if (ext === "html" || ext === "htm") {
+    return "text/html; charset=utf-8";
+  }
+  if (ext === "svg") {
+    return "image/svg+xml";
+  }
+  if (ext === "pdf") {
+    return "application/pdf";
+  }
   return "application/octet-stream";
 }
 
@@ -327,13 +334,18 @@ export function startEarlyServer(options: { host: string; port: number; webRoot:
     resolveActivation = resolve;
     rejectActivation = reject;
   });
-  activation.catch(() => undefined);
+  // Pre-attach a placeholder so an early rejection can't surface as an
+  // unhandled rejection before the server awaits `activation` below, where
+  // the failure is handled for real.
+  activation.catch(() => undefined); // oxlint-disable-line landmines/no-silent-catch -- handled by the awaiting consumer below
 
   const server = serve({
     hostname: host,
     port,
     async fetch(request, server) {
-      if (handlers) return handlers.fetch(request, server);
+      if (handlers) {
+        return handlers.fetch(request, server);
+      }
 
       const url = new URL(request.url);
       if (url.pathname === "/health") {
@@ -488,7 +500,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       listTools: async (sessionId) => {
         const session = await sessionRepository.get(sessionId);
         const definitions = await mcpRuntime.listToolDefinitions();
-        if (!session) return definitions;
+        if (!session) {
+          return definitions;
+        }
         const agentConfig = await configPresenter.resolveArgosAgentConfig(session.agentId);
         const allowed = agentConfig?.enabledMcpServerIds;
         const scoped = Array.isArray(allowed)
@@ -510,7 +524,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
         }
         if ((request as any).function?.name === PLAN_TOOL_NAME) {
           const sessionId = (request as any).conversationId as string | undefined;
-          if (!sessionId) throw new Error("submit_plan requires a session.");
+          if (!sessionId) {
+            throw new Error("submit_plan requires a session.");
+          }
           const rawArgs = (request as any).function?.arguments;
           const input = typeof rawArgs === "string" ? JSON.parse(rawArgs) : rawArgs;
           const plan = await planRuntime.submit(sessionId, input);
@@ -545,7 +561,6 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     turnSnapshots,
   );
   // Bound once the MCP ports exist (below); the ACP runtime is created lazily on first use.
-  let getInMemoryMcpServer: McpInMemoryServerLookup | undefined;
   const acpProviderExecutionPort = new AcpProviderExecutionPort(
     configPresenter,
     sessionRepository,
@@ -595,7 +610,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     },
     async compactSession(sessionId, instructions) {
       const session = await sessionRepository.get(sessionId);
-      if ((session as any)?.providerId === "acp") return;
+      if ((session as any)?.providerId === "acp") {
+        return;
+      }
       return piProviderExecutionPort.compactSession(sessionId, instructions);
     },
     async testConnection(providerId, modelId) {
@@ -711,7 +728,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     db,
   });
   const mcpRuntime = new DaemonMcpRuntime(configPresenter, mcpPorts);
-  getInMemoryMcpServer = (name, args, env, shared) =>
+  const getInMemoryMcpServer: McpInMemoryServerLookup = (name, args, env, shared) =>
     mcpPorts.services.getInMemoryServer?.(name, args, env, shared) ?? null;
   // Config writes: drop the runtime's cached tool definitions and tell every
   // window, so open settings pages and composers refresh without a reload.
@@ -743,7 +760,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   (skillRuntime as typeof skillRuntime & { piProfiles: PiAgentProfileManager }).piProfiles = piProfiles;
   const SAFE_MCP_CONFIG_FIELDS = new Set(["type", "command", "descriptions", "description", "enabled", "disable"]);
   const redactUnknownValue = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(() => "[configured]");
+    if (Array.isArray(value)) {
+      return value.map(() => "[configured]");
+    }
     if (value && typeof value === "object") {
       return Object.fromEntries(Object.keys(value as Record<string, unknown>).map((key) => [key, "[configured]"]));
     }
@@ -752,7 +771,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   const redactMcpServers = (servers: Record<string, unknown>) =>
     Object.fromEntries(
       Object.entries(servers).map(([name, value]) => {
-        if (!value || typeof value !== "object" || Array.isArray(value)) return [name, value];
+        if (!value || typeof value !== "object" || Array.isArray(value)) {
+          return [name, value];
+        }
         const config = value as Record<string, unknown>;
         const redacted: Record<string, unknown> = {};
         for (const [key, val] of Object.entries(config)) {
@@ -766,7 +787,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     );
   const validateProvisionedAgent = async (agentId: string, requireEnabled = true) => {
     const agent = await configPresenter.getArgosAgent(agentId);
-    if (!agent) throw new Error(`Argos agent not found: ${agentId}`);
+    if (!agent) {
+      throw new Error(`Argos agent not found: ${agentId}`);
+    }
     const effectiveConfig = await configPresenter.resolveArgosAgentConfig(agentId);
     const configuredServers = (await configPresenter.getMcpServers()) as Record<string, any>;
     const expectedServers = effectiveConfig.enabledMcpServerIds ?? [];
@@ -804,10 +827,13 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   const provisioningActions: Parameters<typeof orchestrationRuntime.setProvisioningActions>[0] = {
     createAgent: (input) => configPresenter.createArgosAgent(input),
     async updateAgent(agentId, updates) {
-      if (agentId === BUILTIN_ARGOS_AGENT_ID)
+      if (agentId === BUILTIN_ARGOS_AGENT_ID) {
         throw new Error("The protected default Argos agent cannot be changed by provisioning.");
+      }
       const agent = await configPresenter.getArgosAgent(agentId);
-      if (!agent) throw new Error(`Argos agent not found: ${agentId}`);
+      if (!agent) {
+        throw new Error(`Argos agent not found: ${agentId}`);
+      }
       return await configPresenter.updateArgosAgent(agentId, updates);
     },
     async listMcpServers() {
@@ -815,7 +841,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     },
     async upsertMcpServer(serverName, config) {
       const name = serverName.trim();
-      if (!name) throw new Error("An MCP server name is required.");
+      if (!name) {
+        throw new Error("An MCP server name is required.");
+      }
       const servers = (await configPresenter.getMcpServers()) as Record<string, unknown>;
       const normalized = { ...config, enabled: true, disable: false };
       if (Object.prototype.hasOwnProperty.call(servers, name)) {
@@ -825,30 +853,40 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       }
       await configPresenter.setMcpEnabled(true);
       await configPresenter.setMcpServerEnabled(name, true);
-      if (mcpRuntime.isServerRunning(name)) await mcpRuntime.stopServer(name);
+      if (mcpRuntime.isServerRunning(name)) {
+        await mcpRuntime.stopServer(name);
+      }
       await mcpRuntime.startServer(name);
       const redacted = redactMcpServers((await configPresenter.getMcpServers()) as Record<string, unknown>);
       return { serverName: name, config: redacted[name], running: true };
     },
     async setAgentMcpServers(agentId, serverNames) {
       const agent = await configPresenter.getArgosAgent(agentId);
-      if (!agent) throw new Error(`Argos agent not found: ${agentId}`);
+      if (!agent) {
+        throw new Error(`Argos agent not found: ${agentId}`);
+      }
       const servers = (await configPresenter.getMcpServers()) as Record<string, unknown>;
       const normalized = Array.from(new Set(serverNames.map((name) => name.trim()).filter(Boolean)));
       const missing = normalized.filter((name) => !Object.prototype.hasOwnProperty.call(servers, name));
-      if (missing.length) throw new Error(`Unknown MCP server(s): ${missing.join(", ")}`);
+      if (missing.length) {
+        throw new Error(`Unknown MCP server(s): ${missing.join(", ")}`);
+      }
       const updated = await configPresenter.updateArgosAgent(agentId, {
         config: { ...agent.config, enabledMcpServerIds: normalized },
       });
       return { agent: updated, enabledMcpServerIds: normalized };
     },
     async listAgentSkills(agentId) {
-      if (!(await configPresenter.getArgosAgent(agentId))) throw new Error(`Argos agent not found: ${agentId}`);
+      if (!(await configPresenter.getArgosAgent(agentId))) {
+        throw new Error(`Argos agent not found: ${agentId}`);
+      }
       return piProfiles.listManagedSkills(agentId);
     },
     async writeAgentSkill(agentId, input) {
       const agent = await configPresenter.getArgosAgent(agentId);
-      if (!agent) throw new Error(`Argos agent not found: ${agentId}`);
+      if (!agent) {
+        throw new Error(`Argos agent not found: ${agentId}`);
+      }
       const skill = piProfiles.writeManagedSkill(agentId, input);
       const enabledSkillNames = Array.from(new Set([...(agent.config?.enabledSkillNames ?? []), skill.name]));
       await configPresenter.updateArgosAgent(agentId, {
@@ -858,7 +896,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     },
     async removeAgentSkill(agentId, name) {
       const agent = await configPresenter.getArgosAgent(agentId);
-      if (!agent) throw new Error(`Argos agent not found: ${agentId}`);
+      if (!agent) {
+        throw new Error(`Argos agent not found: ${agentId}`);
+      }
       const removed = piProfiles.removeManagedSkill(agentId, name);
       const normalizedName = name.trim().toLowerCase();
       const enabledSkillNames = (agent.config?.enabledSkillNames ?? []).filter((item) => item !== normalizedName);
@@ -869,7 +909,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     },
     async provisionAgent(input) {
       const name = typeof input.name === "string" ? input.name.trim() : "";
-      if (!name) throw new Error("A provisioned agent name is required.");
+      if (!name) {
+        throw new Error("A provisioned agent name is required.");
+      }
       const description = typeof input.description === "string" ? input.description : undefined;
       const requestedConfig =
         input.config && typeof input.config === "object" && !Array.isArray(input.config)
@@ -925,7 +967,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
           created.id,
           mcpServers.map((server) => server.serverName),
         );
-        for (const skill of skills) await provisioningActions.writeAgentSkill(created.id, skill);
+        for (const skill of skills) {
+          await provisioningActions.writeAgentSkill(created.id, skill);
+        }
 
         const validation = await validateProvisionedAgent(created.id, false);
         if (!validation.valid) {
@@ -940,7 +984,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
         // collect every rollback error and surface it with the original cause.
         // removeProfile recursively deletes the agent profile (incl. managed skills),
         // so written skills are cleaned up too.
-        const rollbackErrors: { step: string; error: string }[] = [];
+        const rollbackErrors: Array<{ step: string; error: string }> = [];
         const rollbackStep = async (step: string, run: () => Promise<unknown> | unknown) => {
           try {
             await run();
@@ -958,13 +1002,17 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
         }
         for (const [serverName, snapshot] of snapshots) {
           await rollbackStep(`stop-server:${serverName}`, async () => {
-            if (mcpRuntime.isServerRunning(serverName)) await mcpRuntime.stopServer(serverName);
+            if (mcpRuntime.isServerRunning(serverName)) {
+              await mcpRuntime.stopServer(serverName);
+            }
           });
           await rollbackStep(`restore-server:${serverName}`, async () => {
             if (snapshot.config) {
               await configPresenter.updateMcpServer(serverName, snapshot.config);
               await configPresenter.setMcpServerEnabled(serverName, snapshot.config.enabled !== false);
-              if (snapshot.running) await mcpRuntime.startServer(serverName);
+              if (snapshot.running) {
+                await mcpRuntime.startServer(serverName);
+              }
             } else {
               await configPresenter.removeMcpServer(serverName);
             }
@@ -1131,7 +1179,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
           data: { subscriptions: new Set<string>(), authContext: ticketContext },
         });
         return upgraded
-          ? (undefined as unknown as Response)
+          ? unsafeCoerce<Response>(undefined)
           : withCors(
               Response.json(
                 { ok: false, error: { code: "upgrade_failed", message: "WebSocket upgrade failed" } },
@@ -1179,7 +1227,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
         }
         try {
           const file = Bun.file(targetPath);
-          if (!(await file.exists())) return new Response("Not found", { status: 404 });
+          if (!(await file.exists())) {
+            return new Response("Not found", { status: 404 });
+          }
           return withCors(
             new Response(file, {
               headers: { "Content-Type": inferPreviewContentType(targetPath), "Cache-Control": "no-store" },
@@ -1212,7 +1262,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       if (url.pathname.startsWith("/api/v1/sessions/") && request.method === "DELETE") {
         const sessionId = url.pathname.slice("/api/v1/sessions/".length);
         const response = handleRevokeSession(sessionAuthRepo, sessionId);
-        if (response.ok) eventPublisher.revokeSession(sessionId);
+        if (response.ok) {
+          eventPublisher.revokeSession(sessionId);
+        }
         return withCors(response);
       }
 
@@ -1232,7 +1284,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
             ),
           );
         }
-        return undefined as unknown as Response;
+        return unsafeCoerce<Response>(undefined);
       }
 
       return withCors(
@@ -1258,7 +1310,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
         ws.unsubscribe("events");
       },
       async message(ws: any, message: string | Buffer) {
-        if (typeof message !== "string") return;
+        if (typeof message !== "string") {
+          return;
+        }
         const sessionId = ws.data?.authContext?.sessionId;
         if (sessionId && !sessionAuthRepo.isSessionActive(sessionId)) {
           ws.close?.(4001, "Session revoked");
@@ -1280,7 +1334,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
               `[daemon] ws route failed: ${parsed.route} request=${String(parsed.requestId).slice(0, 8)} ` +
                 `(${elapsedMs}ms): ${result.error?.message ?? "unknown error"}`,
             );
-          } else if (elapsedMs > 5_000) {
+          } else if (elapsedMs > 5000) {
             // A slow dispatch is the server-side half of a client "Request timeout"
             // (docs/issues/stream-diagnostics-logging).
             logger.warn(
@@ -1343,7 +1397,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
 
   if (!options?.noUpdateCheck) {
     void checkForUpdate().then((check) => {
-      if (!check) return; // offline or rate-limited — stay silent
+      if (!check) {
+        return;
+      } // offline or rate-limited — stay silent
       if (check.hasUpdate) {
         logger.info(
           `[daemon] Update available: v${check.latest} (current v${check.current}). Run \`argos-daemon update\`.`,

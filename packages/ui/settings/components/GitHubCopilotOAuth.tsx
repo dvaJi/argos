@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, type FocusEvent } from "react";
+import { useState, useEffect, useRef } from "react";
+import type { FocusEvent } from "react";
 import { Label } from "#shadcn/components/ui/label";
 import { Input } from "#shadcn/components/ui/input";
 import { Button } from "#shadcn/components/ui/button";
@@ -65,7 +66,9 @@ export default function GitHubCopilotOAuth({ provider, onAuthSuccess, onAuthErro
   };
   const handleClientIdBlur = (event: FocusEvent<HTMLInputElement>) => {
     const target = event.target as HTMLInputElement | null;
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     void saveClientId(target.value);
   };
   const startDeviceFlowLogin = async () => {
@@ -158,7 +161,9 @@ export default function GitHubCopilotOAuth({ provider, onAuthSuccess, onAuthErro
           onChange={(e) => setCopilotClientId(String(e.target.value))}
           onBlur={handleClientIdBlur}
           onKeyUp={(e) => {
-            if (e.key === "Enter") void saveClientId(copilotClientId);
+            if (e.key === "Enter") {
+              void saveClientId(copilotClientId);
+            }
           }}
         />
         <div className="text-xs text-muted-foreground">

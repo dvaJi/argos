@@ -55,7 +55,7 @@ export type AgentTapeEntryKind = "event" | "anchor" | "message" | "tool_call" | 
 
 export interface AgentTapeSearchOptions {
   limit?: number;
-  kinds?: AgentTapeEntryKind[];
+  kinds?: Array<AgentTapeEntryKind>;
   start?: string;
   end?: string;
 }
@@ -141,7 +141,7 @@ export interface IAgentImplementation {
   steerActiveTurn?(sessionId: string, content: string | SendMessageInput): Promise<void>;
 
   /** Manage waiting lane inputs */
-  listPendingInputs?(sessionId: string): Promise<PendingSessionInputRecord[]>;
+  listPendingInputs?(sessionId: string): Promise<Array<PendingSessionInputRecord>>;
   queuePendingInput?(
     sessionId: string,
     content: string | SendMessageInput,
@@ -152,7 +152,7 @@ export interface IAgentImplementation {
     itemId: string,
     content: string | SendMessageInput,
   ): Promise<PendingSessionInputRecord>;
-  moveQueuedInput?(sessionId: string, itemId: string, toIndex: number): Promise<PendingSessionInputRecord[]>;
+  moveQueuedInput?(sessionId: string, itemId: string, toIndex: number): Promise<Array<PendingSessionInputRecord>>;
   convertPendingInputToSteer?(sessionId: string, itemId: string): Promise<PendingSessionInputRecord>;
   steerPendingInput?(sessionId: string, itemId: string): Promise<PendingSessionInputRecord>;
   deletePendingInput?(sessionId: string, itemId: string): Promise<void>;
@@ -162,7 +162,7 @@ export interface IAgentImplementation {
   cancelGeneration(sessionId: string): Promise<void>;
 
   /** Get all messages for a session, ordered by order_seq */
-  getMessages(sessionId: string): Promise<ChatMessageRecord[]>;
+  getMessages(sessionId: string): Promise<Array<ChatMessageRecord>>;
 
   /** Get a page of messages for a session, ordered by order_seq ASC */
   listMessagesPage?(
@@ -174,7 +174,7 @@ export interface IAgentImplementation {
   ): Promise<ChatMessagePageResult>;
 
   /** Get only message IDs for a session, ordered by order_seq */
-  getMessageIds(sessionId: string): Promise<string[]>;
+  getMessageIds(sessionId: string): Promise<Array<string>>;
 
   /** Get a single message by ID */
   getMessage(messageId: string): Promise<ChatMessageRecord | null>;
@@ -189,10 +189,14 @@ export interface IAgentImplementation {
   getTapeInfo?(sessionId: string): Promise<AgentTapeInfo>;
 
   /** Search append-only tape entries for this session */
-  searchTape?(sessionId: string, query: string, options?: AgentTapeSearchOptions): Promise<AgentTapeSearchResult[]>;
+  searchTape?(
+    sessionId: string,
+    query: string,
+    options?: AgentTapeSearchOptions,
+  ): Promise<Array<AgentTapeSearchResult>>;
 
   /** List recent anchors for this session tape */
-  listTapeAnchors?(sessionId: string, options?: AgentTapeAnchorsOptions): Promise<AgentTapeAnchorResult[]>;
+  listTapeAnchors?(sessionId: string, options?: AgentTapeAnchorsOptions): Promise<Array<AgentTapeAnchorResult>>;
 
   /** Write a handoff anchor to this session tape */
   handoffTape?(sessionId: string, name: string, state?: Record<string, unknown>): Promise<AgentTapeAnchorResult>;
@@ -252,8 +256,8 @@ export interface IAgentImplementation {
 
 export interface UserMessageContent {
   text: string;
-  files: MessageFile[];
-  links: string[];
+  files: Array<MessageFile>;
+  links: Array<string>;
   search: boolean;
   think: boolean;
 }
@@ -298,7 +302,7 @@ export interface SendMessageProvenance {
 
 export interface SendMessageInput {
   text: string;
-  files?: MessageFile[];
+  files?: Array<MessageFile>;
   provenance?: SendMessageProvenance;
 }
 
@@ -343,7 +347,7 @@ export interface ToolCallBlockData {
   name?: string;
   params?: string;
   response?: string;
-  imagePreviews?: ToolCallImagePreview[];
+  imagePreviews?: Array<ToolCallImagePreview>;
   server_name?: string;
   server_icons?: string;
   server_description?: string;
@@ -367,7 +371,7 @@ export interface AssistantMessageExtra {
   rememberable?: boolean;
   questionHeader?: string;
   questionText?: string;
-  questionOptions?: QuestionOption[] | string;
+  questionOptions?: Array<QuestionOption> | string;
   questionMultiple?: boolean;
   questionCustom?: boolean;
   questionResolution?: "asked" | "replied" | "rejected";
@@ -380,13 +384,13 @@ export interface AssistantMessageExtra {
   skillDraftStatus?: string;
   skillDraftError?: string;
   internalTool?: boolean;
-  plan_entries?: AgentPlanDisplayItem[];
+  plan_entries?: Array<AgentPlanDisplayItem>;
   plan_explanation?: string;
   plan_revision?: number;
   plan_updated_at?: string;
   subagentProgress?: string;
   subagentFinal?: string;
-  [key: string]: string | number | boolean | object[] | undefined;
+  [key: string]: string | number | boolean | Array<object> | undefined;
 }
 
 export interface AssistantMessageBlock {
@@ -409,7 +413,7 @@ export interface AssistantMessageBlock {
   extra?: AssistantMessageExtra;
   action_type?: "tool_call_permission" | "question_request" | "rate_limit" | "elicitation_request";
   file_changes?: {
-    files: TurnFileChange[];
+    files: Array<TurnFileChange>;
   };
 }
 
@@ -451,7 +455,7 @@ export interface MessagePageCursor {
 }
 
 export interface ChatMessagePageResult {
-  messages: ChatMessageRecord[];
+  messages: Array<ChatMessageRecord>;
   nextCursor: MessagePageCursor | null;
   hasMore: boolean;
 }
@@ -511,9 +515,9 @@ export interface UsageDashboardData {
   recordingStartedAt: number | null;
   backfillStatus: UsageStatsBackfillStatus;
   summary: UsageDashboardSummary;
-  calendar: UsageDashboardCalendarDay[];
-  providerBreakdown: UsageDashboardBreakdownItem[];
-  modelBreakdown: UsageDashboardBreakdownItem[];
+  calendar: Array<UsageDashboardCalendarDay>;
+  providerBreakdown: Array<UsageDashboardBreakdownItem>;
+  modelBreakdown: Array<UsageDashboardBreakdownItem>;
 }
 
 export interface MessageTraceRecord {
@@ -605,13 +609,13 @@ export interface ArgosAgentConfig {
   defaultProjectPath?: string | null;
   systemPrompt?: string;
   permissionMode?: PermissionMode;
-  disabledAgentTools?: string[];
-  enabledMcpServerIds?: string[] | null;
-  enabledPluginIds?: string[];
-  enabledSkillNames?: string[];
+  disabledAgentTools?: Array<string>;
+  enabledMcpServerIds?: Array<string> | null;
+  enabledPluginIds?: Array<string>;
+  enabledSkillNames?: Array<string>;
   orchestrationEnabled?: boolean;
   subagentEnabled?: boolean;
-  subagents?: ArgosSubagentSlot[];
+  subagents?: Array<ArgosSubagentSlot>;
   autoCompactionEnabled?: boolean;
   autoCompactionTriggerThreshold?: number;
   autoCompactionRetainRecentPairs?: number;
@@ -733,7 +737,7 @@ export interface AgentTransferImpact {
   emptyDrafts: number;
   movableSessions: number;
   blockedSessions: number;
-  samples: AgentTransferImpactSample[];
+  samples: Array<AgentTransferImpactSample>;
 }
 
 export interface SessionPageCursor {
@@ -742,7 +746,7 @@ export interface SessionPageCursor {
 }
 
 export interface SessionLightweightListResult {
-  items: SessionListItem[];
+  items: Array<SessionListItem>;
   nextCursor: SessionPageCursor | null;
   hasMore: boolean;
 }
@@ -751,7 +755,7 @@ export interface StartupBootstrapShell {
   startupRunId: string;
   activeSessionId: string | null;
   activeSession?: SessionListItem | null;
-  agents: AgentBootstrapItem[];
+  agents: Array<AgentBootstrapItem>;
   defaultProjectPath: string | null;
 }
 
@@ -774,7 +778,7 @@ export type ToolInteractionResponse =
   | {
       kind: "elicitation";
       action: "accept" | "decline" | "cancel";
-      content?: Record<string, string | number | boolean | string[]>;
+      content?: Record<string, string | number | boolean | Array<string>>;
     };
 
 export interface ToolInteractionResult {
@@ -786,13 +790,13 @@ export interface ToolInteractionResult {
 export interface CreateSessionInput {
   agentId: string;
   message: string;
-  files?: MessageFile[];
+  files?: Array<MessageFile>;
   projectDir?: string;
   providerId?: string;
   modelId?: string;
   permissionMode?: PermissionMode;
-  activeSkills?: string[];
-  disabledAgentTools?: string[];
+  activeSkills?: Array<string>;
+  disabledAgentTools?: Array<string>;
   subagentEnabled?: boolean;
   generationSettings?: Partial<SessionGenerationSettings>;
   planMode?: boolean;
@@ -808,8 +812,8 @@ export interface CreateDetachedSessionInput {
   providerId?: string;
   modelId?: string;
   permissionMode?: PermissionMode;
-  activeSkills?: string[];
-  disabledAgentTools?: string[];
+  activeSkills?: Array<string>;
+  disabledAgentTools?: Array<string>;
   subagentEnabled?: boolean;
   generationSettings?: Partial<SessionGenerationSettings>;
 }

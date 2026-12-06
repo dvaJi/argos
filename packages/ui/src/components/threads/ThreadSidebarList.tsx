@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useSelector } from "@tanstack/react-store";
 import { useNavigate } from "@tanstack/react-router";
-import { useSessionStore, type UISession } from "#/stores/ui/session";
+import { useSessionStore } from "#/stores/ui/session";
+import type { UISession } from "#/stores/ui/session";
 import { Input } from "#shadcn/components/ui/input";
 import {
   lifecycleContext,
@@ -14,8 +15,8 @@ import {
   threadSidebarStore,
   unsettleSession,
   unsnoozeSession,
-  type ThreadShelf,
 } from "#/stores/ui/threadSidebar";
+import type { ThreadShelf } from "#/stores/ui/threadSidebar";
 import { isSnoozePending } from "#/stores/ui/threadSidebarState";
 import { agentStore } from "#/stores/ui/agent";
 import { useWorkspaceStore } from "#/stores/ui/workspace";
@@ -30,9 +31,8 @@ import {
   returnAt,
   snoozeWokeAt,
   visibleShelfRows,
-  type ThreadSectionId,
-  type ThreadSections,
 } from "./threadSidebarLogic";
+import type { ThreadSectionId, ThreadSections } from "./threadSidebarLogic";
 import ThreadSection from "./ThreadSection";
 import ThreadSidebarRow from "./ThreadSidebarRow";
 import DeleteConversationDialog from "../DeleteConversationDialog";
@@ -66,7 +66,7 @@ interface ThreadSidebarListProps {
   /** Alt/⌘+1..9 badge label for a session id, or null while badges are hidden. */
   getShortcutBadge?: (sessionId: string) => string | null;
   /** Publishes the rendered row order so the shell derives shortcut targets from exactly what is visible. */
-  onVisibleRowsChange?: (rows: UISession[]) => void;
+  onVisibleRowsChange?: (rows: Array<UISession>) => void;
 }
 
 const SECTION_ORDER = ["pinned", "working", "active", "snoozed", "settled"] as const;
@@ -111,14 +111,20 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
 
   useEffect(() => {
     return () => {
-      if (scrollFrameRef.current !== null) window.cancelAnimationFrame(scrollFrameRef.current);
-      if (actionErrorTimerRef.current !== null) window.clearTimeout(actionErrorTimerRef.current);
+      if (scrollFrameRef.current !== null) {
+        window.cancelAnimationFrame(scrollFrameRef.current);
+      }
+      if (actionErrorTimerRef.current !== null) {
+        window.clearTimeout(actionErrorTimerRef.current);
+      }
     };
   }, []);
 
   const reportActionError = useCallback((message: string) => {
     setActionError(message);
-    if (actionErrorTimerRef.current !== null) window.clearTimeout(actionErrorTimerRef.current);
+    if (actionErrorTimerRef.current !== null) {
+      window.clearTimeout(actionErrorTimerRef.current);
+    }
     actionErrorTimerRef.current = window.setTimeout(() => {
       setActionError(null);
       actionErrorTimerRef.current = null;
@@ -130,8 +136,10 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
 
   const searching = searchQuery.trim().length > 0;
   const filtered: ThreadSections = useMemo(() => {
-    if (!searching) return sections;
-    const byTitle = (rows: UISession[]) => filterByTitle(rows, searchQuery);
+    if (!searching) {
+      return sections;
+    }
+    const byTitle = (rows: Array<UISession>) => filterByTitle(rows, searchQuery);
     return {
       pinned: byTitle(sections.pinned),
       active: byTitle(sections.active),
@@ -145,12 +153,14 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
   // shelf still renders the open thread (t3code routeThreadOnly). The settled
   // shelf pages, but the open thread is always included.
   const rendered = useMemo(() => {
-    const shelf = (rows: UISession[], id: ThreadShelf) =>
+    const shelf = (rows: Array<UISession>, id: ThreadShelf) =>
       visibleShelfRows(rows, searching || lifecycle.shelfExpanded[id], activeSessionId);
     const settledPage = searching ? filtered.settled : filtered.settled.slice(0, settledVisibleCount);
     if (activeSessionId && !settledPage.some((session) => session.id === activeSessionId)) {
       const open = filtered.settled.find((session) => session.id === activeSessionId);
-      if (open) settledPage.push(open);
+      if (open) {
+        settledPage.push(open);
+      }
     }
     return {
       pinned: filtered.pinned,
@@ -169,7 +179,9 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
   const sectionById = useMemo(() => {
     const map = new Map<string, ThreadSectionId>();
     for (const id of SECTION_ORDER) {
-      for (const session of sections[id]) map.set(session.id, id);
+      for (const session of sections[id]) {
+        map.set(session.id, id);
+      }
     }
     return map;
   }, [sections]);
@@ -192,7 +204,9 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
   }, [renderedDirsKey]);
 
   useEffect(() => {
-    if (navIndex < 0) return;
+    if (navIndex < 0) {
+      return;
+    }
     listRef.current?.querySelector('[data-nav-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [navIndex]);
 
@@ -208,16 +222,24 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
       return;
     }
     const element = listRef.current;
-    if (element && element.scrollHeight <= element.clientHeight) void sessionStore.loadNextPage();
+    if (element && element.scrollHeight <= element.clientHeight) {
+      void sessionStore.loadNextPage();
+    }
   });
 
   const handleListScroll = useCallback(() => {
-    if (scrollFrameRef.current !== null) return;
+    if (scrollFrameRef.current !== null) {
+      return;
+    }
     scrollFrameRef.current = window.requestAnimationFrame(() => {
       scrollFrameRef.current = null;
       const element = listRef.current;
-      if (!element || sessionStore.loadingMore || !sessionStore.hasMore) return;
-      if (element.scrollHeight - element.scrollTop - element.clientHeight <= 96) void sessionStore.loadNextPage();
+      if (!element || sessionStore.loadingMore || !sessionStore.hasMore) {
+        return;
+      }
+      if (element.scrollHeight - element.scrollTop - element.clientHeight <= 96) {
+        void sessionStore.loadNextPage();
+      }
     });
   }, [sessionStore]);
 
@@ -282,7 +304,9 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
       parkAndAdvance(session, () => {
         settleSession(session.id);
         // Settle beats pin (t3code clears pinnedAt on settle).
-        if (session.isPinned) void sessionStore.toggleSessionPinned(session.id, false);
+        if (session.isPinned) {
+          void sessionStore.toggleSessionPinned(session.id, false);
+        }
       }),
     [parkAndAdvance, sessionStore],
   );
@@ -308,8 +332,12 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
       if (pinning) {
         // Pinning promotes a parked thread (t3code thread.pin).
         const section = sectionByIdRef.current.get(session.id);
-        if (section === "settled") unsettleSession(session.id);
-        if (section === "snoozed") unsnoozeSession(session.id);
+        if (section === "settled") {
+          unsettleSession(session.id);
+        }
+        if (section === "snoozed") {
+          unsnoozeSession(session.id);
+        }
       }
       void sessionStore.toggleSessionPinned(session.id, pinning);
     },
@@ -333,7 +361,9 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
         projectSettingsStore.state.checkoutByKey,
         projectSettingsStore.state.byKey,
       );
-      if (!identity) return;
+      if (!identity) {
+        return;
+      }
       setProjectSettingsFocus(identity.path);
       void navigate({ to: "/settings/projects" });
     },
@@ -342,7 +372,9 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
   const handleDeleteConfirm = useCallback(() => {
     const target = deleteTarget;
     setDeleteTarget(null);
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     void (async () => {
       try {
         await sessionStore.deleteSession(target.id);
@@ -353,7 +385,7 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
     })();
   }, [deleteTarget, sessionStore, reportActionError]);
 
-  const renderRows = (rows: UISession[], section: ThreadSectionId) => (
+  const renderRows = (rows: Array<UISession>, section: ThreadSectionId) => (
     <ul className="flex flex-col gap-px">
       {rows.map((session) => {
         const snooze = lifecycle.snoozeById[session.id];
@@ -441,7 +473,9 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
                 } else if (event.key === "Enter") {
                   event.preventDefault();
                   const target = navIndex >= 0 ? flatRows[navIndex] : flatRows[0];
-                  if (target) handleSelect(target);
+                  if (target) {
+                    handleSelect(target);
+                  }
                 } else if (event.key === "Escape") {
                   event.preventDefault();
                   applySearchQuery("");
@@ -509,7 +543,9 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
           <>
             {SECTION_ORDER.map((id) => {
               if (id === "pinned") {
-                if (rendered.pinned.length === 0) return null;
+                if (rendered.pinned.length === 0) {
+                  return null;
+                }
                 return (
                   <section key={id} aria-label="Pinned threads" data-testid="thread-sidebar-pinned">
                     {renderRows(rendered.pinned, id)}
@@ -531,7 +567,9 @@ export default function ThreadSidebarList({ getShortcutBadge, onVisibleRowsChang
                 );
               }
               const count = filtered[id].length;
-              if (count === 0) return null;
+              if (count === 0) {
+                return null;
+              }
               return (
                 <ThreadSection
                   key={id}

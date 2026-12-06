@@ -17,8 +17,12 @@ const parseVideoDataUri = (
   mimeType: string;
 } | null => {
   const match = value.match(/^data:([^;]+);base64,(.*)$/);
-  if (!match?.[1] || !match?.[2]) return null;
-  if (!match[1].startsWith("video/")) return null;
+  if (!match?.[1] || !match?.[2]) {
+    return null;
+  }
+  if (!match[1].startsWith("video/")) {
+    return null;
+  }
   return {
     data: match[2],
     mimeType: match[1],
@@ -26,7 +30,9 @@ const parseVideoDataUri = (
 };
 const normalizeVideoData = (rawData: string, mimeType?: string) => {
   const trimmed = rawData.trim();
-  if (!trimmed) return null;
+  if (!trimmed) {
+    return null;
+  }
   if (trimmed.startsWith("imgcache://") || trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
     return {
       data: trimmed,
@@ -34,7 +40,9 @@ const normalizeVideoData = (rawData: string, mimeType?: string) => {
     };
   }
   const parsed = parseVideoDataUri(trimmed);
-  if (parsed) return parsed;
+  if (parsed) {
+    return parsed;
+  }
   return {
     data: trimmed,
     mimeType: mimeType?.trim() || "video/mp4",
@@ -59,7 +67,9 @@ export const MessageBlockVideo: React.FC<MessageBlockVideoProps> = ({ block }) =
     return null;
   })();
   const videoSrc = (() => {
-    if (!resolvedVideoData) return "";
+    if (!resolvedVideoData) {
+      return "";
+    }
     const raw = resolvedVideoData.data;
     if (raw.startsWith("imgcache://") || raw.startsWith("http://") || raw.startsWith("https://")) {
       return raw;

@@ -23,7 +23,7 @@ export interface RichSpan {
 @Android({ language: "kotlin", implementation: { className: "HybridRichText" } })
 export declare class RichText extends View {
   public constructor();
-  spans: RichSpan[];
+  spans: Array<RichSpan>;
   /** Text color as 0xRRGGBBAA. */
   color: number;
   linkColor: number;

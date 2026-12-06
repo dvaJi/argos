@@ -1,9 +1,9 @@
-import { IDevicePresenter, DeviceInfo, MemoryInfo, DiskInfo } from "@argos/shared/presenter";
-import os from "os";
-import { exec } from "child_process";
-import { promisify } from "util";
-import fs from "fs";
-import path from "path";
+import type { IDevicePresenter, DeviceInfo, MemoryInfo, DiskInfo } from "@argos/shared/presenter";
+import os from "node:os";
+import { exec } from "node:child_process";
+import { promisify } from "node:util";
+import fs from "node:fs";
+import path from "node:path";
 import { app, dialog } from "electron";
 import { nanoid } from "nanoid";
 import axios from "axios";
@@ -71,8 +71,8 @@ export class DevicePresenter implements IDevicePresenter {
 
     if (platform === "win32") {
       osVersionMetadata = [
-        { name: "Windows 11", build: 22000 },
-        { name: "Windows 10", build: 10240 },
+        { name: "Windows 11", build: 22_000 },
+        { name: "Windows 10", build: 10_240 },
         { name: "Windows 8.1", build: 9600 },
         { name: "Windows 8", build: 9200 },
       ];
@@ -139,7 +139,7 @@ export class DevicePresenter implements IDevicePresenter {
 
       lines.forEach((line) => {
         const [freeSpace, size] = line.trim().split(/\s+/).map(Number);
-        if (!isNaN(freeSpace) && !isNaN(size)) {
+        if (!Number.isNaN(Number(freeSpace)) && !Number.isNaN(Number(size))) {
           free += freeSpace;
           total += size;
         }
@@ -157,9 +157,9 @@ export class DevicePresenter implements IDevicePresenter {
       const [, total, , used, free] = line.split(/\s+/);
 
       return {
-        total: parseInt(total) * 1024,
-        free: parseInt(free) * 1024,
-        used: parseInt(used) * 1024,
+        total: Number.parseInt(total) * 1024,
+        free: Number.parseInt(free) * 1024,
+        used: Number.parseInt(used) * 1024,
       };
     }
   }
@@ -211,9 +211,9 @@ export class DevicePresenter implements IDevicePresenter {
       // Download image using axios
       const response = await axios({
         method: "get",
-        url: url,
+        url,
         responseType: "arraybuffer",
-        timeout: 10000, // 10s timeout
+        timeout: 10_000, // 10s timeout
       });
 
       // Handle string or string[] content-type headers consistently.
@@ -301,9 +301,9 @@ export class DevicePresenter implements IDevicePresenter {
           app.relaunch();
           app.exit();
           resolve();
-        } catch (err) {
+        } catch (error) {
           log.error("softReset failed");
-          reject(err);
+          reject(error);
           return;
         }
       }
@@ -458,7 +458,7 @@ export class DevicePresenter implements IDevicePresenter {
    * Select directory
    * @returns Returns selected directory path, or null if user cancels
    */
-  async selectDirectory(): Promise<{ canceled: boolean; filePaths: string[] }> {
+  async selectDirectory(): Promise<{ canceled: boolean; filePaths: Array<string> }> {
     return dialog.showOpenDialog({
       properties: ["openDirectory", "createDirectory"],
     });
@@ -470,10 +470,10 @@ export class DevicePresenter implements IDevicePresenter {
    * @returns Returns selected file paths, or empty array if user cancels
    */
   async selectFiles(options?: {
-    filters?: { name: string; extensions: string[] }[];
+    filters?: Array<{ name: string; extensions: Array<string> }>;
     multiple?: boolean;
-  }): Promise<{ canceled: boolean; filePaths: string[] }> {
-    const properties: ("openFile" | "multiSelections")[] = ["openFile"];
+  }): Promise<{ canceled: boolean; filePaths: Array<string> }> {
+    const properties: Array<"openFile" | "multiSelections"> = ["openFile"];
     if (options?.multiple) {
       properties.push("multiSelections");
     }
@@ -502,7 +502,7 @@ export class DevicePresenter implements IDevicePresenter {
     try {
       log.info("Sanitizing SVG content, length:", svgContent.length);
       // Debug: Show first 100 characters of SVG
-      log.info("SVG preview:", svgContent.substring(0, 100) + "...");
+      log.info("SVG preview:", svgContent.slice(0, 100) + "...");
 
       // Process content with SVG sanitizer
       const sanitizedContent = svgSanitizer.sanitize(svgContent);

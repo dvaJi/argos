@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type {
   Agent,
   AgentTapeAnchorResult,
@@ -68,7 +69,7 @@ type AgentTransferTargetContext = {
   projectDir: string | null;
   permissionMode: PermissionMode;
   generationSettings?: Partial<SessionGenerationSettings>;
-  disabledAgentTools: string[];
+  disabledAgentTools: Array<string>;
   subagentEnabled: boolean;
 };
 
@@ -266,12 +267,12 @@ export class AgentSessionPresenter {
             source: "send",
             projectDir,
           })
-          .catch((err) => {
-            console.error("[AgentSessionPresenter] queuePendingInput failed:", err);
+          .catch((error) => {
+            console.error("[AgentSessionPresenter] queuePendingInput failed:", error);
           });
       } else {
-        agent.processMessage(sessionId, normalizedInput, { projectDir }).catch((err) => {
-          console.error("[AgentSessionPresenter] processMessage failed:", err);
+        agent.processMessage(sessionId, normalizedInput, { projectDir }).catch((error) => {
+          console.error("[AgentSessionPresenter] processMessage failed:", error);
         });
       }
     }
@@ -380,8 +381,8 @@ export class AgentSessionPresenter {
     modelId: string;
     permissionMode: PermissionMode;
     generationSettings?: Partial<SessionGenerationSettings>;
-    disabledAgentTools?: string[];
-    activeSkills?: string[];
+    disabledAgentTools?: Array<string>;
+    activeSkills?: Array<string>;
   }): Promise<SessionWithState> {
     const parentSessionId = input.parentSessionId?.trim();
     if (!parentSessionId) {
@@ -534,7 +535,9 @@ export class AgentSessionPresenter {
 
   async sendMessage(sessionId: string, content: string | SendMessageInput): Promise<MessageStartResult> {
     let session = this.sessionManager.get(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
     const wasDraft = session.isDraft;
     const normalizedInput = this.normalizeSendMessageInput(content);
 
@@ -546,7 +549,9 @@ export class AgentSessionPresenter {
         reason: "updated",
       });
       session = this.sessionManager.get(sessionId);
-      if (!session) throw new Error(`Session not found: ${sessionId}`);
+      if (!session) {
+        throw new Error(`Session not found: ${sessionId}`);
+      }
     }
 
     const agent = await this.resolveAgentImplementation(session.agentId);
@@ -585,7 +590,9 @@ export class AgentSessionPresenter {
 
   async steerActiveTurn(sessionId: string, content: string | SendMessageInput): Promise<void> {
     let session = this.sessionManager.get(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
     const normalizedInput = this.normalizeSendMessageInput(content);
 
     if (session.isDraft) {
@@ -596,7 +603,9 @@ export class AgentSessionPresenter {
         reason: "updated",
       });
       session = this.sessionManager.get(sessionId);
-      if (!session) throw new Error(`Session not found: ${sessionId}`);
+      if (!session) {
+        throw new Error(`Session not found: ${sessionId}`);
+      }
     }
 
     const agent = await this.resolveAgentImplementation(session.agentId);
@@ -828,9 +837,9 @@ export class AgentSessionPresenter {
     projectDir?: string;
     includeSubagents?: boolean;
     parentSessionId?: string;
-  }): Promise<SessionWithState[]> {
+  }): Promise<Array<SessionWithState>> {
     const records = this.sessionManager.list(filters);
-    const enriched: SessionWithState[] = [];
+    const enriched: Array<SessionWithState> = [];
 
     for (const record of records) {
       const session = await this.tryBuildSessionWithState(record, "list");
@@ -873,8 +882,15 @@ export class AgentSessionPresenter {
     };
   }
 
-  async getLightweightSessionsByIds(sessionIds: string[]): Promise<SessionListItem[]> {
-    const dedupedIds = Array.from(new Set(sessionIds.map((sessionId) => sessionId.trim()).filter(Boolean)));
+  async getLightweightSessionsByIds(sessionIds: Array<string>): Promise<Array<SessionListItem>> {
+    const dedupedIds = Array.from(
+      new Set(
+        sessionIds.flatMap((sessionId) => {
+          const trimmed = sessionId.trim();
+          return trimmed ? [trimmed] : [];
+        }),
+      ),
+    );
     return this.dedupeAndSortSessionListItems(
       this.sessionManager.getMany(dedupedIds).map((record) => this.mapSessionRecordToListItem(record)),
     );
@@ -882,13 +898,17 @@ export class AgentSessionPresenter {
 
   async getSession(sessionId: string): Promise<SessionWithState | null> {
     const record = this.sessionManager.get(sessionId);
-    if (!record) return null;
+    if (!record) {
+      return null;
+    }
     return await this.tryBuildSessionWithState(record);
   }
 
-  async getMessages(sessionId: string): Promise<ChatMessageRecord[]> {
+  async getMessages(sessionId: string): Promise<Array<ChatMessageRecord>> {
     const session = this.sessionManager.get(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
     const agent = await this.resolveAgentImplementation(session.agentId);
     return agent.getMessages(sessionId);
   }
@@ -936,7 +956,7 @@ export class AgentSessionPresenter {
     };
   }
 
-  async searchHistory(query: string, options?: HistorySearchOptions): Promise<HistorySearchHit[]> {
+  async searchHistory(query: string, options?: HistorySearchOptions): Promise<Array<HistorySearchHit>> {
     if (this.daemonSessionQueryPort) {
       return await this.daemonSessionQueryPort.searchHistory(query, options);
     }
@@ -1006,7 +1026,7 @@ export class AgentSessionPresenter {
     sessionId: string,
     query: string,
     options?: AgentTapeSearchOptions,
-  ): Promise<AgentTapeSearchResult[]> {
+  ): Promise<Array<AgentTapeSearchResult>> {
     const session = this.sessionManager.get(sessionId);
     if (!session) {
       throw new Error(`Session not found: ${sessionId}`);
@@ -1020,7 +1040,7 @@ export class AgentSessionPresenter {
     return await agent.searchTape(sessionId, query, options);
   }
 
-  async listTapeAnchors(sessionId: string, options?: AgentTapeAnchorsOptions): Promise<AgentTapeAnchorResult[]> {
+  async listTapeAnchors(sessionId: string, options?: AgentTapeAnchorsOptions): Promise<Array<AgentTapeAnchorResult>> {
     const session = this.sessionManager.get(sessionId);
     if (!session) {
       throw new Error(`Session not found: ${sessionId}`);
@@ -1104,7 +1124,7 @@ export class AgentSessionPresenter {
     await agent.discardSubagentTape(parentSessionId, childSessionId, meta);
   }
 
-  async getSearchResults(messageId: string, searchId?: string): Promise<SearchResult[]> {
+  async getSearchResults(messageId: string, searchId?: string): Promise<Array<SearchResult>> {
     if (this.daemonSessionQueryPort) {
       return await this.daemonSessionQueryPort.getSearchResults(messageId, searchId);
     }
@@ -1113,7 +1133,7 @@ export class AgentSessionPresenter {
     return [];
   }
 
-  async listMessageTraces(messageId: string): Promise<MessageTraceRecord[]> {
+  async listMessageTraces(messageId: string): Promise<Array<MessageTraceRecord>> {
     if (this.daemonSessionQueryPort) {
       return await this.daemonSessionQueryPort.listMessageTraces(messageId);
     }
@@ -1121,7 +1141,7 @@ export class AgentSessionPresenter {
     return [];
   }
 
-  async getViewManifests(sessionId: string): Promise<ArgosTapeViewManifestRecord[]> {
+  async getViewManifests(sessionId: string): Promise<Array<ArgosTapeViewManifestRecord>> {
     if (this.daemonSessionQueryPort) {
       return await this.daemonSessionQueryPort.getViewManifests(sessionId);
     }
@@ -1129,7 +1149,7 @@ export class AgentSessionPresenter {
     return [];
   }
 
-  async getViewLineage(sessionId: string): Promise<ArgosTapeViewManifestRecord[]> {
+  async getViewLineage(sessionId: string): Promise<Array<ArgosTapeViewManifestRecord>> {
     if (this.daemonSessionQueryPort) {
       return await this.daemonSessionQueryPort.getViewLineage(sessionId);
     }
@@ -1139,13 +1159,17 @@ export class AgentSessionPresenter {
 
   async getMessageTraceCount(messageId: string): Promise<number> {
     const normalizedMessageId = messageId?.trim();
-    if (!normalizedMessageId) return 0;
+    if (!normalizedMessageId) {
+      return 0;
+    }
     return 0;
   }
 
-  async getMessageIds(sessionId: string): Promise<string[]> {
+  async getMessageIds(sessionId: string): Promise<Array<string>> {
     const session = this.sessionManager.get(sessionId);
-    if (!session) throw new Error(`Session not found: ${sessionId}`);
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
     const agent = await this.resolveAgentImplementation(session.agentId);
     return agent.getMessageIds(sessionId);
   }
@@ -1221,7 +1245,9 @@ export class AgentSessionPresenter {
 
   async getActiveSession(webContentsId: number): Promise<SessionWithState | null> {
     const sessionId = this.sessionManager.getActiveSessionId(webContentsId);
-    if (!sessionId) return null;
+    if (!sessionId) {
+      return null;
+    }
     const session = await this.getSession(sessionId);
     if (!session) {
       this.sessionManager.unbindWindow(webContentsId);
@@ -1233,7 +1259,7 @@ export class AgentSessionPresenter {
     return this.sessionManager.getActiveSessionId(webContentsId);
   }
 
-  async getAgents(): Promise<Agent[]> {
+  async getAgents(): Promise<Array<Agent>> {
     const [agents, acpEnabled] = await Promise.all([
       this.configPresenter.listAgents(),
       this.configPresenter.getAcpEnabled(),
@@ -1325,7 +1351,7 @@ export class AgentSessionPresenter {
       agentId: normalizedAgentId,
       includeSubagents: true,
     });
-    const samples: AgentTransferImpactSample[] = [];
+    const samples: Array<AgentTransferImpactSample> = [];
     let emptyDrafts = 0;
     let movableSessions = 0;
     let blockedSessions = 0;
@@ -1369,7 +1395,7 @@ export class AgentSessionPresenter {
   async moveAgentSessions(
     fromAgentId: string,
     toAgentId: string,
-  ): Promise<{ movedSessionIds: string[]; deletedSessionIds: string[] }> {
+  ): Promise<{ movedSessionIds: Array<string>; deletedSessionIds: Array<string> }> {
     if (this.daemonSessionActionPort) {
       return await this.daemonSessionActionPort.moveAgentSessions(fromAgentId, toAgentId);
     }
@@ -1388,10 +1414,10 @@ export class AgentSessionPresenter {
       agentId: sourceAgentId,
       includeSubagents: true,
     });
-    const transferSessionIds: string[] = [];
-    const emptyDraftSessionIds: string[] = [];
-    const movedSessionIds: string[] = [];
-    const deletedSessionIds: string[] = [];
+    const transferSessionIds: Array<string> = [];
+    const emptyDraftSessionIds: Array<string> = [];
+    const movedSessionIds: Array<string> = [];
+    const deletedSessionIds: Array<string> = [];
     const deletedSessionIdSet = new Set<string>();
 
     for (const session of sessions) {
@@ -1472,7 +1498,7 @@ export class AgentSessionPresenter {
     return { movedSessionIds, deletedSessionIds };
   }
 
-  async deleteAgentSessions(agentId: string): Promise<string[]> {
+  async deleteAgentSessions(agentId: string): Promise<Array<string>> {
     if (this.daemonSessionActionPort) {
       return await this.daemonSessionActionPort.deleteAgentSessions(agentId);
     }
@@ -1486,7 +1512,7 @@ export class AgentSessionPresenter {
       agentId: normalizedAgentId,
       includeSubagents: true,
     });
-    const deletedSessionIds: string[] = [];
+    const deletedSessionIds: Array<string> = [];
     const deletedSessionIdSet = new Set<string>();
 
     for (const session of sessions) {
@@ -1530,7 +1556,9 @@ export class AgentSessionPresenter {
 
   async cancelGeneration(sessionId: string): Promise<void> {
     const session = this.sessionManager.get(sessionId);
-    if (!session) return;
+    if (!session) {
+      return;
+    }
     const agent = await this.resolveAgentImplementation(session.agentId);
     await agent.cancelGeneration(sessionId);
   }
@@ -1564,7 +1592,9 @@ export class AgentSessionPresenter {
     }>
   > {
     const session = this.sessionManager.get(sessionId);
-    if (!session) return [];
+    if (!session) {
+      return [];
+    }
     if (!(await this.isAcpBackedSession(sessionId, session.agentId))) {
       return [];
     }
@@ -1756,7 +1786,7 @@ export class AgentSessionPresenter {
     return await agent.getGenerationSettings(sessionId);
   }
 
-  async getSessionDisabledAgentTools(sessionId: string): Promise<string[]> {
+  async getSessionDisabledAgentTools(sessionId: string): Promise<Array<string>> {
     const session = this.sessionManager.get(sessionId);
     if (!session) {
       throw new Error(`Session not found: ${sessionId}`);
@@ -1765,7 +1795,7 @@ export class AgentSessionPresenter {
     return this.sessionManager.getDisabledAgentTools(sessionId);
   }
 
-  async updateSessionDisabledAgentTools(sessionId: string, disabledAgentTools: string[]): Promise<string[]> {
+  async updateSessionDisabledAgentTools(sessionId: string, disabledAgentTools: Array<string>): Promise<Array<string>> {
     const session = this.sessionManager.get(sessionId);
     if (!session) {
       throw new Error(`Session not found: ${sessionId}`);
@@ -1808,16 +1838,24 @@ export class AgentSessionPresenter {
   ): Promise<void> {
     try {
       const settled = await this.waitForSessionIdle(sessionId);
-      if (!settled) return;
+      if (!settled) {
+        return;
+      }
 
       const currentSession = this.sessionManager.get(sessionId);
-      if (!currentSession) return;
-      if (currentSession.title !== initialTitle) return;
+      if (!currentSession) {
+        return;
+      }
+      if (currentSession.title !== initialTitle) {
+        return;
+      }
 
       const agent = await this.resolveAgentImplementation(currentSession.agentId);
       const records = await agent.getMessages(sessionId);
       const titleMessages = this.buildTitleMessages(records);
-      if (titleMessages.length === 0) return;
+      if (titleMessages.length === 0) {
+        return;
+      }
 
       const assistantSelection = await this.resolveAssistantModelSelection(
         currentSession.agentId,
@@ -1832,16 +1870,24 @@ export class AgentSessionPresenter {
         generatedTitle = await this.generateTitleWithProvider(titleMessages, preferredProviderId, preferredModelId);
       } catch (error) {
         const shouldFallback = preferredProviderId !== fallbackProviderId || preferredModelId !== fallbackModelId;
-        if (!shouldFallback) throw error;
+        if (!shouldFallback) {
+          throw error;
+        }
         generatedTitle = await this.generateTitleWithProvider(titleMessages, fallbackProviderId, fallbackModelId);
       }
 
       const normalized = this.normalizeGeneratedTitle(generatedTitle);
-      if (!normalized || normalized === initialTitle) return;
+      if (!normalized || normalized === initialTitle) {
+        return;
+      }
 
       const latest = this.sessionManager.get(sessionId);
-      if (!latest) return;
-      if (latest.title !== initialTitle) return;
+      if (!latest) {
+        return;
+      }
+      if (latest.title !== initialTitle) {
+        return;
+      }
 
       this.sessionManager.update(sessionId, { title: normalized });
       this.emitSessionListUpdated({
@@ -1855,7 +1901,7 @@ export class AgentSessionPresenter {
 
   private emitSessionListUpdated(
     options: {
-      sessionIds?: string[];
+      sessionIds?: Array<string>;
       reason?: "created" | "updated" | "deleted" | "list-refreshed";
       activeSessionId?: string | null;
       webContentsId?: number;
@@ -1877,20 +1923,28 @@ export class AgentSessionPresenter {
   }
 
   private async waitForSessionIdle(sessionId: string): Promise<boolean> {
-    const MAX_WAIT_MS = 30000;
+    const MAX_WAIT_MS = 30_000;
     const POLL_MS = 250;
     const startedAt = Date.now();
     const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
     while (Date.now() - startedAt < MAX_WAIT_MS) {
       const session = this.sessionManager.get(sessionId);
-      if (!session) return false;
+      if (!session) {
+        return false;
+      }
 
       const agent = await this.resolveAgentImplementation(session.agentId);
       const state = await agent.getSessionState(sessionId);
-      if (!state) return false;
-      if (state.status === "idle" || state.status === "done" || state.status === "blocked") return true;
-      if (state.status === "error") return false;
+      if (!state) {
+        return false;
+      }
+      if (state.status === "idle" || state.status === "done" || state.status === "blocked") {
+        return true;
+      }
+      if (state.status === "error") {
+        return false;
+      }
 
       await sleep(POLL_MS);
     }
@@ -1924,7 +1978,7 @@ export class AgentSessionPresenter {
     };
   }
 
-  private dedupeAndSortSessionListItems(items: SessionListItem[]): SessionListItem[] {
+  private dedupeAndSortSessionListItems(items: Array<SessionListItem>): Array<SessionListItem> {
     const sessionMap = new Map<string, SessionListItem>();
     for (const item of items) {
       sessionMap.set(item.id, item);
@@ -1968,7 +2022,7 @@ export class AgentSessionPresenter {
         `[AgentSessionPresenter] Skipping unavailable session id=${record.id} agent=${record.agentId}:`,
         error,
       );
-      return null as unknown as SessionWithState;
+      return unsafeCoerce<SessionWithState>(null);
     }
   }
 
@@ -2097,16 +2151,16 @@ export class AgentSessionPresenter {
     providerId: string;
     modelId: string;
     generationSettings?: Partial<SessionGenerationSettings>;
-    disabledAgentTools?: string[];
-    activeSkills?: string[];
+    disabledAgentTools?: Array<string>;
+    activeSkills?: Array<string>;
   }): Promise<{
     agentId: string;
     targetAgentId: string | null;
     providerId: string;
     modelId: string;
     generationSettings?: Partial<SessionGenerationSettings>;
-    disabledAgentTools: string[];
-    activeSkills: string[];
+    disabledAgentTools: Array<string>;
+    activeSkills: Array<string>;
   }> {
     const trimmedAgentId = input.agentId.trim();
     const resolvedAgentId = resolveAcpAgentAlias(trimmedAgentId);
@@ -2292,11 +2346,13 @@ export class AgentSessionPresenter {
     };
   }
 
-  private async deleteSessionInternal(sessionId: string): Promise<string[]> {
+  private async deleteSessionInternal(sessionId: string): Promise<Array<string>> {
     const session = this.sessionManager.get(sessionId);
-    if (!session) return [];
+    if (!session) {
+      return [];
+    }
 
-    const deletedSessionIds: string[] = [];
+    const deletedSessionIds: Array<string> = [];
 
     if (session.sessionKind === "regular") {
       const children = this.sessionManager.list({
@@ -2347,7 +2403,9 @@ export class AgentSessionPresenter {
   ): Promise<SessionRecord | null> {
     const candidates = this.sessionManager.list({ agentId, projectDir });
     for (const session of candidates) {
-      if (!session.isDraft) continue;
+      if (!session.isDraft) {
+        continue;
+      }
       const hasMessages = await this.hasSessionMessages(agent, session.id);
       if (!hasMessages) {
         return session;
@@ -2468,7 +2526,7 @@ export class AgentSessionPresenter {
   }
 
   private buildTitleMessages(
-    records: ChatMessageRecord[],
+    records: Array<ChatMessageRecord>,
   ): Array<{ role: "system" | "user" | "assistant"; content: string }> {
     const sorted = [...records].sort((a, b) => a.orderSeq - b.orderSeq);
     const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [];
@@ -2496,7 +2554,9 @@ export class AgentSessionPresenter {
   private extractUserText(content: string): string {
     try {
       const parsed = JSON.parse(content) as UserMessageContent | string;
-      if (typeof parsed === "string") return parsed.trim();
+      if (typeof parsed === "string") {
+        return parsed.trim();
+      }
       return typeof parsed.text === "string" ? parsed.text.trim() : "";
     } catch {
       return content.trim();
@@ -2505,9 +2565,13 @@ export class AgentSessionPresenter {
 
   private extractAssistantText(content: string): string {
     try {
-      const parsed = JSON.parse(content) as AssistantMessageBlock[] | string;
-      if (typeof parsed === "string") return parsed.trim();
-      if (!Array.isArray(parsed)) return "";
+      const parsed = JSON.parse(content) as Array<AssistantMessageBlock> | string;
+      if (typeof parsed === "string") {
+        return parsed.trim();
+      }
+      if (!Array.isArray(parsed)) {
+        return "";
+      }
       return parsed
         .filter((block) => block.type === "content")
         .map((block) => block.content)
@@ -2519,10 +2583,12 @@ export class AgentSessionPresenter {
   }
 
   private normalizeGeneratedTitle(rawTitle: string): string {
-    if (!rawTitle) return "";
-    let cleaned = rawTitle.replace(/<think>.*?<\/think>/gs, "").trim();
+    if (!rawTitle) {
+      return "";
+    }
+    let cleaned = rawTitle.replaceAll(/<think>.*?<\/think>/gs, "").trim();
     cleaned = cleaned.replace(/^<think>/, "").trim();
-    cleaned = cleaned.replace(/^["'`]+|["'`]+$/g, "").trim();
+    cleaned = cleaned.replaceAll(/^["'`]+|["'`]+$/g, "").trim();
     if (cleaned.length > 80) {
       cleaned = cleaned.slice(0, 80).trim();
     }
@@ -2646,33 +2712,39 @@ export class AgentSessionPresenter {
     return { text, files };
   }
 
-  private normalizeDisabledAgentTools(disabledAgentTools?: string[]): string[] {
+  private normalizeDisabledAgentTools(disabledAgentTools?: Array<string>): Array<string> {
     if (!Array.isArray(disabledAgentTools)) {
       return [];
     }
 
     return Array.from(
       new Set(
-        disabledAgentTools
-          .filter((item): item is string => typeof item === "string")
-          .map((item) => item.trim())
-          .map((item) => LEGACY_AGENT_TOOL_NAME_MAP[item] ?? item)
-          .filter((item) => Boolean(item) && !RETIRED_DEFAULT_AGENT_TOOLS.has(item)),
+        disabledAgentTools.flatMap((item) => {
+          if (typeof item !== "string") {
+            return [];
+          }
+          const trimmed = item.trim();
+          const mapped = LEGACY_AGENT_TOOL_NAME_MAP[trimmed] ?? trimmed;
+          return mapped && !RETIRED_DEFAULT_AGENT_TOOLS.has(mapped) ? [mapped] : [];
+        }),
       ),
     ).sort((left, right) => left.localeCompare(right));
   }
 
-  private normalizeActiveSkills(activeSkills?: string[]): string[] {
+  private normalizeActiveSkills(activeSkills?: Array<string>): Array<string> {
     if (!Array.isArray(activeSkills)) {
       return [];
     }
 
     return Array.from(
       new Set(
-        activeSkills
-          .filter((item): item is string => typeof item === "string")
-          .map((item) => item.trim())
-          .filter(Boolean),
+        activeSkills.flatMap((item) => {
+          if (typeof item !== "string") {
+            return [];
+          }
+          const trimmed = item.trim();
+          return trimmed ? [trimmed] : [];
+        }),
       ),
     );
   }

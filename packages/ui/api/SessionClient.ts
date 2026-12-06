@@ -137,7 +137,7 @@ export function createSessionClient(bridge: ArgosBridge = getArgosBridge()) {
     return await bridge.invoke(sessionsListLightweightRoute.name, input ?? {});
   }
 
-  async function getLightweightByIds(sessionIds: string[]) {
+  async function getLightweightByIds(sessionIds: Array<string>) {
     const result = await bridge.invoke(sessionsGetLightweightByIdsRoute.name, { sessionIds });
     return result.items;
   }
@@ -282,12 +282,12 @@ export function createSessionClient(bridge: ArgosBridge = getArgosBridge()) {
 
   async function getViewManifests(sessionId: string) {
     const result = await bridge.invoke(sessionsGetViewManifestsRoute.name, { sessionId });
-    return result.manifests as ArgosTapeViewManifestRecord[];
+    return result.manifests as Array<ArgosTapeViewManifestRecord>;
   }
 
   async function getViewLineage(sessionId: string) {
     const result = await bridge.invoke(sessionsGetViewLineageRoute.name, { sessionId });
-    return result.lineage as ArgosTapeViewManifestRecord[];
+    return result.lineage as Array<ArgosTapeViewManifestRecord>;
   }
 
   async function translateText(text: string, locale?: string, agentId?: string) {
@@ -457,7 +457,7 @@ export function createSessionClient(bridge: ArgosBridge = getArgosBridge()) {
     return result.disabledAgentTools;
   }
 
-  async function updateSessionDisabledAgentTools(sessionId: string, disabledAgentTools: string[]) {
+  async function updateSessionDisabledAgentTools(sessionId: string, disabledAgentTools: Array<string>) {
     const result = await bridge.invoke(sessionsUpdateDisabledAgentToolsRoute.name, {
       sessionId,
       disabledAgentTools,
@@ -478,7 +478,7 @@ export function createSessionClient(bridge: ArgosBridge = getArgosBridge()) {
 
   function onUpdated(
     listener: (payload: {
-      sessionIds: string[];
+      sessionIds: Array<string>;
       reason: "created" | "activated" | "deactivated" | "list-refreshed" | "updated" | "deleted";
       activeSessionId?: string | null;
       webContentsId?: number;

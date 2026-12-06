@@ -1,5 +1,5 @@
-import { IWindowPresenter, ITabPresenter } from "@argos/shared/presenter";
-import EventEmitter from "events";
+import type { IWindowPresenter, ITabPresenter } from "@argos/shared/presenter";
+import EventEmitter from "node:events";
 
 export enum SendTarget {
   ALL_WINDOWS = "all_windows",
@@ -16,11 +16,11 @@ export class EventBus extends EventEmitter {
   /**
    * Emit an event only to the main process
    */
-  sendToMain(eventName: string, ...args: unknown[]) {
+  sendToMain(eventName: string, ...args: Array<unknown>) {
     super.emit(eventName, ...args);
   }
 
-  sendToWindow(eventName: string, windowId: number, ...args: unknown[]) {
+  sendToWindow(eventName: string, windowId: number, ...args: Array<unknown>) {
     if (!this.windowPresenter) {
       console.warn("WindowPresenter not available, cannot send to window");
       return;
@@ -33,7 +33,7 @@ export class EventBus extends EventEmitter {
    * @param target Dispatch target: all windows or the default window
    * @param args Event arguments
    */
-  sendToRenderer(eventName: string, target: SendTarget = SendTarget.ALL_WINDOWS, ...args: unknown[]) {
+  sendToRenderer(eventName: string, target: SendTarget = SendTarget.ALL_WINDOWS, ...args: Array<unknown>) {
     if (!this.windowPresenter) {
       console.warn("WindowPresenter not available, cannot send to renderer");
       return;
@@ -49,7 +49,7 @@ export class EventBus extends EventEmitter {
   sendToRendererIfAvailable(
     eventName: string,
     target: SendTarget = SendTarget.ALL_WINDOWS,
-    ...args: unknown[]
+    ...args: Array<unknown>
   ): boolean {
     if (!this.windowPresenter) {
       return false;
@@ -63,7 +63,7 @@ export class EventBus extends EventEmitter {
     windowPresenter: IWindowPresenter,
     eventName: string,
     target: SendTarget = SendTarget.ALL_WINDOWS,
-    ...args: unknown[]
+    ...args: Array<unknown>
   ) {
     switch (target) {
       case SendTarget.ALL_WINDOWS:
@@ -86,7 +86,7 @@ export class EventBus extends EventEmitter {
    * @param target Dispatch target
    * @param args Event arguments
    */
-  send(eventName: string, target: SendTarget = SendTarget.ALL_WINDOWS, ...args: unknown[]) {
+  send(eventName: string, target: SendTarget = SendTarget.ALL_WINDOWS, ...args: Array<unknown>) {
     // Dispatch to the main process
     this.sendToMain(eventName, ...args);
 
@@ -114,7 +114,7 @@ export class EventBus extends EventEmitter {
    * @param eventName Event name
    * @param args Event arguments
    */
-  sendToWebContents(webContentsId: number, eventName: string, ...args: unknown[]) {
+  sendToWebContents(webContentsId: number, eventName: string, ...args: Array<unknown>) {
     if (!this.windowPresenter) {
       console.warn("WindowPresenter not available, cannot send to specific webContents");
       return;
@@ -138,7 +138,7 @@ export class EventBus extends EventEmitter {
    * @param eventName Event name
    * @param args Event arguments
    */
-  sendToActiveTab(windowId: number, eventName: string, ...args: unknown[]) {
+  sendToActiveTab(windowId: number, eventName: string, ...args: Array<unknown>) {
     if (!this.windowPresenter) {
       console.warn("WindowPresenter not available, cannot send to active window content");
       return;
@@ -162,15 +162,15 @@ export class EventBus extends EventEmitter {
    * @param eventName Event name
    * @param args Event arguments
    */
-  broadcastToWebContents(webContentsIds: number[], eventName: string, ...args: unknown[]) {
+  broadcastToWebContents(webContentsIds: Array<number>, eventName: string, ...args: Array<unknown>) {
     webContentsIds.forEach((webContentsId) => this.sendToWebContents(webContentsId, eventName, ...args));
   }
 
-  sendToTab(tabId: number, eventName: string, ...args: unknown[]) {
+  sendToTab(tabId: number, eventName: string, ...args: Array<unknown>) {
     this.sendToWebContents(tabId, eventName, ...args);
   }
 
-  broadcastToTabs(tabIds: number[], eventName: string, ...args: unknown[]) {
+  broadcastToTabs(tabIds: Array<number>, eventName: string, ...args: Array<unknown>) {
     this.broadcastToWebContents(tabIds, eventName, ...args);
   }
 }

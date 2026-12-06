@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { useState, useEffect, useRef } from "react";
 import { Icon } from "@iconify/react";
 import { useRouter } from "@tanstack/react-router";
@@ -22,8 +23,10 @@ import {
 } from "#/stores/uiSettingsStore";
 import { useFloatingButtonStore, setFloatingButtonEnabled } from "#/stores/floatingButton";
 import { useThreadSidebarStore } from "#/stores/ui/threadSidebar";
-import { LIFECYCLE_DAY_OPTIONS, type LifecycleSettings } from "#/components/threads/threadSidebarLogic";
-import { useThemeStore, type ThemeMode } from "#/stores/theme";
+import { LIFECYCLE_DAY_OPTIONS } from "#/components/threads/threadSidebarLogic";
+import type { LifecycleSettings } from "#/components/threads/threadSidebarLogic";
+import { useThemeStore } from "#/stores/theme";
+import type { ThemeMode } from "#/stores/theme";
 import FontSettingsSection from "./display/FontSettingsSection";
 import SettingsPageShell from "./control-center/SettingsPageShell";
 type ThemePreviewMode = Exclude<ThemeMode, "system">;
@@ -66,7 +69,7 @@ export default function DisplaySettings() {
   const threadSidebar = useThreadSidebarStore();
   const router = useRouter();
   // The standalone settings window has its own router without /archive.
-  const canOpenArchive = "/archive" in (router.routesByPath as unknown as Record<string, unknown>);
+  const canOpenArchive = "/archive" in unsafeCoerce<Record<string, unknown>>(router.routesByPath);
   const [pendingAutoDeleteDays, setPendingAutoDeleteDays] = useState<number | null>(null);
   const themeStore = useThemeStore();
   const [isUpdatingTheme, setIsUpdatingTheme] = useState(false);
@@ -94,7 +97,9 @@ export default function DisplaySettings() {
     },
   ];
   const selectThemeMode = async (mode: ThemeMode) => {
-    if (themeMode === mode || isUpdatingTheme) return;
+    if (themeMode === mode || isUpdatingTheme) {
+      return;
+    }
     setIsUpdatingTheme(true);
     try {
       await themeStore.setThemeMode(mode);
@@ -390,7 +395,9 @@ export default function DisplaySettings() {
                         <Select
                           value={value === null ? "off" : String(value)}
                           onValueChange={(next) => {
-                            if (!next) return;
+                            if (!next) {
+                              return;
+                            }
                             row.onChange(next === "off" ? null : Number(next));
                           }}
                         >
@@ -431,7 +438,9 @@ export default function DisplaySettings() {
       <Dialog
         open={pendingAutoDeleteDays !== null}
         onOpenChange={(open) => {
-          if (!open) setPendingAutoDeleteDays(null);
+          if (!open) {
+            setPendingAutoDeleteDays(null);
+          }
         }}
       >
         <DialogContent data-testid="auto-delete-warning">

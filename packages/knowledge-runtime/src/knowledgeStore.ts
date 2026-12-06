@@ -28,7 +28,7 @@ export interface KnowledgeStorePorts {
   /** Read a file for ingestion: raw ("origin") content + name + size. */
   prepareForIngestion(filePath: string, mimeType: string): Promise<KnowledgeFileIngestionInfo>;
   /** Generate embeddings via the configured provider. */
-  getEmbeddings(providerId: string, modelId: string, texts: string[]): Promise<number[][]>;
+  getEmbeddings(providerId: string, modelId: string, texts: Array<string>): Promise<Array<Array<number>>>;
   /** Progress events (bridged to typed daemon events by the host). */
   events: {
     fileUpdated(file: KnowledgeFileMessage): void;
@@ -48,8 +48,8 @@ export class KnowledgeStorePresenter {
 
   private async enqueueFileTask(fileId: string, task: () => Promise<void>): Promise<void> {
     const last = this.fileQueueMap.get(fileId) ?? Promise.resolve();
-    const next = last.then(task).catch((err) => {
-      console.error(`[RAG] Error in queued task for file ${fileId}:`, err);
+    const next = last.then(task).catch((error) => {
+      console.error(`[RAG] Error in queued task for file ${fileId}:`, error);
     });
     this.fileQueueMap.set(fileId, next);
     await next;
@@ -168,7 +168,7 @@ export class KnowledgeStorePresenter {
         chunkIndex: index,
         content,
         status: "processing",
-      })) as KnowledgeChunkMessage[];
+      })) as Array<KnowledgeChunkMessage>;
 
       await this.enqueueFileTask(fileMessage.id, async () => this.vectorP.insertChunks(chunkMessages));
 
@@ -331,13 +331,13 @@ export class KnowledgeStorePresenter {
 
       // 3. Delete the file
       await this.enqueueFileTask(fileId, async () => this.vectorP.deleteFile(fileId));
-    } catch (err) {
-      console.error(`[RAG] Failed to delete file ${fileId} in knowledge base ${this.config.id}:`, err);
-      throw err;
+    } catch (error) {
+      console.error(`[RAG] Failed to delete file ${fileId} in knowledge base ${this.config.id}:`, error);
+      throw error;
     }
   }
 
-  async similarityQuery(key: string): Promise<QueryResult[]> {
+  async similarityQuery(key: string): Promise<Array<QueryResult>> {
     try {
       const embedding = await this.ports.getEmbeddings(
         this.config.embedding.providerId,
@@ -371,17 +371,17 @@ export class KnowledgeStorePresenter {
   async queryFile(fileId: string): Promise<KnowledgeFileMessage | null> {
     try {
       return await this.vectorP.queryFile(fileId);
-    } catch (err) {
-      console.error(`[RAG] Failed to query file ${fileId} in knowledge base ${this.config.id}:`, err);
-      throw err;
+    } catch (error) {
+      console.error(`[RAG] Failed to query file ${fileId} in knowledge base ${this.config.id}:`, error);
+      throw error;
     }
   }
-  async listFiles(): Promise<KnowledgeFileMessage[]> {
+  async listFiles(): Promise<Array<KnowledgeFileMessage>> {
     try {
       return await this.vectorP.listFiles();
-    } catch (err) {
-      console.error(`[RAG] Failed to list files in knowledge base ${this.config.id}:`, err);
-      throw err;
+    } catch (error) {
+      console.error(`[RAG] Failed to list files in knowledge base ${this.config.id}:`, error);
+      throw error;
     }
   }
 
@@ -438,8 +438,8 @@ export class KnowledgeStorePresenter {
       // Clean up all progress trackers
       this.fileProgressMap.clear();
       this.vectorP.destroy();
-    } catch (err) {
-      console.error(`[RAG] Error destroying knowledge base ${this.config.id}:`, err);
+    } catch (error) {
+      console.error(`[RAG] Error destroying knowledge base ${this.config.id}:`, error);
     }
   }
 
@@ -451,8 +451,8 @@ export class KnowledgeStorePresenter {
       this.fileProgressMap.clear();
       await this.pauseAllRunningTasks();
       this.vectorP.close();
-    } catch (err) {
-      console.error(`[RAG] Error closing knowledge base ${this.config.id}:`, err);
+    } catch (error) {
+      console.error(`[RAG] Error closing knowledge base ${this.config.id}:`, error);
     }
   }
 }

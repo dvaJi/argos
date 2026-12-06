@@ -15,7 +15,7 @@ const DESKTOP = path.join(import.meta.dir, "..");
 const PORT = Number(process.env.TB_PORT ?? 4870);
 const oauth = process.argv.includes("--oauth");
 const stdio = process.argv.includes("--stdio");
-const srvLog: string[] = [];
+const srvLog: Array<string> = [];
 const startServer = async () => {
   const proc = spawn("bun", [SERVER, "--port", String(PORT), ...(oauth ? ["--oauth"] : [])], {
     cwd: DESKTOP,
@@ -24,10 +24,12 @@ const startServer = async () => {
   proc.stderr.on("data", (d) => {
     const s = String(d);
     srvLog.push(s);
-    if (process.env.VERBOSE) process.stdout.write("[srv] " + s);
+    if (process.env.VERBOSE) {
+      process.stdout.write("[srv] " + s);
+    }
   });
   await new Promise<void>((res, rej) => {
-    const t = setTimeout(() => rej(new Error("server did not start:\n" + srvLog.join(""))), 20000);
+    const t = setTimeout(() => rej(new Error("server did not start:\n" + srvLog.join(""))), 20_000);
     proc.stderr.on("data", (d) => {
       if (String(d).includes("MCP server") && String(d).includes("listening")) {
         clearTimeout(t);
@@ -39,25 +41,28 @@ const startServer = async () => {
 };
 const killServer = async (proc: ReturnType<typeof spawn>) => {
   const exited = new Promise((r) => proc.once("exit", r));
-  if (process.platform === "win32") spawn("taskkill", ["/PID", String(proc.pid), "/T", "/F"]);
-  else proc.kill();
+  if (process.platform === "win32") {
+    spawn("taskkill", ["/PID", String(proc.pid), "/T", "/F"]);
+  } else {
+    proc.kill();
+  }
   await exited;
 };
 let srv = stdio ? null : await startServer();
 
 const files = new Map<string, unknown>();
 let browserOpens = 0;
-const elicitations: any[] = [];
-const progress: any[] = [];
-const samplings: any[] = [];
+const elicitations: Array<any> = [];
+const progress: Array<any> = [];
+const samplings: Array<any> = [];
 const noop = () => {};
 const ports: any = {
   paths: { homeDir: () => "/tmp", appVersion: () => "0.0.0-e2e" },
   runtime: {
     initializeRuntimes: noop,
     expandPath: (p: string) => p,
-    processCommandWithArgs: (c: string, a: string[]) => ({ command: c, args: a }),
-    normalizePathEnv: (p: string[]) => ({ key: "PATH", value: p.join(";") }),
+    processCommandWithArgs: (c: string, a: Array<string>) => ({ command: c, args: a }),
+    normalizePathEnv: (p: Array<string>) => ({ key: "PATH", value: p.join(";") }),
     getDefaultPaths: () => [],
     getBunRuntimePath: () => null,
     getUvRuntimePath: () => null,
@@ -66,7 +71,9 @@ const ports: any = {
   },
   events: {
     broadcast: (ch: string, p: any) => {
-      if (ch === "mcp:tool-call-progress") progress.push(p);
+      if (ch === "mcp:tool-call-progress") {
+        progress.push(p);
+      }
     },
     broadcastError: noop,
     subscribe: () => noop,
@@ -84,16 +91,24 @@ const ports: any = {
       for (let i = 0; i < 6; i++) {
         const r = await fetch(next, { redirect: "manual" });
         const loc = r.headers.get("location");
-        if (!loc) return;
+        if (!loc) {
+          return;
+        }
         next = new URL(loc, next).href;
       }
     },
     handleElicitationRequest: async (payload: any) => {
       elicitations.push(payload);
       const m = String(payload.message);
-      if (m.includes('type "one"')) return { action: "accept", content: { answer: "one" } };
-      if (m.includes('type "two"')) return { action: "accept", content: { answer: "two" } };
-      if (m.includes("deployment target")) return { action: "accept", content: { target: "staging", confirm: true } };
+      if (m.includes('type "one"')) {
+        return { action: "accept", content: { answer: "one" } };
+      }
+      if (m.includes('type "two"')) {
+        return { action: "accept", content: { answer: "two" } };
+      }
+      if (m.includes("deployment target")) {
+        return { action: "accept", content: { target: "staging", confirm: true } };
+      }
       return {
         action: "accept",
         content: { name: "Ada", color: "green", age: 36, budget: 12.5, subscribe: true, tags: ["alpha"] },
@@ -112,21 +127,26 @@ const ports: any = {
 };
 // In stdio mode the server's stderr arrives through McpClient's relay.
 const origInfo = console.info;
-console.info = (...a: unknown[]) => {
+console.info = (...a: Array<unknown>) => {
   const line = a.map(String).join(" ");
-  if (line.includes("StdioClientTransport")) srvLog.push(line);
-  else if (process.env.VERBOSE) origInfo(...a);
+  if (line.includes("StdioClientTransport")) {
+    srvLog.push(line);
+  } else if (process.env.VERBOSE) {
+    origInfo(...a);
+  }
 };
 const check = (name: string, ok: boolean, extra = "") => {
   console.log(`${ok ? "PASS" : "FAIL"} ${name} ${extra}`);
-  if (!ok) process.exitCode = 1;
+  if (!ok) {
+    process.exitCode = 1;
+  }
 };
 const t = (r: any) => JSON.stringify(r?.content ?? r);
 const step = async (name: string, fn: () => Promise<void>) => {
   try {
     await fn();
-  } catch (e) {
-    check(name, false, String(e).slice(0, 300));
+  } catch (error) {
+    check(name, false, String(error).slice(0, 300));
   }
 };
 
@@ -175,8 +195,8 @@ try {
     let err = "";
     try {
       await client.callTool("long_task", { seconds: 30 }, { signal: ac.signal });
-    } catch (e) {
-      err = String(e);
+    } catch (error) {
+      err = String(error);
     }
     await new Promise((r) => setTimeout(r, 1500));
     check(
@@ -193,8 +213,8 @@ try {
     let err = "";
     try {
       await client.callTool("slow_plain", { seconds: 30 }, { signal: ac.signal });
-    } catch (e) {
-      err = String(e);
+    } catch (error) {
+      err = String(error);
     }
     await new Promise((r) => setTimeout(r, 1500));
     check(
@@ -222,8 +242,8 @@ try {
     const ids = elicitations.map((e) => e.requestId);
     check(
       "two concurrent elicitations routed",
-      t(r).includes('\\"answer\\":\\"one\\"') &&
-        t(r).includes('\\"answer\\":\\"two\\"') &&
+      t(r).includes(String.raw`\"answer\":\"one\"`) &&
+        t(r).includes(String.raw`\"answer\":\"two\"`) &&
         new Set(ids).size === 2 &&
         ids.every((i) => i.startsWith("testbed:")),
       `(${ids.join(", ")})`,
@@ -271,7 +291,7 @@ try {
     const v = c?.completion?.values ?? c?.values ?? [];
     check("prompt argument completion", v.includes("typescript"), JSON.stringify(c).slice(0, 120));
   });
-  if (oauth)
+  if (oauth) {
     await step("bad token", async () => {
       await client.disconnect();
       const before = browserOpens;
@@ -293,7 +313,8 @@ try {
       );
       await client.connect();
     });
-  if (srv && !oauth)
+  }
+  if (srv && !oauth) {
     await step("server restart", async () => {
       // The server process dies and comes back: its old session is gone, so
       // the next call hits a session error and must reconnect, not crash.
@@ -306,8 +327,8 @@ try {
       let err = "";
       try {
         r = await client.callTool("echo", { text: "again" });
-      } catch (e) {
-        err = String(e);
+      } catch (error) {
+        err = String(error);
       }
       check(
         "call after server restart reconnects transparently",
@@ -321,8 +342,8 @@ try {
       err = "";
       try {
         r = await client.callTool("echo", { text: "third" });
-      } catch (e) {
-        err = String(e);
+      } catch (error) {
+        err = String(error);
       }
       check("tools/call on a lost session is retried once", String(t(r)).includes("echo: third"), err.slice(0, 160));
 
@@ -330,7 +351,7 @@ try {
       // first run may already have had side effects.
       const running = client.callTool("long_task", { seconds: 30 }, { toolCallId: "tc-restart" }).then(
         () => "resolved",
-        (e) => `rejected: ${String(e).slice(0, 80)}`,
+        (error) => `rejected: ${String(error).slice(0, 80)}`,
       );
       await new Promise((res) => setTimeout(res, 1500));
       await killServer(srv!);
@@ -347,13 +368,16 @@ try {
         outcome,
       );
     });
+  }
   await step("read", async () => {
     const r: any = await client.readResource("testbed://files/docs/guide/setup.md");
     check("read {+path} resource", JSON.stringify(r).includes("Contents of docs/guide/setup.md"));
   });
 } finally {
   await client.disconnect().catch(() => {});
-  if (srv) await killServer(srv).catch(() => {});
+  if (srv) {
+    await killServer(srv).catch(() => {});
+  }
   console.log(process.exitCode ? "\nSome checks FAILED (re-run with VERBOSE=1 for logs)" : "\nAll checks passed");
   setTimeout(() => process.exit(), 300);
 }

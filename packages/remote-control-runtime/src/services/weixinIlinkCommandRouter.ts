@@ -8,12 +8,12 @@ import type {
 } from "../types";
 import { buildWeixinIlinkBindingMeta, buildWeixinIlinkEndpointKey } from "../types";
 import type { RemoteConversationExecution } from "./remoteConversationRunner";
-import { RemoteBindingStore } from "./remoteBindingStore";
-import { RemoteConversationRunner } from "./remoteConversationRunner";
-import { WeixinIlinkAuthGuard } from "./weixinIlinkAuthGuard";
+import type { RemoteBindingStore } from "./remoteBindingStore";
+import type { RemoteConversationRunner } from "./remoteConversationRunner";
+import type { WeixinIlinkAuthGuard } from "./weixinIlinkAuthGuard";
 
 export interface WeixinIlinkCommandRouteResult {
-  replies: string[];
+  replies: Array<string>;
   conversation?: RemoteConversationExecution;
 }
 
@@ -370,7 +370,7 @@ export class WeixinIlinkCommandRouter {
           ? "Reply with your answer in your next message."
           : this.describeInteractionResponse(interaction, response),
       ],
-      ...(result.execution ? { conversation: result.execution } : {}),
+      ...(result.execution && { conversation: result.execution }),
     };
   }
 
@@ -498,7 +498,7 @@ export class WeixinIlinkCommandRouter {
     return `${index}. ${this.formatSessionLabel(session)}`;
   }
 
-  private formatModelOverview(session: SessionWithState, providers: TelegramModelProviderOption[]): string {
+  private formatModelOverview(session: SessionWithState, providers: Array<TelegramModelProviderOption>): string {
     return [
       `Current model: ${session.providerId || "none"} ${session.modelId || ""}`.trim(),
       "Available models:",
@@ -509,7 +509,7 @@ export class WeixinIlinkCommandRouter {
     ].join("\n");
   }
 
-  private formatAgentOverview(session: SessionWithState, agents: TelegramAgentOption[]): string {
+  private formatAgentOverview(session: SessionWithState, agents: Array<TelegramAgentOption>): string {
     return [
       `Current agent: ${session.agentId || "none"}`,
       "Usage: /agent <id>",

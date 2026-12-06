@@ -22,7 +22,7 @@ type KnowledgeSearchState = {
   open: boolean;
   loading: boolean;
   key: string;
-  result: any[];
+  result: Array<any>;
   copyId: string;
 };
 type KnowledgeSearchAction =
@@ -30,7 +30,7 @@ type KnowledgeSearchAction =
   | { type: "SET_OPEN"; value: boolean }
   | { type: "SET_KEY"; value: string }
   | { type: "SET_LOADING"; value: boolean }
-  | { type: "SET_RESULT"; value: any[] }
+  | { type: "SET_RESULT"; value: Array<any> }
   | { type: "SET_COPY_ID"; value: string };
 const initialKnowledgeSearch: KnowledgeSearchState = {
   open: false,
@@ -56,8 +56,8 @@ const knowledgeSearchReducer = (state: KnowledgeSearchState, action: KnowledgeSe
   }
 };
 export default function KnowledgeFile({ builtinKnowledgeDetail, onHideKnowledgeFile }: KnowledgeFileProps) {
-  const [fileList, setFileList] = useState<KnowledgeFileMessage[]>([]);
-  const [acceptExts, setAcceptExts] = useState<string[]>([]);
+  const [fileList, setFileList] = useState<Array<KnowledgeFileMessage>>([]);
+  const [acceptExts, setAcceptExts] = useState<Array<string>>([]);
   const [search, dispatchSearch] = useReducer(knowledgeSearchReducer, initialKnowledgeSearch);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Liveness flag flipped by the load effect; post-await state writes are skipped
@@ -65,24 +65,34 @@ export default function KnowledgeFile({ builtinKnowledgeDetail, onHideKnowledgeF
   const loadLiveRef = useRef(false);
   const ctrlBtn = (() => {
     if (fileList.length > 0) {
-      if (fileList.find((f) => f.status === "processing")) return "processing";
-      if (fileList.find((f) => f.status === "paused")) return "paused";
+      if (fileList.some((f) => f.status === "processing")) {
+        return "processing";
+      }
+      if (fileList.some((f) => f.status === "paused")) {
+        return "paused";
+      }
     }
     return null;
   })();
   const loadList = async () => {
     const list = (await knowledgeClient.listFiles(builtinKnowledgeDetail.id)) || [];
-    if (!loadLiveRef.current) return;
+    if (!loadLiveRef.current) {
+      return;
+    }
     setFileList(list);
   };
   const loadSupportedExtensions = async () => {
     try {
       const extensions = await knowledgeClient.getSupportedFileExtensions();
-      if (!loadLiveRef.current) return;
+      if (!loadLiveRef.current) {
+        return;
+      }
       const uniqueExts = extensions.filter((ext: string) => !defaultSupported.includes(ext));
       setAcceptExts([...defaultSupported, ...uniqueExts]);
     } catch {
-      if (!loadLiveRef.current) return;
+      if (!loadLiveRef.current) {
+        return;
+      }
       setAcceptExts([...defaultSupported]);
     }
   };
@@ -94,7 +104,7 @@ export default function KnowledgeFile({ builtinKnowledgeDetail, onHideKnowledgeF
     }
     loadList();
   };
-  const handleFileUpload = async (files: File[]) => {
+  const handleFileUpload = async (files: Array<File>) => {
     for (const file of files) {
       try {
         const path = getRuntimePathForFile(file);
@@ -176,7 +186,9 @@ export default function KnowledgeFile({ builtinKnowledgeDetail, onHideKnowledgeF
     }
   };
   const handleSearch = async () => {
-    if (!search.key) return;
+    if (!search.key) {
+      return;
+    }
     dispatchSearch({ type: "SET_COPY_ID", value: "" });
     dispatchSearch({ type: "SET_LOADING", value: true });
     try {
@@ -209,7 +221,9 @@ export default function KnowledgeFile({ builtinKnowledgeDetail, onHideKnowledgeF
       "knowledge.fileUpdated",
       (payload: ArgosEventPayload<typeof knowledgeFileUpdatedEvent.name>) => {
         const data = payload?.file;
-        if (!data) return;
+        if (!data) {
+          return;
+        }
         setFileList((prev) =>
           prev.map((f) =>
             f.id === data.id
@@ -329,7 +343,7 @@ const FileUploadZone = ({
   onFileChange,
   onDrop,
 }: {
-  acceptExts: string[];
+  acceptExts: Array<string>;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onDrop: (e: React.DragEvent) => void;

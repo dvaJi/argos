@@ -8,6 +8,7 @@ import { initWorkspaceStore } from "#/stores/ui/workspace";
 
 // Lazy router import: breaks the circular dependency
 // (storeInitializer → router → routeTree → routes → storeInitializer).
+// oxlint-disable-next-line typescript/consistent-type-imports -- typeof import pairs with the lazy runtime import that breaks the router circular dependency
 let routerInstance: (typeof import("#/router"))["router"] | null = null;
 const getRouter = async () => {
   if (!routerInstance) {
@@ -37,7 +38,9 @@ let hydrateInFlight: Promise<void> | null = null;
  * Deduplicated so concurrent triggers (banner + reconnect subscription) run once.
  */
 export const retryHydrateStores = (): Promise<void> => {
-  if (hydrateInFlight) return hydrateInFlight;
+  if (hydrateInFlight) {
+    return hydrateInFlight;
+  }
   hydrateInFlight = initAppStores()
     .catch((error) => {
       console.warn("[Startup][Renderer] initAppStores retry failed:", error);
@@ -69,7 +72,9 @@ export const useMcpInstallDeeplinkHandler = () => {
 
   const handleMcpInstall = async (_: unknown, data: Record<string, any>) => {
     const { mcpConfig } = data ?? {};
-    if (!mcpConfig) return;
+    if (!mcpConfig) {
+      return;
+    }
 
     const state = mcpStore.state;
     if (!state.config.mcpEnabled) {

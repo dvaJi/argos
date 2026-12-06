@@ -36,9 +36,9 @@ export interface RuntimePort {
    */
   resolveCommandWithArgs?(input: {
     command: string;
-    args: string[];
+    args: Array<string>;
     useBundled: boolean;
-  }): Promise<{ command: string; args: string[] } | null>;
+  }): Promise<{ command: string; args: Array<string> } | null>;
   /** Prepend bundled runtime dirs to PATH in the spawn env. */
   buildSpawnEnv(base: Record<string, string>): Record<string, string>;
 }

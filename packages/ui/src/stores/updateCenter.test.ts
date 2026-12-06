@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/* oxlint-disable landmines/no-cold-import-in-test -- these tests intentionally import a fresh updateCenter module instance per test */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   WORKSPACE_CONFIG_STORAGE_KEY,
@@ -44,16 +45,18 @@ const agent = (id: string, installed: string, latest: string) => ({
 type Handlers = Record<string, Record<string, (input: unknown) => unknown>>;
 
 /** Route dispatch shared by `invoke` (browser row) and `workspace.invokeOn` (machines). */
-function dispatcher(calls: Call[], handlers: Handlers) {
+function dispatcher(calls: Array<Call>, handlers: Handlers) {
   return async (machine: string, route: string, input: unknown) => {
     calls.push({ machine, route, input });
     const handler = handlers[machine]?.[route];
-    if (!handler) throw new Error(`unexpected ${machine} ${route}`);
+    if (!handler) {
+      throw new Error(`unexpected ${machine} ${route}`);
+    }
     return handler(input);
   };
 }
 
-function installBridge(calls: Call[], handlers: Handlers) {
+function installBridge(calls: Array<Call>, handlers: Handlers) {
   const dispatch = dispatcher(calls, handlers);
   const invokeOn = vi.fn<(machine: string, route: string, input: unknown) => Promise<unknown>>(dispatch);
   (window as any).argos = {
@@ -66,7 +69,7 @@ function installBridge(calls: Call[], handlers: Handlers) {
 }
 
 /** Browser mode has a single row, served through `bridge.invoke`. */
-function installBrowserBridge(calls: Call[], handlers: Handlers) {
+function installBrowserBridge(calls: Array<Call>, handlers: Handlers) {
   const dispatch = dispatcher(calls, handlers);
   (window as any).__argosRuntimeKind = "browser";
   (window as any).argos = {
@@ -132,7 +135,7 @@ describe("update center", () => {
 
   it("lists machines with Argos and agent updates and skips up-to-date ones", async () => {
     addRemote();
-    const calls: Call[] = [];
+    const calls: Array<Call> = [];
     installBridge(calls, {
       local: {
         "connection.describeEnvironment": () => ({ serverVersion: "0.9.0" }),
@@ -206,7 +209,7 @@ describe("update center", () => {
     addRemote();
     upgradeState.updateInfo = { version: "0.9.1" };
     appUpdateState = "ready_to_install";
-    const calls: Call[] = [];
+    const calls: Array<Call> = [];
     let miniVersion = "0.9.0";
     installBridge(calls, {
       local: {
@@ -235,7 +238,7 @@ describe("update center", () => {
     await center.refreshUpdates();
     await center.runAllUpdates();
 
-    const mini = calls.filter((call) => call.machine === "ws-mini").map((call) => call.route);
+    const mini = calls.flatMap((call) => (call.machine === "ws-mini" ? [call.route] : []));
     expect(mini.indexOf("config.updateAcpAgent")).toBeLessThan(mini.indexOf("daemon.applyUpdate"));
     expect(calls.some((call) => call.machine === "local" && call.route === "config.updateAcpAgent")).toBe(true);
     expect(restartToUpdate).toHaveBeenCalledTimes(1);
@@ -264,7 +267,7 @@ describe("update center", () => {
 
   it("refreshes the ACP registry and asks the desktop updater only on an explicit re-check", async () => {
     addRemote();
-    const calls: Call[] = [];
+    const calls: Array<Call> = [];
     installBridge(calls, {
       local: {
         "connection.describeEnvironment": () => ({ serverVersion: "0.9.0" }),
@@ -279,7 +282,7 @@ describe("update center", () => {
 
     await center.refreshUpdates();
     expect(checkUpdate).not.toHaveBeenCalled();
-    expect(calls.filter((call) => call.route === "config.refreshAcpRegistry").map((call) => call.input)).toEqual([
+    expect(calls.flatMap((call) => (call.route === "config.refreshAcpRegistry" ? [call.input] : []))).toEqual([
       { force: false },
       { force: false },
     ]);
@@ -287,7 +290,7 @@ describe("update center", () => {
     await center.refreshUpdates({ force: true });
     expect(checkUpdate).toHaveBeenCalledTimes(1);
     expect(
-      calls.filter((call) => call.route === "config.refreshAcpRegistry").map((call) => [call.machine, call.input]),
+      calls.flatMap((call) => (call.route === "config.refreshAcpRegistry" ? [[call.machine, call.input]] : [])),
     ).toEqual([
       ["local", { force: false }],
       ["ws-mini", { force: false }],
@@ -322,7 +325,7 @@ describe("update center", () => {
     addRemote();
     let miniVersion = "0.9.0";
     let codexInstalled = "2.0.0";
-    const calls: Call[] = [];
+    const calls: Array<Call> = [];
     installBridge(calls, {
       local: {
         "connection.describeEnvironment": () => ({ serverVersion: "0.9.0" }),

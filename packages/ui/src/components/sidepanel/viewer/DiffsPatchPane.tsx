@@ -10,7 +10,7 @@ interface DiffsPatchPaneProps {
   diffStyle?: "split" | "unified";
   className?: string;
 }
-const splitIntoFilePatches = (patch: string): string[] => {
+const splitIntoFilePatches = (patch: string): Array<string> => {
   const segments = patch
     .split(/(?=^diff --git )/m)
     .map((segment) => segment.trim())

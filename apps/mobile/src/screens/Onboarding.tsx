@@ -3,7 +3,8 @@ import { Platform } from "nitro-ui-core";
 import { Keyboard, Text, TextInput, View, useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
 import { ArgosError, pair } from "../lib/argos";
 import { parsePairingInput } from "../lib/pairing";
-import { saveConnection, type StoredConnection } from "../lib/storage";
+import { saveConnection } from "../lib/storage";
+import type { StoredConnection } from "../lib/storage";
 import { Button } from "../ui/Pressable";
 import { colors, radius, space } from "../ui/theme";
 
@@ -72,7 +73,9 @@ function Connect({ onPaired }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
-    if (pairing) return;
+    if (pairing) {
+      return;
+    }
     const parsed = parsePairingInput(address, code);
     if (!parsed.ok) {
       setError(parsed.message);
@@ -97,8 +100,8 @@ function Connect({ onPaired }: Props) {
       };
       await saveConnection(connection, result.sessionToken);
       onPaired(connection, result.sessionToken);
-    } catch (cause) {
-      setError(cause instanceof ArgosError ? cause.message : "Pairing failed. Try again.");
+    } catch (error_) {
+      setError(error_ instanceof ArgosError ? error_.message : "Pairing failed. Try again.");
       setPairing(false);
     }
   }

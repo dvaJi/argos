@@ -13,7 +13,7 @@ type StartupSectionId =
   | "settings.skills"
   | "settings.mcp"
   | "settings.remote";
-const SECTION_TASK_IDS: Record<StartupSectionId, StartupWorkloadTask["id"][]> = {
+const SECTION_TASK_IDS: Record<StartupSectionId, Array<StartupWorkloadTask["id"]>> = {
   "main.bootstrap": ["main.bootstrap"],
   "main.sessions": ["main.session.firstPage"],
   "main.provider": ["main.provider.warmup"],
@@ -37,7 +37,9 @@ export function useStartupWorkloadStore() {
   const [connected, setConnected] = useState(false);
   const unsubscribeRef = useRef<(() => void) | null>(null);
   const connect = () => {
-    if (connected) return;
+    if (connected) {
+      return;
+    }
     unsubscribeRef.current = startupClient.onWorkloadChanged((payload) => {
       setRunIds((prev) => ({
         ...prev,

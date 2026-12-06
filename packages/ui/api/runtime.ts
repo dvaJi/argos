@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { ConnectionState } from "@argos/shared-contracts/connection";
 import { CONNECTION_STATE_DEFAULT, ConnectionStateSchema } from "@argos/shared-contracts/connection";
 import { getLocalApi } from "./local-api";
@@ -9,8 +10,9 @@ function getArgosConnection(): {
   if (!window.argos) {
     throw new Error("window.argos is not available");
   }
-  const surface = (window.argos as unknown as { connection?: { getState?: () => unknown; onStateChange?: unknown } })
-    .connection;
+  const surface = unsafeCoerce<{
+    connection?: { getState?: () => unknown; onStateChange?: unknown };
+  }>(window.argos).connection;
   if (!surface || typeof surface.getState !== "function" || typeof surface.onStateChange !== "function") {
     throw new Error("window.argos.connection is not available");
   }
@@ -56,8 +58,10 @@ export async function openRuntimeExternal(url: string): Promise<void> {
  * platform access behind the sanctioned runtime wrapper.
  */
 export function getRuntimePlatform(): string | undefined {
-  if (typeof window === "undefined") return undefined;
-  return (window as unknown as { electron?: { process?: { platform?: string } } }).electron?.process?.platform;
+  if (typeof window === "undefined") {
+    return undefined;
+  }
+  return unsafeCoerce<{ electron?: { process?: { platform?: string } } }>(window).electron?.process?.platform;
 }
 
 export function toRuntimeRelativePath(filePath: string, baseDir?: string): string {
@@ -92,11 +96,13 @@ export function subscribeRuntimeConnectionState(listener: (state: ConnectionStat
 
 /** Manually re-drive the daemon bridge connection (used by the recovery banner's Retry button). */
 export async function retryRuntimeConnection(): Promise<void> {
-  const surface = window.argos as unknown as {
+  const surface = unsafeCoerce<{
     connection?: { retryConnection?: () => Promise<void> | void };
-  };
+  }>(window.argos);
   const retry = surface?.connection?.retryConnection;
-  if (typeof retry !== "function") return;
+  if (typeof retry !== "function") {
+    return;
+  }
   try {
     await retry();
   } catch (error) {
@@ -104,22 +110,26 @@ export async function retryRuntimeConnection(): Promise<void> {
   }
 }
 
-type IpcListener = (...args: any[]) => void;
+type IpcListener = (...args: Array<any>) => void;
 
 type IpcRendererLike = {
-  invoke(channel: string, ...args: unknown[]): Promise<unknown>;
+  invoke(channel: string, ...args: Array<unknown>): Promise<unknown>;
   on(channel: string, listener: IpcListener): unknown;
-  send(channel: string, ...args: unknown[]): void;
+  send(channel: string, ...args: Array<unknown>): void;
 };
 
 function getIpcRenderer(): IpcRendererLike | null {
-  if (typeof window === "undefined") return null;
-  return (window as unknown as { electron?: { ipcRenderer?: IpcRendererLike } }).electron?.ipcRenderer ?? null;
+  if (typeof window === "undefined") {
+    return null;
+  }
+  return unsafeCoerce<{ electron?: { ipcRenderer?: IpcRendererLike } }>(window).electron?.ipcRenderer ?? null;
 }
 
 export function onIpcChannel(channel: string, listener: IpcListener): () => void {
   const ipcRenderer = getIpcRenderer();
-  if (!ipcRenderer) return () => {};
+  if (!ipcRenderer) {
+    return () => {};
+  }
   const cleanup: unknown = ipcRenderer.on(channel, listener);
   return typeof cleanup === "function" ? (cleanup as () => void) : () => {};
 }

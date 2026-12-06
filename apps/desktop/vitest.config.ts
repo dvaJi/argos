@@ -1,10 +1,15 @@
-import { resolve } from 'path'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // Run test files sequentially: the heavy ConfigPresenter-graph tests take
+    // 4-6s under parallel worker contention and would otherwise trip the 5s
+    // default per-test timeout nondeterministically (landmines prescribes
+    // fileParallelism: false over maxWorkers for exactly this).
+    fileParallelism: false,
     include: ['test/main/**/*.test.ts', 'test/main/**/*.spec.ts'],
     setupFiles: ['./test/setup.ts'],
     alias: {

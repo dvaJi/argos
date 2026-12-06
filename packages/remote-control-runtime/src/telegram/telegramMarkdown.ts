@@ -34,14 +34,14 @@ const HTML_ESCAPE_MAP: Record<string, string> = {
   ">": "&gt;",
 };
 
-const escapeHtml = (value: string): string => value.replace(/[&<>]/g, (char) => HTML_ESCAPE_MAP[char] ?? char);
+const escapeHtml = (value: string): string => value.replaceAll(/[&<>]/g, (char) => HTML_ESCAPE_MAP[char] ?? char);
 
-const escapeAttribute = (value: string): string => escapeHtml(value).replace(/"/g, "&quot;").replace(/\n/g, " ");
+const escapeAttribute = (value: string): string => escapeHtml(value).replaceAll('"', "&quot;").replaceAll("\n", " ");
 
-const sanitizeLanguage = (value: string): string => value.replace(/[^a-zA-Z0-9_+\-.]/g, "");
+const sanitizeLanguage = (value: string): string => value.replaceAll(/[^a-zA-Z0-9_+\-.]/g, "");
 
 const renderCodeBlock = (lang: string, body: string): string => {
-  const escapedBody = escapeHtml(body.replace(/\n+$/g, ""));
+  const escapedBody = escapeHtml(body.replaceAll(/\n+$/g, ""));
   const language = sanitizeLanguage(lang);
   if (language) {
     return `<pre><code class="language-${language}">${escapedBody}</code></pre>`;
@@ -51,7 +51,7 @@ const renderCodeBlock = (lang: string, body: string): string => {
 
 const renderInlineCode = (body: string): string => `<code>${escapeHtml(body)}</code>`;
 
-const parseMarkdownTableRow = (line: string): string[] | null => {
+const parseMarkdownTableRow = (line: string): Array<string> | null => {
   const trimmed = line.trim();
   if (!trimmed.includes("|")) {
     return null;
@@ -63,10 +63,10 @@ const parseMarkdownTableRow = (line: string): string[] | null => {
   return cells.length >= 2 ? cells : null;
 };
 
-const isMarkdownTableSeparator = (cells: string[]): boolean =>
+const isMarkdownTableSeparator = (cells: Array<string>): boolean =>
   cells.length >= 2 &&
   cells.every((cell) => {
-    const normalized = cell.replace(/\s/g, "");
+    const normalized = cell.replaceAll(/\s/g, "");
     return /^:?-{3,}:?$/.test(normalized);
   });
 
@@ -75,14 +75,14 @@ const getCellWidth = (cell: string): number => Array.from(cell).length;
 const padCell = (cell: string, width: number): string =>
   `${cell}${" ".repeat(Math.max(0, width - getCellWidth(cell)))}`;
 
-const formatMarkdownTableAsText = (rows: string[][]): string => {
+const formatMarkdownTableAsText = (rows: Array<Array<string>>): string => {
   const columnCount = rows.reduce((max, row) => Math.max(max, row.length), 0);
   const normalizedRows = rows.map((row) => Array.from({ length: columnCount }, (_, index) => row[index] ?? ""));
   const widths = Array.from({ length: columnCount }, (_, index) =>
     Math.max(2, ...normalizedRows.map((row) => getCellWidth(row[index] ?? ""))),
   );
 
-  const formatRow = (row: string[]): string =>
+  const formatRow = (row: Array<string>): string =>
     row
       .map((cell, index) => padCell(cell, widths[index] ?? 2))
       .join(" | ")
@@ -96,7 +96,7 @@ const formatMarkdownTableAsText = (rows: string[][]): string => {
 
 const convertMarkdownTablesToCodeBlocks = (text: string): string => {
   const lines = text.split("\n");
-  const output: string[] = [];
+  const output: Array<string> = [];
   let index = 0;
   let fenceMarker: string | null = null;
 
@@ -125,7 +125,7 @@ const convertMarkdownTablesToCodeBlocks = (text: string): string => {
     const separator = parseMarkdownTableRow(lines[index + 1] ?? "");
 
     if (header && separator && isMarkdownTableSeparator(separator)) {
-      const rows: string[][] = [header];
+      const rows: Array<Array<string>> = [header];
       index += 2;
 
       while (index < lines.length) {
@@ -137,9 +137,7 @@ const convertMarkdownTablesToCodeBlocks = (text: string): string => {
         index += 1;
       }
 
-      output.push("```");
-      output.push(formatMarkdownTableAsText(rows));
-      output.push("```");
+      output.push("```", formatMarkdownTableAsText(rows), "```");
       continue;
     }
 
@@ -151,7 +149,7 @@ const convertMarkdownTablesToCodeBlocks = (text: string): string => {
 };
 
 const extractFencedCodeBlocks = (text: string, store: Array<{ lang: string; body: string }>): string => {
-  let result = text.replace(
+  let result = text.replaceAll(
     /(^|\n)```([^\n`]*)\n([\s\S]*?)\n```(?=\n|$)/g,
     (_match, prefix: string, lang: string, body: string) => {
       const index = store.push({ lang: lang.trim(), body }) - 1;
@@ -170,8 +168,8 @@ const extractFencedCodeBlocks = (text: string, store: Array<{ lang: string; body
   return result;
 };
 
-const extractInlineCode = (text: string, store: string[]): string =>
-  text.replace(/`([^`\n]+)`/g, (_match, body: string) => {
+const extractInlineCode = (text: string, store: Array<string>): string =>
+  text.replaceAll(/`([^`\n]+)`/g, (_match, body: string) => {
     const index = store.push(body) - 1;
     return `${INLINE_PLACEHOLDER_PREFIX}${index}${PLACEHOLDER_SUFFIX}`;
   });
@@ -199,27 +197,34 @@ const renderLine = (line: string): { content: string; isBlockquote: boolean } =>
 
   let escaped = escapeHtml(working);
 
-  escaped = escaped.replace(/\[([^\]\n]+)\]\(([^)\s]+?)\)/g, (_match, label: string, url: string) => {
+  escaped = escaped.replaceAll(/\[([^\]\n]+)\]\(([^)\s]+?)\)/g, (_match, label: string, url: string) => {
     return `<a href="${escapeAttribute(url)}">${label}</a>`;
   });
 
-  escaped = escaped.replace(/\*\*([^\s*][^*\n]*?[^\s*]|[^\s*])\*\*/g, "<b>$1</b>");
-  escaped = escaped.replace(/__([^\s_][^_\n]*?[^\s_]|[^\s_])__/g, "<b>$1</b>");
+  escaped = escaped.replaceAll(/\*\*([^\s*][^*\n]*?[^\s*]|[^\s*])\*\*/g, "<b>$1</b>");
+  escaped = escaped.replaceAll(/__([^\s_][^_\n]*?[^\s_]|[^\s_])__/g, "<b>$1</b>");
 
-  escaped = escaped.replace(/(^|[\s([{"'>])\*([^\s*][^*\n]*?[^\s*]|[^\s*])\*(?=[\s).,;:!?\]}"'<]|$)/g, "$1<i>$2</i>");
+  escaped = escaped.replaceAll(
+    /(^|[\s([{"'>])\*([^\s*][^*\n]*?[^\s*]|[^\s*])\*(?=[\s).,;:!?\]}"'<]|$)/g,
+    "$1<i>$2</i>",
+  );
 
-  escaped = escaped.replace(/(^|[\s([{"'>])_([^\s_][^_\n]*?[^\s_]|[^\s_])_(?=[\s).,;:!?\]}"'<]|$)/g, "$1<i>$2</i>");
+  escaped = escaped.replaceAll(/(^|[\s([{"'>])_([^\s_][^_\n]*?[^\s_]|[^\s_])_(?=[\s).,;:!?\]}"'<]|$)/g, "$1<i>$2</i>");
 
-  escaped = escaped.replace(/~~([^~\n]+)~~/g, "<s>$1</s>");
+  escaped = escaped.replaceAll(/~~([^~\n]+)~~/g, "<s>$1</s>");
 
   return { content: escaped, isBlockquote };
 };
 
-const restoreCodeBlocks = (text: string, blocks: Array<{ lang: string; body: string }>, inlines: string[]): string => {
+const restoreCodeBlocks = (
+  text: string,
+  blocks: Array<{ lang: string; body: string }>,
+  inlines: Array<string>,
+): string => {
   const blockPattern = new RegExp(`${PLACEHOLDER_PREFIX}(\\d+)${PLACEHOLDER_SUFFIX}`, "g");
   const inlinePattern = new RegExp(`${INLINE_PLACEHOLDER_PREFIX}(\\d+)${PLACEHOLDER_SUFFIX}`, "g");
 
-  let result = text.replace(blockPattern, (_, indexValue: string) => {
+  let result = text.replaceAll(blockPattern, (_, indexValue: string) => {
     const block = blocks[Number(indexValue)];
     if (!block) {
       return "";
@@ -227,7 +232,7 @@ const restoreCodeBlocks = (text: string, blocks: Array<{ lang: string; body: str
     return renderCodeBlock(block.lang, block.body);
   });
 
-  result = result.replace(inlinePattern, (_, indexValue: string) => {
+  result = result.replaceAll(inlinePattern, (_, indexValue: string) => {
     const body = inlines[Number(indexValue)];
     if (body === undefined) {
       return "";
@@ -238,7 +243,7 @@ const restoreCodeBlocks = (text: string, blocks: Array<{ lang: string; body: str
   return result;
 };
 
-const collapseExcessNewlines = (text: string): string => text.replace(/\n{3,}/g, "\n\n");
+const collapseExcessNewlines = (text: string): string => text.replaceAll(/\n{3,}/g, "\n\n");
 
 /**
  * Convert Markdown text into the Telegram HTML subset accepted by
@@ -252,16 +257,16 @@ export const convertMarkdownToTelegramHtml = (input: string): string => {
   }
 
   try {
-    const normalized = convertMarkdownTablesToCodeBlocks(input.replace(/\r\n/g, "\n").replace(/\r/g, "\n"));
+    const normalized = convertMarkdownTablesToCodeBlocks(input.replaceAll("\r\n", "\n").replaceAll("\r", "\n"));
 
     const codeBlocks: Array<{ lang: string; body: string }> = [];
-    const codeInlines: string[] = [];
+    const codeInlines: Array<string> = [];
 
     const withoutFenced = extractFencedCodeBlocks(normalized, codeBlocks);
     const withoutInline = extractInlineCode(withoutFenced, codeInlines);
 
     const lines = withoutInline.split("\n");
-    const out: string[] = [];
+    const out: Array<string> = [];
     let openBlockquote = false;
 
     for (const rawLine of lines) {

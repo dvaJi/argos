@@ -14,17 +14,21 @@ export interface FingerprintMessageInput {
 }
 
 function hashString(value: string): string {
-  let hash = 0x811c9dc5;
+  let hash = 0x81_1c_9d_c5;
   for (let i = 0; i < value.length; i += 1) {
     hash ^= value.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
+    hash = Math.imul(hash, 0x01_00_01_93);
   }
   return (hash >>> 0).toString(36);
 }
 
 function normalizeContent(content: unknown): string {
-  if (content == null) return "";
-  if (typeof content === "string") return content;
+  if (content == null) {
+    return "";
+  }
+  if (typeof content === "string") {
+    return content;
+  }
   try {
     return JSON.stringify(content);
   } catch {
@@ -46,6 +50,6 @@ export function fingerprintMessage(input: FingerprintMessageInput): string {
   return hashString(`${role}::${text}::${blocks}`);
 }
 
-export function fingerprintMessages(messages: Array<FingerprintMessageInput>): string[] {
+export function fingerprintMessages(messages: Array<FingerprintMessageInput>): Array<string> {
   return messages.map(fingerprintMessage);
 }

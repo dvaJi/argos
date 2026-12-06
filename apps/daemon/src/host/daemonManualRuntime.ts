@@ -1,20 +1,23 @@
 import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
-import { type ManualSection, rankSections, tokenize } from "./manualTool";
+import { rankSections, tokenize } from "./manualTool";
+import type { ManualSection } from "./manualTool";
 
-const MAX_SECTIONS = 5_000;
+const MAX_SECTIONS = 5000;
 const CACHE_MS = 60_000;
 
 export class DaemonManualRuntime {
-  private sections: ManualSection[] | null = null;
+  private sections: Array<ManualSection> | null = null;
   private loadedAt = 0;
-  private loading: Promise<ManualSection[]> | null = null;
+  private loading: Promise<Array<ManualSection>> | null = null;
 
   async search(query: string, limit = 5): Promise<string> {
     const sections = await this.loadSections();
     const matches = rankSections(sections, query, limit);
-    if (matches.length === 0) return `No documentation matched "${query}".`;
+    if (matches.length === 0) {
+      return `No documentation matched "${query}".`;
+    }
     const terms = tokenize(query);
     return matches
       .map((section) => {
@@ -31,9 +34,13 @@ export class DaemonManualRuntime {
       .join("\n\n---\n\n");
   }
 
-  private async loadSections(): Promise<ManualSection[]> {
-    if (this.sections && Date.now() - this.loadedAt < CACHE_MS) return this.sections;
-    if (this.loading) return this.loading;
+  private async loadSections(): Promise<Array<ManualSection>> {
+    if (this.sections && Date.now() - this.loadedAt < CACHE_MS) {
+      return this.sections;
+    }
+    if (this.loading) {
+      return this.loading;
+    }
     this.loading = this.readAll().then(
       (sections) => {
         this.sections = sections;
@@ -50,20 +57,26 @@ export class DaemonManualRuntime {
     return this.loading;
   }
 
-  private async readAll(): Promise<ManualSection[]> {
+  private async readAll(): Promise<Array<ManualSection>> {
     const roots = [
       path.resolve(process.cwd(), "docs"),
       path.resolve(import.meta.dir, "../../../../docs"),
       path.resolve(path.dirname(process.execPath), "docs"),
     ];
     const root = roots.find((candidate) => existsSync(candidate));
-    if (!root) return [];
+    if (!root) {
+      return [];
+    }
     const files = await collectMarkdown(root);
-    const sections: ManualSection[] = [];
+    const sections: Array<ManualSection> = [];
     for (const file of files) {
-      if (sections.length >= MAX_SECTIONS) break;
+      if (sections.length >= MAX_SECTIONS) {
+        break;
+      }
       const relative = path.relative(root, file).split(path.sep).join("/");
-      if (relative.startsWith("archives/")) continue;
+      if (relative.startsWith("archives/")) {
+        continue;
+      }
       let text: string;
       try {
         text = await Bun.file(file).text();
@@ -76,8 +89,8 @@ export class DaemonManualRuntime {
   }
 }
 
-async function collectMarkdown(root: string): Promise<string[]> {
-  const files: string[] = [];
+async function collectMarkdown(root: string): Promise<Array<string>> {
+  const files: Array<string> = [];
   const walk = async (directory: string) => {
     let entries;
     try {
@@ -86,23 +99,30 @@ async function collectMarkdown(root: string): Promise<string[]> {
       return;
     }
     for (const entry of entries) {
-      if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      if (entry.name.startsWith(".") || entry.name === "node_modules") {
+        continue;
+      }
       const full = path.join(directory, entry.name);
-      if (entry.isDirectory()) await walk(full);
-      else if (entry.isFile() && entry.name.endsWith(".md")) files.push(full);
+      if (entry.isDirectory()) {
+        await walk(full);
+      } else if (entry.isFile() && entry.name.endsWith(".md")) {
+        files.push(full);
+      }
     }
   };
   await walk(root);
   return files;
 }
 
-function chunkMarkdown(filePath: string, text: string): ManualSection[] {
-  const sections: ManualSection[] = [];
+function chunkMarkdown(filePath: string, text: string): Array<ManualSection> {
+  const sections: Array<ManualSection> = [];
   let heading = filePath;
-  let body: string[] = [];
+  let body: Array<string> = [];
   const flush = () => {
     const content = body.join("\n").trim();
-    if (content.length > 0) sections.push({ path: filePath, heading, body: content });
+    if (content.length > 0) {
+      sections.push({ path: filePath, heading, body: content });
+    }
     body = [];
   };
   for (const line of text.split(/\r?\n/)) {

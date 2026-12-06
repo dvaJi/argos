@@ -25,7 +25,7 @@ const memoryTool = (
   name: string,
   description: string,
   properties: Record<string, unknown>,
-  required?: string[],
+  required?: Array<string>,
 ): MCPToolDefinition => ({
   type: "function",
   source: "agent",
@@ -35,9 +35,9 @@ const memoryTool = (
 
 type BunDB = {
   prepare(sql: string): {
-    get(...p: unknown[]): any;
-    all(...p: unknown[]): any[];
-    run(...p: unknown[]): { changes: number };
+    get(...p: Array<unknown>): any;
+    all(...p: Array<unknown>): Array<any>;
+    run(...p: Array<unknown>): { changes: number };
   };
 };
 
@@ -60,7 +60,9 @@ export class DaemonMemoryRuntime {
     this.configPresenter = deps.configPresenter;
 
     const vectorsDir = path.join(deps.dataDir, "memory_vectors");
-    if (!fs.existsSync(vectorsDir)) fs.mkdirSync(vectorsDir, { recursive: true });
+    if (!fs.existsSync(vectorsDir)) {
+      fs.mkdirSync(vectorsDir, { recursive: true });
+    }
 
     this.repository = this.createRepository();
     this.presenter = new MemoryPresenter({
@@ -72,7 +74,7 @@ export class DaemonMemoryRuntime {
           return null;
         }
       },
-      getEmbeddings: (providerId: string, modelId: string, texts: string[]) =>
+      getEmbeddings: (providerId: string, modelId: string, texts: Array<string>) =>
         this.getEmbeddings(providerId, modelId, texts),
       generateText: (providerId: string, modelId: string, prompt: string) =>
         this.generateText(providerId, modelId, prompt),
@@ -144,11 +146,15 @@ export class DaemonMemoryRuntime {
         );
       },
 
-      listByAgent(agentId: string, options?: AgentMemoryListOptions): AgentMemoryRow[] {
+      listByAgent(agentId: string, options?: AgentMemoryListOptions): Array<AgentMemoryRow> {
         let sql = `SELECT * FROM agent_memory WHERE agent_id = ?`;
-        const params: unknown[] = [agentId];
-        if (!options?.includeSuperseded) sql += ` AND superseded_by IS NULL`;
-        if (!options?.includeArchived) sql += ` AND status != 'archived'`;
+        const params: Array<unknown> = [agentId];
+        if (!options?.includeSuperseded) {
+          sql += ` AND superseded_by IS NULL`;
+        }
+        if (!options?.includeArchived) {
+          sql += ` AND status != 'archived'`;
+        }
         if (options?.kinds?.length) {
           sql += ` AND kind IN (${options.kinds.map(() => "?").join(",")})`;
           params.push(...options.kinds);
@@ -158,8 +164,10 @@ export class DaemonMemoryRuntime {
           params.push(...options.statuses);
         }
         sql += ` ORDER BY created_at DESC`;
-        if (options?.limit) sql += ` LIMIT ${options.limit}`;
-        return db.prepare(sql).all(...params) as AgentMemoryRow[];
+        if (options?.limit) {
+          sql += ` LIMIT ${options.limit}`;
+        }
+        return db.prepare(sql).all(...params) as Array<AgentMemoryRow>;
       },
 
       getActivePersona(agentId: string): AgentMemoryRow | undefined {
@@ -172,13 +180,13 @@ export class DaemonMemoryRuntime {
         );
       },
 
-      listPersonaVersions(agentId: string): AgentMemoryRow[] {
+      listPersonaVersions(agentId: string): Array<AgentMemoryRow> {
         return db
           .prepare(`SELECT * FROM agent_memory WHERE agent_id = ? AND kind = 'persona' ORDER BY created_at DESC`)
-          .all(agentId) as AgentMemoryRow[];
+          .all(agentId) as Array<AgentMemoryRow>;
       },
 
-      search(agentId: string, query: string, limit?: number): AgentMemoryRow[] {
+      search(agentId: string, query: string, limit?: number): Array<AgentMemoryRow> {
         const lim = limit ?? 20;
         try {
           return db
@@ -188,28 +196,28 @@ export class DaemonMemoryRuntime {
                WHERE m.agent_id = ? AND agent_memory_fts MATCH ?
                ORDER BY bm25(agent_memory_fts) LIMIT ?`,
             )
-            .all(agentId, query, lim) as AgentMemoryRow[];
+            .all(agentId, query, lim) as Array<AgentMemoryRow>;
         } catch {
           // FTS fallback: LIKE scan
           return db
             .prepare(
               `SELECT * FROM agent_memory WHERE agent_id = ? AND content LIKE ? ORDER BY created_at DESC LIMIT ?`,
             )
-            .all(agentId, `%${query}%`, lim) as AgentMemoryRow[];
+            .all(agentId, `%${query}%`, lim) as Array<AgentMemoryRow>;
         }
       },
 
-      listPendingEmbedding(limit = 50, agentId?: string): AgentMemoryRow[] {
+      listPendingEmbedding(limit = 50, agentId?: string): Array<AgentMemoryRow> {
         if (agentId) {
           return db
             .prepare(
               `SELECT * FROM agent_memory WHERE status = 'pending_embedding' AND agent_id = ? ORDER BY created_at ASC LIMIT ?`,
             )
-            .all(agentId, limit) as AgentMemoryRow[];
+            .all(agentId, limit) as Array<AgentMemoryRow>;
         }
         return db
           .prepare(`SELECT * FROM agent_memory WHERE status = 'pending_embedding' ORDER BY created_at ASC LIMIT ?`)
-          .all(limit) as AgentMemoryRow[];
+          .all(limit) as Array<AgentMemoryRow>;
       },
 
       updateStatus(
@@ -228,7 +236,7 @@ export class DaemonMemoryRuntime {
         );
       },
 
-      requeueForEmbedding(agentId: string, statuses: AgentMemoryStatus[]): number {
+      requeueForEmbedding(agentId: string, statuses: Array<AgentMemoryStatus>): number {
         const placeholders = statuses.map(() => "?").join(",");
         return db
           .prepare(
@@ -282,12 +290,14 @@ export class DaemonMemoryRuntime {
       category: (category as never) ?? null,
       status: "pending_embedding" as AgentMemoryStatus,
     });
-    void this.presenter.processPendingEmbeddings(agentId).catch(() => undefined);
+    void this.presenter
+      .processPendingEmbeddings(agentId)
+      .catch((error: unknown) => console.error("[background]", error));
     return { id: row.id };
   }
 
   // ---- Agent memory tools (Pi worker loop) ----
-  toolDefinitions(): MCPToolDefinition[] {
+  toolDefinitions(): Array<MCPToolDefinition> {
     return [
       memoryTool(
         "memory_remember",
@@ -326,13 +336,15 @@ export class DaemonMemoryRuntime {
     };
     const ids = this.presenter.writeMemoriesSync([candidate], { agentId });
     if (ids.length > 0) {
-      void this.presenter.processPendingEmbeddings(agentId).catch(() => undefined);
+      void this.presenter
+        .processPendingEmbeddings(agentId)
+        .catch((error: unknown) => console.error("[background]", error));
       return { action: "created", id: ids[0] };
     }
     return { action: "noop", reason: "duplicate" };
   }
 
-  async recallMemory(agentId: string, query: string): Promise<MemoryRecallItem[]> {
+  async recallMemory(agentId: string, query: string): Promise<Array<MemoryRecallItem>> {
     return this.presenter.recall(agentId, query);
   }
 
@@ -371,10 +383,16 @@ export class DaemonMemoryRuntime {
     };
   }
 
-  private async getEmbeddings(providerId: string, modelId: string, texts: string[]): Promise<number[][]> {
+  private async getEmbeddings(
+    providerId: string,
+    modelId: string,
+    texts: Array<string>,
+  ): Promise<Array<Array<number>>> {
     const provider = this.resolveProvider(providerId);
     let base = provider.baseUrl.replace(/\/+$/, "");
-    if (!base.endsWith("/v1")) base += "/v1";
+    if (!base.endsWith("/v1")) {
+      base += "/v1";
+    }
     base += "/embeddings";
 
     const response = await fetch(base, {
@@ -382,8 +400,10 @@ export class DaemonMemoryRuntime {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${provider.apiKey}` },
       body: JSON.stringify({ model: modelId, input: texts }),
     });
-    if (!response.ok) throw new Error(`Embeddings API error (${response.status})`);
-    const data = (await response.json()) as { data: Array<{ embedding: number[] }> };
+    if (!response.ok) {
+      throw new Error(`Embeddings API error (${response.status})`);
+    }
+    const data = (await response.json()) as { data: Array<{ embedding: Array<number> }> };
     return data.data.map((d) => d.embedding);
   }
 
@@ -433,7 +453,9 @@ export class DaemonMemoryRuntime {
   private async generateText(providerId: string, modelId: string, prompt: string): Promise<string> {
     const provider = this.resolveProvider(providerId);
     let base = provider.baseUrl.replace(/\/+$/, "");
-    if (!base.endsWith("/v1")) base += "/v1";
+    if (!base.endsWith("/v1")) {
+      base += "/v1";
+    }
     base += "/chat/completions";
 
     const response = await fetch(base, {
@@ -446,7 +468,9 @@ export class DaemonMemoryRuntime {
         max_tokens: 2000,
       }),
     });
-    if (!response.ok) throw new Error(`LLM API error (${response.status})`);
+    if (!response.ok) {
+      throw new Error(`LLM API error (${response.status})`);
+    }
     const data = (await response.json()) as { choices: Array<{ message: { content: string } }> };
     return data.choices?.[0]?.message?.content ?? "";
   }
@@ -458,8 +482,12 @@ export class DaemonMemoryRuntime {
       baseUrl: string;
     }>;
     const provider = providers.find((p) => p.id === providerId);
-    if (!provider?.apiKey) throw new Error(`Provider ${providerId} not found or no API key`);
-    if (!provider.baseUrl) throw new Error(`Provider ${providerId} has no baseUrl`);
+    if (!provider?.apiKey) {
+      throw new Error(`Provider ${providerId} not found or no API key`);
+    }
+    if (!provider.baseUrl) {
+      throw new Error(`Provider ${providerId} has no baseUrl`);
+    }
     return provider;
   }
 }

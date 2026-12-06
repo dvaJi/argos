@@ -9,14 +9,14 @@ export type AssistantRenderItem =
   | {
       kind: "turn-fold";
       key: string;
-      blocks: DisplayAssistantMessageBlock[];
+      blocks: Array<DisplayAssistantMessageBlock>;
       startedAt: number;
       endedAt: number;
       durationMs: number;
     };
 
 export type BuildAssistantRenderItemsOptions = {
-  blocks: DisplayAssistantMessageBlock[];
+  blocks: Array<DisplayAssistantMessageBlock>;
   messageId: string;
   messageUpdatedAt: number;
   shouldGroup: boolean;
@@ -88,7 +88,9 @@ const isInvisibleInHistory = (block: DisplayAssistantMessageBlock, messageUpdate
 
 const buildBlockKey = (block: DisplayAssistantMessageBlock, messageId: string, index: number): string => {
   const stableId = block.id ?? block.tool_call?.id;
-  if (!stableId) return `${messageId}:${index}`;
+  if (!stableId) {
+    return `${messageId}:${index}`;
+  }
   // A tool_call and its permission/question action can share the same toolCallId.
   // They are distinct siblings, so the key must include the block kind (and the
   // action subtype) or React sees duplicate keys.
@@ -105,9 +107,9 @@ const buildBlockKey = (block: DisplayAssistantMessageBlock, messageId: string, i
  * id-less plan block on every plan update notification (one per status
  * transition). Without this, history shows one plan card per update.
  */
-const deduplicateBlocks = (blocks: DisplayAssistantMessageBlock[]): DisplayAssistantMessageBlock[] => {
+const deduplicateBlocks = (blocks: Array<DisplayAssistantMessageBlock>): Array<DisplayAssistantMessageBlock> => {
   const keyToIndex = new Map<string, number>();
-  const result: DisplayAssistantMessageBlock[] = [];
+  const result: Array<DisplayAssistantMessageBlock> = [];
 
   for (const block of blocks) {
     const stableId = block.id ?? block.tool_call?.id ?? (block.type === "plan" ? "__plan__" : undefined);
@@ -155,11 +157,11 @@ const compareByTimestamp = (a: OrderedBlock, b: OrderedBlock): number => {
  * in the final item list, and unwrap a fold that covers a single block — chrome
  * around one item is pure overhead.
  */
-const compactRenderItems = (items: AssistantRenderItem[]): AssistantRenderItem[] => {
-  const merged: AssistantRenderItem[] = [];
+const compactRenderItems = (items: Array<AssistantRenderItem>): Array<AssistantRenderItem> => {
+  const merged: Array<AssistantRenderItem> = [];
 
   for (const item of items) {
-    const prev = merged[merged.length - 1];
+    const prev = merged.at(-1);
     if (item.kind === "turn-fold" && prev?.kind === "turn-fold") {
       prev.blocks.push(...item.blocks);
       prev.startedAt = Math.min(prev.startedAt, item.startedAt);
@@ -178,22 +180,22 @@ const compactRenderItems = (items: AssistantRenderItem[]): AssistantRenderItem[]
   );
 };
 
-const buildFoldKey = (messageId: string, buffer: BufferedFoldBlock[]): string => {
+const buildFoldKey = (messageId: string, buffer: Array<BufferedFoldBlock>): string => {
   const first = buffer[0]?.index ?? 0;
-  const last = buffer[buffer.length - 1]?.index ?? first;
+  const last = buffer.at(-1)?.index ?? first;
   return `turnfold:${messageId}:${first}:${last}`;
 };
 
 const buildTurnFoldItem = (
   messageId: string,
   messageUpdatedAt: number,
-  buffer: BufferedFoldBlock[],
+  buffer: Array<BufferedFoldBlock>,
 ): AssistantRenderItem | null => {
   if (buffer.length === 0) {
     return null;
   }
 
-  const activityTimestamps: number[] = [];
+  const activityTimestamps: Array<number> = [];
   for (const { block } of buffer) {
     if (isCompletedActivityBlock(block)) {
       activityTimestamps.push(block.timestamp);
@@ -204,8 +206,12 @@ const buildTurnFoldItem = (
   let startedAt = messageUpdatedAt;
   let endedAt = messageUpdatedAt;
   for (const timestamp of finiteTimestamps) {
-    if (timestamp < startedAt) startedAt = timestamp;
-    if (timestamp > endedAt) endedAt = timestamp;
+    if (timestamp < startedAt) {
+      startedAt = timestamp;
+    }
+    if (timestamp > endedAt) {
+      endedAt = timestamp;
+    }
   }
 
   return {
@@ -234,15 +240,15 @@ export const buildAssistantRenderItems = ({
   messageUpdatedAt,
   shouldGroup,
   isInternalToolCall,
-}: BuildAssistantRenderItemsOptions): AssistantRenderItem[] => {
+}: BuildAssistantRenderItemsOptions): Array<AssistantRenderItem> => {
   const blocks = deduplicateBlocks(rawBlocks);
-  const ordered: OrderedBlock[] = blocks.map((block, index) => ({ block, index }));
+  const ordered: Array<OrderedBlock> = blocks.map((block, index) => ({ block, index }));
   if (shouldGroup) {
     ordered.sort(compareByTimestamp);
   }
 
-  const items: AssistantRenderItem[] = [];
-  let foldBuffer: BufferedFoldBlock[] = [];
+  const items: Array<AssistantRenderItem> = [];
+  let foldBuffer: Array<BufferedFoldBlock> = [];
 
   const flushFoldBuffer = () => {
     if (foldBuffer.length === 0) {
@@ -313,8 +319,8 @@ export const formatActivityDuration = (durationMs: number, labels: ActivityDurat
   let remainingSeconds = Math.floor(safeDurationMs / 1000);
   const days = Math.floor(remainingSeconds / 86_400);
   remainingSeconds %= 86_400;
-  const hours = Math.floor(remainingSeconds / 3_600);
-  remainingSeconds %= 3_600;
+  const hours = Math.floor(remainingSeconds / 3600);
+  remainingSeconds %= 3600;
   const minutes = Math.floor(remainingSeconds / 60);
   const seconds = remainingSeconds % 60;
 

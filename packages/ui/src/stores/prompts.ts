@@ -5,7 +5,7 @@ import { createConfigClient } from "../../api/ConfigClient";
 const configClient = createConfigClient();
 
 export const promptsStore = new Store({
-  prompts: [] as Prompt[],
+  prompts: [] as Array<Prompt>,
 });
 
 export const loadCustomPrompts = async () => {
@@ -17,7 +17,7 @@ export const loadCustomPrompts = async () => {
   }
 };
 
-export const savePrompts = async (newPrompts: Prompt[]) => {
+export const savePrompts = async (newPrompts: Array<Prompt>) => {
   try {
     await configClient.setCustomPrompts(newPrompts);
     promptsStore.setState((s) => ({ ...s, prompts: newPrompts }));

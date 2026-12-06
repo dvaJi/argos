@@ -25,7 +25,7 @@ export interface QueueItem {
 
 export interface ProviderRateLimitState {
   config: RateLimitConfig;
-  queue: QueueItem[];
+  queue: Array<QueueItem>;
   lastRequestTime: number;
   isProcessing: boolean;
 }

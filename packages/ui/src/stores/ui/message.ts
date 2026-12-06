@@ -19,14 +19,14 @@ type ParsedMessageCacheEntry = {
   updatedAt: number;
   content: string;
   metadata: string;
-  assistantBlocks?: DisplayAssistantMessageBlock[];
-  prevAssistantBlocks?: DisplayAssistantMessageBlock[];
+  assistantBlocks?: Array<DisplayAssistantMessageBlock>;
+  prevAssistantBlocks?: Array<DisplayAssistantMessageBlock>;
   userContent?: DisplayUserMessageContent;
   parsedMetadata?: MessageMetadata;
 };
 
 const messageStore = new Store({
-  messageIds: [] as string[],
+  messageIds: [] as Array<string>,
   lastPersistedRevision: 0,
   currentSessionId: null as string | null,
   nextCursor: null as MessagePageCursor | null,
@@ -122,12 +122,16 @@ function isReusableStableAssistantBlock(
   }
 
   if (previous.id || next.id) {
-    if (previous.id !== next.id) return false;
+    if (previous.id !== next.id) {
+      return false;
+    }
     return assistantBlockPayloadEqual(previous, next);
   }
 
   if (previous.tool_call?.id || next.tool_call?.id) {
-    if (previous.tool_call?.id !== next.tool_call?.id) return false;
+    if (previous.tool_call?.id !== next.tool_call?.id) {
+      return false;
+    }
     return assistantBlockPayloadEqual(previous, next);
   }
 
@@ -135,9 +139,9 @@ function isReusableStableAssistantBlock(
 }
 
 function reuseStableAssistantBlocks(
-  blocks: DisplayAssistantMessageBlock[],
-  previousBlocks?: DisplayAssistantMessageBlock[],
-): DisplayAssistantMessageBlock[] {
+  blocks: Array<DisplayAssistantMessageBlock>,
+  previousBlocks?: Array<DisplayAssistantMessageBlock>,
+): Array<DisplayAssistantMessageBlock> {
   if (!previousBlocks?.length || blocks.length === 0) {
     return blocks;
   }
@@ -147,14 +151,14 @@ function reuseStableAssistantBlocks(
   );
 }
 
-function getAssistantMessageBlocks(record: ChatMessageRecord): DisplayAssistantMessageBlock[] {
+function getAssistantMessageBlocks(record: ChatMessageRecord): Array<DisplayAssistantMessageBlock> {
   const entry = getParsedEntry(record);
   if (entry.assistantBlocks) {
     return entry.assistantBlocks;
   }
 
   try {
-    const parsed = JSON.parse(record.content) as DisplayAssistantMessageBlock[];
+    const parsed = JSON.parse(record.content) as Array<DisplayAssistantMessageBlock>;
     const blocks = Array.isArray(parsed) ? parsed : [];
     entry.assistantBlocks = reuseStableAssistantBlocks(blocks, entry.prevAssistantBlocks);
   } catch {
@@ -312,7 +316,7 @@ export async function loadMessages(sessionId: string, desiredCountOverride?: num
     }
 
     const nextMessageCache = new Map<string, ChatMessageRecord>();
-    const nextMessageIds: string[] = [];
+    const nextMessageIds: Array<string> = [];
     for (const msg of result) {
       nextMessageCache.set(msg.id, msg);
       nextMessageIds.push(msg.id);
@@ -332,8 +336,8 @@ export async function loadMessages(sessionId: string, desiredCountOverride?: num
       lastPersistedRevision: prev.lastPersistedRevision + 1,
     }));
     return restored.session;
-  } catch (e) {
-    console.error("Failed to load messages:", e);
+  } catch (error) {
+    console.error("Failed to load messages:", error);
     return null;
   }
 }
@@ -358,7 +362,7 @@ async function loadOlderMessages(): Promise<number> {
     if (!isCurrentHistoryRequest(requestId, sessionId)) {
       return 0;
     }
-    const incomingIds: string[] = [];
+    const incomingIds: Array<string> = [];
     for (const msg of page.messages) {
       messageCache.set(msg.id, msg);
       incomingIds.push(msg.id);
@@ -390,11 +394,13 @@ async function loadOlderMessages(): Promise<number> {
 
 async function getMessage(id: string): Promise<ChatMessageRecord | null> {
   const cached = messageCache.get(id);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   return null;
 }
 
-export function addOptimisticUserMessage(sessionId: string, text: string, files: MessageFile[] = []): void {
+export function addOptimisticUserMessage(sessionId: string, text: string, files: Array<MessageFile> = []): void {
   const id = `__optimistic_user_${Date.now()}`;
   const record: ChatMessageRecord = {
     id,
@@ -441,12 +447,14 @@ function isEphemeralStreamMessageId(messageId: string): boolean {
 function applyStreamingBlocksToMessage(
   messageId: string,
   conversationId: string,
-  blocks: AssistantMessageBlock[],
+  blocks: Array<AssistantMessageBlock>,
 ): void {
   const serializedBlocks = JSON.stringify(blocks);
   const existing = messageCache.get(messageId);
   if (existing) {
-    if (existing.sessionId !== conversationId) return;
+    if (existing.sessionId !== conversationId) {
+      return;
+    }
     if (existing.content === serializedBlocks && existing.status === "pending") {
       return;
     }
@@ -459,7 +467,9 @@ function applyStreamingBlocksToMessage(
     return;
   }
 
-  if (hydratingStreamMessageIds.has(messageId)) return;
+  if (hydratingStreamMessageIds.has(messageId)) {
+    return;
+  }
   hydratingStreamMessageIds.add(messageId);
   upsertMessageRecord({
     id: messageId,

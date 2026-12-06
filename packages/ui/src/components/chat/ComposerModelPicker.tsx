@@ -104,8 +104,12 @@ const ComposerModelPicker = () => {
   // Only rendered for Argos agents: ACP agents are picked in AgentSwitcher and
   // their models come from AcpComposerControls (see ComposerFooterBar).
   const displayText = (() => {
-    if (hasActiveSession && activeSession?.modelId) return activeSession.modelId;
-    if (draftState.modelId) return draftState.modelId;
+    if (hasActiveSession && activeSession?.modelId) {
+      return activeSession.modelId;
+    }
+    if (draftState.modelId) {
+      return draftState.modelId;
+    }
     return "Select model";
   })();
   const displayIconId = (() => {
@@ -116,7 +120,9 @@ const ComposerModelPicker = () => {
   const providerStore = useProviderStore();
   const { providers, providerOrder, providerTimestamps } = providerStore;
   const modelGroups = (() => {
-    if (!modelStore.initialized) return [];
+    if (!modelStore.initialized) {
+      return [];
+    }
     const sorted = getSortedProvidersFrom(providers, providerOrder, providerTimestamps);
     const orderedProviders = sorted.length > 0 ? sorted : providers;
     return getChatSelectableModelGroupsFrom(orderedProviders, enabledModels);
@@ -163,7 +169,9 @@ const ComposerModelPicker = () => {
     }
   };
   const isSelected = (providerId: string, modelId: string) => {
-    if (hasActiveSession) return activeSession?.providerId === providerId && activeSession?.modelId === modelId;
+    if (hasActiveSession) {
+      return activeSession?.providerId === providerId && activeSession?.modelId === modelId;
+    }
     return draftState.providerId === providerId && draftState.modelId === modelId;
   };
   return (

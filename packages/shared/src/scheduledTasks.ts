@@ -56,7 +56,7 @@ export interface ScheduledTask {
 
 export interface ScheduledTasksSettings {
   version: typeof SCHEDULED_TASKS_VERSION;
-  tasks: ScheduledTask[];
+  tasks: Array<ScheduledTask>;
 }
 
 export const createDefaultScheduledTasksSettings = (): ScheduledTasksSettings => ({

@@ -1,4 +1,4 @@
-import {
+import type {
   ILlmProviderPresenter,
   LLM_PROVIDER,
   LLMResponse,
@@ -16,14 +16,17 @@ import {
   RateLimitQueueSnapshot,
 } from "@argos/shared/presenter";
 import { ApiEndpointType, ModelType } from "@argos/shared/model";
-import { normalizeImageGenerationOptions, type ImageGenerationOptions } from "@argos/shared/imageGenerationSettings";
-import { normalizeVideoGenerationOptions, type VideoGenerationOptions } from "@argos/shared/videoGenerationSettings";
-import { ProviderChange, ProviderBatchUpdate } from "@argos/shared/provider-operations";
+import { normalizeImageGenerationOptions } from "@argos/shared/imageGenerationSettings";
+import type { ImageGenerationOptions } from "@argos/shared/imageGenerationSettings";
+import { normalizeVideoGenerationOptions } from "@argos/shared/videoGenerationSettings";
+import type { VideoGenerationOptions } from "@argos/shared/videoGenerationSettings";
+import type { ProviderChange, ProviderBatchUpdate } from "@argos/shared/provider-operations";
 import { isProviderDbBackedProvider } from "@argos/shared/providerDeeplink";
 import { eventBus } from "#/eventbus";
 import { CONFIG_EVENTS, PROVIDER_DB_EVENTS } from "#/events";
-import { BaseLLMProvider, isAudioTranscriptionNotSupportedError } from "./baseProvider";
-import { ProviderConfig, StreamState } from "./types";
+import type { BaseLLMProvider } from "./baseProvider";
+import { isAudioTranscriptionNotSupportedError } from "./baseProvider";
+import type { ProviderConfig, StreamState } from "./types";
 import { RateLimitManager } from "./managers/rateLimitManager";
 import { ProviderInstanceManager } from "./managers/providerInstanceManager";
 import { ModelManager } from "./managers/modelManager";
@@ -31,7 +34,7 @@ import { OllamaManager } from "./managers/ollamaManager";
 import { EmbeddingManager } from "./managers/embeddingManager";
 import { ModelScopeSyncManager } from "./managers/modelScopeSyncManager";
 import type { OllamaProvider } from "./providers/ollamaProvider";
-import { ShowResponse } from "ollama";
+import type { ShowResponse } from "ollama";
 import type { ProviderMcpRuntimePort } from "./runtimePorts";
 
 const createAbortError = (): Error => {
@@ -142,7 +145,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     });
   }
 
-  getProviders(): LLM_PROVIDER[] {
+  getProviders(): Array<LLM_PROVIDER> {
     return this.providerInstanceManager.getProviders();
   }
 
@@ -175,7 +178,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     this.getProviderInstance(providerId);
   }
 
-  setProviders(providers: LLM_PROVIDER[]): void {
+  setProviders(providers: Array<LLM_PROVIDER>): void {
     this.stopAllStreams();
     this.providerInstanceManager.setProviders(providers);
   }
@@ -192,7 +195,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     // ACP lifecycle is now daemon-owned; this method is a no-op kept for interface compatibility.
   }
 
-  async getModelList(providerId: string): Promise<MODEL_META[]> {
+  async getModelList(providerId: string): Promise<Array<MODEL_META>> {
     return this.modelManager.getModelList(providerId);
   }
 
@@ -200,7 +203,10 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     await this.modelManager.updateModelStatus(providerId, modelId, enabled);
   }
 
-  async batchUpdateModelStatus(providerId: string, updates: { modelId: string; enabled: boolean }[]): Promise<void> {
+  async batchUpdateModelStatus(
+    providerId: string,
+    updates: Array<{ modelId: string; enabled: boolean }>,
+  ): Promise<void> {
     const statusMap: Record<string, boolean> = {};
     for (const update of updates) {
       statusMap[update.modelId] = update.enabled;
@@ -276,7 +282,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
   // Non-streaming methods
   async generateCompletion(
     providerId: string,
-    messages: { role: "system" | "user" | "assistant"; content: string }[],
+    messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -312,7 +318,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
 
   async generateCompletionStandalone(
     providerId: string,
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     maxTokens?: number,
@@ -333,7 +339,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
       new Promise<never>((_, reject) => {
         const onAbort = () => reject(createAbortError());
         signal.addEventListener("abort", onAbort, { once: true });
-        completionPromise.finally(() => signal.removeEventListener("abort", onAbort));
+        void completionPromise.finally(() => signal.removeEventListener("abort", onAbort));
       });
 
     try {
@@ -410,7 +416,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
               input_audio: {
                 data: normalizedAudioBase64,
                 media_type: normalizedMimeType,
-                ...(filename?.trim() ? { filename: filename.trim() } : {}),
+                ...(filename?.trim() && { filename: filename.trim() }),
               },
             },
           ],
@@ -500,7 +506,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     return {
       providerId,
       modelId,
-      ...(mergedImageOptions ? { options: mergedImageOptions } : {}),
+      ...(mergedImageOptions && { options: mergedImageOptions }),
       images,
     };
   }
@@ -580,7 +586,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     return {
       providerId,
       modelId,
-      ...(mergedVideoOptions ? { options: mergedVideoOptions } : {}),
+      ...(mergedVideoOptions && { options: mergedVideoOptions }),
       videos,
     };
   }
@@ -604,7 +610,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
           const testMessage = [{ role: "user" as const, content: "hi" }];
           const response: LLMResponse | null = await Promise.race([
             provider.completions(testMessage, modelId, 0.1, 10),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 60000)),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 60_000)),
           ]);
           // Check whether the response is valid
           if (response && (response.content || response.content === "" || response.reasoning_content)) {
@@ -640,7 +646,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     return provider.getKeyStatus();
   }
 
-  private getEnabledProviderIdsUsingProviderDb(): string[] {
+  private getEnabledProviderIdsUsingProviderDb(): Array<string> {
     return this.providerInstanceManager
       .getProviders()
       .filter((provider) => provider.enable && isProviderDbBackedProvider(provider.id))
@@ -714,12 +720,12 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     return this.modelManager.updateCustomModel(providerId, modelId, updates);
   }
 
-  async getCustomModels(providerId: string): Promise<MODEL_META[]> {
+  async getCustomModels(providerId: string): Promise<Array<MODEL_META>> {
     return this.modelManager.getCustomModels(providerId);
   }
 
   async summaryTitles(
-    messages: { role: "system" | "user" | "assistant"; content: string }[],
+    messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
     providerId: string,
     modelId: string,
   ): Promise<string> {
@@ -732,13 +738,13 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     return this.ollamaManager.getOllamaProviderInstance(providerId);
   }
   // ollama api
-  listOllamaModels(providerId: string): Promise<OllamaModel[]> {
+  listOllamaModels(providerId: string): Promise<Array<OllamaModel>> {
     return this.ollamaManager.listOllamaModels(providerId);
   }
   showOllamaModelInfo(providerId: string, modelName: string): Promise<ShowResponse> {
     return this.ollamaManager.showOllamaModelInfo(providerId, modelName);
   }
-  listOllamaRunningModels(providerId: string): Promise<OllamaModel[]> {
+  listOllamaRunningModels(providerId: string): Promise<Array<OllamaModel>> {
     return this.ollamaManager.listOllamaRunningModels(providerId);
   }
   pullOllamaModels(providerId: string, modelName: string): Promise<boolean> {
@@ -751,7 +757,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
    * @param texts the array of texts
    * @returns the embedding array
    */
-  async getEmbeddings(providerId: string, modelId: string, texts: string[]): Promise<number[][]> {
+  async getEmbeddings(providerId: string, modelId: string, texts: Array<string>): Promise<Array<Array<number>>> {
     return this.embeddingManager.getEmbeddings(providerId, modelId, texts);
   }
 

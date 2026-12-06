@@ -1,10 +1,12 @@
 import { useEffect } from "react";
-import { createRootRoute, Outlet, type ErrorComponentProps } from "@tanstack/react-router";
+import { createRootRoute, Outlet } from "@tanstack/react-router";
+import type { ErrorComponentProps } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { Toaster } from "sonner";
 import { useFontManager } from "../composables/useFontManager";
 import { useDeviceVersion } from "../composables/useDeviceVersion";
-import { themeStore, type ThemeMode } from "../stores/theme";
+import { themeStore } from "../stores/theme";
+import type { ThemeMode } from "../stores/theme";
 import { uiSettingsStore, getFontSizeClass } from "../stores/uiSettingsStore";
 import { modelCheckStore } from "../stores/modelCheck";
 import ModelCheckDialog from "../components/settings/ModelCheckDialog";
@@ -15,7 +17,9 @@ const resolveThemeName = (themeMode: ThemeMode, isDark: boolean) => {
 };
 
 const syncAppearanceClasses = (themeName: string, fontSizeClass: string) => {
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined") {
+    return;
+  }
 
   const root = document.documentElement;
   root.classList.add("dc-theme-switching");
@@ -68,7 +72,9 @@ function RootComponent() {
         open={modelCheckOpen}
         providerId={modelCheckState.currentProviderId}
         onOpenChange={(open) => {
-          if (!open) modelCheckStore.setState((s) => ({ ...s, isDialogOpen: false }));
+          if (!open) {
+            modelCheckStore.setState((s) => ({ ...s, isDialogOpen: false }));
+          }
         }}
       />
     </div>

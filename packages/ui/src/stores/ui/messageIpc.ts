@@ -5,10 +5,10 @@ import type { AssistantMessageBlock } from "@argos/shared/types/agent-interface"
 
 interface BindMessageStoreIpcOptions {
   getActiveSessionId: () => string | null;
-  setStreamingState: (payload: { sessionId: string; messageId?: string; blocks: AssistantMessageBlock[] }) => void;
+  setStreamingState: (payload: { sessionId: string; messageId?: string; blocks: Array<AssistantMessageBlock> }) => void;
   clearStreamingState: () => void;
   loadMessages: (sessionId: string) => void | Promise<unknown>;
-  applyStreamingBlocksToMessage?: (messageId: string, sessionId: string, blocks: AssistantMessageBlock[]) => void;
+  applyStreamingBlocksToMessage?: (messageId: string, sessionId: string, blocks: Array<AssistantMessageBlock>) => void;
   isEphemeralStreamMessageId: (messageId: string) => boolean;
 }
 
@@ -35,7 +35,9 @@ export function bindMessageStoreIpc(options: BindMessageStoreIpcOptions): () => 
   let lastStreamActivityAt = 0;
 
   const markSettled = (requestId: string | null | undefined): void => {
-    if (!requestId) return;
+    if (!requestId) {
+      return;
+    }
     if (settledRequestIds.size >= MAX_TRACKED_SETTLED_REQUEST_IDS) {
       const oldest = settledRequestIds.keys().next().value;
       if (oldest !== undefined) {
@@ -66,7 +68,7 @@ export function bindMessageStoreIpc(options: BindMessageStoreIpcOptions): () => 
 
   const cleanups = [
     chatClient.onStreamUpdated((payload) => {
-      const blocks = payload.blocks as AssistantMessageBlock[];
+      const blocks = payload.blocks as Array<AssistantMessageBlock>;
       // Compact, delta-aware line: repeats (a stale re-publish) show as (+0/+0 …)
       // instead of thousands of unchanged characters (docs/issues/stream-diagnostics-logging).
       const blockCount = blocks?.length ?? 0;
@@ -76,7 +78,9 @@ export function bindMessageStoreIpc(options: BindMessageStoreIpcOptions): () => 
         // App-lifetime singleton: evict the oldest entry so the map stays
         // bounded (docs/issues/archives/stream-diagnostics-logging).
         const oldest = streamLogState.keys().next().value;
-        if (oldest !== undefined) streamLogState.delete(oldest);
+        if (oldest !== undefined) {
+          streamLogState.delete(oldest);
+        }
       }
       const delta = prevLog
         ? `(${blockCount - prevLog.blocks >= 0 ? "+" : ""}${blockCount - prevLog.blocks} blocks, ` +

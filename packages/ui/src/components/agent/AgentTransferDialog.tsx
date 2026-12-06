@@ -20,7 +20,7 @@ interface AgentTransferDialogProps {
   mode: "delete-agent" | "move-session";
   sourceAgentId: string;
   sourceAgentName: string;
-  agents: TransferDialogAgent[];
+  agents: Array<TransferDialogAgent>;
   impact?: AgentTransferImpact | null;
   sessionTitle?: string;
   loading?: boolean;
@@ -67,19 +67,33 @@ export default function AgentTransferDialog({
       : "Select a target agent for this conversation";
   const confirmVariant = action === "delete" ? "destructive" : "default";
   const confirmLabel = (() => {
-    if (busy) return "Processing...";
-    if (mode === "delete-agent" && action === "delete") return "Delete Agent & Sessions";
-    if (mode === "delete-agent") return "Move & Delete Agent";
+    if (busy) {
+      return "Processing...";
+    }
+    if (mode === "delete-agent" && action === "delete") {
+      return "Delete Agent & Sessions";
+    }
+    if (mode === "delete-agent") {
+      return "Move & Delete Agent";
+    }
     return "Move Conversation";
   })();
   const canConfirm = (() => {
-    if (busy || loading || error) return false;
-    if (impact?.blockedSessions && !allowBlocked) return false;
-    if (!showTargetPicker) return true;
+    if (busy || loading || error) {
+      return false;
+    }
+    if (impact?.blockedSessions && !allowBlocked) {
+      return false;
+    }
+    if (!showTargetPicker) {
+      return true;
+    }
     return Boolean(selectedTargetAgentId);
   })();
   const handleConfirm = () => {
-    if (!canConfirm) return;
+    if (!canConfirm) {
+      return;
+    }
     if (mode === "delete-agent" && action === "delete") {
       onConfirmDelete();
       return;
@@ -89,9 +103,15 @@ export default function AgentTransferDialog({
     });
   };
   const getSampleStateLabel = (sample: AgentTransferImpactSample): string => {
-    if (sample.blockReason) return `Blocked: ${sample.blockReason}`;
-    if (sample.isDraft) return "Draft";
-    if (sample.sessionKind === "subagent") return "Sub-agent";
+    if (sample.blockReason) {
+      return `Blocked: ${sample.blockReason}`;
+    }
+    if (sample.isDraft) {
+      return "Draft";
+    }
+    if (sample.sessionKind === "subagent") {
+      return "Sub-agent";
+    }
     return "Ready";
   };
   return (

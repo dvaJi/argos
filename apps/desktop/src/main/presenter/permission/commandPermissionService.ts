@@ -178,7 +178,9 @@ export class CommandPermissionService {
 
   extractBaseCommand(command: string): string {
     const tokens = this.tokenize(command);
-    if (tokens.length === 0) return "";
+    if (tokens.length === 0) {
+      return "";
+    }
 
     let index = 0;
     while (tokens[index] && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[index])) {
@@ -190,7 +192,9 @@ export class CommandPermissionService {
 
   extractCommandSignature(command: string): string {
     const tokens = this.tokenize(command);
-    if (tokens.length === 0) return "";
+    if (tokens.length === 0) {
+      return "";
+    }
 
     let index = 0;
     while (tokens[index] && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[index])) {
@@ -198,7 +202,9 @@ export class CommandPermissionService {
     }
 
     const trimmedTokens = tokens.slice(index);
-    if (trimmedTokens.length === 0) return "";
+    if (trimmedTokens.length === 0) {
+      return "";
+    }
 
     const signatureTokens = [trimmedTokens[0]];
     if (trimmedTokens.length >= 2) {
@@ -223,7 +229,7 @@ export class CommandPermissionService {
     };
   }
 
-  private tokenize(command: string): string[] {
+  private tokenize(command: string): Array<string> {
     return command.trim().split(/\s+/).filter(Boolean);
   }
 }

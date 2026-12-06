@@ -26,7 +26,7 @@ export interface ArgosAgentRow {
  * scoping so callers cannot mutate ACP rows.
  */
 export interface ArgosAgentStore {
-  list(filters?: { enabled?: boolean }): ArgosAgentRow[];
+  list(filters?: { enabled?: boolean }): Array<ArgosAgentRow>;
   get(id: string): ArgosAgentRow | undefined;
   insert(row: ArgosAgentRow): void;
   upsert(row: ArgosAgentRow): void;
@@ -51,9 +51,9 @@ export interface EnsureBuiltinArgosAgentDefaults {
 
 /** Minimal SQLite-like statement surface the SQLite adapter depends on. */
 export interface SqliteStatement {
-  get(...params: unknown[]): unknown;
-  all(...params: unknown[]): unknown[];
-  run(...params: unknown[]): { changes: number };
+  get(...params: Array<unknown>): unknown;
+  all(...params: Array<unknown>): Array<unknown>;
+  run(...params: Array<unknown>): { changes: number };
 }
 
 /** Minimal database surface the SQLite adapter depends on (host-injected). */

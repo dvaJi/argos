@@ -20,7 +20,7 @@ export type WorkspaceDraft = {
   environmentId?: string;
   daemonVersion?: string;
   protocolVersion?: number;
-  capabilities?: string[];
+  capabilities?: Array<string>;
 };
 
 export type MachineEdit = {
@@ -37,7 +37,9 @@ export function AddRemoteMachineDialog() {
     <Dialog
       open={remoteSetup.open}
       onOpenChange={(open) => {
-        if (!open) remoteSetup.closeRemoteDialog();
+        if (!open) {
+          remoteSetup.closeRemoteDialog();
+        }
       }}
       modal={false}
     >
@@ -103,7 +105,9 @@ export function EditMachineDialog({
           value={edit?.value ?? ""}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key !== "Enter") return;
+            if (event.key !== "Enter") {
+              return;
+            }
             event.preventDefault();
             void (edit?.kind === "rename" ? onSaveName() : onSaveAddress());
           }}

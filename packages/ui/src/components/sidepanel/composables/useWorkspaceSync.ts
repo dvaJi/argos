@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { createWorkspaceClient } from "#api/WorkspaceClient";
+import type { createWorkspaceClient } from "#api/WorkspaceClient";
 import type {
   WorkspaceFileNode,
   WorkspaceFilePreview,
@@ -38,7 +38,7 @@ const normalizeWorkspaceKey = (value: string | null | undefined): string | null 
   return value
     .trim()
     .replace(/[\\/]+$/, "")
-    .replace(/\\/g, "/");
+    .replaceAll("\\", "/");
 };
 const isInvalidationKind = (value: unknown): value is WorkspaceInvalidationKind => {
   return value === "fs" || value === "git" || value === "full";
@@ -59,14 +59,14 @@ const hasGitChange = (state: WorkspaceGitState | null, filePath: string): boolea
 interface WorkspaceSyncDeps {
   optionsRef: { current: UseWorkspaceSyncOptions };
   syncRequestIdRef: { current: number };
-  fileTreeRef: { current: WorkspaceFileNode[] };
+  fileTreeRef: { current: Array<WorkspaceFileNode> };
   gitStateRef: { current: WorkspaceGitState | null };
   previewRequestIdRef: { current: number };
   diffRequestIdRef: { current: number };
   refreshTimerRef: { current: ReturnType<typeof setTimeout> | null };
   pendingKindRef: { current: WorkspaceInvalidationKind | null };
   watchedWorkspacePathRef: { current: string | null };
-  setFileTree: (nodes: WorkspaceFileNode[]) => void;
+  setFileTree: (nodes: Array<WorkspaceFileNode>) => void;
   setGitState: (state: WorkspaceGitState | null) => void;
   setLoadingFiles: (loading: boolean) => void;
   setLoadingFilePreview: (loading: boolean) => void;
@@ -85,7 +85,7 @@ function isWorkspaceRequestCurrent(deps: WorkspaceSyncDeps, requestId: number, w
 
 async function restoreExpandedDirectories(
   deps: WorkspaceSyncDeps,
-  nodes: WorkspaceFileNode[],
+  nodes: Array<WorkspaceFileNode>,
   expandedDirectories: Set<string>,
   requestId: number,
   workspacePath: string | null,
@@ -365,11 +365,11 @@ async function loadSelectedDiff(args: {
   }
 }
 
-const toWorkspaceNodes = (nodes: unknown): WorkspaceFileNode[] => {
-  return (nodes ?? []) as WorkspaceFileNode[];
+const toWorkspaceNodes = (nodes: unknown): Array<WorkspaceFileNode> => {
+  return (nodes ?? []) as Array<WorkspaceFileNode>;
 };
 const collectExpandedDirectories = (
-  nodes: WorkspaceFileNode[],
+  nodes: Array<WorkspaceFileNode>,
   output: Set<string> = new Set<string>(),
 ): Set<string> => {
   for (const node of nodes) {
@@ -387,7 +387,7 @@ const collectExpandedDirectories = (
   return output;
 };
 export function useWorkspaceSync(options: UseWorkspaceSyncOptions) {
-  const [fileTree, setFileTree] = useState<WorkspaceFileNode[]>([]);
+  const [fileTree, setFileTree] = useState<Array<WorkspaceFileNode>>([]);
   const [selectedFilePreview, setSelectedFilePreview] = useState<WorkspaceFilePreview | null>(null);
   const [selectedGitDiff, setSelectedGitDiff] = useState<WorkspaceGitDiff | null>(null);
   const [gitState, setGitState] = useState<WorkspaceGitState | null>(null);

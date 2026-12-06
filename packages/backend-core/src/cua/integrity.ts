@@ -41,7 +41,7 @@ export type CuaRuntimeIntegrityDescriptor = {
   binaryPath: string;
   catalogPath: string;
   files: Record<string, string>;
-  executablePaths: string[];
+  executablePaths: Array<string>;
   macos?: CuaMacosIntegrityContract;
 };
 
@@ -52,7 +52,7 @@ type CommandResult = {
 
 type IntegrityDependencies = {
   hashFile: (filePath: string) => Promise<string>;
-  runCommand: (command: string, args: string[]) => Promise<CommandResult>;
+  runCommand: (command: string, args: Array<string>) => Promise<CommandResult>;
   verifyMacSignature: (
     appPath: string,
     contract: CuaMacosIntegrityContract,
@@ -83,7 +83,7 @@ const deepFreeze = <T>(value: T): T => {
   return Object.freeze(value);
 };
 
-const exactKeys = (value: Record<string, unknown>, expected: readonly string[], label: string): void => {
+const exactKeys = (value: Record<string, unknown>, expected: ReadonlyArray<string>, label: string): void => {
   const actual = Object.keys(value).sort();
   const wanted = [...expected].sort();
   if (actual.length !== wanted.length || actual.some((key, index) => key !== wanted[index])) {
@@ -249,7 +249,7 @@ export const parseCuaRuntimeIntegrityDescriptor = (
       catalogPath,
       files,
       executablePaths,
-      ...(macos ? { macos } : {}),
+      ...(macos && { macos }),
     });
   } catch (error) {
     throw new Error(
@@ -278,7 +278,7 @@ const hashFile = async (filePath: string): Promise<string> => {
   }
 };
 
-const runCommand = async (command: string, args: string[]): Promise<CommandResult> => {
+const runCommand = async (command: string, args: Array<string>): Promise<CommandResult> => {
   const result = await execFileAsync(command, args, {
     encoding: "utf8",
     maxBuffer: COMMAND_OUTPUT_LIMIT,
@@ -436,14 +436,14 @@ const collectFiles = async (
   directory: string,
   logicalPrefix = "",
   options: { skipTopLevelDirectory?: string; skipDescriptor?: boolean } = {},
-): Promise<CollectedFile[]> => {
+): Promise<Array<CollectedFile>> => {
   const directoryStat = await lstat(directory);
   if (directoryStat.isSymbolicLink() || !directoryStat.isDirectory()) {
     throw new Error(`CUA runtime integrity root must be a real directory: ${directory}`);
   }
   const entries = await readdir(directory, { withFileTypes: true });
   entries.sort((left, right) => left.name.localeCompare(right.name));
-  const files: CollectedFile[] = [];
+  const files: Array<CollectedFile> = [];
   for (const entry of entries) {
     if (!logicalPrefix && entry.name === options.skipTopLevelDirectory) {
       continue;
@@ -521,7 +521,7 @@ export class CuaRuntimeIntegrityVerifier {
       throw new Error(`CUA runtime binary is outside its registered launch roots: ${this.options.binaryPath}`);
     }
 
-    let files: CollectedFile[];
+    let files: Array<CollectedFile>;
     let macAppPath: string | undefined;
     if (usesExternalMacRuntime) {
       const macos = descriptor.macos as CuaMacosIntegrityContract;

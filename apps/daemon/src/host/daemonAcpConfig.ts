@@ -66,7 +66,9 @@ export class DaemonAcpConfig {
   getAcpAgentTypeIncludingState(agentId: string): "acp" | null {
     const resolvedId = resolveAcpAgentAlias(agentId);
     const manual = this.acpConfHelper.getManualAgents().some((agent) => agent.id === resolvedId);
-    if (manual) return "acp";
+    if (manual) {
+      return "acp";
+    }
     try {
       const registered = this.acpRegistryService.listAgents().some((agent) => agent.id === resolvedId);
       return registered ? "acp" : null;
@@ -81,7 +83,7 @@ export class DaemonAcpConfig {
     this.acpConfHelper.setGlobalEnabled(enabled);
   }
 
-  async listAcpRegistryAgents(): Promise<AcpRegistryAgent[]> {
+  async listAcpRegistryAgents(): Promise<Array<AcpRegistryAgent>> {
     return this.acpRegistryService.listAgents().map((agent) => {
       const state = this.acpConfHelper.getRegistryStates()[agent.id];
       return {
@@ -93,7 +95,7 @@ export class DaemonAcpConfig {
     });
   }
 
-  async refreshAcpRegistry(force = true): Promise<AcpRegistryAgent[]> {
+  async refreshAcpRegistry(force = true): Promise<Array<AcpRegistryAgent>> {
     await this.acpRegistryService.refresh(force);
     await this.reconcileInstalledAgents();
     return this.listAcpRegistryAgents();
@@ -368,7 +370,7 @@ export class DaemonAcpConfig {
     });
   }
 
-  async listManualAcpAgents(): Promise<AcpManualAgent[]> {
+  async listManualAcpAgents(): Promise<Array<AcpManualAgent>> {
     return this.acpConfHelper.getManualAgents();
   }
 
@@ -387,26 +389,28 @@ export class DaemonAcpConfig {
     return this.acpConfHelper.removeManualAgent(agentId);
   }
 
-  async getAcpSharedMcpSelections(): Promise<string[]> {
+  async getAcpSharedMcpSelections(): Promise<Array<string>> {
     return this.acpConfHelper.getSharedMcpSelections();
   }
 
-  async setAcpSharedMcpSelections(mcpIds: string[]): Promise<void> {
+  async setAcpSharedMcpSelections(mcpIds: Array<string>): Promise<void> {
     await this.acpConfHelper.setSharedMcpSelections(mcpIds);
   }
 
-  async getAgentMcpSelections(agentId: string): Promise<string[]> {
+  async getAgentMcpSelections(agentId: string): Promise<Array<string>> {
     return this.acpConfHelper.getAgentMcpSelections(agentId);
   }
 
-  async getAcpAgents(): Promise<AcpAgentConfig[]> {
-    if (!this.acpConfHelper.getGlobalEnabled()) return [];
+  async getAcpAgents(): Promise<Array<AcpAgentConfig>> {
+    if (!this.acpConfHelper.getGlobalEnabled()) {
+      return [];
+    }
     const [registryAgents, manualAgents] = await Promise.all([
       // A registry fetch failure must not break agent listing (manual + argos
       // agents should still be enumerable).
       this.listAcpRegistryAgents().catch((error) => {
         logger.warn("[ACP] Failed to list registry agents:", error);
-        return [] as AcpRegistryAgent[];
+        return [] as Array<AcpRegistryAgent>;
       }),
       this.listManualAcpAgents(),
     ]);

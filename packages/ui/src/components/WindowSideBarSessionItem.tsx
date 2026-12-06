@@ -1,3 +1,4 @@
+import { cn } from "#shadcn/lib/utils";
 import { Icon } from "@iconify/react";
 import type { UISession } from "#/stores/ui/session";
 import {
@@ -53,48 +54,58 @@ export default function WindowSideBarSessionItem({
   const deleteActionLabel = "Delete";
   const isWorking = session.status === "working";
   const pinState: "docked" | "overlay" = (() => {
-    if (forcePinDocked) return "docked";
-    if (session.isPinned || pinFeedbackMode === "unpinning") return "docked";
+    if (forcePinDocked) {
+      return "docked";
+    }
+    if (session.isPinned || pinFeedbackMode === "unpinning") {
+      return "docked";
+    }
     return "overlay";
   })();
   const statusIcon: SessionStatusIcon = (() => {
-    if (session.status === "working")
+    if (session.status === "working") {
       return {
         icon: "lucide:loader-2",
         className: "text-primary motion-safe:animate-spin",
       };
-    if (session.status === "completed")
+    }
+    if (session.status === "completed") {
       return {
         icon: "lucide:check",
         className: "text-green-500",
       };
-    if (session.status === "error")
+    }
+    if (session.status === "error") {
       return {
         icon: "lucide:alert-circle",
         className: "text-destructive",
       };
-    if (session.status === "blocked")
+    }
+    if (session.status === "blocked") {
       return {
         icon: "lucide:clock",
         className: "text-yellow-500 motion-safe:animate-pulse",
       };
-    if (session.status === "new_results")
+    }
+    if (session.status === "new_results") {
       return {
         icon: "lucide:circle-dot",
         className: "text-blue-500",
       };
+    }
     return null;
   })();
   const titleSegments = (() => {
     const title = session.title;
     const query = searchQuery?.trim();
-    if (!query)
+    if (!query) {
       return [
         {
           text: title,
           match: false,
         },
       ];
+    }
     const lowerTitle = title.toLowerCase();
     const lowerQuery = query.toLowerCase();
     const segments: Array<{
@@ -139,7 +150,11 @@ export default function WindowSideBarSessionItem({
         render={
           <div
             data-testid="sidebar-session-item"
-            className={`session-item group no-drag flex w-full select-none items-center rounded-lg px-2.5 text-left transition-colors duration-150${active ? " bg-accent text-accent-foreground" : " text-foreground/80 hover:bg-accent/50"}${heroHidden ? " is-hero-hidden" : ""}`}
+            className={cn(
+              "session-item group no-drag flex w-full select-none items-center rounded-lg px-2.5 text-left transition-colors duration-150",
+              active ? "bg-accent text-accent-foreground" : "text-foreground/80 hover:bg-accent/50",
+              heroHidden && "is-hero-hidden",
+            )}
             data-pin-fx={pinFeedbackMode ?? undefined}
             data-pin-placeholder={heroPlaceholder ? "true" : undefined}
             data-pin-state={pinState}

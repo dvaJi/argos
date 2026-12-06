@@ -11,14 +11,16 @@ function filePath(): string {
 }
 
 function load(): Record<string, unknown> {
-  if (cache) return cache;
+  if (cache) {
+    return cache;
+  }
   const path = filePath();
   if (!existsSync(path)) {
     cache = {};
     return cache;
   }
   try {
-    cache = JSON.parse(readFileSync(path, "utf-8")) as Record<string, unknown>;
+    cache = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
   } catch {
     cache = {};
   }
@@ -29,7 +31,7 @@ function persist(data: Record<string, unknown>): void {
   cache = data;
   const path = filePath();
   mkdirSync(app.getPath("userData"), { recursive: true });
-  writeFileSync(path, JSON.stringify(data, null, 2), "utf-8");
+  writeFileSync(path, JSON.stringify(data, null, 2), "utf8");
 }
 
 export function readJsonFile(key: string): unknown {

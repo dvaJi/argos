@@ -12,11 +12,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "#shadcn/components/ui/dropdown-menu";
-import {
-  EditMachineDialog,
-  type MachineEdit,
-  type WorkspaceDraft,
-} from "#/components/workspace/WorkspaceSelectorDialogs";
+import { EditMachineDialog } from "#/components/workspace/WorkspaceSelectorDialogs";
+import type { MachineEdit, WorkspaceDraft } from "#/components/workspace/WorkspaceSelectorDialogs";
 import { getHasActiveSession } from "#/stores/ui/session";
 import {
   addWorkspace,
@@ -24,22 +21,30 @@ import {
   switchWorkspace,
   updateWorkspace,
   useWorkspaceStore,
-  type WorkspaceEntry,
 } from "#/stores/ui/workspace";
+import type { WorkspaceEntry } from "#/stores/ui/workspace";
 import { registerHandlers, useRemoteSetupStore } from "#/stores/ui/remoteSetup";
 
 function deriveConnectionStatus(
   entry: WorkspaceEntry,
   connections: Record<string, any>,
 ): "connected" | "connecting" | "disconnected" {
-  if (entry.mode === "local") return "connected";
+  if (entry.mode === "local") {
+    return "connected";
+  }
   if (entry.trustState === "pairing-required" || entry.trustState === "identity-changed" || !entry.credentialRef) {
     return "disconnected";
   }
   const conn = connections[entry.id];
-  if (!conn) return "disconnected";
-  if (conn.connected) return "connected";
-  if (conn.lastError) return "disconnected";
+  if (!conn) {
+    return "disconnected";
+  }
+  if (conn.connected) {
+    return "connected";
+  }
+  if (conn.lastError) {
+    return "disconnected";
+  }
   return "connecting";
 }
 
@@ -116,7 +121,7 @@ async function copyMachineDiagnostics(workspace: WorkspaceEntry): Promise<void> 
   };
   try {
     const parsed = new URL(workspace.remoteUrl);
-    const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    const hostname = parsed.hostname.toLowerCase().replaceAll(/^\[|\]$/g, "");
     const isLoopback =
       hostname === "localhost" || hostname === "::1" || hostname.startsWith("127.") || hostname.endsWith(".localhost");
     const isPrivate =
@@ -221,7 +226,9 @@ export default function WorkspaceSelector() {
   }, [remoteUrls]);
 
   const handleSwitch = async (id: string) => {
-    if (id === store.activeWorkspaceId) return;
+    if (id === store.activeWorkspaceId) {
+      return;
+    }
     const target = store.getWorkspace(id);
     if (
       target?.mode === "remote" &&
@@ -283,10 +290,14 @@ export default function WorkspaceSelector() {
   };
 
   const saveRename = async () => {
-    if (!editMachine || editMachine.kind !== "rename") return;
+    if (!editMachine || editMachine.kind !== "rename") {
+      return;
+    }
     const { workspace } = editMachine;
     const nextName = editMachine.value.trim();
-    if (!nextName || nextName === workspace.name) return;
+    if (!nextName || nextName === workspace.name) {
+      return;
+    }
     try {
       await window.argos?.workspace?.rename(workspace.id, nextName);
       store.renameWorkspace(workspace.id, nextName);
@@ -305,10 +316,14 @@ export default function WorkspaceSelector() {
   };
 
   const saveAddress = async () => {
-    if (!editMachine || editMachine.kind !== "address") return;
+    if (!editMachine || editMachine.kind !== "address") {
+      return;
+    }
     const { workspace } = editMachine;
     const candidate = editMachine.value.trim();
-    if (!candidate || candidate === workspace.remoteUrl) return;
+    if (!candidate || candidate === workspace.remoteUrl) {
+      return;
+    }
     let parsed: URL;
     try {
       parsed = new URL(candidate);

@@ -10,11 +10,13 @@ interface SkillFolderTreeProps {
 
 export default function SkillFolderTree({ skillName }: SkillFolderTreeProps) {
   const skillsStore = useSkillsStore();
-  const [nodes, setNodes] = useState<SkillFolderNode[]>([]);
+  const [nodes, setNodes] = useState<Array<SkillFolderNode>>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!skillName) return;
+    if (!skillName) {
+      return;
+    }
     let cancelled = false;
     void Promise.resolve()
       .then(() => {
@@ -22,14 +24,20 @@ export default function SkillFolderTree({ skillName }: SkillFolderTreeProps) {
         return getSkillFolderTree(skillName);
       })
       .then((result) => {
-        if (!cancelled) setNodes(result);
+        if (!cancelled) {
+          setNodes(result);
+        }
       })
       .catch((error) => {
         console.error("Failed to load folder tree:", error);
-        if (!cancelled) setNodes([]);
+        if (!cancelled) {
+          setNodes([]);
+        }
       })
       .then(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       });
     return () => {
       cancelled = true;

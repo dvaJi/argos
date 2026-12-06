@@ -1,6 +1,7 @@
-import { BrowserWindow, Menu, MenuItemConstructorOptions, WebContents, dialog, net } from "electron";
-import { writeFile } from "fs/promises";
-import path from "path";
+import type { MenuItemConstructorOptions, WebContents } from "electron";
+import { BrowserWindow, Menu, dialog, net } from "electron";
+import { writeFile } from "node:fs/promises";
+import path from "node:path";
 import { callDaemonRoute } from "#/lib/daemonProxy";
 
 interface ContextMenuOptions {
@@ -8,20 +9,20 @@ interface ContextMenuOptions {
   shouldShowMenu?: (event: Electron.Event, params: Electron.ContextMenuParams) => boolean;
   labels?: Record<string, string>;
   prepend?: (
-    defaultActions: MenuItemConstructorOptions[],
+    defaultActions: Array<MenuItemConstructorOptions>,
     params: Electron.ContextMenuParams,
     webContents: WebContents,
-  ) => MenuItemConstructorOptions[];
+  ) => Array<MenuItemConstructorOptions>;
   append?: (
-    defaultActions: MenuItemConstructorOptions[],
+    defaultActions: Array<MenuItemConstructorOptions>,
     params: Electron.ContextMenuParams,
     webContents: WebContents,
-  ) => MenuItemConstructorOptions[];
+  ) => Array<MenuItemConstructorOptions>;
   menu?: (
-    defaultActions: MenuItemConstructorOptions[],
+    defaultActions: Array<MenuItemConstructorOptions>,
     params: Electron.ContextMenuParams,
     webContents: WebContents,
-  ) => MenuItemConstructorOptions[] | Menu;
+  ) => Array<MenuItemConstructorOptions> | Menu;
 }
 
 /**
@@ -29,7 +30,7 @@ interface ContextMenuOptions {
  * Provides only basic functionality, ensuring correct lifecycle handling and listener cleanup
  */
 export default function contextMenu(options: ContextMenuOptions): () => void {
-  const disposables: (() => void)[] = [];
+  const disposables: Array<() => void> = [];
   let isDisposed = false;
 
   console.log("contextMenu: initializing context menu", options.webContents.id);
@@ -54,155 +55,157 @@ export default function contextMenu(options: ContextMenuOptions): () => void {
     }
 
     // Prepare default menu items - provides basic entries
-    let menuItems: MenuItemConstructorOptions[] = [];
+    let menuItems: Array<MenuItemConstructorOptions> = [];
 
     // Handle image right-click menu
     if (params.mediaType === "image") {
       // Copy image option
-      menuItems.push({
-        id: "copyImage",
-        label: options.labels?.copyImage || "Copy Image",
-        click: () => {
-          options.webContents.copyImageAt(params.x, params.y);
-          console.log("contextMenu: copying image", params.srcURL);
+      menuItems.push(
+        {
+          id: "copyImage",
+          label: options.labels?.copyImage || "Copy Image",
+          click: () => {
+            options.webContents.copyImageAt(params.x, params.y);
+            console.log("contextMenu: copying image", params.srcURL);
+          },
         },
-      });
 
-      // Save image as option
-      menuItems.push({
-        id: "saveImage",
-        label: options.labels?.saveImage || "Save Image...",
-        click: async () => {
-          try {
-            // Get filename and URL
-            let url = params.srcURL || "";
-            console.log("contextMenu: all params available:", Object.keys(params));
-            console.log("contextMenu: srcURL:", params.srcURL);
-            console.log("contextMenu: linkURL:", params.linkURL);
-            console.log("contextMenu: pageURL:", params.pageURL);
+        // Save image as option
+        {
+          id: "saveImage",
+          label: options.labels?.saveImage || "Save Image...",
+          click: async () => {
+            try {
+              // Get filename and URL
+              let url = params.srcURL || "";
+              console.log("contextMenu: all params available:", Object.keys(params));
+              console.log("contextMenu: srcURL:", params.srcURL);
+              console.log("contextMenu: linkURL:", params.linkURL);
+              console.log("contextMenu: pageURL:", params.pageURL);
 
-            // If srcURL is empty, try other possible URL sources
-            if (!url && params.linkURL) {
-              url = params.linkURL;
-            }
-            if (!url && params.pageURL) {
-              url = params.pageURL;
-            }
-
-            console.log("contextMenu: final url:", url);
-
-            if (!url) {
-              throw new Error("Could not get image URL; please check the image source");
-            }
-
-            let fileName = "image.png";
-            let imageBuffer: Buffer | null = null;
-
-            // Check whether it is a base64 data URL
-            const isBase64 = url.startsWith("data:image/");
-            if (!isBase64) {
-              // Regular URL: use the filename from the path
-              fileName = path.basename(url || "image.png");
-            } else {
-              // Base64 URL: use the default filename
-              // Try to infer the extension from the MIME type
-              const mimeMatch = url.match(/^data:image\/([a-zA-Z0-9]+);base64,/);
-              if (mimeMatch && mimeMatch[1]) {
-                const ext = mimeMatch[1].toLowerCase();
-                fileName = `image.${ext === "jpeg" ? "jpg" : ext}`;
+              // If srcURL is empty, try other possible URL sources
+              if (!url && params.linkURL) {
+                url = params.linkURL;
               }
-            }
-
-            // Open the save dialog
-            const { canceled, filePath } = await dialog.showSaveDialog({
-              defaultPath: fileName,
-              filters: [
-                { name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp"] },
-                { name: "All Files", extensions: ["*"] },
-              ],
-            });
-
-            if (canceled || !filePath) {
-              return;
-            }
-
-            console.log("contextMenu: start saving pic", filePath);
-            console.log("contextMenu: source URL:", url);
-
-            // Fetch the image data
-            if (isBase64) {
-              // Handle base64 data
-              const base64Data = url.split(",")[1];
-              if (!base64Data) {
-                throw new Error("Invalid base64 image data");
+              if (!url && params.pageURL) {
+                url = params.pageURL;
               }
-              imageBuffer = Buffer.from(base64Data, "base64");
-            } else {
-              // Handle regular URL
-              try {
-                const response = await net.fetch(url);
-                if (!response.ok) {
-                  throw new Error(`Failed to download image: ${response.status}`);
-                }
-                imageBuffer = Buffer.from(await response.arrayBuffer());
-              } catch (fetchError) {
-                console.error("contextMenu: fetch failed, trying alternative methods:", fetchError);
 
-                // If net.fetch fails, try alternative approaches
-                if (url.startsWith("file://")) {
-                  // Handle file:// URL
-                  const fs = require("fs").promises;
-                  const filePath = url.substring(7); // Strip the file:// prefix
-                  imageBuffer = await fs.readFile(filePath);
-                } else if (url.startsWith("/") || url.match(/^[A-Za-z]:\\/)) {
-                  // Handle local file paths (Unix or Windows format)
-                  const fs = require("fs").promises;
-                  imageBuffer = await fs.readFile(url);
-                } else {
-                  // Re-throw the original error
-                  throw fetchError;
+              console.log("contextMenu: final url:", url);
+
+              if (!url) {
+                throw new Error("Could not get image URL; please check the image source");
+              }
+
+              let fileName = "image.png";
+              let imageBuffer: Buffer | null = null;
+
+              // Check whether it is a base64 data URL
+              const isBase64 = url.startsWith("data:image/");
+              if (!isBase64) {
+                // Regular URL: use the filename from the path
+                fileName = path.basename(url || "image.png");
+              } else {
+                // Base64 URL: use the default filename
+                // Try to infer the extension from the MIME type
+                const mimeMatch = url.match(/^data:image\/([a-zA-Z0-9]+);base64,/);
+                if (mimeMatch && mimeMatch[1]) {
+                  const ext = mimeMatch[1].toLowerCase();
+                  fileName = `image.${ext === "jpeg" ? "jpg" : ext}`;
                 }
               }
+
+              // Open the save dialog
+              const { canceled, filePath } = await dialog.showSaveDialog({
+                defaultPath: fileName,
+                filters: [
+                  { name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp"] },
+                  { name: "All Files", extensions: ["*"] },
+                ],
+              });
+
+              if (canceled || !filePath) {
+                return;
+              }
+
+              console.log("contextMenu: start saving pic", filePath);
+              console.log("contextMenu: source URL:", url);
+
+              // Fetch the image data
+              if (isBase64) {
+                // Handle base64 data
+                const base64Data = url.split(",")[1];
+                if (!base64Data) {
+                  throw new Error("Invalid base64 image data");
+                }
+                imageBuffer = Buffer.from(base64Data, "base64");
+              } else {
+                // Handle regular URL
+                try {
+                  const response = await net.fetch(url);
+                  if (!response.ok) {
+                    throw new Error(`Failed to download image: ${response.status}`);
+                  }
+                  imageBuffer = Buffer.from(await response.arrayBuffer());
+                } catch (fetchError) {
+                  console.error("contextMenu: fetch failed, trying alternative methods:", fetchError);
+
+                  // If net.fetch fails, try alternative approaches
+                  if (url.startsWith("file://")) {
+                    // Handle file:// URL
+                    const fs = require("node:fs").promises;
+                    const filePath = url.slice(7); // Strip the file:// prefix
+                    imageBuffer = await fs.readFile(filePath);
+                  } else if (url.startsWith("/") || url.match(/^[A-Za-z]:\\/)) {
+                    // Handle local file paths (Unix or Windows format)
+                    const fs = require("node:fs").promises;
+                    imageBuffer = await fs.readFile(url);
+                  } else {
+                    // Re-throw the original error
+                    throw fetchError;
+                  }
+                }
+              }
+
+              if (!imageBuffer) {
+                throw new Error("Could not get image data");
+              }
+
+              // GIF is not re-encoded; save the original bytes.
+              const fileExt = path.extname(filePath).toLowerCase().slice(1);
+              let formatOp: { type: "toFormat"; format: "jpeg" | "png" | "webp"; quality?: number } | undefined;
+
+              if (fileExt === "jpg" || fileExt === "jpeg") {
+                formatOp = { type: "toFormat", format: "jpeg", quality: 90 };
+              } else if (fileExt === "png") {
+                formatOp = { type: "toFormat", format: "png" };
+              } else if (fileExt === "webp") {
+                formatOp = { type: "toFormat", format: "webp" };
+              }
+
+              if (!formatOp) {
+                await writeFile(filePath, imageBuffer);
+                console.log("contextMenu: pic saved (original bytes) ", filePath);
+                return;
+              }
+
+              const result = await callDaemonRoute<{ imageBase64: string }>("image.process", {
+                imageBase64: imageBuffer.toString("base64"),
+                operations: [formatOp],
+              });
+              const outputBuffer = Buffer.from(result.imageBase64, "base64");
+              await writeFile(filePath, outputBuffer);
+
+              console.log("contextMenu: pic saved ", filePath);
+            } catch (error) {
+              console.error("contextMenu: pic save failed", error);
             }
-
-            if (!imageBuffer) {
-              throw new Error("Could not get image data");
-            }
-
-            // GIF is not re-encoded; save the original bytes.
-            const fileExt = path.extname(filePath).toLowerCase().substring(1);
-            let formatOp: { type: "toFormat"; format: "jpeg" | "png" | "webp"; quality?: number } | undefined;
-
-            if (fileExt === "jpg" || fileExt === "jpeg") {
-              formatOp = { type: "toFormat", format: "jpeg", quality: 90 };
-            } else if (fileExt === "png") {
-              formatOp = { type: "toFormat", format: "png" };
-            } else if (fileExt === "webp") {
-              formatOp = { type: "toFormat", format: "webp" };
-            }
-
-            if (!formatOp) {
-              await writeFile(filePath, imageBuffer);
-              console.log("contextMenu: pic saved (original bytes) ", filePath);
-              return;
-            }
-
-            const result = await callDaemonRoute<{ imageBase64: string }>("image.process", {
-              imageBase64: imageBuffer.toString("base64"),
-              operations: [formatOp],
-            });
-            const outputBuffer = Buffer.from(result.imageBase64, "base64");
-            await writeFile(filePath, outputBuffer);
-
-            console.log("contextMenu: pic saved ", filePath);
-          } catch (error) {
-            console.error("contextMenu: pic save failed", error);
-          }
+          },
         },
-      });
 
-      // Add a separator
-      menuItems.push({ type: "separator" });
+        // Add a separator
+        { type: "separator" },
+      );
     }
 
     // Add basic menu items based on the labels config
@@ -237,33 +240,35 @@ export default function contextMenu(options: ContextMenuOptions): () => void {
       }
     } else if (params.selectionText) {
       // Text selection outside of an input field
-      menuItems.push({
-        id: "copy",
-        label: options.labels?.copy || "Copy",
-        role: "copy",
-        enabled: true,
-      });
-
-      // Add a separator
-      menuItems.push({ type: "separator" });
-
-      // Add the translate option
-      menuItems.push({
-        id: "translate",
-        label: options.labels?.translate || "Translate",
-        click: () => {
-          options.webContents.send("context-menu-translate", params.selectionText, params.x, params.y);
+      menuItems.push(
+        {
+          id: "copy",
+          label: options.labels?.copy || "Copy",
+          role: "copy",
+          enabled: true,
         },
-      });
 
-      // Add the Ask AI option
-      menuItems.push({
-        id: "askAI",
-        label: options.labels?.askAI || "Ask AI",
-        click: () => {
-          options.webContents.send("context-menu-ask-ai", params.selectionText);
+        // Add a separator
+        { type: "separator" },
+
+        // Add the translate option
+        {
+          id: "translate",
+          label: options.labels?.translate || "Translate",
+          click: () => {
+            options.webContents.send("context-menu-translate", params.selectionText, params.x, params.y);
+          },
         },
-      });
+
+        // Add the Ask AI option
+        {
+          id: "askAI",
+          label: options.labels?.askAI || "Ask AI",
+          click: () => {
+            options.webContents.send("context-menu-ask-ai", params.selectionText);
+          },
+        },
+      );
     }
 
     // Allow consumers to prepend custom items
@@ -319,7 +324,9 @@ export default function contextMenu(options: ContextMenuOptions): () => void {
   };
 
   // Remove redundant separators
-  const removeUnusedMenuItems = (menuTemplate: MenuItemConstructorOptions[]): MenuItemConstructorOptions[] => {
+  const removeUnusedMenuItems = (
+    menuTemplate: Array<MenuItemConstructorOptions>,
+  ): Array<MenuItemConstructorOptions> => {
     let notDeletedPreviousElement: MenuItemConstructorOptions | undefined;
 
     return (

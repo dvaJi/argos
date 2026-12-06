@@ -6,22 +6,21 @@ import { nanoid } from "nanoid";
 import type { IConfigPresenter, LLM_PROVIDER, MODEL_META } from "@argos/shared/presenter";
 import type { SqliteReaderFactory } from "../host/interfaces";
 import { ModelType } from "@argos/shared/model";
-import {
-  PROVIDER_IMPORT_CUSTOM_API_TYPES,
-  PROVIDER_IMPORT_SOURCE_IDS,
-  type ProviderImportApplyMode,
-  type ProviderImportApplyResult,
-  type ProviderImportApplyResultItem,
-  type ProviderImportCustomApiType,
-  type ProviderImportMapping,
-  type ProviderImportPlannedProvider,
-  type ProviderImportProviderPreview,
-  type ProviderImportRawModel,
-  type ProviderImportRawProvider,
-  type ProviderImportScanResult,
-  type ProviderImportSelection,
-  type ProviderImportSourceId,
-  type ProviderImportSourceScan,
+import { PROVIDER_IMPORT_CUSTOM_API_TYPES, PROVIDER_IMPORT_SOURCE_IDS } from "@argos/shared/providerImport";
+import type {
+  ProviderImportApplyMode,
+  ProviderImportApplyResult,
+  ProviderImportApplyResultItem,
+  ProviderImportCustomApiType,
+  ProviderImportMapping,
+  ProviderImportPlannedProvider,
+  ProviderImportProviderPreview,
+  ProviderImportRawModel,
+  ProviderImportRawProvider,
+  ProviderImportScanResult,
+  ProviderImportSelection,
+  ProviderImportSourceId,
+  ProviderImportSourceScan,
 } from "@argos/shared/providerImport";
 import type { ProviderChange } from "@argos/shared/provider-operations";
 
@@ -35,17 +34,17 @@ type SourceDefinition = {
 
 type SourceReadResult = {
   source: ProviderImportSourceScan;
-  providers: ProviderImportRawProvider[];
+  providers: Array<ProviderImportRawProvider>;
 };
 
 type ScanSession = ProviderImportScanResult & {
-  rawProviders: ProviderImportRawProvider[];
+  rawProviders: Array<ProviderImportRawProvider>;
   createdAt: number;
 };
 
 type ProviderImportProviderOptions = NonNullable<ProviderImportSelection["providerOptions"]>[string];
 
-const SOURCE_DEFINITIONS: SourceDefinition[] = [
+const SOURCE_DEFINITIONS: Array<SourceDefinition> = [
   {
     id: "cc-switch",
     name: "CC Switch",
@@ -178,13 +177,13 @@ const normalizeToken = (value: string | undefined): string =>
   (value ?? "")
     .trim()
     .toLowerCase()
-    .replace(/[_\s.]+/g, "-");
+    .replaceAll(/[_\s.]+/g, "-");
 
 const normalizeUrl = (value: string | undefined): string => (value ?? "").trim().replace(/\/+$/, "");
 
 const hasHttpBaseUrl = (value: string | undefined): boolean => /^https?:\/\//i.test(normalizeUrl(value));
 
-const normalizeName = (value: string | undefined): string => normalizeToken(value).replace(/[^a-z0-9-]/g, "");
+const normalizeName = (value: string | undefined): string => normalizeToken(value).replaceAll(/[^a-z0-9-]/g, "");
 
 const isOpenAIName = (value: string): boolean => {
   const normalized = normalizeName(value);
@@ -192,14 +191,22 @@ const isOpenAIName = (value: string): boolean => {
 };
 
 const maskApiKey = (value: string): string => {
-  if (!value) return "";
-  if (value.length <= 4) return "****";
-  if (value.length <= 8) return `${value.slice(0, 2)}***${value.slice(-2)}`;
+  if (!value) {
+    return "";
+  }
+  if (value.length <= 4) {
+    return "****";
+  }
+  if (value.length <= 8) {
+    return `${value.slice(0, 2)}***${value.slice(-2)}`;
+  }
   return `${value.slice(0, 4)}...${value.slice(-4)}`;
 };
 
 const safeJsonParse = (value: unknown): unknown => {
-  if (typeof value !== "string") return value;
+  if (typeof value !== "string") {
+    return value;
+  }
   try {
     return JSON.parse(value);
   } catch {
@@ -214,17 +221,23 @@ const toObjectValue = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
 const toBooleanValue = (value: unknown, fallback: boolean): boolean => {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "number") return value !== 0;
+  if (typeof value === "boolean") {
+    return value;
+  }
+  if (typeof value === "number") {
+    return value !== 0;
+  }
   return fallback;
 };
 
-const uniqueStrings = (values: string[]): string[] => {
+const uniqueStrings = (values: Array<string>): Array<string> => {
   const seen = new Set<string>();
-  const result: string[] = [];
+  const result: Array<string> = [];
   for (const value of values) {
     const trimmed = value.trim();
-    if (!trimmed || seen.has(trimmed)) continue;
+    if (!trimmed || seen.has(trimmed)) {
+      continue;
+    }
     seen.add(trimmed);
     result.push(trimmed);
   }
@@ -242,13 +255,19 @@ const replaceDisallowedControlCharacters = (value: string): string => {
 
 const isImportableApiKey = (value: string): boolean => {
   const trimmed = value.trim();
-  if (!trimmed) return false;
-  if (trimmed.includes("${") || trimmed.includes("{{")) return false;
+  if (!trimmed) {
+    return false;
+  }
+  if (trimmed.includes("${") || trimmed.includes("{{")) {
+    return false;
+  }
   return !API_KEY_PLACEHOLDERS.has(trimmed.toLowerCase());
 };
 
-const normalizeModels = (models: unknown): ProviderImportRawModel[] => {
-  if (!Array.isArray(models)) return [];
+const normalizeModels = (models: unknown): Array<ProviderImportRawModel> => {
+  if (!Array.isArray(models)) {
+    return [];
+  }
 
   return models
     .flatMap((model) => {
@@ -261,7 +280,9 @@ const normalizeModels = (models: unknown): ProviderImportRawModel[] => {
 
       const item = model as Record<string, unknown>;
       const id = toStringValue(item.id ?? item.name ?? item.model);
-      if (!id) return [];
+      if (!id) {
+        return [];
+      }
       return [
         {
           id,
@@ -273,7 +294,7 @@ const normalizeModels = (models: unknown): ProviderImportRawModel[] => {
     .filter((model, index, list) => list.findIndex((item) => item.id === model.id) === index);
 };
 
-const normalizeModelCollection = (models: unknown): ProviderImportRawModel[] => {
+const normalizeModelCollection = (models: unknown): Array<ProviderImportRawModel> => {
   if (Array.isArray(models)) {
     return normalizeModels(models);
   }
@@ -285,7 +306,9 @@ const normalizeModelCollection = (models: unknown): ProviderImportRawModel[] => 
   return Object.entries(models as Record<string, unknown>)
     .flatMap(([id, model]) => {
       const modelId = id.trim();
-      if (!modelId) return [];
+      if (!modelId) {
+        return [];
+      }
       const item = toObjectValue(model);
       return [
         {
@@ -298,7 +321,7 @@ const normalizeModelCollection = (models: unknown): ProviderImportRawModel[] => 
     .filter((model, index, list) => list.findIndex((item) => item.id === model.id) === index);
 };
 
-const modelFromStrings = (values: string[]): ProviderImportRawModel[] =>
+const modelFromStrings = (values: Array<string>): Array<ProviderImportRawModel> =>
   normalizeModels(uniqueStrings(values).map((id) => ({ id, name: id })));
 
 const buildUnixDisplayPath = (relativePath: string): string => `~/${relativePath}`;
@@ -373,7 +396,7 @@ export class ProviderImportService {
     return this.toPublicSession(session);
   }
 
-  apply(selections: { sessionId: string; selections: ProviderImportSelection[] }): ProviderImportApplyResult {
+  apply(selections: { sessionId: string; selections: Array<ProviderImportSelection> }): ProviderImportApplyResult {
     this.pruneSessions();
 
     const session = this.sessions.get(selections.sessionId);
@@ -402,7 +425,9 @@ export class ProviderImportService {
     }
     const selectedProviders = PROVIDER_IMPORT_SOURCE_IDS.flatMap((sourceId) => {
       const selectedIds = selectedBySource.get(sourceId);
-      if (!selectedIds || selectedIds.size === 0) return [];
+      if (!selectedIds || selectedIds.size === 0) {
+        return [];
+      }
       return session.rawProviders.filter((provider) => provider.sourceId === sourceId && selectedIds.has(provider.id));
     });
 
@@ -441,10 +466,18 @@ export class ProviderImportService {
       .filter((result): result is ProviderImportApplyResultItem => Boolean(result));
     const summary = orderedResults.reduce(
       (acc, result) => {
-        if (result.status === "created") acc.created += 1;
-        if (result.status === "updated") acc.updated += 1;
-        if (result.status === "skipped") acc.skipped += 1;
-        if (result.status === "overwritten") acc.overwritten += 1;
+        if (result.status === "created") {
+          acc.created += 1;
+        }
+        if (result.status === "updated") {
+          acc.updated += 1;
+        }
+        if (result.status === "skipped") {
+          acc.skipped += 1;
+        }
+        if (result.status === "overwritten") {
+          acc.overwritten += 1;
+        }
         if (result.status === "created" || result.status === "updated") {
           acc.imported += 1;
           acc.models += result.modelCount;
@@ -469,8 +502,8 @@ export class ProviderImportService {
   }
 
   private createSession(
-    sources: ProviderImportSourceScan[],
-    rawProviders: ProviderImportRawProvider[],
+    sources: Array<ProviderImportSourceScan>,
+    rawProviders: Array<ProviderImportRawProvider>,
     providers = rawProviders.map((provider) => this.toPreview(provider)),
   ): ScanSession {
     const session: ScanSession = {
@@ -561,7 +594,10 @@ export class ProviderImportService {
     }
   }
 
-  private async readProviders(definition: SourceDefinition, sourcePath: string): Promise<ProviderImportRawProvider[]> {
+  private async readProviders(
+    definition: SourceDefinition,
+    sourcePath: string,
+  ): Promise<Array<ProviderImportRawProvider>> {
     switch (definition.id) {
       case "alma":
         return this.readAlma(definition, sourcePath);
@@ -576,12 +612,16 @@ export class ProviderImportService {
     }
   }
 
-  private readAlma(definition: SourceDefinition, dbPath: string): ProviderImportRawProvider[] {
-    if (!this.sqliteReader) return [];
+  private readAlma(definition: SourceDefinition, dbPath: string): Array<ProviderImportRawProvider> {
+    if (!this.sqliteReader) {
+      return [];
+    }
     const db = this.sqliteReader(dbPath);
     try {
       const table = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'providers'").get();
-      if (!table) return [];
+      if (!table) {
+        return [];
+      }
 
       const rows = db
         .prepare(
@@ -591,7 +631,7 @@ export class ProviderImportService {
             "WHERE type != 'acp'",
           ].join(" "),
         )
-        .all() as Record<string, unknown>[];
+        .all() as Array<Record<string, unknown>>;
 
       return rows.flatMap((row, index) => {
         const apiKey = toStringValue(row.api_key);
@@ -621,7 +661,10 @@ export class ProviderImportService {
     }
   }
 
-  private async readCherryStudio(definition: SourceDefinition, dbPath: string): Promise<ProviderImportRawProvider[]> {
+  private async readCherryStudio(
+    definition: SourceDefinition,
+    dbPath: string,
+  ): Promise<Array<ProviderImportRawProvider>> {
     const { Level } = await import("level");
     const snapshotPath = this.createLevelDbSnapshot(dbPath);
     const db = new Level(snapshotPath ?? dbPath, {
@@ -646,7 +689,9 @@ export class ProviderImportService {
         }
 
         return providers.flatMap((provider, index) => {
-          if (!provider || typeof provider !== "object") return [];
+          if (!provider || typeof provider !== "object") {
+            return [];
+          }
           const item = provider as Record<string, unknown>;
           const apiKey = toStringValue(item.apiKey);
           const type = toStringValue(item.type || item.id);
@@ -697,7 +742,7 @@ export class ProviderImportService {
   }
 
   private parseCherryPersistedValue(value: Buffer): Record<string, unknown> | null {
-    const cleanBytes: number[] = [];
+    const cleanBytes: Array<number> = [];
     for (const byte of value) {
       if (byte !== 0) {
         cleanBytes.push(byte);
@@ -709,21 +754,23 @@ export class ProviderImportService {
     return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
   }
 
-  private readHermes(definition: SourceDefinition, configPath: string): ProviderImportRawProvider[] {
+  private readHermes(definition: SourceDefinition, configPath: string): Array<ProviderImportRawProvider> {
     const config = parseYaml(fs.readFileSync(configPath, "utf8"));
     const providers = config?.llm?.providers;
     return this.readYamlProviders(definition, Array.isArray(providers) ? providers : []);
   }
 
-  private readOpenClaw(definition: SourceDefinition, configPath: string): ProviderImportRawProvider[] {
+  private readOpenClaw(definition: SourceDefinition, configPath: string): Array<ProviderImportRawProvider> {
     const config = parseYaml(fs.readFileSync(configPath, "utf8"));
     const providers = config?.providers;
     return this.readYamlProviders(definition, Array.isArray(providers) ? providers : []);
   }
 
-  private readYamlProviders(definition: SourceDefinition, providers: unknown[]): ProviderImportRawProvider[] {
+  private readYamlProviders(definition: SourceDefinition, providers: Array<unknown>): Array<ProviderImportRawProvider> {
     return providers.flatMap((provider, index) => {
-      if (!provider || typeof provider !== "object") return [];
+      if (!provider || typeof provider !== "object") {
+        return [];
+      }
       const item = provider as Record<string, unknown>;
       const apiKey = toStringValue(item.apiKey || item.api_key);
       const type = toStringValue(item.type);
@@ -745,12 +792,16 @@ export class ProviderImportService {
     });
   }
 
-  private readCcSwitch(definition: SourceDefinition, dbPath: string): ProviderImportRawProvider[] {
-    if (!this.sqliteReader) return [];
+  private readCcSwitch(definition: SourceDefinition, dbPath: string): Array<ProviderImportRawProvider> {
+    if (!this.sqliteReader) {
+      return [];
+    }
     const db = this.sqliteReader(dbPath);
     try {
       const table = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'providers'").get();
-      if (!table) return [];
+      if (!table) {
+        return [];
+      }
 
       const rows = db
         .prepare(
@@ -760,7 +811,7 @@ export class ProviderImportService {
             `WHERE app_type IN (${CC_SWITCH_APP_TYPES.map(() => "?").join(", ")})`,
           ].join(" "),
         )
-        .all(...CC_SWITCH_APP_TYPES) as Record<string, unknown>[];
+        .all(...CC_SWITCH_APP_TYPES) as Array<Record<string, unknown>>;
 
       return rows.flatMap((row, index) => this.readCcSwitchProvider(definition, row, index));
     } finally {
@@ -772,7 +823,7 @@ export class ProviderImportService {
     definition: SourceDefinition,
     row: Record<string, unknown>,
     index: number,
-  ): ProviderImportRawProvider[] {
+  ): Array<ProviderImportRawProvider> {
     const appType = normalizeToken(toStringValue(row.app_type));
     if (!CC_SWITCH_APP_TYPES.includes(appType as (typeof CC_SWITCH_APP_TYPES)[number])) {
       return [];
@@ -818,7 +869,7 @@ export class ProviderImportService {
     apiKey: string;
     baseUrl: string;
     type: string;
-    models: ProviderImportRawModel[];
+    models: Array<ProviderImportRawModel>;
   } | null {
     switch (appType) {
       case "claude":
@@ -855,7 +906,7 @@ export class ProviderImportService {
     };
   }
 
-  private readCcSwitchClaudeDesktopRouteModels(meta: Record<string, unknown>): string[] {
+  private readCcSwitchClaudeDesktopRouteModels(meta: Record<string, unknown>): Array<string> {
     const routes = toObjectValue(meta.claudeDesktopModelRoutes);
     return Object.values(routes).flatMap((route) => {
       const item = toObjectValue(route);
@@ -887,11 +938,21 @@ export class ProviderImportService {
 
   private resolveCcSwitchOpenCodeApiType(npmPackage: string): string {
     const normalized = npmPackage.trim().toLowerCase();
-    if (normalized.includes("anthropic")) return "anthropic";
-    if (normalized.includes("google")) return "gemini";
-    if (normalized.includes("amazon-bedrock")) return "aws-bedrock";
-    if (normalized.includes("openai-compatible")) return "openai-completions";
-    if (normalized.includes("openai")) return "openai-responses";
+    if (normalized.includes("anthropic")) {
+      return "anthropic";
+    }
+    if (normalized.includes("google")) {
+      return "gemini";
+    }
+    if (normalized.includes("amazon-bedrock")) {
+      return "aws-bedrock";
+    }
+    if (normalized.includes("openai-compatible")) {
+      return "openai-completions";
+    }
+    if (normalized.includes("openai")) {
+      return "openai-responses";
+    }
     return "openai-completions";
   }
 
@@ -1074,28 +1135,66 @@ export class ProviderImportService {
   }
 
   private detectProviderIdFromBaseUrl(baseUrl: string): string {
-    if (baseUrl.includes("api.anthropic.com")) return "anthropic";
-    if (baseUrl.includes("ppinfra.com")) return "ppio";
-    if (baseUrl.includes("api.deepseek.com")) return "deepseek";
+    if (baseUrl.includes("api.anthropic.com")) {
+      return "anthropic";
+    }
+    if (baseUrl.includes("ppinfra.com")) {
+      return "ppio";
+    }
+    if (baseUrl.includes("api.deepseek.com")) {
+      return "deepseek";
+    }
     if (baseUrl.includes("api.minimaxi.com") || baseUrl.includes("api.minimax.io")) {
       return "minimax";
     }
-    if (baseUrl.includes("bigmodel.cn") || baseUrl.includes("api.z.ai")) return "zhipu";
-    if (baseUrl.includes("api.moonshot.cn") || baseUrl.includes("api.kimi.com")) return "moonshot";
-    if (baseUrl.includes("dashscope.aliyuncs.com")) return "dashscope";
-    if (baseUrl.includes("volces.com") || baseUrl.includes("bytepluses.com")) return "doubao";
-    if (baseUrl.includes("api.siliconflow.cn")) return "silicon";
-    if (baseUrl.includes("openrouter.ai")) return "openrouter";
-    if (baseUrl.includes("aihubmix.com")) return "aihubmix";
-    if (baseUrl.includes("modelscope.cn")) return "modelscope";
-    if (baseUrl.includes("api.mistral.ai")) return "mistral";
-    if (baseUrl.includes("api.x.ai")) return "grok";
-    if (baseUrl.includes("api.groq.com")) return "groq";
-    if (baseUrl.includes("api.together.xyz")) return "together";
-    if (baseUrl.includes("jiekou.ai")) return "jiekou";
-    if (baseUrl.includes("zenmux.ai")) return "zenmux";
-    if (baseUrl.includes("api.poe.com")) return "poe";
-    if (baseUrl.includes("generativelanguage.googleapis.com")) return "gemini";
+    if (baseUrl.includes("bigmodel.cn") || baseUrl.includes("api.z.ai")) {
+      return "zhipu";
+    }
+    if (baseUrl.includes("api.moonshot.cn") || baseUrl.includes("api.kimi.com")) {
+      return "moonshot";
+    }
+    if (baseUrl.includes("dashscope.aliyuncs.com")) {
+      return "dashscope";
+    }
+    if (baseUrl.includes("volces.com") || baseUrl.includes("bytepluses.com")) {
+      return "doubao";
+    }
+    if (baseUrl.includes("api.siliconflow.cn")) {
+      return "silicon";
+    }
+    if (baseUrl.includes("openrouter.ai")) {
+      return "openrouter";
+    }
+    if (baseUrl.includes("aihubmix.com")) {
+      return "aihubmix";
+    }
+    if (baseUrl.includes("modelscope.cn")) {
+      return "modelscope";
+    }
+    if (baseUrl.includes("api.mistral.ai")) {
+      return "mistral";
+    }
+    if (baseUrl.includes("api.x.ai")) {
+      return "grok";
+    }
+    if (baseUrl.includes("api.groq.com")) {
+      return "groq";
+    }
+    if (baseUrl.includes("api.together.xyz")) {
+      return "together";
+    }
+    if (baseUrl.includes("jiekou.ai")) {
+      return "jiekou";
+    }
+    if (baseUrl.includes("zenmux.ai")) {
+      return "zenmux";
+    }
+    if (baseUrl.includes("api.poe.com")) {
+      return "poe";
+    }
+    if (baseUrl.includes("generativelanguage.googleapis.com")) {
+      return "gemini";
+    }
     return "";
   }
 
@@ -1177,7 +1276,7 @@ export class ProviderImportService {
   }
 
   private buildCustomProviderBaseId(rawProvider: ProviderImportRawProvider): string {
-    const rawId = normalizeToken(rawProvider.sourceProviderId || rawProvider.name).replace(/[^a-z0-9-]/g, "-");
+    const rawId = normalizeToken(rawProvider.sourceProviderId || rawProvider.name).replaceAll(/[^a-z0-9-]/g, "-");
     return `${SOURCE_PREFIX[rawProvider.sourceId]}_${rawId || "provider"}`;
   }
 
@@ -1208,13 +1307,11 @@ export class ProviderImportService {
     const provider: LLM_PROVIDER = current
       ? {
           ...current,
-          ...(mapping.targetKind === "custom"
-            ? {
-                name: rawProvider.name,
-                apiType: mapping.targetApiType,
-                custom: true,
-              }
-            : {}),
+          ...(mapping.targetKind === "custom" && {
+            name: rawProvider.name,
+            apiType: mapping.targetApiType,
+            custom: true,
+          }),
           apiKey: rawProvider.apiKey,
           baseUrl: mapping.importMode === "credentials_only" ? current.baseUrl : rawProvider.baseUrl || current.baseUrl,
           enable: true,
@@ -1242,7 +1339,7 @@ export class ProviderImportService {
   private resolveCustomProviderId(
     rawProvider: ProviderImportRawProvider,
     mapping: ProviderImportMapping,
-    providers: LLM_PROVIDER[],
+    providers: Array<LLM_PROVIDER>,
     reservedProviderIds: Set<string>,
     plannedCustomFingerprints: Map<string, string>,
   ): string {
@@ -1268,7 +1365,7 @@ export class ProviderImportService {
     return providerId;
   }
 
-  private buildModelMeta(providerId: string, models: ProviderImportRawModel[]): MODEL_META[] {
+  private buildModelMeta(providerId: string, models: Array<ProviderImportRawModel>): Array<MODEL_META> {
     return uniqueStrings(models.map((model) => model.id)).map((modelId) => {
       const sourceModel = models.find((model) => model.id === modelId);
       return {
@@ -1286,7 +1383,9 @@ export class ProviderImportService {
     });
   }
 
-  private applyPlannedProviders(plannedProviders: ProviderImportPlannedProvider[]): ProviderImportApplyResultItem[] {
+  private applyPlannedProviders(
+    plannedProviders: Array<ProviderImportPlannedProvider>,
+  ): Array<ProviderImportApplyResultItem> {
     if (plannedProviders.length === 0) {
       return [];
     }
@@ -1294,8 +1393,8 @@ export class ProviderImportService {
     const currentProviders = this.configPresenter.getProviders();
     const providerIndex = new Map(currentProviders.map((provider, index) => [provider.id, index]));
     const nextProviders = [...currentProviders];
-    const changes: ProviderChange[] = [];
-    const results: ProviderImportApplyResultItem[] = [];
+    const changes: Array<ProviderChange> = [];
+    const results: Array<ProviderImportApplyResultItem> = [];
 
     for (const planned of plannedProviders) {
       const existingIndex = providerIndex.get(planned.targetProviderId);
@@ -1320,7 +1419,7 @@ export class ProviderImportService {
             apiType: planned.provider.apiType,
             baseUrl: planned.provider.baseUrl,
             enable: planned.provider.enable,
-            ...(planned.provider.custom ? { name: planned.provider.name } : {}),
+            ...(planned.provider.custom && { name: planned.provider.name }),
           },
         });
         results.push(this.buildResult(planned.raw, planned.mapping, "updated", planned));
@@ -1429,7 +1528,7 @@ export class ProviderImportService {
     return null;
   }
 
-  private readCherryStudioConfiguredDataDirs(): string[] {
+  private readCherryStudioConfiguredDataDirs(): Array<string> {
     const configPath = path.join(this.homeDir, CHERRY_STUDIO_CONFIG_RELATIVE_PATH);
     if (!fs.existsSync(configPath)) {
       return [];
@@ -1532,8 +1631,8 @@ export class ProviderImportService {
     return path.isAbsolute(trimmed) ? trimmed : path.resolve(this.homeDir, trimmed);
   }
 
-  private normalizeDetectedPaths(values: string[]): string[] {
-    const result: string[] = [];
+  private normalizeDetectedPaths(values: Array<string>): Array<string> {
+    const result: Array<string> = [];
     const seen = new Set<string>();
     for (const value of values) {
       const resolvedPath = this.resolveDetectedPath(value);

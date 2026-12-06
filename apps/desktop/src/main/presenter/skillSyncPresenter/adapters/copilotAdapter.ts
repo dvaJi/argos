@@ -168,12 +168,12 @@ export class CopilotAdapter implements IFormatAdapter {
   /**
    * Map Copilot tool names to Argos format
    */
-  private mapCopilotTools(tools: unknown): string[] | undefined {
+  private mapCopilotTools(tools: unknown): Array<string> | undefined {
     if (!Array.isArray(tools)) {
       return undefined;
     }
 
-    const mapped: string[] = [];
+    const mapped: Array<string> = [];
     for (const tool of tools) {
       if (typeof tool === "string") {
         const argosTool = COPILOT_TO_ARGOS_TOOLS[tool] || tool;
@@ -189,8 +189,8 @@ export class CopilotAdapter implements IFormatAdapter {
   /**
    * Map Argos tool names to Copilot format
    */
-  private mapArgosTools(tools: string[]): string[] {
-    const mapped: string[] = [];
+  private mapArgosTools(tools: Array<string>): Array<string> {
+    const mapped: Array<string> = [];
     for (const tool of tools) {
       const copilotTool = ARGOS_TO_COPILOT_TOOLS[tool] || tool.toLowerCase();
       if (!mapped.includes(copilotTool)) {
@@ -205,7 +205,7 @@ export class CopilotAdapter implements IFormatAdapter {
    */
   private processFileReferences(content: string): string {
     // Match #file:'...' patterns
-    return content.replace(/#file:'([^']+)'/g, (_, path) => {
+    return content.replaceAll(/#file:'([^']+)'/g, (_, path) => {
       return `\${SKILL_ROOT}/references/${path}`;
     });
   }
@@ -215,7 +215,7 @@ export class CopilotAdapter implements IFormatAdapter {
    */
   private processSkillRootReferences(content: string): string {
     // Match ${SKILL_ROOT}/references/... patterns
-    return content.replace(/\$\{SKILL_ROOT\}\/references\/([^\s]+)/g, (_, path) => {
+    return content.replaceAll(/\$\{SKILL_ROOT\}\/references\/([^\s]+)/g, (_, path) => {
       return `#file:'${path}'`;
     });
   }
@@ -224,7 +224,7 @@ export class CopilotAdapter implements IFormatAdapter {
    * Serialize frontmatter object to YAML string
    */
   private serializeFrontmatter(data: Record<string, unknown>): string {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
 
     for (const [key, value] of Object.entries(data)) {
       if (value === undefined || value === null) {
@@ -269,6 +269,9 @@ export class CopilotAdapter implements IFormatAdapter {
    * Escape special characters in YAML string
    */
   private escapeYamlString(value: string): string {
-    return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+    return value
+      .replaceAll("\\", String.raw`\\`)
+      .replaceAll('"', String.raw`\"`)
+      .replaceAll("\n", String.raw`\n`);
   }
 }

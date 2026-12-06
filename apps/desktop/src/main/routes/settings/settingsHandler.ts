@@ -3,7 +3,8 @@ import {
   settingsListSystemFontsRoute,
   settingsUpdateRoute,
 } from "@argos/shared-contracts/routes";
-import { pickSettingsSnapshot, type SettingsRouteAdapter } from "./settingsAdapter";
+import { pickSettingsSnapshot } from "./settingsAdapter";
+import type { SettingsRouteAdapter } from "./settingsAdapter";
 
 export class SettingsRouteHandler {
   constructor(private readonly adapter: SettingsRouteAdapter) {}

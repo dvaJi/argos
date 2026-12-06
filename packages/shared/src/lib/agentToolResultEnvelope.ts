@@ -18,8 +18,10 @@ export type AgentToolResult = {
 
 const DEFAULT_SUMMARY_LIMIT = 240;
 
-const hasOwnOption = <Key extends string>(value: object, key: Key): value is object & Record<Key, unknown> =>
-  Object.prototype.hasOwnProperty.call(value, key);
+const hasOwnOption = <Value extends object, Key extends string>(
+  value: Value,
+  key: Key,
+): value is Value & Record<Key, unknown> => Object.prototype.hasOwnProperty.call(value, key);
 
 export const summarizeAgentToolContent = (
   toolName: string,
@@ -28,7 +30,7 @@ export const summarizeAgentToolContent = (
 ): string => {
   const text =
     typeof content === "string" ? content : content === undefined || content === null ? "" : JSON.stringify(content);
-  const normalized = text.replace(/\s+/g, " ").trim();
+  const normalized = text.replaceAll(/\s+/g, " ").trim();
 
   if (!normalized) {
     return `${toolName} completed without textual output.`;
@@ -57,7 +59,7 @@ export const createAgentToolSuccessResult = (
     ok: true,
     summary: options.summary ?? summarizeAgentToolContent(toolName, content),
     data: hasData ? options.data : { content },
-    ...(hasMeta ? { meta: options.meta } : {}),
+    ...(hasMeta && { meta: options.meta }),
   };
 };
 
@@ -77,8 +79,8 @@ export const createAgentToolErrorResult = (
   return {
     ok: false,
     summary: summarizeAgentToolContent(toolName, message),
-    ...(hasData ? { data: options.data } : {}),
-    ...(hasMeta ? { meta: options.meta } : {}),
+    ...(hasData && { data: options.data }),
+    ...(hasMeta && { meta: options.meta }),
     error: {
       code: options.code ?? "TOOL_ERROR",
       message,

@@ -32,7 +32,7 @@ class JsonStore<TStore extends Record<string, unknown>> implements StoreLike<TSt
     }
     try {
       // bun-file-io-exception: implements the sync `StoreLike` contract from @argos/backend-core.
-      const raw = readFileSync(this.filePath, "utf-8");
+      const raw = readFileSync(this.filePath, "utf8");
       return { ...base, ...(JSON.parse(raw) as TStore) };
     } catch {
       return { ...base };
@@ -42,7 +42,7 @@ class JsonStore<TStore extends Record<string, unknown>> implements StoreLike<TSt
   private persist(): void {
     mkdirSync(dirname(this.filePath), { recursive: true });
     // bun-file-io-exception: implements the sync `StoreLike` contract from @argos/backend-core.
-    writeFileSync(this.filePath, JSON.stringify(this.data, null, 2), "utf-8");
+    writeFileSync(this.filePath, JSON.stringify(this.data, null, 2), "utf8");
   }
 
   get<TValue = unknown>(key: string, defaultValue?: TValue): TValue | undefined {

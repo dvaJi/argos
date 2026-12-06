@@ -55,7 +55,9 @@ const deviceClient = createDeviceClient();
 const providerClient = createProviderClient();
 const CLOUDFLARE_R2_S3_DOCS_URL = "https://developers.cloudflare.com/r2/api/s3/api/";
 function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    return "0 B";
+  }
   const units = ["B", "KB", "MB", "GB", "TB"];
   const exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   const value = bytes / Math.pow(1024, exponent);
@@ -88,19 +90,29 @@ const validateCloudSyncForm = (
     hasStoredSecret: boolean;
   },
 ) => {
-  const errors: string[] = [];
-  const warnings: string[] = [];
+  const errors: Array<string> = [];
+  const warnings: Array<string> = [];
   const endpoint = normalizeCloudEndpoint(form.endpoint);
   const bucket = normalizeCloudBucket(form.bucket);
   const region = normalizeCloudRegion(form.region);
   const prefix = normalizeCloudPrefix(form.prefix);
   const accessKeyId = normalizeCloudAccessKeyId(form.accessKeyId);
   const secretAccessKey = normalizeCloudSecret(form.secretAccessKey);
-  if (!endpoint) errors.push("endpointRequired");
-  if (!bucket) errors.push("bucketRequired");
-  if (!accessKeyId) errors.push("accessKeyRequired");
-  if (!secretAccessKey && !options.hasStoredSecret) errors.push("secretRequired");
-  if (options.providerMode === "custom" && !region) errors.push("regionRequired");
+  if (!endpoint) {
+    errors.push("endpointRequired");
+  }
+  if (!bucket) {
+    errors.push("bucketRequired");
+  }
+  if (!accessKeyId) {
+    errors.push("accessKeyRequired");
+  }
+  if (!secretAccessKey && !options.hasStoredSecret) {
+    errors.push("secretRequired");
+  }
+  if (options.providerMode === "custom" && !region) {
+    errors.push("regionRequired");
+  }
   if (options.providerMode === "r2" && /^[a-f0-9]{32}$/i.test(accessKeyId)) {
     warnings.push("r2AccessKeyLooksLikeAccountId");
   }
@@ -175,7 +187,9 @@ const useCloudSyncSettings = (deps: {
     }));
   };
   const persistCloudConfig = async (): Promise<boolean> => {
-    if (isCloudSaveDisabled) return false;
+    if (isCloudSaveDisabled) {
+      return false;
+    }
     await saveCloudConfig({
       endpoint: cloudValidation.normalized.endpoint,
       bucket: cloudValidation.normalized.bucket,
@@ -192,7 +206,9 @@ const useCloudSyncSettings = (deps: {
   };
   const handleSaveCloud = async () => {
     const saved = await persistCloudConfig();
-    if (!saved) return;
+    if (!saved) {
+      return;
+    }
     toast({
       title: "Cloud config saved",
       duration: 3000,
@@ -200,7 +216,9 @@ const useCloudSyncSettings = (deps: {
   };
   const handleTestCloud = async () => {
     const result = await testCloud();
-    if (!result) return;
+    if (!result) {
+      return;
+    }
     toast({
       title: result.success ? "Test successful" : "Test failed",
       description: result.success ? undefined : result.message,
@@ -210,12 +228,16 @@ const useCloudSyncSettings = (deps: {
   };
   const handleSaveAndTestCloud = async () => {
     const saved = await persistCloudConfig();
-    if (!saved) return;
+    if (!saved) {
+      return;
+    }
     await handleTestCloud();
   };
   const handleUploadToCloud = async () => {
     const result = await uploadToCloud();
-    if (!result) return;
+    if (!result) {
+      return;
+    }
     toast({
       title: result.success ? "Upload successful" : "Upload failed",
       description: result.success ? undefined : result.message,
@@ -225,7 +247,9 @@ const useCloudSyncSettings = (deps: {
   };
   const handlePullFromCloud = async () => {
     const result = await pullFromCloud(cloudPullMode);
-    if (!result) return;
+    if (!result) {
+      return;
+    }
     if (result.success) {
       toast({
         title: "Pull successful",
@@ -320,7 +344,9 @@ export default function DataSettings() {
   const handleBackup = async () => {
     try {
       const backupInfo = await startBackup();
-      if (!backupInfo) return;
+      if (!backupInfo) {
+        return;
+      }
       toast({
         title: "Backup successful",
         description: `${new Date(backupInfo.createdAt).toLocaleString()} (${formatBytes(backupInfo.size)})`,
@@ -336,7 +362,9 @@ export default function DataSettings() {
     }
   };
   const handleImport = async () => {
-    if (!activeSelectedBackup) return;
+    if (!activeSelectedBackup) {
+      return;
+    }
     const result = await importData(activeSelectedBackup, importMode as "increment" | "overwrite");
     if (result?.success) {
       toast({
@@ -349,7 +377,9 @@ export default function DataSettings() {
     setImportMode("increment");
   };
   const handleRefreshProviderDb = async () => {
-    if (isUpdatingModelConfig) return;
+    if (isUpdatingModelConfig) {
+      return;
+    }
     setIsUpdatingModelConfig(true);
     try {
       const result = await providerClient.refreshProviderDb(true);
@@ -378,7 +408,9 @@ export default function DataSettings() {
     setIsUpdatingModelConfig(false);
   };
   const handleReset = async () => {
-    if (isResetActionDisabled) return;
+    if (isResetActionDisabled) {
+      return;
+    }
     setIsResetting(true);
     try {
       await deviceClient.resetDataByType(resetType);
@@ -390,7 +422,9 @@ export default function DataSettings() {
     setIsResetting(false);
   };
   const handleClearSandboxData = async () => {
-    if (isClearingSandbox) return;
+    if (isClearingSandbox) {
+      return;
+    }
     setIsClearingSandbox(true);
     try {
       await browserClient.clearSandboxData();
@@ -409,7 +443,9 @@ export default function DataSettings() {
     setIsClearSandboxDialogOpen(false);
   };
   const handleRepairSchema = async () => {
-    if (isRepairActionDisabled) return;
+    if (isRepairActionDisabled) {
+      return;
+    }
     setIsRepairing(true);
     try {
       await databaseSecurityClient.repairSchema();
@@ -803,8 +839,8 @@ const CloudFormFields = ({
   cloudForm: CloudSyncForm;
   onFieldChange: (field: keyof CloudSyncForm, value: string) => void;
   providerMode: CloudSyncProviderMode;
-  validationErrors: string[];
-  validationWarnings: string[];
+  validationErrors: Array<string>;
+  validationWarnings: Array<string>;
   secretPlaceholder: string;
   secretStatusText: string;
 }) => (

@@ -58,7 +58,7 @@ type AgentImageGenerationToolCallResult = {
     content: string;
     isError: boolean;
     toolResult: unknown;
-    imagePreviews?: ToolCallImagePreview[];
+    imagePreviews?: Array<ToolCallImagePreview>;
   };
 };
 
@@ -88,7 +88,7 @@ export class AgentImageGenerationTool {
         parameters: toJSONSchema(imageGenerateSchema, { unrepresentable: "any" }) as {
           type: string;
           properties: Record<string, unknown>;
-          required?: string[];
+          required?: Array<string>;
         },
       },
       server: {
@@ -246,7 +246,7 @@ export class AgentImageGenerationTool {
         recoverable: true,
       },
       prompt: input.prompt,
-      ...(model ? { model } : {}),
+      ...(model && { model }),
     };
     const content = JSON.stringify(output, null, 2);
 

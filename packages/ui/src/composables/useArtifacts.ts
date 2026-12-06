@@ -44,7 +44,7 @@ type ArtifactType =
   | "application/vnd.ant.react";
 type ArtifactSourceBlock = Pick<DisplayAssistantMessageBlock, "content" | "status">;
 export const useBlockContent = (props: { block: ArtifactSourceBlock }) => {
-  const processedContent: ProcessedPart[] = (() => {
+  const processedContent: Array<ProcessedPart> = (() => {
     const bc = typeof props.block.content === "string" ? props.block.content : "";
     return bc
       ? generatePart(bc, props.block.status)
@@ -62,7 +62,7 @@ export const useBlockContent = (props: { block: ArtifactSourceBlock }) => {
 export function extractArtifactsFromContent(
   content: string,
   status: DisplayAssistantMessageBlock["status"],
-): ParsedArtifactPart[] {
+): Array<ParsedArtifactPart> {
   return generatePart(content, status)
     .filter(
       (
@@ -85,7 +85,9 @@ export function extractArtifactsFromContent(
 }
 function parseAttributes(attributesStr?: string): Record<string, string> {
   const attributes: Record<string, string> = {};
-  if (!attributesStr) return attributes;
+  if (!attributesStr) {
+    return attributes;
+  }
   const attributeRegex = /(\w+)="([^"]*)"/g;
   let attrMatch: RegExpExecArray | null;
   while ((attrMatch = attributeRegex.exec(attributesStr)) !== null) {
@@ -94,8 +96,8 @@ function parseAttributes(attributesStr?: string): Record<string, string> {
   }
   return attributes;
 }
-function generatePart(content: string, status: DisplayAssistantMessageBlock["status"]): ProcessedPart[] {
-  const parts: ProcessedPart[] = [];
+function generatePart(content: string, status: DisplayAssistantMessageBlock["status"]): Array<ProcessedPart> {
+  const parts: Array<ProcessedPart> = [];
   const tagPatterns = [
     {
       name: "thinking",
@@ -140,7 +142,7 @@ function generatePart(content: string, status: DisplayAssistantMessageBlock["sta
       regex:
         /<antArtifact\s+(?=.*\btype="([^"]+)")(?=.*\bidentifier="([^"]+)")(?=.*\btitle="([^"]+)")(?:\s+language="([^"]+)")?\s*(?:[^>]*?)>([\s\S]*)/s,
       process: (match: RegExpExecArray) => {
-        const openingTag = match[0].substring(0, match[0].indexOf(">") + 1);
+        const openingTag = match[0].slice(0, match[0].indexOf(">") + 1);
         const typeMatch = openingTag.match(/type="([^"]+)"/);
         const identifierMatch = openingTag.match(/identifier="([^"]+)"/);
         const titleMatch = openingTag.match(/title="([^"]+)"/);
@@ -222,7 +224,7 @@ function generatePart(content: string, status: DisplayAssistantMessageBlock["sta
         continue;
       }
       const regex = new RegExp(pattern.regex);
-      const match = regex.exec(content.substring(currentPosition));
+      const match = regex.exec(content.slice(currentPosition));
       if (match) {
         const index = match.index + currentPosition;
         if (!earliestMatch || index < earliestMatch.index) {
@@ -236,7 +238,7 @@ function generatePart(content: string, status: DisplayAssistantMessageBlock["sta
     }
     if (earliestMatch) {
       if (earliestMatch.index > currentPosition) {
-        const text = content.substring(currentPosition, earliestMatch.index).trim();
+        const text = content.slice(currentPosition, earliestMatch.index).trim();
         if (text) {
           parts.push({
             type: "text",
@@ -250,7 +252,7 @@ function generatePart(content: string, status: DisplayAssistantMessageBlock["sta
         let nextToolTagIndex = content.length;
         for (const tagName of toolRelatedPatterns) {
           const nextTagRegex = new RegExp(`<${tagName}(?:\\s+([^>]*))?>`);
-          const nextMatch = nextTagRegex.exec(content.substring(tagEndIndex));
+          const nextMatch = nextTagRegex.exec(content.slice(tagEndIndex));
           if (nextMatch) {
             const index = nextMatch.index + tagEndIndex;
             if (index < nextToolTagIndex) {
@@ -258,7 +260,7 @@ function generatePart(content: string, status: DisplayAssistantMessageBlock["sta
             }
           }
         }
-        const toolCallContent = content.substring(tagEndIndex, nextToolTagIndex).trim();
+        const toolCallContent = content.slice(tagEndIndex, nextToolTagIndex).trim();
         const attributes = parseAttributes(match[1]);
         parts.push({
           type: "tool_call",
@@ -278,7 +280,7 @@ function generatePart(content: string, status: DisplayAssistantMessageBlock["sta
           let nextToolTagIndex = content.length;
           for (const tagName of toolRelatedPatterns) {
             const nextTagRegex = new RegExp(`<${tagName}(?:\\s+([^>]*))?>`);
-            const nextMatch = nextTagRegex.exec(content.substring(tagEndIndex));
+            const nextMatch = nextTagRegex.exec(content.slice(tagEndIndex));
             if (nextMatch) {
               const index = nextMatch.index + tagEndIndex;
               if (index < nextToolTagIndex) {
@@ -286,7 +288,7 @@ function generatePart(content: string, status: DisplayAssistantMessageBlock["sta
               }
             }
           }
-          const responseContent = content.substring(tagEndIndex, nextToolTagIndex).trim();
+          const responseContent = content.slice(tagEndIndex, nextToolTagIndex).trim();
           parts[currentToolCallIndex].content += "\n" + responseContent;
           parts[currentToolCallIndex].tool_call!.status = "response";
           const attributes = parseAttributes(match[1]);
@@ -385,7 +387,7 @@ function generatePart(content: string, status: DisplayAssistantMessageBlock["sta
             pattern.name === "thinking"
               ? match[0].length
               : content
-                  .substring(earliestMatch.index)
+                  .slice(earliestMatch.index)
                   .indexOf("</ant" + pattern.name.charAt(0).toUpperCase() + pattern.name.slice(1) + ">") +
                 ("</ant" + pattern.name.charAt(0).toUpperCase() + pattern.name.slice(1) + ">").length;
           currentPosition = earliestMatch.index + fullTagLength;
@@ -394,7 +396,7 @@ function generatePart(content: string, status: DisplayAssistantMessageBlock["sta
         currentPosition = earliestMatch.index + 1;
       }
     } else {
-      const remainingText = content.substring(currentPosition).trim();
+      const remainingText = content.slice(currentPosition).trim();
       if (remainingText) {
         parts.push({
           type: "text",
@@ -408,7 +410,7 @@ function generatePart(content: string, status: DisplayAssistantMessageBlock["sta
     return [
       {
         type: "text",
-        content: content,
+        content,
       },
     ];
   }

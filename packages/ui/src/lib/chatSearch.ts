@@ -25,7 +25,7 @@ export const clearChatSearchHighlights = (root: ParentNode | null | undefined): 
 };
 
 export const setActiveChatSearchMatch = (
-  matches: ChatSearchMatch[],
+  matches: Array<ChatSearchMatch>,
   index: number,
   options: { scroll?: boolean; behavior?: ScrollBehavior } = {},
 ): ChatSearchMatch | null => {

@@ -1,4 +1,6 @@
-import { useEffect, useRef, type ComponentProps } from "react";
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
+import { useEffect, useRef } from "react";
+import type { ComponentProps } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "#shadcn/components/ui/popover";
@@ -76,11 +78,13 @@ const ACP_OPTION_ICONS: Record<string, string> = {
   reasoning: "lucide:brain",
 };
 const getAcpOptionIconId = (optionId: string): string =>
-  ACP_OPTION_ICONS[optionId.toLowerCase().replace(/\s+/g, "-")] ?? "lucide:sliders-horizontal";
+  ACP_OPTION_ICONS[optionId.toLowerCase().replaceAll(/\s+/g, "-")] ?? "lucide:sliders-horizontal";
 const findEnabledModelMeta = (providerId: string, modelId: string): RENDERER_MODEL_META | null =>
   findChatSelectableModel(providerId, modelId)?.model ?? null;
 const resolveModelIconId = (providerId?: string | null, modelId?: string | null): string => {
-  if (providerId === "acp" && modelId) return modelId;
+  if (providerId === "acp" && modelId) {
+    return modelId;
+  }
   return providerId || "anthropic";
 };
 const createModelNameResolver = (input: {
@@ -89,13 +93,19 @@ const createModelNameResolver = (input: {
 }) => {
   const { findEnabledModelMeta, findModelByIdOrName } = input;
   return (providerId?: string | null, modelId?: string | null): string => {
-    if (!modelId) return "";
+    if (!modelId) {
+      return "";
+    }
     if (providerId) {
       const hit = findEnabledModelMeta(providerId, modelId);
-      if (hit) return hit.name;
+      if (hit) {
+        return hit.name;
+      }
     }
     const found = findModelByIdOrName(modelId);
-    if (found) return found.model.name;
+    if (found) {
+      return found.model.name;
+    }
     return modelId;
   };
 };
@@ -104,11 +114,15 @@ function inferAgentTypeFrom(
   selectedAgentSnapshot: ReturnType<typeof getSelectedAgent>,
   agentId: string | null | undefined,
 ): "argos" | "acp" | null {
-  if (!agentId) return null;
+  if (!agentId) {
+    return null;
+  }
   const matchedAgent = availableAgents.find((agent) => agent.id === agentId);
   const selectedAgent = selectedAgentSnapshot?.id === agentId ? selectedAgentSnapshot : null;
   const explicitType = matchedAgent?.agentType ?? matchedAgent?.type ?? selectedAgent?.type;
-  if (explicitType === "argos" || explicitType === "acp") return explicitType;
+  if (explicitType === "argos" || explicitType === "acp") {
+    return explicitType;
+  }
   return sharedInferAgentType(agentId, availableAgents);
 }
 function resolveAcpViewContext(input: {
@@ -120,24 +134,34 @@ function resolveAcpViewContext(input: {
 }) {
   const { hasActiveSession, activeSession, selectedAgentType, selectedAgentId, acpDraftSessionId } = input;
   const selectedArgosAgentId = (() => {
-    if (selectedAgentType === "acp") return null;
+    if (selectedAgentType === "acp") {
+      return null;
+    }
     return selectedAgentId ?? "argos";
   })();
   const activeAcpAgentId = (() => {
-    if (hasActiveSession && activeSession?.providerId === "acp") return activeSession?.modelId || null;
+    if (hasActiveSession && activeSession?.providerId === "acp") {
+      return activeSession?.modelId || null;
+    }
     return selectedAgentType === "acp" ? selectedAgentId : null;
   })();
   const activeAcpSessionId = (() => {
-    if (hasActiveSession && activeSession?.providerId === "acp") return activeSession?.id;
+    if (hasActiveSession && activeSession?.providerId === "acp") {
+      return activeSession?.id;
+    }
     const draftSessionId = acpDraftSessionId?.trim();
     return draftSessionId ? draftSessionId : null;
   })();
   const acpWorkspacePath = (() => {
-    if (hasActiveSession && activeSession?.providerId === "acp") return activeSession?.projectDir?.trim() || null;
+    if (hasActiveSession && activeSession?.providerId === "acp") {
+      return activeSession?.projectDir?.trim() || null;
+    }
     return getSelectedProject()?.path?.trim() || null;
   })();
   const lockedAcpModelId = (() => {
-    if (hasActiveSession && activeSession?.providerId === "acp") return activeSession?.modelId || null;
+    if (hasActiveSession && activeSession?.providerId === "acp") {
+      return activeSession?.modelId || null;
+    }
     return selectedAgentType === "acp" ? selectedAgentId : null;
   })();
   return {
@@ -150,11 +174,13 @@ function resolveAcpViewContext(input: {
 }
 type AgentAvatarAgent = ComponentProps<typeof AgentAvatar>["agent"];
 function resolveAcpAgentForAvatar(
-  agents: AgentAvatarAgent[],
+  agents: Array<AgentAvatarAgent>,
   agentId: string | null | undefined,
   fallbackLabel: string,
 ) {
-  if (!agentId) return null;
+  if (!agentId) {
+    return null;
+  }
   return (
     agents.find((a) => a.id === agentId) ?? {
       id: agentId,
@@ -185,7 +211,9 @@ function useAcpConfigOptionsSync(input: {
     syncAcpConfigOptionsRef.current = syncAcpConfigOptions;
   }, [syncAcpConfigOptions]);
   useEffect(() => {
-    if (!isAcpAgent) return;
+    if (!isAcpAgent) {
+      return;
+    }
     let cancelled = false;
     if (activeAcpSessionId) {
       void syncAcpConfigOptionsRef.current();
@@ -194,7 +222,9 @@ function useAcpConfigOptionsSync(input: {
       };
     }
     const cancel = scheduleStartupDeferredTask(async () => {
-      if (!cancelled) await syncAcpConfigOptionsRef.current();
+      if (!cancelled) {
+        await syncAcpConfigOptionsRef.current();
+      }
     });
     return () => {
       cancelled = true;
@@ -207,7 +237,7 @@ function useAcpConfigOptionsSync(input: {
   }, [handleAcpConfigOptionsReady]);
   useEffect(() => {
     const unsubscribe = sessionClient.onAcpConfigOptionsReady((payload) => {
-      handleAcpConfigOptionsReadyRef.current(payload as unknown as Record<string, unknown>);
+      handleAcpConfigOptionsReadyRef.current(unsafeCoerce<Record<string, unknown>>(payload));
     });
     return () => {
       unsubscribe?.();
@@ -249,7 +279,9 @@ const ChatStatusBar = ({
   const selectedAgentType = inferAgentType(agentStore.selectedAgentId);
   const activeSession = getActiveSession();
   const isAcpAgent = (() => {
-    if (hasActiveSession) return activeSession?.providerId === "acp";
+    if (hasActiveSession) {
+      return activeSession?.providerId === "acp";
+    }
     return selectedAgentType === "acp";
   })();
 

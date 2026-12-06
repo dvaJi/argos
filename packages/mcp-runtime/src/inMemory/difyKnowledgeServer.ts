@@ -25,7 +25,7 @@ interface DifySearchResponse {
       content: string;
       word_count: number;
       tokens: number;
-      keywords: string[];
+      keywords: Array<string>;
       index_node_id: string;
       index_node_hash: string;
       hit_count: number;
@@ -156,7 +156,7 @@ export class DifyKnowledgeServer {
           let configIndex = 0;
           const match = name.match(/_([0-9]+)$/);
           if (match) {
-            configIndex = parseInt(match[1], 10) - 1;
+            configIndex = Number.parseInt(match[1], 10) - 1;
           }
 
           // Ensure the index is valid
@@ -165,7 +165,7 @@ export class DifyKnowledgeServer {
           }
 
           // Resolve the actual config index
-          const actualConfigIndex = this.configs.findIndex((config) => config === enabledConfigs[configIndex]);
+          const actualConfigIndex = this.configs.indexOf(enabledConfigs[configIndex]);
 
           return await this.performDifyKnowledgeSearch(parameters, actualConfigIndex);
         } catch (error) {
@@ -196,7 +196,7 @@ export class DifyKnowledgeServer {
   private async performDifyKnowledgeSearch(
     parameters: Record<string, unknown> | undefined,
     configIndex: number = 0,
-  ): Promise<{ content: MCPTextContent[] }> {
+  ): Promise<{ content: Array<MCPTextContent> }> {
     const {
       query,
       topK = 5,
@@ -260,8 +260,8 @@ export class DifyKnowledgeServer {
         return {
           title: docName,
           documentId: docId,
-          content: content,
-          score: score,
+          content,
+          score,
           keywords: record.segment.keywords || [],
         };
       });

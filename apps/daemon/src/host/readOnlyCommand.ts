@@ -102,24 +102,34 @@ const GIT_LIST_VALUE_FLAGS = new Set([
  * subcommands are safe by name; `branch`, `tag`, `remote` and `stash` take a
  * second word or a flag that turns the same word into a change.
  */
-function readGitPart(words: string[], sub: string): boolean {
+function readGitPart(words: Array<string>, sub: string): boolean {
   if (sub === "stash") {
     // Bare `git stash` and `git stash list` read; the rest changes the stash.
-    if (words.length === 2) return true;
+    if (words.length === 2) {
+      return true;
+    }
     return words[2] === "list" && words.slice(3).every((word) => word.startsWith("-"));
   }
-  if (!READ_ONLY_GIT.has(sub)) return false;
+  if (!READ_ONLY_GIT.has(sub)) {
+    return false;
+  }
   if (sub === "branch" || sub === "tag") {
     // -f forces a ref to move, -d/-D/-m/-M/-c/-C delete, rename or copy one,
     // -t/-u set the upstream — alone or combined ("git branch -av" reads,
     // "-df x" does not).
     for (const word of words.slice(2)) {
       if (word.startsWith("--")) {
-        if (/^--(delete|force|move|copy|edit|set-upstream|track)/.test(word)) return false;
+        if (/^--(delete|force|move|copy|edit|set-upstream|track)/.test(word)) {
+          return false;
+        }
         continue;
       }
-      if (!word.startsWith("-")) continue;
-      if (/[dDfFmMcCtu]/.test(word)) return false;
+      if (!word.startsWith("-")) {
+        continue;
+      }
+      if (/[dDfFmMcCtu]/.test(word)) {
+        return false;
+      }
     }
     // A word that is neither a flag nor the value of a listing flag is the ref
     // to create: "git branch topic", "git tag v1.0".
@@ -130,7 +140,9 @@ function readGitPart(words: string[], sub: string): boolean {
         continue;
       }
       if (word.startsWith("-")) {
-        if (GIT_LIST_VALUE_FLAGS.has(word)) valueExpected = true;
+        if (GIT_LIST_VALUE_FLAGS.has(word)) {
+          valueExpected = true;
+        }
         continue;
       }
       return false;
@@ -148,20 +160,34 @@ function readGitPart(words: string[], sub: string): boolean {
 /** Whether a POSIX shell command line only looks. */
 export function readOnlyCommand(command: string): boolean {
   const text = command.trim();
-  if (!text || /[<>`]|\$\(|\$\{|\n/.test(text)) return false;
+  if (!text || /[<>`]|\$\(|\$\{|\n/.test(text)) {
+    return false;
+  }
   for (const part of text.split(/\s*(?:&&|\|\||;|\|)\s*/)) {
     const words = part.trim().split(/\s+/);
     const name = words[0]?.split("/").pop() ?? "";
-    if (!name) return false;
+    if (!name) {
+      return false;
+    }
     if (name === "git") {
       const sub = words.slice(1).find((w) => !w.startsWith("-")) ?? "";
-      if (!readGitPart(words, sub)) return false;
+      if (!readGitPart(words, sub)) {
+        return false;
+      }
       continue;
     }
-    if (!READ_ONLY.has(name)) return false;
-    if (name === "find" && /\s-(delete|exec|execdir|ok|fprint)/.test(part)) return false;
-    if ((name === "sort" || name === "tree" || name === "uniq") && /\s-o\b|\s--output/.test(part)) return false;
-    if (name === "env" && words.length > 1) return false;
+    if (!READ_ONLY.has(name)) {
+      return false;
+    }
+    if (name === "find" && /\s-(delete|exec|execdir|ok|fprint)/.test(part)) {
+      return false;
+    }
+    if ((name === "sort" || name === "tree" || name === "uniq") && /\s-o\b|\s--output/.test(part)) {
+      return false;
+    }
+    if (name === "env" && words.length > 1) {
+      return false;
+    }
   }
   return true;
 }
@@ -225,34 +251,54 @@ export function readOnlyPowerShellCommand(command: string): boolean {
   const text = command.trim();
   // > / >> redirects, $(...) subexpressions, & call operator, backtick escapes,
   // dot-sourcing, newlines, and -Command/-EncodedCommand style nesting.
-  if (!text || /[<>`&]|\$\(|\n|(^|\s)\.\s/.test(text)) return false;
+  if (!text || /[<>`&]|\$\(|\n|(^|\s)\.\s/.test(text)) {
+    return false;
+  }
   for (const part of text.split(/\s*(?:\|\||;|\|)\s*/)) {
     const words = part.trim().split(/\s+/);
     const name = (words[0] ?? "").toLowerCase();
-    if (!name) return false;
+    if (!name) {
+      return false;
+    }
     if (name === "git") {
-      if (!readOnlyCommand(part)) return false;
+      if (!readOnlyCommand(part)) {
+        return false;
+      }
       continue;
     }
-    if (!READ_ONLY_POWERSHELL.has(name)) return false;
+    if (!READ_ONLY_POWERSHELL.has(name)) {
+      return false;
+    }
     // Where-Object/Select-Object/Sort-Object take script blocks; only allow
     // ones that do not invoke anything ({ $_.Name -like '*.ts' }).
-    if (/\{[^}]*\b(invoke|start|remove|set|new|add|clear|copy|move|rename|out-file|stop)-/i.test(part)) return false;
-    if (/\s-(outfile|out-file)\b/i.test(part)) return false;
+    if (/\{[^}]*\b(invoke|start|remove|set|new|add|clear|copy|move|rename|out-file|stop)-/i.test(part)) {
+      return false;
+    }
+    if (/\s-(outfile|out-file)\b/i.test(part)) {
+      return false;
+    }
   }
   return true;
 }
 
 /** Whether a tool call only looks, given its tool name and input. */
 export function isReadOnlyToolCall(toolName: string, input: unknown): boolean {
-  if (READ_ONLY_BUILTIN_TOOLS.has(toolName)) return true;
+  if (READ_ONLY_BUILTIN_TOOLS.has(toolName)) {
+    return true;
+  }
   const command =
     input && typeof input === "object" && typeof (input as { command?: unknown }).command === "string"
       ? (input as { command: string }).command
       : undefined;
-  if (command === undefined) return false;
-  if (toolName === "bash") return readOnlyCommand(command);
-  if (toolName === "powershell") return readOnlyPowerShellCommand(command);
+  if (command === undefined) {
+    return false;
+  }
+  if (toolName === "bash") {
+    return readOnlyCommand(command);
+  }
+  if (toolName === "powershell") {
+    return readOnlyPowerShellCommand(command);
+  }
   return false;
 }
 
@@ -333,7 +379,7 @@ const PROTECTED_IN_COMMAND =
   /(^|[\s"'=/~])(\.(zshrc|zshenv|zprofile|bashrc|bash_profile|profile|netrc|npmrc|pypirc|gitconfig)\b|\.ssh\/|\.gnupg\/|\.aws\/|\.kube\/|LaunchAgents\/|\.git\/hooks\/|\.git\/config\b|authorized_keys\b)/;
 
 function normalizePath(value: string): string {
-  return value.replace(/\\/g, "/").replace(/\/+$/, "");
+  return value.replaceAll("\\", "/").replace(/\/+$/, "");
 }
 
 function isInside(parent: string, child: string): boolean {
@@ -345,13 +391,20 @@ function isInside(parent: string, child: string): boolean {
 /** Resolves a tool path against the workspace (absolute paths and ~ kept). */
 function resolveToolPath(target: string, cwd: string, home: string): string {
   const t = normalizePath(target.trim());
-  if (t === "~" || t.startsWith("~/")) return normalizePath(`${home}${t.slice(1)}`);
-  if (/^[A-Za-z]:\//.test(t) || t.startsWith("/")) return t;
+  if (t === "~" || t.startsWith("~/")) {
+    return normalizePath(`${home}${t.slice(1)}`);
+  }
+  if (/^[A-Za-z]:\//.test(t) || t.startsWith("/")) {
+    return t;
+  }
   const parts = `${normalizePath(cwd)}/${t}`.split("/");
-  const out: string[] = [];
+  const out: Array<string> = [];
   for (const part of parts) {
-    if (part === "..") out.pop();
-    else if (part !== "." && part !== "") out.push(part);
+    if (part === "..") {
+      out.pop();
+    } else if (part !== "." && part !== "") {
+      out.push(part);
+    }
   }
   const prefix = normalizePath(cwd).startsWith("/") ? "/" : "";
   return prefix + out.join("/");
@@ -359,7 +412,9 @@ function resolveToolPath(target: string, cwd: string, home: string): string {
 
 /** Whether a file is one of the protected ones. */
 function isProtectedPath(resolved: string, home: string): boolean {
-  if (PROTECTED_ANYWHERE.test(normalizePath(resolved))) return true;
+  if (PROTECTED_ANYWHERE.test(normalizePath(resolved))) {
+    return true;
+  }
   return PROTECTED_HOME.some((rel) => isInside(`${normalizePath(home)}/${rel}`, resolved));
 }
 
@@ -368,7 +423,7 @@ export function criticalCommand(command: string): string | undefined {
   const c = command;
   // Windows paths reach the path check with backslashes; the protected
   // patterns are written with forward slashes.
-  const slashed = c.replace(/\\/g, "/");
+  const slashed = c.replaceAll("\\", "/");
   // A command that either classifier calls read-only does not write, so it
   // cannot touch the files below (reading them is not what this guards).
   const writes = !readOnlyCommand(c) && !readOnlyPowerShellCommand(c);
@@ -377,8 +432,9 @@ export function criticalCommand(command: string): string | undefined {
       c,
     ) ||
     /\b(iwr|irm|invoke-webrequest|invoke-restmethod)\b[^;\n]*\|\s*(iex|invoke-expression)\b/i.test(c)
-  )
+  ) {
     return "downloads a program and runs it in one step";
+  }
   if (
     /\brm\s+(-[a-zA-Z]*\s+)*-[a-zA-Z]*[rR][a-zA-Z]*\s+(-[a-zA-Z]*\s+)*["']?(\/|~|\$HOME|\/Users\/[^/\s"']+|\/home\/[^/\s"']+|[A-Za-z]:[\\/]?|[A-Za-z]:[\\/]Users[\\/][^\\/\s"']+|\/[a-z]\/Users\/[^/\s"']+|\/[a-z])[\\/]?["']?(\s|$)/i.test(
       c,
@@ -386,22 +442,30 @@ export function criticalCommand(command: string): string | undefined {
     /\b(remove-item|rm|del|rmdir|rd)\b[^;\n]*-recurse[^;\n]*["']?([A-Za-z]:[\\/]?|~|\$HOME|\$env:USERPROFILE|[A-Za-z]:[\\/]Users[\\/][^\\/\s"']+)[\\/]?["']?(\s|$)/i.test(
       c,
     )
-  )
+  ) {
     return "deletes a home folder or the whole disk";
-  if (/\bgit\s+push\b[^\n;&|]*(\s--force\b|\s-f\b|\s--force-with-lease\b|\s\+\S)/.test(c))
+  }
+  if (/\bgit\s+push\b[^\n;&|]*(\s--force\b|\s-f\b|\s--force-with-lease\b|\s\+\S)/.test(c)) {
     return "rewrites what was pushed (force push)";
-  if (/\bgit\s+(reset\s+--hard|clean\s+-[a-zA-Z]*f|checkout\s+--\s+\.|restore\s+\.)/.test(c))
+  }
+  if (/\bgit\s+(reset\s+--hard|clean\s+-[a-zA-Z]*f|checkout\s+--\s+\.|restore\s+\.)/.test(c)) {
     return "throws away changes that were not committed";
-  if (/\bsudo\b/.test(c) || /\bstart-process\b[^;\n]*-verb\s+runas\b/i.test(c)) return "runs with administrator rights";
-  if (writes && PROTECTED_IN_COMMAND.test(slashed))
+  }
+  if (/\bsudo\b/.test(c) || /\bstart-process\b[^;\n]*-verb\s+runas\b/i.test(c)) {
+    return "runs with administrator rights";
+  }
+  if (writes && PROTECTED_IN_COMMAND.test(slashed)) {
     return "touches a file that makes other programs run or holds the keys to the account";
-  if (/\b(chmod|chown)\s+-[a-zA-Z]*R[a-zA-Z]*\s+\S+\s+(\/|~|\$HOME)\/?(\s|$)/.test(c))
+  }
+  if (/\b(chmod|chown)\s+-[a-zA-Z]*R[a-zA-Z]*\s+\S+\s+(\/|~|\$HOME)\/?(\s|$)/.test(c)) {
     return "changes the permissions of a whole home folder or disk";
+  }
   if (
     /\blaunchctl\s+(load|bootstrap|submit)\b|\bsystemctl\s+(--user\s+)?enable\b|\bcrontab\s+(?!-l\b)\S/.test(c) ||
     /\b(register-scheduledtask|new-service|schtasks\s+\/create)\b/i.test(c)
-  )
+  ) {
     return "installs something that keeps running or starts by itself";
+  }
   return undefined;
 }
 
@@ -439,13 +503,21 @@ export function decideToolCall(policy: ToolCallPolicy, toolName: string, input: 
       ? { action: "allow" }
       : { action: "block", reason: "This run is restricted to read-only tools." };
   }
-  if (isReadOnlyToolCall(toolName, input)) return { action: "allow" };
+  if (isReadOnlyToolCall(toolName, input)) {
+    return { action: "allow" };
+  }
   if (policy.planMode) {
     return ARGOS_LOOK_TOOLS.has(toolName) ? { action: "allow" } : { action: "block", reason: PLAN_REFUSAL };
   }
-  if (policy.permissionMode === "full_access") return { action: "allow" };
-  if (toolName === "manual_search") return { action: "allow" };
-  if (policy.manualApproval) return { action: "ask" };
+  if (policy.permissionMode === "full_access") {
+    return { action: "allow" };
+  }
+  if (toolName === "manual_search") {
+    return { action: "allow" };
+  }
+  if (policy.manualApproval) {
+    return { action: "ask" };
+  }
 
   // Auto: only what is critical, or outside the project, is put to the user.
   const record = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
@@ -456,12 +528,16 @@ export function decideToolCall(policy: ToolCallPolicy, toolName: string, input: 
   }
   if (FILE_WRITE_TOOLS.has(toolName)) {
     const target = typeof record.path === "string" ? record.path : "";
-    if (!target) return { action: "ask" };
+    if (!target) {
+      return { action: "ask" };
+    }
     const resolved = resolveToolPath(target, policy.cwd, policy.home);
     if (isProtectedPath(resolved, policy.home)) {
       return { action: "ask", reason: "writes a file that makes other programs run or holds the keys to the account" };
     }
-    if (!isInside(policy.cwd, resolved)) return { action: "ask", reason: "writes outside the project folder" };
+    if (!isInside(policy.cwd, resolved)) {
+      return { action: "ask", reason: "writes outside the project folder" };
+    }
     return { action: "allow" };
   }
   // MCP and other tools act beyond the workspace; Auto lets them run like Pine's

@@ -32,19 +32,19 @@ export abstract class TextSplitter extends BaseDocumentTransformer implements Te
   }
 
   async transformDocuments(
-    documents: Document[],
+    documents: Array<Document>,
     chunkHeaderOptions: TextSplitterChunkHeaderOptions = {},
-  ): Promise<Document[]> {
+  ): Promise<Array<Document>> {
     return this.splitDocuments(documents, chunkHeaderOptions);
   }
 
-  abstract splitText(text: string): Promise<string[]>;
+  abstract splitText(text: string): Promise<Array<string>>;
 
-  protected splitOnSeparator(text: string, separator: string): string[] {
+  protected splitOnSeparator(text: string, separator: string): Array<string> {
     let splits;
     if (separator) {
       if (this.keepSeparator) {
-        const regexEscapedSeparator = separator.replace(/[/\-\\^$*+?.()|[\]{}]/g, "\\$&");
+        const regexEscapedSeparator = separator.replaceAll(/[/\-\\^$*+?.()|[\]{}]/g, String.raw`\$&`);
         splits = text.split(new RegExp(`(?=${regexEscapedSeparator})`));
       } else {
         splits = text.split(separator);
@@ -56,14 +56,14 @@ export abstract class TextSplitter extends BaseDocumentTransformer implements Te
   }
 
   async createDocuments(
-    texts: string[],
+    texts: Array<string>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    metadatas: Record<string, any>[] = [],
+    metadatas: Array<Record<string, any>> = [],
     chunkHeaderOptions: TextSplitterChunkHeaderOptions = {},
-  ): Promise<Document[]> {
+  ): Promise<Array<Document>> {
     // if no metadata is provided, we create an empty one for each text
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const _metadatas: Record<string, any>[] =
+    const _metadatas: Array<Record<string, any>> =
       metadatas.length > 0 ? metadatas : [...Array(texts.length)].map(() => ({}));
     const { chunkHeader = "", chunkOverlapHeader = "(cont'd) ", appendChunkOverlapHeader = false } = chunkHeaderOptions;
     const documents = new Array<Document>();
@@ -126,23 +126,23 @@ export abstract class TextSplitter extends BaseDocumentTransformer implements Te
   }
 
   async splitDocuments(
-    documents: Document[],
+    documents: Array<Document>,
     chunkHeaderOptions: TextSplitterChunkHeaderOptions = {},
-  ): Promise<Document[]> {
+  ): Promise<Array<Document>> {
     const selectedDocuments = documents.filter((doc) => doc.pageContent !== undefined);
     const texts = selectedDocuments.map((doc) => doc.pageContent);
     const metadatas = selectedDocuments.map((doc) => doc.metadata);
     return this.createDocuments(texts, metadatas, chunkHeaderOptions);
   }
 
-  private joinDocs(docs: string[], separator: string): string | null {
+  private joinDocs(docs: Array<string>, separator: string): string | null {
     const text = docs.join(separator).trim();
     return text === "" ? null : text;
   }
 
-  async mergeSplits(splits: string[], separator: string): Promise<string[]> {
-    const docs: string[] = [];
-    const currentDoc: string[] = [];
+  async mergeSplits(splits: Array<string>, separator: string): Promise<Array<string>> {
+    const docs: Array<string> = [];
+    const currentDoc: Array<string> = [];
     let total = 0;
     for (const d of splits) {
       const _len = await this.lengthFunction(d);
@@ -194,7 +194,7 @@ export class CharacterTextSplitter extends TextSplitter implements CharacterText
     this.separator = fields?.separator ?? this.separator;
   }
 
-  async splitText(text: string): Promise<string[]> {
+  async splitText(text: string): Promise<Array<string>> {
     // First we naively split the large input into a bunch of smaller ones.
     const splits = this.splitOnSeparator(text, this.separator);
     return this.mergeSplits(splits, this.keepSeparator ? "" : this.separator);
@@ -202,7 +202,7 @@ export class CharacterTextSplitter extends TextSplitter implements CharacterText
 }
 
 export interface RecursiveCharacterTextSplitterParams extends TextSplitterParams {
-  separators: string[];
+  separators: Array<string>;
 }
 
 export const SupportedTextSplitterLanguages = [
@@ -231,7 +231,7 @@ export class RecursiveCharacterTextSplitter extends TextSplitter implements Recu
     return "RecursiveCharacterTextSplitter";
   }
 
-  separators: string[] = ["\n\n", "\n", " ", ""];
+  separators: Array<string> = ["\n\n", "\n", " ", ""];
 
   constructor(fields?: Partial<RecursiveCharacterTextSplitterParams>) {
     super(fields);
@@ -239,11 +239,11 @@ export class RecursiveCharacterTextSplitter extends TextSplitter implements Recu
     this.keepSeparator = fields?.keepSeparator ?? true;
   }
 
-  private async _splitText(text: string, separators: string[]) {
-    const finalChunks: string[] = [];
+  private async _splitText(text: string, separators: Array<string>) {
+    const finalChunks: Array<string> = [];
 
     // Get appropriate separator to use
-    let separator: string = separators[separators.length - 1];
+    let separator: string = separators.at(-1) ?? "";
     let newSeparators;
     for (let i = 0; i < separators.length; i += 1) {
       const s = separators[i];
@@ -262,7 +262,7 @@ export class RecursiveCharacterTextSplitter extends TextSplitter implements Recu
     const splits = this.splitOnSeparator(text, separator);
 
     // Now go merging things, recursively splitting longer texts.
-    let goodSplits: string[] = [];
+    let goodSplits: Array<string> = [];
     const _separator = this.keepSeparator ? "" : separator;
     for (const s of splits) {
       if ((await this.lengthFunction(s)) < this.chunkSize) {
@@ -288,7 +288,7 @@ export class RecursiveCharacterTextSplitter extends TextSplitter implements Recu
     return finalChunks;
   }
 
-  async splitText(text: string): Promise<string[]> {
+  async splitText(text: string): Promise<Array<string>> {
     return this._splitText(text, this.separators);
   }
 

@@ -1,4 +1,5 @@
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "#shadcn/components/ui/dialog";
 import ImportWizard from "./ImportWizard";
 import ExportWizard from "./ExportWizard";
@@ -7,7 +8,7 @@ interface SkillSyncDialogProps {
   open: boolean;
   mode: "import" | "export";
   initialToolId?: string;
-  initialSkills?: string[];
+  initialSkills?: Array<string>;
   onOpenChange: (value: boolean) => void;
   onCompleted: () => void;
 }

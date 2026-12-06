@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,16 +24,18 @@ vi.mock("#/stores/modelCheck", () => ({
 vi.mock("#settings/components/GitHubCopilotOAuth", () => ({ default: () => null }));
 vi.mock("@iconify/react", () => ({ Icon: () => null }));
 
-const provider = {
+const provider = unsafeCoerce<LLM_PROVIDER>({
   id: "openai",
   name: "OpenAI",
   apiKey: "old-key",
   enable: true,
   baseUrl: "",
-} as unknown as LLM_PROVIDER;
+});
 
 const flush = async () => {
-  for (let i = 0; i < 5; i++) await act(async () => await Promise.resolve());
+  for (let i = 0; i < 5; i++) {
+    await act(async () => await Promise.resolve());
+  }
 };
 
 const typeInto = (input: HTMLInputElement, value: string) => {

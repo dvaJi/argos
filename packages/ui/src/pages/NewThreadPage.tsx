@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { useSelector } from "@tanstack/react-store";
 import { useNavigate } from "@tanstack/react-router";
 import { resolveSettingsNavigationPath } from "@argos/shared/settingsNavigation";
@@ -13,23 +14,28 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "#shadcn/components/ui/dropdown-menu";
-import ThreadComposer, { type ThreadComposerHandle } from "#/components/chat/ThreadComposer";
+import ThreadComposer from "#/components/chat/ThreadComposer";
+import type { ThreadComposerHandle } from "#/components/chat/ThreadComposer";
 import ChatStatusBar from "#/components/chat/ChatStatusBar";
 import RecentSessionsStrip from "#/components/chat/RecentSessionsStrip";
 import WorktreeSelector from "#/components/WorktreeSelector";
-import { emptyWorktreeDraft, type WorktreeDraftConfig } from "#/components/worktreeConfig";
+import { emptyWorktreeDraft } from "#/components/worktreeConfig";
+import type { WorktreeDraftConfig } from "#/components/worktreeConfig";
 import { fetchGitSummary, resolveDefaultBaseBranch } from "#/components/WorktreeSelector";
 import ProjectIcon from "#/components/projects/ProjectIcon";
 import { getProjectSettingsForDir, projectSettingsStore, whenProjectSettingsLoaded } from "#/stores/ui/projectSettings";
-import { presentPickerProjects, presentProject, type ProjectIdentity } from "#/stores/ui/projectIdentity";
+import { presentPickerProjects, presentProject } from "#/stores/ui/projectIdentity";
+import type { ProjectIdentity } from "#/stores/ui/projectIdentity";
 import { BrandWordmark } from "#/components/brand/BrandWordmark";
-import { AddProjectDialog, type AddProjectTab } from "#/components/projects/AddProjectDialog";
+import { AddProjectDialog } from "#/components/projects/AddProjectDialog";
+import type { AddProjectTab } from "#/components/projects/AddProjectDialog";
 import AgentSwitcher from "#/components/threads/AgentSwitcher";
 import { useToast } from "#/components/use-toast";
 import GuidedOnboardingOverlay from "#/components/onboarding/GuidedOnboardingOverlay";
 import { useGuidedOnboardingStep } from "#/composables/useGuidedOnboardingStep";
 import { COMPOSER_MODEL_SELECTED_EVENT } from "#/lib/composerModelSelection";
-import { useModelAwareAttachments, type ChatModelSelectionRef } from "#/composables/chat/useModelAwareAttachments";
+import { useModelAwareAttachments } from "#/composables/chat/useModelAwareAttachments";
+import type { ChatModelSelectionRef } from "#/composables/chat/useModelAwareAttachments";
 import { ENTRANCE_CLASS } from "#/lib/pageMotion";
 import { resolveEffectiveAgent } from "#/lib/effectiveAgent";
 import {
@@ -51,7 +57,8 @@ import { createWorkspaceClient } from "#api/WorkspaceClient";
 import { createSettingsClient } from "#api/SettingsClient";
 import { resolveGuidedOnboardingStepTarget } from "@argos/shared/guidedOnboarding";
 import { normalizeArgosSubagentConfig } from "@argos/shared/lib/argosSubagents";
-import { resolvePreferredChatModel, type ChatModelSelection } from "#/lib/chatModelSelection";
+import { resolvePreferredChatModel } from "#/lib/chatModelSelection";
+import type { ChatModelSelection } from "#/lib/chatModelSelection";
 import { scheduleStartupDeferredTask } from "#/lib/startupDeferred";
 import { isManualCompactionCommand } from "#/components/chat/mentions/utils";
 import { cancelChatInputHeroFlight, prepareChatInputHeroFlight } from "#/lib/chatInputHero";
@@ -118,11 +125,13 @@ const normalizeProjectPath = (value: string | null | undefined) => {
   return n || null;
 };
 function nextTick(fn: () => void) {
-  Promise.resolve().then(fn);
+  void Promise.resolve().then(fn);
 }
 async function resolveArgosAgentConfig(agentId: string): Promise<ArgosAgentConfig> {
   const config = await configClient.resolveArgosAgentConfig(agentId);
-  if (config) return config;
+  if (config) {
+    return config;
+  }
   const systemPrompt = await configClient.getSetting("default_system_prompt");
   return normalizeArgosSubagentConfig({
     defaultModelPreset: undefined,
@@ -148,7 +157,9 @@ function deriveNewThreadContext(input: {
   const resolveAgentType = (agentId: string | null | undefined): "argos" | "acp" => {
     const sel = selectedAgentFromStore?.id === agentId ? selectedAgentFromStore : null;
     const explicitType = inferAgentType(agentId, availableAgents) ?? (sel ? (sel.agentType ?? sel.type) : null);
-    if (explicitType === "argos" || explicitType === "acp") return explicitType;
+    if (explicitType === "argos" || explicitType === "acp") {
+      return explicitType;
+    }
     return "argos";
   };
 
@@ -165,8 +176,12 @@ function deriveNewThreadContext(input: {
   const selectedAgent = (() => {
     const id = agentState.selectedAgentId ?? effectiveAgent?.agent.id ?? "argos";
     const matched = availableAgents.find((a) => a.id === id);
-    if (matched) return matched;
-    if (selectedAgentFromStore?.id === id) return selectedAgentFromStore;
+    if (matched) {
+      return matched;
+    }
+    if (selectedAgentFromStore?.id === id) {
+      return selectedAgentFromStore;
+    }
     return {
       id,
       type: resolveAgentType(id),
@@ -178,7 +193,9 @@ function deriveNewThreadContext(input: {
   const selectedProjectPath = normalizeProjectPath(projectState.selectedProjectPath);
   const selectedProjectName = (() => {
     const selProj = projectState.projects.find((p) => p.path === projectState.selectedProjectPath);
-    if (selProj) return presentProject(selProj.path, projectSettingsStore.state.byKey).name;
+    if (selProj) {
+      return presentProject(selProj.path, projectSettingsStore.state.byKey).name;
+    }
     return hasExplicitNoProjectSelection ? "No Project" : "Select Project";
   })();
   const canClearProjectSelection = Boolean(projectState.selectedProjectPath?.trim());
@@ -221,7 +238,9 @@ function createModelResolution(input: {
 }) {
   const { modelState, draftState, isAcpSelectedAgent, selectedAgentId, acpDraftModelSelection } = input;
   const ensureEnabledModelsReady = async (): Promise<boolean> => {
-    if (modelState.initialized) return true;
+    if (modelState.initialized) {
+      return true;
+    }
     try {
       await initialize();
       return true;
@@ -232,7 +251,9 @@ function createModelResolution(input: {
   };
   const resolveModel = async (): Promise<ChatModelSelectionRef | null> => {
     const ready = await ensureEnabledModelsReady();
-    if (!ready) return null;
+    if (!ready) {
+      return null;
+    }
     const [preferredModel, defaultModel] = await Promise.all([
       configClient.getSetting("preferredModel") as Promise<ChatModelSelection | undefined>,
       configClient.getSetting("defaultModel") as Promise<ChatModelSelection | undefined>,
@@ -250,16 +271,19 @@ function createModelResolution(input: {
         defaultModel,
       ],
     });
-    if (resolvedModel)
+    if (resolvedModel) {
       return {
         providerId: resolvedModel.providerId,
         modelId: resolvedModel.model.id,
       };
+    }
     return null;
   };
   const resolveSubmissionModelSelection = async (): Promise<ChatModelSelectionRef | null> => {
     if (isAcpSelectedAgent) {
-      if (acpDraftModelSelection) return acpDraftModelSelection;
+      if (acpDraftModelSelection) {
+        return acpDraftModelSelection;
+      }
       const agentId = selectedAgentId?.trim();
       return agentId
         ? {
@@ -276,10 +300,10 @@ function createModelResolution(input: {
 type ThreadSubmissionInput = {
   toast: ReturnType<typeof useToast>["toast"];
   message: string;
-  attachedFiles: MessageFile[];
+  attachedFiles: Array<MessageFile>;
   setMessage: (message: string) => void;
-  setAttachedFiles: (files: MessageFile[]) => void;
-  prepareFiles: (files: MessageFile[]) => Promise<MessageFile[]>;
+  setAttachedFiles: (files: Array<MessageFile>) => void;
+  prepareFiles: (files: Array<MessageFile>) => Promise<Array<MessageFile>>;
   isAcpWorkdirUnavailable: boolean;
   isDaemonConnected: boolean;
   isAcpSelectedAgent: boolean;
@@ -294,7 +318,7 @@ type ThreadSubmissionInput = {
   agentId: string;
   firstChatGuideHostRef: RefObject<HTMLDivElement | null>;
   composerRef: RefObject<ThreadComposerHandle | null>;
-  pendingSkillsRef: RefObject<string[]>;
+  pendingSkillsRef: RefObject<Array<string>>;
 };
 
 /** Worktree/ACP/plain submission flow for the new-thread composer. */
@@ -324,9 +348,13 @@ function useThreadSubmission(input: ThreadSubmissionInput) {
   const shouldIgnoreManualCompactionDraft = (text: string): boolean => {
     return !isAcpSelectedAgent && isManualCompactionCommand(text);
   };
-  const submitText = async (text: string, files: MessageFile[]) => {
-    if (!text.trim()) return;
-    if (isAcpWorkdirUnavailable || !isDaemonConnected) return;
+  const submitText = async (text: string, files: Array<MessageFile>) => {
+    if (!text.trim()) {
+      return;
+    }
+    if (isAcpWorkdirUnavailable || !isDaemonConnected) {
+      return;
+    }
     const chatInputBoxEl = firstChatGuideHostRef.current?.querySelector(
       '[data-testid="chat-input-box"]',
     ) as HTMLElement | null;
@@ -341,7 +369,9 @@ function useThreadSubmission(input: ThreadSubmissionInput) {
       worktreePath: string;
     } | null = null;
     const abandonCreatedWorktree = async (): Promise<void> => {
-      if (!createdWorktree) return;
+      if (!createdWorktree) {
+        return;
+      }
       const orphan = createdWorktree;
       createdWorktree = null;
       await abandonSubmissionWorktree({
@@ -357,7 +387,9 @@ function useThreadSubmission(input: ThreadSubmissionInput) {
       if (worktreeDraft.reuseWorktreePath) {
         sessionProjectDir = worktreeDraft.reuseWorktreePath;
       } else if (worktreeDraft.enabled) {
-        if (isCreatingWorktree) return;
+        if (isCreatingWorktree) {
+          return;
+        }
         const repoPath = rawSelectedProjectPath;
         if (!repoPath || !worktreeDraft.baseBranch) {
           toast({
@@ -365,7 +397,9 @@ function useThreadSubmission(input: ThreadSubmissionInput) {
             description: "Select a base branch for the worktree, or turn worktree mode off.",
             variant: "destructive",
           });
-          if (preparedHeroFlight) cancelChatInputHeroFlight();
+          if (preparedHeroFlight) {
+            cancelChatInputHeroFlight();
+          }
           return;
         }
         setIsCreatingWorktree(true);
@@ -389,7 +423,9 @@ function useThreadSubmission(input: ThreadSubmissionInput) {
           });
         setIsCreatingWorktree(false);
         if (!created) {
-          if (preparedHeroFlight) cancelChatInputHeroFlight();
+          if (preparedHeroFlight) {
+            cancelChatInputHeroFlight();
+          }
           return;
         }
         createdWorktree = created;
@@ -420,7 +456,9 @@ function useThreadSubmission(input: ThreadSubmissionInput) {
             variant: "destructive",
           });
           await abandonCreatedWorktree();
-          if (preparedHeroFlight) cancelChatInputHeroFlight();
+          if (preparedHeroFlight) {
+            cancelChatInputHeroFlight();
+          }
           return;
         }
         providerId = resolved.providerId;
@@ -467,38 +505,54 @@ function useThreadSubmission(input: ThreadSubmissionInput) {
       // Mark the freshly-created thread as Active so it surfaces in the
       // sidebar's active row instead of dropping straight into Settled.
       const newId = sessionStore.state.activeSessionId;
-      if (newId) resumeThreadOnSend(newId);
+      if (newId) {
+        resumeThreadOnSend(newId);
+      }
     } catch (error) {
       await abandonCreatedWorktree();
-      if (preparedHeroFlight) cancelChatInputHeroFlight();
+      if (preparedHeroFlight) {
+        cancelChatInputHeroFlight();
+      }
       throw error;
     }
   };
   const onSubmit = async () => {
-    if (isAcpWorkdirUnavailable || !isDaemonConnected) return;
+    if (isAcpWorkdirUnavailable || !isDaemonConnected) {
+      return;
+    }
     const text = message.trim();
-    if (!text) return;
-    if (shouldIgnoreManualCompactionDraft(text)) return;
+    if (!text) {
+      return;
+    }
+    if (shouldIgnoreManualCompactionDraft(text)) {
+      return;
+    }
     const files = await prepareFiles([...attachedFiles]);
     try {
       await submitText(text, files);
       setMessage("");
       setAttachedFiles([]);
-    } catch (e) {
-      console.error("[NewThreadPage] submit failed:", e);
+    } catch (error) {
+      console.error("[NewThreadPage] submit failed:", error);
     }
   };
   const onCommandSubmit = async (command: string) => {
-    if (isAcpWorkdirUnavailable || !isDaemonConnected) return;
+    if (isAcpWorkdirUnavailable || !isDaemonConnected) {
+      return;
+    }
     const text = command.trim();
-    if (!text) return;
-    if (shouldIgnoreManualCompactionDraft(text)) return;
+    if (!text) {
+      return;
+    }
+    if (shouldIgnoreManualCompactionDraft(text)) {
+      return;
+    }
     const files = await prepareFiles([...attachedFiles]);
     try {
       await submitText(text, files);
       setAttachedFiles([]);
-    } catch (e) {
-      console.error("[NewThreadPage] submit failed:", e);
+    } catch (error) {
+      console.error("[NewThreadPage] submit failed:", error);
     }
   };
   return { submitText, onSubmit, onCommandSubmit };
@@ -540,7 +594,9 @@ function useAcpDraftSession(input: {
   }, [currentAgentId, currentProjectDir, permissionMode]);
   const ensureAcpDraftSession = async (agentId: string, projectDir: string, draftKey: string, requestSeq: number) => {
     const settle = () => {
-      if (pendingAcpDraftKeyRef.current === draftKey) pendingAcpDraftKeyRef.current = null;
+      if (pendingAcpDraftKeyRef.current === draftKey) {
+        pendingAcpDraftKeyRef.current = null;
+      }
     };
     try {
       const session = await sessionClient.ensureAcpDraftSession({
@@ -548,13 +604,17 @@ function useAcpDraftSession(input: {
         projectDir,
         permissionMode: currentTargetRef.current.permissionMode,
       });
-      if (requestSeq !== acpDraftRequestSeqRef.current) return;
+      if (requestSeq !== acpDraftRequestSeqRef.current) {
+        return;
+      }
       settle();
       // Compare against the *submission* agent (selected or effective fallback),
       // not `selectedAgentId` — in the welcome state there is no explicit
       // selection yet but the draft still targets the effective agent.
       const target = currentTargetRef.current;
-      if (target.agentId !== agentId || target.projectDir !== projectDir) return;
+      if (target.agentId !== agentId || target.projectDir !== projectDir) {
+        return;
+      }
       const sessionId = typeof session?.id === "string" ? session.id.trim() : "";
       if (!sessionId) {
         setAcpDraftSessionId(null);
@@ -579,7 +639,9 @@ function useAcpDraftSession(input: {
       );
       lastAcpDraftKeyRef.current = draftKey;
     } catch (error) {
-      if (requestSeq !== acpDraftRequestSeqRef.current) return;
+      if (requestSeq !== acpDraftRequestSeqRef.current) {
+        return;
+      }
       settle();
       console.warn("[NewThreadPage] Failed to ensure ACP draft session:", error);
       setAcpDraftSessionId(null);
@@ -609,9 +671,13 @@ function useAcpDraftSession(input: {
       const agentId = selectedAgentId;
       const projectDir = selectedProjectPath.trim();
       const draftKey = `${agentId}::${projectDir}`;
-      if (lastAcpDraftKeyRef.current === draftKey && acpDraftSessionId) return;
+      if (lastAcpDraftKeyRef.current === draftKey && acpDraftSessionId) {
+        return;
+      }
       // Same target already scheduled / in flight: let it finish.
-      if (pendingAcpDraftKeyRef.current === draftKey) return;
+      if (pendingAcpDraftKeyRef.current === draftKey) {
+        return;
+      }
       const requestSeq = ++acpDraftRequestSeqRef.current;
       cancelEnsureDraftTaskRef.current?.();
       cancelEnsureDraftTaskRef.current = null;
@@ -672,7 +738,9 @@ function useAgentDraftDefaults(input: { agentId: string; agentType: string }) {
       }));
       if (agentType === "acp") {
         const resolvedPath = currentProject ?? globalDefault;
-        if (!currentProject && globalDefault) selectProject(globalDefault, "default");
+        if (!currentProject && globalDefault) {
+          selectProject(globalDefault, "default");
+        }
         draftStore.setState((s) => ({
           ...s,
           projectDir: resolvedPath ?? undefined,
@@ -763,7 +831,9 @@ function useNewThreadGuides(input: {
   // write state.
   const switchAgentStepLiveRef = useRef(false);
   const syncGuideTargets = (_context?: string) => {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined") {
+      return;
+    }
     // The agent picker above the composer (welcome variant) or in the top bar,
     // and the composer's model picker.
     const agent =
@@ -797,29 +867,43 @@ function useNewThreadGuides(input: {
   const continueChatGuide = async (state: any) => {
     const stepId = state?.status === "completed" ? "first-chat" : state?.currentStepId;
     const target = resolveGuidedOnboardingStepTarget(stepId);
-    if (target?.surface !== "settings" || !target.routeName) return;
+    if (target?.surface !== "settings" || !target.routeName) {
+      return;
+    }
     await navigate({ to: `/settings${resolveSettingsNavigationPath(target.routeName)}` as any });
   };
   const completeSwitchAgentStep = async () => {
-    if (isCompletingSwitchAgentGuide || switchAgentGuide.currentStepId !== "switch-agent") return;
+    if (isCompletingSwitchAgentGuide || switchAgentGuide.currentStepId !== "switch-agent") {
+      return;
+    }
     const stepStatus = switchAgentGuide.stepState?.status;
-    if (stepStatus === "completed" || stepStatus === "skipped") return;
+    if (stepStatus === "completed" || stepStatus === "skipped") {
+      return;
+    }
     setIsCompletingSwitchAgentGuide(true);
     try {
       const state = await switchAgentGuide.completeStep();
-      if (!switchAgentStepLiveRef.current) return;
+      if (!switchAgentStepLiveRef.current) {
+        return;
+      }
       await continueChatGuide(state);
-      if (!switchAgentStepLiveRef.current) return;
+      if (!switchAgentStepLiveRef.current) {
+        return;
+      }
       setIsCompletingSwitchAgentGuide(false);
     } catch (error) {
-      if (!switchAgentStepLiveRef.current) return;
+      if (!switchAgentStepLiveRef.current) {
+        return;
+      }
       setIsCompletingSwitchAgentGuide(false);
       throw error;
     }
   };
   useEffect(() => {
     switchAgentStepLiveRef.current = true;
-    if (!(switchAgentGuide.currentStepId === "switch-agent" && !isAcpSelectedAgent && !isWelcomeState)) return;
+    if (!(switchAgentGuide.currentStepId === "switch-agent" && !isAcpSelectedAgent && !isWelcomeState)) {
+      return;
+    }
     void Promise.resolve().then(() => completeSwitchAgentStep());
     return () => {
       switchAgentStepLiveRef.current = false;
@@ -828,18 +912,28 @@ function useNewThreadGuides(input: {
   const [isCompletingSwitchModelGuide, setIsCompletingSwitchModelGuide] = useState(false);
   const switchModelStepLiveRef = useRef(false);
   const completeSwitchModelStep = async () => {
-    if (isCompletingSwitchModelGuide || switchModelGuide.currentStepId !== "switch-model") return;
+    if (isCompletingSwitchModelGuide || switchModelGuide.currentStepId !== "switch-model") {
+      return;
+    }
     const stepStatus = switchModelGuide.stepState?.status;
-    if (stepStatus === "completed" || stepStatus === "skipped") return;
+    if (stepStatus === "completed" || stepStatus === "skipped") {
+      return;
+    }
     setIsCompletingSwitchModelGuide(true);
     try {
       const state = await switchModelGuide.completeStep();
-      if (!switchModelStepLiveRef.current) return;
+      if (!switchModelStepLiveRef.current) {
+        return;
+      }
       await continueChatGuide(state);
-      if (!switchModelStepLiveRef.current) return;
+      if (!switchModelStepLiveRef.current) {
+        return;
+      }
       setIsCompletingSwitchModelGuide(false);
     } catch (error) {
-      if (!switchModelStepLiveRef.current) return;
+      if (!switchModelStepLiveRef.current) {
+        return;
+      }
       setIsCompletingSwitchModelGuide(false);
       throw error;
     }
@@ -848,7 +942,9 @@ function useNewThreadGuides(input: {
   // as soon as the user does it instead of waiting for Next.
   useEffect(() => {
     switchModelStepLiveRef.current = true;
-    if (switchModelGuide.currentStepId !== "switch-model") return;
+    if (switchModelGuide.currentStepId !== "switch-model") {
+      return;
+    }
     const handleModelSelected = () => {
       void Promise.resolve().then(() => completeSwitchModelStep());
     };
@@ -947,7 +1043,9 @@ function useNewThreadGuides(input: {
   const handleActiveChatGuidePrimary = async () => {
     switch (activeChatGuide?.key) {
       case "switch-agent":
-        if (!isAcpSelectedAgent && !isWelcomeState) await completeSwitchAgentStep();
+        if (!isAcpSelectedAgent && !isWelcomeState) {
+          await completeSwitchAgentStep();
+        }
         break;
       case "switch-model": {
         const state = await switchModelGuide.completeStep();
@@ -994,7 +1092,9 @@ type NewThreadProjectOption = (typeof projectStore.state.projects)[number] & { i
 
 /** Worktree draft for a project's workspace default (module-level for the React Compiler). */
 async function resolveProjectWorktreeDraft(projectPath: string | null): Promise<WorktreeDraftConfig> {
-  if (!projectPath) return emptyWorktreeDraft;
+  if (!projectPath) {
+    return emptyWorktreeDraft;
+  }
   await whenProjectSettingsLoaded();
   if (getProjectSettingsForDir(projectPath)?.defaultWorkspace !== "worktree") {
     return emptyWorktreeDraft;
@@ -1017,11 +1117,11 @@ function NewThreadComposerBlock(input: {
   isAcpWorkdirMissing: boolean;
   message: string;
   onMessageChange: (message: string) => void;
-  attachedFiles: MessageFile[];
-  onFilesChange: (files: MessageFile[]) => void;
+  attachedFiles: Array<MessageFile>;
+  onFilesChange: (files: Array<MessageFile>) => void;
   onSubmit: () => void;
   onCommandSubmit: (command: string) => void;
-  onPendingSkillsChange: (skills: string[]) => void;
+  onPendingSkillsChange: (skills: Array<string>) => void;
   acpDraftSessionId: string | null;
   workspacePath: string | null;
   isAcpSession: boolean;
@@ -1034,7 +1134,7 @@ function NewThreadComposerBlock(input: {
   selectedProjectUnavailableTooltip: string;
   canClearProjectSelection: boolean;
   onClearProject: () => void;
-  projects: NewThreadProjectOption[];
+  projects: Array<NewThreadProjectOption>;
   isSelectedInvalidProjectPath: (projectPath: string | null | undefined) => boolean;
   onAddProject: (tab: AddProjectTab) => void;
   worktreeDraft: WorktreeDraftConfig;
@@ -1208,8 +1308,8 @@ function NewThreadPage() {
   const activeMachine = useWorkspaceStore().activeWorkspace;
   const isDaemonConnected = connectionState.connected;
   const [message, setMessage] = useState("");
-  const [attachedFiles, setAttachedFiles] = useState<MessageFile[]>([]);
-  const pendingSkillsRef = useRef<string[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<Array<MessageFile>>([]);
+  const pendingSkillsRef = useRef<Array<string>>([]);
   const firstChatGuideHostRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<ThreadComposerHandle | null>(null);
   const [isCreatingWorktree, setIsCreatingWorktree] = useState(false);
@@ -1288,7 +1388,7 @@ function NewThreadPage() {
     composerRef,
     pendingSkillsRef,
   });
-  const onPendingSkillsChange = (skills: string[]) => {
+  const onPendingSkillsChange = (skills: Array<string>) => {
     pendingSkillsRef.current = [...skills];
   };
   const clearSelectedProject = () => {
@@ -1315,11 +1415,15 @@ function NewThreadPage() {
         return fileClient.isDirectory(selectedProjectPath);
       })
       .then((isDir) => {
-        if (cancelled || seq !== selectedProjectDirectoryCheckSeqRef.current) return;
+        if (cancelled || seq !== selectedProjectDirectoryCheckSeqRef.current) {
+          return;
+        }
         setSelectedProjectDirectoryStatus(isDir ? "valid" : "invalid");
       })
       .catch((error) => {
-        if (cancelled || seq !== selectedProjectDirectoryCheckSeqRef.current) return;
+        if (cancelled || seq !== selectedProjectDirectoryCheckSeqRef.current) {
+          return;
+        }
         console.warn("[NewThreadPage] Failed to validate selected project directory:", error);
         setSelectedProjectDirectoryStatus("invalid");
       });
@@ -1336,12 +1440,16 @@ function NewThreadPage() {
     // A project change applies that project's default model (non-ACP agents)
     // once settings have loaded; the agent-defaults hook applies the same rule
     // on agent changes.
-    if (isAcpSelectedAgent) return;
+    if (isAcpSelectedAgent) {
+      return;
+    }
     let cancelled = false;
     const projectPath = projectState.selectedProjectPath;
     void whenProjectSettingsLoaded().then(() => {
       const projectModel = getProjectSettingsForDir(projectPath)?.defaultModel ?? null;
-      if (cancelled || !projectModel) return;
+      if (cancelled || !projectModel) {
+        return;
+      }
       draftStore.setState((s) => ({ ...s, providerId: projectModel.providerId, modelId: projectModel.modelId }));
     });
     return () => {
@@ -1353,7 +1461,9 @@ function NewThreadPage() {
   useEffect(() => {
     let cancelled = false;
     void resolveProjectWorktreeDraft(projectState.selectedProjectPath).then((draft) => {
-      if (!cancelled) setWorktreeDraft(draft);
+      if (!cancelled) {
+        setWorktreeDraft(draft);
+      }
     });
     return () => {
       cancelled = true;
@@ -1480,7 +1590,9 @@ function NewThreadPage() {
       <AddProjectDialog
         open={addProjectTab !== null}
         onOpenChange={(open) => {
-          if (!open) setAddProjectTab(null);
+          if (!open) {
+            setAddProjectTab(null);
+          }
         }}
         initialTab={addProjectTab ?? "clone"}
         initialFolderPath={projectStore.state.selectedProjectPath ?? undefined}

@@ -1,4 +1,6 @@
-import { spawn, type ChildProcess, type SpawnOptions } from "node:child_process";
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
+import { spawn } from "node:child_process";
+import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
@@ -6,7 +8,8 @@ import os from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-import { CUA_PLUGIN_ID, type CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
+import { CUA_PLUGIN_ID } from "@argos/shared/types/plugin";
+import type { CuaEmbeddedRuntimeContract } from "@argos/shared/types/plugin";
 
 import { terminateProcessTree, terminateProcessTreeByPid } from "../runtime/processTree";
 import { createMinimalProcessEnvironment } from "./processEnvironment";
@@ -18,7 +21,7 @@ import type {
 } from "./types";
 
 const DEFAULT_STARTUP_TIMEOUT_MS = 10_000;
-const DEFAULT_SHUTDOWN_TIMEOUT_MS = 2_000;
+const DEFAULT_SHUTDOWN_TIMEOUT_MS = 2000;
 const HANDSHAKE_ATTEMPT_TIMEOUT_MS = 500;
 const MAX_HANDSHAKE_BYTES = 64 * 1024;
 const UNIX_SOCKET_PATH_LIMIT = 104;
@@ -53,7 +56,7 @@ type RunningDaemon = {
   stderr: () => string;
 };
 
-type SpawnProcess = (command: string, args: string[], options: SpawnOptions) => ChildProcess;
+type SpawnProcess = (command: string, args: Array<string>, options: SpawnOptions) => ChildProcess;
 
 type AdapterDependencies = {
   spawnProcess: SpawnProcess;
@@ -111,7 +114,7 @@ const cleanupEndpoint = (endpoint: string, platform: NodeJS.Platform, identity?:
   }
 };
 
-const decodeUtf8Tail = (chunks: Buffer[], byteLength: number): string => {
+const decodeUtf8Tail = (chunks: Array<Buffer>, byteLength: number): string => {
   const bytes = Buffer.concat(chunks, byteLength);
   let start = Math.max(0, bytes.length - MAX_STDERR_BYTES);
   while (start < bytes.length && (bytes[start] & 0xc0) === 0x80) {
@@ -202,7 +205,7 @@ export const requestCuaDaemonMetadata = async (
 ): Promise<CuaDaemonMetadata> =>
   await new Promise<CuaDaemonMetadata>((resolve, reject) => {
     const socket = net.createConnection(endpoint);
-    const chunks: Buffer[] = [];
+    const chunks: Array<Buffer> = [];
     let byteLength = 0;
     let settled = false;
 
@@ -245,7 +248,7 @@ export const requestCuaDaemonMetadata = async (
         if (!isRecord(response) || response.ok !== true || !isRecord(response.result)) {
           throw new Error("CUA daemon metadata response has an invalid envelope");
         }
-        settle(undefined, response.result as unknown as CuaDaemonMetadata);
+        settle(undefined, unsafeCoerce<CuaDaemonMetadata>(response.result));
       } catch (error) {
         settle(error instanceof Error ? error : new Error(`Invalid CUA daemon metadata response: ${String(error)}`));
       }
@@ -351,7 +354,7 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
     this.persistLaunchContext(safetyHooks, endpoint);
     let capturedIdentity: EndpointIdentity | undefined;
     let endpointIdentityCaptureAttempted = false;
-    const stderrChunks: Buffer[] = [];
+    const stderrChunks: Array<Buffer> = [];
     let stderrLength = 0;
     let childError: Error | undefined;
     const child = this.dependencies.spawnProcess(
@@ -408,7 +411,7 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
       this.running = { child, endpoint, endpointIdentity: capturedIdentity, stderr };
       return this.proxyConfiguration(endpoint);
     } catch (error) {
-      const cleanupErrors: unknown[] = [];
+      const cleanupErrors: Array<unknown> = [];
       if (this.options.platform !== "win32" && !endpointIdentityCaptureAttempted) {
         try {
           capturedIdentity = this.dependencies.captureEndpointIdentity(endpoint, this.options.platform);
@@ -640,13 +643,8 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
     }
     safetyHooks.updateLaunchContext({
       endpoint,
-      ...(daemonPid ? { daemonPid: daemonPid.toString() } : {}),
-      ...(identity
-        ? {
-            endpointDevice: identity.device.toString(),
-            endpointInode: identity.inode.toString(),
-          }
-        : {}),
+      ...(daemonPid && { daemonPid: daemonPid.toString() }),
+      ...(identity && { endpointDevice: identity.device.toString(), endpointInode: identity.inode.toString() }),
     });
   }
 
@@ -668,7 +666,7 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
     const cuaLog = process.env[CUA_LOG_ENV];
     return {
       ...createMinimalProcessEnvironment(process.env, this.options.platform),
-      ...(cuaLog !== undefined ? { [CUA_LOG_ENV]: cuaLog } : {}),
+      ...(cuaLog !== undefined && { [CUA_LOG_ENV]: cuaLog }),
       ...this.environment,
     };
   }
@@ -676,7 +674,7 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
   private createProxyEnvironment(): Record<string, string> {
     const cuaLog = process.env[CUA_LOG_ENV];
     return {
-      ...(cuaLog !== undefined ? { [CUA_LOG_ENV]: cuaLog } : {}),
+      ...(cuaLog !== undefined && { [CUA_LOG_ENV]: cuaLog }),
       ...this.environment,
     };
   }
@@ -719,7 +717,6 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
       return true;
     }
     return await new Promise<boolean>((resolve) => {
-      let timeout: NodeJS.Timeout | undefined;
       const finish = (result: boolean) => {
         child.removeListener("close", onClose);
         if (timeout) {
@@ -729,7 +726,7 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
       };
       const onClose = () => finish(true);
       child.once("close", onClose);
-      timeout = setTimeout(() => finish(false), timeoutMs);
+      const timeout = setTimeout(() => finish(false), timeoutMs);
     });
   }
 

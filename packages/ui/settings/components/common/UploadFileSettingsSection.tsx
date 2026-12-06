@@ -15,8 +15,8 @@ export default function UploadFileSettingsSection() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = async (value: string | number) => {
-    const numValue = typeof value === "string" ? parseInt(value, 10) : value;
-    if (!isNaN(numValue) && numValue >= MIN_SIZE && numValue <= MAX_SIZE) {
+    const numValue = typeof value === "string" ? Number.parseInt(value, 10) : value;
+    if (!Number.isNaN(numValue) && numValue >= MIN_SIZE && numValue <= MAX_SIZE) {
       try {
         await configClient.setMaxFileSize(numValue * 1024 * 1024);
         setFileMaxSize(numValue);
@@ -102,7 +102,9 @@ export default function UploadFileSettingsSection() {
               onChange={(e) => handleChange(e.target.value)}
               onBlur={stopEditing}
               onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === "Escape") stopEditing();
+                if (e.key === "Enter" || e.key === "Escape") {
+                  stopEditing();
+                }
               }}
               className="min-w-16 h-8 text-center text-sm font-semibold rounded px-2 bg-accent"
               style={{

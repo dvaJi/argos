@@ -20,13 +20,17 @@ function useSessionPlan(sessionId: string): SessionPlan | null {
       void sessionClient
         .getPlan(sessionId)
         .then((next) => {
-          if (!cancelled) setPlan({ sessionId, plan: next });
+          if (!cancelled) {
+            setPlan({ sessionId, plan: next });
+          }
         })
-        .catch(() => {});
+        .catch((error: unknown) => console.error("[background]", error));
     };
     load();
     const off = sessionClient.onUpdated((payload) => {
-      if (payload.sessionIds.includes(sessionId)) load();
+      if (payload.sessionIds.includes(sessionId)) {
+        load();
+      }
     });
     return () => {
       cancelled = true;
@@ -40,8 +44,10 @@ function useSessionPlan(sessionId: string): SessionPlan | null {
 /** Composer prefill for Edit: stay in plan mode and ask for a revised plan. */
 const REVISE_PLAN_PREFILL = "Revise the plan: ";
 
-function PlanSection({ title, items }: { title: string; items: string[] }) {
-  if (items.length === 0) return null;
+function PlanSection({ title, items }: { title: string; items: Array<string> }) {
+  if (items.length === 0) {
+    return null;
+  }
   return (
     <section className="space-y-1.5">
       <h4 className="text-[11px] font-medium text-muted-foreground">{title}</h4>
@@ -59,7 +65,7 @@ function PlanSection({ title, items }: { title: string; items: string[] }) {
 
 const DISMISSED_KEY = "plan-card-dismissed:v1";
 
-function readDismissed(): string[] {
+function readDismissed(): Array<string> {
   try {
     const raw = localStorage.getItem(DISMISSED_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
@@ -71,7 +77,7 @@ function readDismissed(): string[] {
 
 /** Plans the user closed, per session and revision; a new revision shows again. */
 function useDismissedPlans() {
-  const [dismissed, setDismissed] = useState<string[]>(readDismissed);
+  const [dismissed, setDismissed] = useState<Array<string>>(readDismissed);
   const dismiss = (key: string) => {
     const next = [...dismissed.filter((item) => item !== key), key].slice(-200);
     setDismissed(next);
@@ -114,9 +120,13 @@ export default function PlanApprovalBar({
   useEffect(() => {
     const finished = wasGenerating.current && !isGenerating;
     wasGenerating.current = isGenerating;
-    if (finished && plan?.approvedAt && !planMode) dismiss(`${sessionId}:${plan.revision}`);
+    if (finished && plan?.approvedAt && !planMode) {
+      dismiss(`${sessionId}:${plan.revision}`);
+    }
   }, [isGenerating, plan, planMode, sessionId, dismiss]);
-  if (!plan) return null;
+  if (!plan) {
+    return null;
+  }
   const revising = planMode && isGenerating && turnStart.revision === plan.revision;
   const planKey = `${sessionId}:${plan.revision}`;
   // The plan stays reachable after Approve/Exit: awaiting approval only while
@@ -128,8 +138,12 @@ export default function PlanApprovalBar({
       : plan.approvedAt
         ? "approved"
         : "inactive";
-  if ((status === "approved" || status === "inactive") && dismissed.includes(planKey)) return null;
-  if (status === "approved" && !isGenerating) return null;
+  if ((status === "approved" || status === "inactive") && dismissed.includes(planKey)) {
+    return null;
+  }
+  if (status === "approved" && !isGenerating) {
+    return null;
+  }
   const expanded =
     status === "revising"
       ? false

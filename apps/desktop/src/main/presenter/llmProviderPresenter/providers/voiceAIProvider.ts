@@ -1,4 +1,4 @@
-import {
+import type {
   ChatMessage,
   IConfigPresenter,
   LLM_PROVIDER,
@@ -77,14 +77,16 @@ export class VoiceAIProvider extends BaseLLMProvider {
     }
   }
 
-  public async summaryTitles(messages: ChatMessage[], _modelId: string): Promise<string> {
+  public async summaryTitles(messages: Array<ChatMessage>, _modelId: string): Promise<string> {
     const text = this.extractLatestUserText(messages);
-    if (!text) return "Voice AI";
+    if (!text) {
+      return "Voice AI";
+    }
     return this.buildShortTitle(text);
   }
 
   public async completions(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     temperature?: number,
     _maxTokens?: number,
@@ -151,12 +153,12 @@ export class VoiceAIProvider extends BaseLLMProvider {
   }
 
   public async *coreStream(
-    messages: ChatMessage[],
+    messages: Array<ChatMessage>,
     modelId: string,
     modelConfig: ModelConfig,
     temperature: number,
     _maxTokens: number,
-    _mcpTools: MCPToolDefinition[],
+    _mcpTools: Array<MCPToolDefinition>,
   ): AsyncGenerator<LLMCoreStreamEvent> {
     const text = this.extractLatestUserText(messages);
     if (!text) {
@@ -181,12 +183,14 @@ export class VoiceAIProvider extends BaseLLMProvider {
     }
   }
 
-  protected async fetchProviderModels(): Promise<MODEL_META[]> {
-    if (!this.provider.apiKey) return [];
+  protected async fetchProviderModels(): Promise<Array<MODEL_META>> {
+    if (!this.provider.apiKey) {
+      return [];
+    }
 
     try {
       const voices = await this.listVoices();
-      const models: MODEL_META[] = voices.map((voice) => ({
+      const models: Array<MODEL_META> = voices.map((voice) => ({
         id: voice.voice_id,
         name: voice.name && voice.name.trim().length > 0 ? voice.name : voice.voice_id,
         group: "default",
@@ -215,7 +219,9 @@ export class VoiceAIProvider extends BaseLLMProvider {
 
   private getFetchOptions(): { dispatcher?: ProxyAgent } {
     const proxyUrl = proxyConfig.getProxyUrl();
-    if (!proxyUrl) return {};
+    if (!proxyUrl) {
+      return {};
+    }
     if (this.proxyUrl !== proxyUrl || !this.proxyAgent) {
       this.proxyAgent = new ProxyAgent(proxyUrl);
       this.proxyUrl = proxyUrl;
@@ -267,8 +273,12 @@ export class VoiceAIProvider extends BaseLLMProvider {
   }
 
   private resolveVoiceId(modelId: string | undefined): string | null {
-    if (!modelId) return null;
-    if (modelId === "default") return null;
+    if (!modelId) {
+      return null;
+    }
+    if (modelId === "default") {
+      return null;
+    }
     return modelId;
   }
 
@@ -279,7 +289,9 @@ export class VoiceAIProvider extends BaseLLMProvider {
 
   private parseDataUri(value: string): { mimeType: string; data: string } | null {
     const match = value.match(/^data:([^;]+);base64,(.*)$/);
-    if (!match?.[1] || !match?.[2]) return null;
+    if (!match?.[1] || !match?.[2]) {
+      return null;
+    }
     return { mimeType: match[1], data: match[2] };
   }
 
@@ -287,7 +299,7 @@ export class VoiceAIProvider extends BaseLLMProvider {
     return value.startsWith("http://") || value.startsWith("https://");
   }
 
-  private pickString(source: Record<string, unknown>, keys: string[]): string | null {
+  private pickString(source: Record<string, unknown>, keys: Array<string>): string | null {
     for (const key of keys) {
       const value = source[key];
       if (typeof value === "string" && value.trim().length > 0) {
@@ -311,7 +323,7 @@ export class VoiceAIProvider extends BaseLLMProvider {
     const response = await fetch(url, {
       method: "GET",
       headers,
-      ...(signal ? { signal } : {}),
+      ...(signal && { signal }),
       ...this.getFetchOptions(),
     });
 
@@ -332,7 +344,9 @@ export class VoiceAIProvider extends BaseLLMProvider {
     signal?: AbortSignal,
   ): Promise<{ audioBase64: string; mimeType: string } | null> {
     const trimmed = value.trim();
-    if (!trimmed) return null;
+    if (!trimmed) {
+      return null;
+    }
 
     const dataUri = this.parseDataUri(trimmed);
     if (dataUri) {
@@ -351,7 +365,9 @@ export class VoiceAIProvider extends BaseLLMProvider {
     fallbackMimeType: string,
     signal?: AbortSignal,
   ): Promise<{ audioBase64: string; mimeType: string } | null> {
-    if (!payload || typeof payload !== "object") return null;
+    if (!payload || typeof payload !== "object") {
+      return null;
+    }
 
     const data = payload as Record<string, unknown>;
     const rootMimeType = this.pickString(data, ["mime_type", "content_type", "contentType"]) || fallbackMimeType;
@@ -378,7 +394,7 @@ export class VoiceAIProvider extends BaseLLMProvider {
     return null;
   }
 
-  private async listVoices(): Promise<VoiceStatusResponse[]> {
+  private async listVoices(): Promise<Array<VoiceStatusResponse>> {
     const response = await fetch(this.buildUrl("/api/v1/tts/voices"), {
       method: "GET",
       headers: this.getAuthHeaders(),
@@ -391,8 +407,10 @@ export class VoiceAIProvider extends BaseLLMProvider {
     }
 
     const data = await response.json();
-    if (!Array.isArray(data)) return [];
-    return data as VoiceStatusResponse[];
+    if (!Array.isArray(data)) {
+      return [];
+    }
+    return data as Array<VoiceStatusResponse>;
   }
 
   private async generateSpeech(
@@ -438,7 +456,7 @@ export class VoiceAIProvider extends BaseLLMProvider {
         method: "POST",
         headers,
         body: JSON.stringify(requestBody),
-        ...(signal ? { signal } : {}),
+        ...(signal && { signal }),
         ...this.getFetchOptions(),
       });
 
@@ -472,9 +490,11 @@ export class VoiceAIProvider extends BaseLLMProvider {
     }
   }
 
-  private extractLatestUserText(messages: ChatMessage[]): string | null {
+  private extractLatestUserText(messages: Array<ChatMessage>): string | null {
     const lastUser = [...messages].reverse().find((message) => message.role === "user");
-    if (!lastUser?.content) return null;
+    if (!lastUser?.content) {
+      return null;
+    }
 
     if (typeof lastUser.content === "string") {
       return lastUser.content;
@@ -493,8 +513,10 @@ export class VoiceAIProvider extends BaseLLMProvider {
   }
 
   private buildShortTitle(text: string): string {
-    const normalized = text.replace(/\s+/g, " ").trim();
-    if (!normalized) return "Voice AI";
+    const normalized = text.replaceAll(/\s+/g, " ").trim();
+    if (!normalized) {
+      return "Voice AI";
+    }
     return normalized.length > 32 ? `${normalized.slice(0, 32)}…` : normalized;
   }
 }

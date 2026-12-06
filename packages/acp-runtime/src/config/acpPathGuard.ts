@@ -1,5 +1,5 @@
-import * as fs from "fs/promises";
-import * as path from "path";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import { RequestError } from "@agentclientprotocol/sdk/unstable";
 
 export class AcpPathGuard {
@@ -35,7 +35,9 @@ export class AcpPathGuard {
     originalPath: string,
     useRealWorkspaceRoot = false,
   ): Promise<void> {
-    if (!this.workspaceRoot) return;
+    if (!this.workspaceRoot) {
+      return;
+    }
 
     const workspaceRoot = useRealWorkspaceRoot
       ? await this.realpath(this.workspaceRoot)
@@ -51,7 +53,9 @@ export class AcpPathGuard {
     while (current && current !== path.dirname(current)) {
       try {
         const stat = await fs.stat(current);
-        if (stat.isDirectory()) return current;
+        if (stat.isDirectory()) {
+          return current;
+        }
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
           throw error;

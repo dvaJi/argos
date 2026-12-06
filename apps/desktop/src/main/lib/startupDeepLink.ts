@@ -13,7 +13,7 @@ export const isDeepLinkUrl = (value: string | null | undefined): value is string
 
 const normalizeDeepLinkUrl = (value: string): string => value.trim();
 
-export const findDeepLinkArg = (argv: readonly string[]): string | null => {
+export const findDeepLinkArg = (argv: ReadonlyArray<string>): string | null => {
   const matched = argv.find(isDeepLinkUrl);
   return matched ? normalizeDeepLinkUrl(matched) : null;
 };
@@ -28,7 +28,7 @@ const readStartupDeepLinkFromEnv = (env: NodeJS.ProcessEnv = process.env): strin
 };
 
 export const findStartupDeepLink = (
-  argv: readonly string[] = process.argv,
+  argv: ReadonlyArray<string> = process.argv,
   env: NodeJS.ProcessEnv = process.env,
 ): string | null => {
   const stored = readStartupDeepLinkFromEnv(env);

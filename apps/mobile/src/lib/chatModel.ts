@@ -23,7 +23,7 @@ export type Interaction = {
   detail: string;
   state: InteractionState;
   question: string | null;
-  options: string[];
+  options: Array<string>;
 };
 
 export type MessagePart =
@@ -37,7 +37,7 @@ export type ChatMessage = {
   role: "user" | "assistant";
   /** User text, or the assistant's concatenated reply text (used for copy/empty checks). */
   text: string;
-  parts: MessagePart[];
+  parts: Array<MessagePart>;
   state: "streaming" | "done" | "error";
 };
 
@@ -48,14 +48,18 @@ const INTERACTION_TYPES: Record<string, InteractionKind> = {
 };
 
 /** Builds the render parts of an assistant message, keeping server order. */
-export function blocksToParts(blocks: ServerBlock[], streaming: boolean): MessagePart[] {
-  const parts: MessagePart[] = [];
+export function blocksToParts(blocks: Array<ServerBlock>, streaming: boolean): Array<MessagePart> {
+  const parts: Array<MessagePart> = [];
   const push = (part: MessagePart) => {
-    const last = parts[parts.length - 1];
+    const last = parts.at(-1);
     // Consecutive text blocks form one markdown document; consecutive tool calls show the latest.
-    if (part.kind === "markdown" && last?.kind === "markdown") last.text += part.text;
-    else if (part.kind === "activity" && last?.kind === "activity") last.text = part.text;
-    else parts.push(part);
+    if (part.kind === "markdown" && last?.kind === "markdown") {
+      last.text += part.text;
+    } else if (part.kind === "activity" && last?.kind === "activity") {
+      last.text = part.text;
+    } else {
+      parts.push(part);
+    }
   };
 
   for (const block of blocks) {
@@ -69,7 +73,9 @@ export function blocksToParts(blocks: ServerBlock[], streaming: boolean): Messag
       push({ kind: "error", text: block.content });
     } else if (block.type === "action" && block.action_type && INTERACTION_TYPES[block.action_type]) {
       const interaction = toInteraction(block);
-      if (interaction) push({ kind: "interaction", interaction });
+      if (interaction) {
+        push({ kind: "interaction", interaction });
+      }
     }
   }
   return parts;
@@ -79,7 +85,9 @@ function toInteraction(block: ServerBlock): Interaction | null {
   const kind = INTERACTION_TYPES[block.action_type!];
   const elicitationId = typeof block.extra?.elicitationRequestId === "string" ? block.extra.elicitationRequestId : null;
   const toolCallId = block.tool_call?.id ?? elicitationId;
-  if (!toolCallId) return null;
+  if (!toolCallId) {
+    return null;
+  }
   const status = block.status ?? "pending";
   const state: InteractionState =
     status === "granted" ? "granted" : status === "denied" ? "denied" : status === "pending" ? "pending" : "answered";
@@ -96,12 +104,16 @@ function toInteraction(block: ServerBlock): Interaction | null {
 
 /** The most telling argument of a tool call: a path, command, URL or query. */
 export function summarizeParams(params: string | undefined): string {
-  if (!params) return "";
+  if (!params) {
+    return "";
+  }
   try {
     const parsed = JSON.parse(params) as Record<string, unknown>;
     for (const key of ["command", "path", "file_path", "url", "query", "pattern"]) {
       const value = parsed[key];
-      if (typeof value === "string" && value.trim()) return value.trim().slice(0, 160);
+      if (typeof value === "string" && value.trim()) {
+        return value.trim().slice(0, 160);
+      }
     }
   } catch {
     // not JSON
@@ -115,13 +127,16 @@ function questionText(block: ServerBlock): string | null {
   return [header, text].filter(Boolean).join("\n") || block.content || null;
 }
 
-function questionOptions(raw: unknown): string[] {
-  let items: unknown[] = [];
-  if (Array.isArray(raw)) items = raw;
-  else if (typeof raw === "string" && raw.trim()) {
+function questionOptions(raw: unknown): Array<string> {
+  let items: Array<unknown> = [];
+  if (Array.isArray(raw)) {
+    items = raw;
+  } else if (typeof raw === "string" && raw.trim()) {
     try {
       const parsed = JSON.parse(raw) as unknown;
-      if (Array.isArray(parsed)) items = parsed;
+      if (Array.isArray(parsed)) {
+        items = parsed;
+      }
     } catch {
       items = [];
     }
@@ -135,11 +150,8 @@ function questionOptions(raw: unknown): string[] {
     .filter(Boolean);
 }
 
-export function replyText(parts: MessagePart[]): string {
-  return parts
-    .filter((part): part is MessagePart & { kind: "markdown" } => part.kind === "markdown")
-    .map((part) => part.text)
-    .join("");
+export function replyText(parts: Array<MessagePart>): string {
+  return parts.flatMap((part) => (part.kind === "markdown" ? [part.text] : [])).join("");
 }
 
 /** A message stored by the daemon (`sessions.restore`). */
@@ -154,15 +166,17 @@ export function parseStoredMessage(record: StoredMessage, sessionWaiting = true)
     let text = record.content;
     try {
       const parsed = JSON.parse(record.content) as { text?: unknown };
-      if (parsed && typeof parsed.text === "string") text = parsed.text;
+      if (parsed && typeof parsed.text === "string") {
+        text = parsed.text;
+      }
     } catch {
       // plain-text content
     }
     return { id: record.id, role: "user", text, parts: [], state: "done" };
   }
-  let blocks: ServerBlock[];
+  let blocks: Array<ServerBlock>;
   try {
-    blocks = JSON.parse(record.content) as ServerBlock[];
+    blocks = JSON.parse(record.content) as Array<ServerBlock>;
   } catch {
     blocks = [{ type: "content", content: record.content }];
   }
@@ -187,8 +201,10 @@ export function parseStoredMessage(record: StoredMessage, sessionWaiting = true)
 }
 
 /** Pending prompts across a conversation, newest last. */
-export function pendingInteractions(messages: ChatMessage[]): { messageId: string; interaction: Interaction }[] {
-  const pending: { messageId: string; interaction: Interaction }[] = [];
+export function pendingInteractions(
+  messages: Array<ChatMessage>,
+): Array<{ messageId: string; interaction: Interaction }> {
+  const pending: Array<{ messageId: string; interaction: Interaction }> = [];
   for (const message of messages) {
     for (const part of message.parts) {
       if (part.kind === "interaction" && part.interaction.state === "pending") {

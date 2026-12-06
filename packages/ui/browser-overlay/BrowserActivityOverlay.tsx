@@ -22,7 +22,9 @@ export default function BrowserActivityOverlay() {
   };
 
   const scheduleHaloFade = () => {
-    if (pendingActivitiesRef.current.size > 0) return;
+    if (pendingActivitiesRef.current.size > 0) {
+      return;
+    }
 
     if (haloFadeTimerRef.current !== null) {
       window.clearTimeout(haloFadeTimerRef.current);

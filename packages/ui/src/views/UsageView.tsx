@@ -290,7 +290,7 @@ function SpendView({
 const usageClient = createUsageClient();
 
 type LoadResult =
-  | { stats: UsageStatsOutput; limits: UsageLimitProvider[] | null; limitsError: string | null }
+  | { stats: UsageStatsOutput; limits: Array<UsageLimitProvider> | null; limitsError: string | null }
   | { error: string };
 
 async function loadUsage(window: UsageWindow): Promise<LoadResult> {
@@ -300,15 +300,15 @@ async function loadUsage(window: UsageWindow): Promise<LoadResult> {
       // Limits fail independently; a failure must not hide cost/token data.
       usageClient.getLimits().then(
         (result) => ({ providers: result.providers, error: null }),
-        (err: unknown) => ({
+        (error: unknown) => ({
           providers: null,
-          error: err instanceof Error ? err.message : "Failed to load limits",
+          error: error instanceof Error ? error.message : "Failed to load limits",
         }),
       ),
     ]);
     return { stats, limits: limitResult.providers, limitsError: limitResult.error };
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : "Failed to load usage" };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Failed to load usage" };
   }
 }
 
@@ -317,7 +317,7 @@ export default function UsageView() {
   const [metric, setMetric] = useState<Metric>("cost");
   const [provider, setProvider] = useState<string>(ALL);
   const [data, setData] = useState<UsageStatsOutput | null>(null);
-  const [limits, setLimits] = useState<UsageLimitProvider[] | null>(null);
+  const [limits, setLimits] = useState<Array<UsageLimitProvider> | null>(null);
   const [limitsError, setLimitsError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -346,7 +346,9 @@ export default function UsageView() {
     let cancelled = false;
     void (async () => {
       const result = await loadUsage(window);
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       if ("error" in result) {
         setError(result.error);
       } else {

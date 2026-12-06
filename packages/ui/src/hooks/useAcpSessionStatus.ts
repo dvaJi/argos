@@ -19,15 +19,21 @@ export function useAcpSessionStatus(
   useEffect(() => {
     // Query between turns: the agent may bind or persist the session only
     // once a turn has run, so each settle refreshes the chip.
-    if (!isAcpSession || !conversationId || turnActive) return;
+    if (!isAcpSession || !conversationId || turnActive) {
+      return;
+    }
     let cancelled = false;
     sessionClient
       .getAcpSessionStatus(conversationId)
       .then((result) => {
-        if (!cancelled) setStatus(result);
+        if (!cancelled) {
+          setStatus(result);
+        }
       })
       .catch(() => {
-        if (!cancelled) setStatus(null);
+        if (!cancelled) {
+          setStatus(null);
+        }
       });
     return () => {
       cancelled = true;

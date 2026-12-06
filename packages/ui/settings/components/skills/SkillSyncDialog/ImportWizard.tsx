@@ -1,4 +1,5 @@
-import { type FC, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { createSkillSyncClient } from "#api/SkillSyncClient";
@@ -7,12 +8,13 @@ import type { ScanResult, ImportPreview } from "@argos/shared/types/skillSync";
 import { ConflictStrategy } from "@argos/shared/types/skillSync";
 import ToolSelector from "./ToolSelector";
 import SkillSelector from "./SkillSelector";
-import ConflictResolver, { type ConflictItem } from "./ConflictResolver";
+import ConflictResolver from "./ConflictResolver";
+import type { ConflictItem } from "./ConflictResolver";
 const skillSyncClient = createSkillSyncClient();
 interface ImportWizardProps {
   currentStep: number;
   initialToolId?: string;
-  initialSkills?: string[];
+  initialSkills?: Array<string>;
   onStepChange: (value: number) => void;
   onComplete: () => void;
   onCancel: () => void;
@@ -29,10 +31,10 @@ const ImportWizard: FC<ImportWizardProps> = ({
   const [scanning, setScanning] = useState(false);
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [scanResults, setScanResults] = useState<ScanResult[]>([]);
+  const [scanResults, setScanResults] = useState<Array<ScanResult>>([]);
   const [selectedToolId, setSelectedToolId] = useState<string | null>(initialToolId ?? null);
-  const [selectedSkills, setSelectedSkills] = useState<string[]>(initialSkills ?? []);
-  const [importPreviews, setImportPreviews] = useState<ImportPreview[]>([]);
+  const [selectedSkills, setSelectedSkills] = useState<Array<string>>(initialSkills ?? []);
+  const [importPreviews, setImportPreviews] = useState<Array<ImportPreview>>([]);
   const [conflictStrategies, setConflictStrategies] = useState<Record<string, ConflictStrategy>>({});
   const [importProgress, setImportProgress] = useState({
     current: 0,
@@ -41,7 +43,7 @@ const ImportWizard: FC<ImportWizardProps> = ({
   });
   const selectedTool = scanResults.find((t) => t.toolId === selectedToolId);
   const conflictNames = importPreviews.flatMap((p) => (p.conflict ? [p.skill.name] : []));
-  const conflictItems = ((): ConflictItem[] => {
+  const conflictItems = ((): Array<ConflictItem> => {
     return importPreviews.flatMap((p) =>
       p.conflict
         ? [
@@ -54,7 +56,7 @@ const ImportWizard: FC<ImportWizardProps> = ({
     );
   })();
   const allWarnings = (() => {
-    const warnings: string[] = [];
+    const warnings: Array<string> = [];
     for (const preview of importPreviews) {
       if (preview.warnings.length > 0) {
         warnings.push(...preview.warnings.map((w) => `${preview.skill.name}: ${w}`));
@@ -63,14 +65,22 @@ const ImportWizard: FC<ImportWizardProps> = ({
     return warnings;
   })();
   const canProceed = (() => {
-    if (currentStep === 1) return selectedToolId !== null;
-    if (currentStep === 2) return selectedSkills.length > 0;
+    if (currentStep === 1) {
+      return selectedToolId !== null;
+    }
+    if (currentStep === 2) {
+      return selectedSkills.length > 0;
+    }
     return true;
   })();
   const nextButtonText = currentStep === 3 ? "Import" : "Next";
   const getStepClass = (step: number) => {
-    if (currentStep > step) return "bg-primary text-primary-foreground";
-    if (currentStep === step) return "bg-primary text-primary-foreground";
+    if (currentStep > step) {
+      return "bg-primary text-primary-foreground";
+    }
+    if (currentStep === step) {
+      return "bg-primary text-primary-foreground";
+    }
     return "bg-muted text-muted-foreground";
   };
   const handleToolSelect = (tool: ScanResult) => {
@@ -91,7 +101,9 @@ const ImportWizard: FC<ImportWizardProps> = ({
     }
   };
   const previewImport = async () => {
-    if (!selectedToolId) return;
+    if (!selectedToolId) {
+      return;
+    }
     setLoading(true);
     try {
       const previews = await skillSyncClient.previewImport(selectedToolId, selectedSkills);
@@ -162,7 +174,9 @@ const ImportWizard: FC<ImportWizardProps> = ({
       setScanning(true);
       try {
         const results = await skillSyncClient.scanExternalTools();
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setScanResults(results);
       } catch (error) {
         console.error("Scan error:", error);

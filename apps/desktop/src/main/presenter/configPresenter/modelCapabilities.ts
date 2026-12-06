@@ -1,12 +1,7 @@
 import { eventBus } from "#/eventbus";
 import { PROVIDER_DB_EVENTS } from "#/events";
-import {
-  ProviderAggregate,
-  ProviderModel,
-  ReasoningPortrait,
-  type ReasoningEffort,
-  type Verbosity,
-} from "@argos/shared/types/model-db";
+import type { ProviderAggregate, ProviderModel, ReasoningPortrait } from "@argos/shared/types/model-db";
+import type { ReasoningEffort, Verbosity } from "@argos/shared/types/model-db";
 import { providerDbLoader } from "./providerDbLoader";
 import { resolveProviderId as resolveProviderIdAlias } from "./providerId";
 
@@ -46,9 +41,9 @@ const OPENAI_REASONING_EFFORT_MODEL_FAMILIES = ["o1", "o3", "o4-mini", "gpt-5"];
 const OPENAI_VERBOSITY_MODEL_FAMILIES = ["gpt-5"];
 const OPENAI_REASONING_FALLBACK_PROVIDERS = new Set(["openai", "azure"]);
 const GROK_REASONING_EFFORT_MODEL_FAMILIES = ["grok-3-mini"];
-const DEFAULT_REASONING_EFFORT_OPTIONS: ReasoningEffort[] = ["minimal", "low", "medium", "high"];
-const BINARY_REASONING_EFFORT_OPTIONS: ReasoningEffort[] = ["low", "high"];
-const DEFAULT_VERBOSITY_OPTIONS: Verbosity[] = ["low", "medium", "high"];
+const DEFAULT_REASONING_EFFORT_OPTIONS: Array<ReasoningEffort> = ["minimal", "low", "medium", "high"];
+const BINARY_REASONING_EFFORT_OPTIONS: Array<ReasoningEffort> = ["low", "high"];
+const DEFAULT_VERBOSITY_OPTIONS: Array<Verbosity> = ["low", "medium", "high"];
 
 const normalizeCapabilityProviderId = (providerId: string): string => {
   return resolveProviderIdAlias(providerId.toLowerCase())?.toLowerCase() ?? providerId.toLowerCase();
@@ -73,11 +68,11 @@ const normalizeDottedProviderUnprefixedModelId = (value: string | undefined): st
 
 const normalizeCapabilityModelId = (value: string | undefined): string =>
   normalizeDottedProviderUnprefixedModelId(value)
-    .replace(/[_:\s]+/g, "-")
-    .replace(/(\d)\.(?=\d)/g, "$1-")
-    .replace(/-+/g, "-");
+    .replaceAll(/[_:\s]+/g, "-")
+    .replaceAll(/(\d)\.(?=\d)/g, "$1-")
+    .replaceAll(/-+/g, "-");
 
-const getProviderCapabilityModelLookupKeys = (value: string | undefined): string[] => {
+const getProviderCapabilityModelLookupKeys = (value: string | undefined): Array<string> => {
   const exactModelId = normalizeModelId(value);
   const slashUnprefixedModelId = normalizeSlashUnprefixedModelId(value);
   const dottedUnprefixedModelId = normalizeDottedProviderUnprefixedModelId(value);
@@ -90,7 +85,7 @@ const getProviderCapabilityModelLookupKeys = (value: string | undefined): string
   );
 };
 
-const matchesModelFamily = (modelId: string, families: string[]): boolean =>
+const matchesModelFamily = (modelId: string, families: Array<string>): boolean =>
   families.some((family) => modelId === family || modelId.startsWith(`${family}-`) || modelId.startsWith(`${family}.`));
 
 const hasReasoningPortrait = (portrait: ReasoningPortrait | undefined | null): portrait is ReasoningPortrait =>
@@ -99,14 +94,14 @@ const hasReasoningPortrait = (portrait: ReasoningPortrait | undefined | null): p
     Object.values(portrait).some((value) => (Array.isArray(value) ? value.length > 0 : value !== undefined)),
   );
 
-const normalizeEffortOptions = (options: ReasoningEffort[] | undefined): ReasoningEffort[] | undefined => {
+const normalizeEffortOptions = (options: Array<ReasoningEffort> | undefined): Array<ReasoningEffort> | undefined => {
   if (!options || options.length === 0) {
     return undefined;
   }
   return Array.from(new Set(options));
 };
 
-const normalizeVerbosityOptions = (options: Verbosity[] | undefined): Verbosity[] | undefined => {
+const normalizeVerbosityOptions = (options: Array<Verbosity> | undefined): Array<Verbosity> | undefined => {
   if (!options || options.length === 0) {
     return undefined;
   }
@@ -148,12 +143,12 @@ const supportsVerbosityControls = (portrait: ReasoningPortrait | undefined | nul
 
 const clonePortrait = (portrait: ReasoningPortrait): ReasoningPortrait => ({
   ...portrait,
-  ...(portrait.budget ? { budget: { ...portrait.budget } } : {}),
-  ...(portrait.effortOptions ? { effortOptions: [...portrait.effortOptions] } : {}),
-  ...(portrait.verbosityOptions ? { verbosityOptions: [...portrait.verbosityOptions] } : {}),
-  ...(portrait.levelOptions ? { levelOptions: [...portrait.levelOptions] } : {}),
-  ...(portrait.continuation ? { continuation: [...portrait.continuation] } : {}),
-  ...(portrait.notes ? { notes: [...portrait.notes] } : {}),
+  ...(portrait.budget && { budget: { ...portrait.budget } }),
+  ...(portrait.effortOptions && { effortOptions: [...portrait.effortOptions] }),
+  ...(portrait.verbosityOptions && { verbosityOptions: [...portrait.verbosityOptions] }),
+  ...(portrait.levelOptions && { levelOptions: [...portrait.levelOptions] }),
+  ...(portrait.continuation && { continuation: [...portrait.continuation] }),
+  ...(portrait.notes && { notes: [...portrait.notes] }),
 });
 
 const mergeReasoningPortraits = (
@@ -170,30 +165,54 @@ const mergeReasoningPortraits = (
       merged = {};
     }
 
-    if (portrait.supported !== undefined) merged.supported = portrait.supported;
-    if (portrait.defaultEnabled !== undefined) merged.defaultEnabled = portrait.defaultEnabled;
-    if (portrait.mode !== undefined) merged.mode = portrait.mode;
+    if (portrait.supported !== undefined) {
+      merged.supported = portrait.supported;
+    }
+    if (portrait.defaultEnabled !== undefined) {
+      merged.defaultEnabled = portrait.defaultEnabled;
+    }
+    if (portrait.mode !== undefined) {
+      merged.mode = portrait.mode;
+    }
     if (portrait.budget) {
       merged.budget = {
         ...merged.budget,
         ...portrait.budget,
       };
     }
-    if (portrait.effort !== undefined) merged.effort = portrait.effort;
+    if (portrait.effort !== undefined) {
+      merged.effort = portrait.effort;
+    }
     if (portrait.effortOptions !== undefined) {
       merged.effortOptions = [...portrait.effortOptions];
     }
-    if (portrait.verbosity !== undefined) merged.verbosity = portrait.verbosity;
+    if (portrait.verbosity !== undefined) {
+      merged.verbosity = portrait.verbosity;
+    }
     if (portrait.verbosityOptions !== undefined) {
       merged.verbosityOptions = [...portrait.verbosityOptions];
     }
-    if (portrait.level !== undefined) merged.level = portrait.level;
-    if (portrait.levelOptions !== undefined) merged.levelOptions = [...portrait.levelOptions];
-    if (portrait.interleaved !== undefined) merged.interleaved = portrait.interleaved;
-    if (portrait.summaries !== undefined) merged.summaries = portrait.summaries;
-    if (portrait.visibility !== undefined) merged.visibility = portrait.visibility;
-    if (portrait.continuation !== undefined) merged.continuation = [...portrait.continuation];
-    if (portrait.notes !== undefined) merged.notes = [...portrait.notes];
+    if (portrait.level !== undefined) {
+      merged.level = portrait.level;
+    }
+    if (portrait.levelOptions !== undefined) {
+      merged.levelOptions = [...portrait.levelOptions];
+    }
+    if (portrait.interleaved !== undefined) {
+      merged.interleaved = portrait.interleaved;
+    }
+    if (portrait.summaries !== undefined) {
+      merged.summaries = portrait.summaries;
+    }
+    if (portrait.visibility !== undefined) {
+      merged.visibility = portrait.visibility;
+    }
+    if (portrait.continuation !== undefined) {
+      merged.continuation = [...portrait.continuation];
+    }
+    if (portrait.notes !== undefined) {
+      merged.notes = [...portrait.notes];
+    }
   }
 
   return hasReasoningPortrait(merged) ? merged : undefined;
@@ -297,8 +316,8 @@ const portraitFromLegacyReasoning = (reasoning: ProviderModel["reasoning"]): Rea
 
 export class ModelCapabilities {
   private index: Map<string, Map<string, ProviderModel>> = new Map();
-  private modelLookupIndex: Map<string, Map<string, IndexedProviderModel[]>> = new Map();
-  private portraitRegistry: Map<string, IndexedPortrait[]> = new Map();
+  private modelLookupIndex: Map<string, Map<string, Array<IndexedProviderModel>>> = new Map();
+  private portraitRegistry: Map<string, Array<IndexedPortrait>> = new Map();
 
   constructor() {
     this.rebuildIndexFromDb();
@@ -311,7 +330,9 @@ export class ModelCapabilities {
     this.index.clear();
     this.modelLookupIndex.clear();
     this.portraitRegistry.clear();
-    if (!db) return;
+    if (!db) {
+      return;
+    }
     this.buildIndex(db);
   }
 
@@ -320,11 +341,13 @@ export class ModelCapabilities {
     for (const [pid, provider] of Object.entries(providers)) {
       const pkey = pid.toLowerCase();
       const modelMap: Map<string, ProviderModel> = new Map();
-      const lookupMap: Map<string, IndexedProviderModel[]> = new Map();
+      const lookupMap: Map<string, Array<IndexedProviderModel>> = new Map();
 
       for (const model of provider.models || []) {
         const mid = model.id?.toLowerCase();
-        if (!mid) continue;
+        if (!mid) {
+          continue;
+        }
 
         modelMap.set(mid, model);
         for (const lookupKey of getProviderCapabilityModelLookupKeys(model.id)) {
@@ -339,7 +362,9 @@ export class ModelCapabilities {
         }
 
         const portrait = portraitFromExtraCapabilities(model.extra_capabilities?.reasoning);
-        if (!portrait) continue;
+        if (!portrait) {
+          continue;
+        }
 
         const normalizedModelId = normalizeCapabilityModelId(model.id);
         const existingEntries = this.portraitRegistry.get(normalizedModelId) ?? [];
@@ -358,7 +383,7 @@ export class ModelCapabilities {
   }
 
   private selectIndexedProviderModelMatch(
-    entries: IndexedProviderModel[] | undefined,
+    entries: Array<IndexedProviderModel> | undefined,
   ): CapabilityModelMatch | undefined {
     if (!entries || entries.length === 0) {
       return undefined;
@@ -428,7 +453,9 @@ export class ModelCapabilities {
 
   private getModelMatch(providerId: string, modelId: string): CapabilityModelMatch | undefined {
     const mid = modelId?.toLowerCase();
-    if (!mid) return undefined;
+    if (!mid) {
+      return undefined;
+    }
 
     const normalizedProviderId = providerId ? providerId.toLowerCase() : "";
     const hasProviderId = normalizedProviderId.length > 0;
@@ -537,12 +564,10 @@ export class ModelCapabilities {
         mode: "effort",
         effort: "medium",
         effortOptions: [...DEFAULT_REASONING_EFFORT_OPTIONS],
-        ...(matchesModelFamily(normalizedModelId, OPENAI_VERBOSITY_MODEL_FAMILIES)
-          ? {
-              verbosity: "medium" as const,
-              verbosityOptions: [...DEFAULT_VERBOSITY_OPTIONS],
-            }
-          : {}),
+        ...(matchesModelFamily(normalizedModelId, OPENAI_VERBOSITY_MODEL_FAMILIES) && {
+          verbosity: "medium" as const,
+          verbosityOptions: [...DEFAULT_VERBOSITY_OPTIONS],
+        }),
       };
     }
 
@@ -567,12 +592,16 @@ export class ModelCapabilities {
     return this.getProviderModelMatch(providerId, modelId) ?? this.getModelMatch(providerId, modelId);
   }
 
-  findCapabilityModelMatch(modelId: string, preferredProviderIds: string[] = []): CapabilityModelMatch | undefined {
+  findCapabilityModelMatch(
+    modelId: string,
+    preferredProviderIds: Array<string> = [],
+  ): CapabilityModelMatch | undefined {
     const resolvedPreferredProviderIds = Array.from(
       new Set(
-        preferredProviderIds
-          .map((providerId) => this.resolveProviderId(providerId)?.toLowerCase())
-          .filter((providerId): providerId is string => Boolean(providerId && this.index.has(providerId))),
+        preferredProviderIds.flatMap((providerId) => {
+          const resolved = this.resolveProviderId(providerId)?.toLowerCase();
+          return resolved && this.index.has(resolved) ? [resolved] : [];
+        }),
       ),
     );
 
@@ -620,11 +649,19 @@ export class ModelCapabilities {
 
   getThinkingBudgetRange(providerId: string, modelId: string): ThinkingBudgetRange {
     const budget = this.getReasoningPortrait(providerId, modelId)?.budget;
-    if (!budget) return {};
+    if (!budget) {
+      return {};
+    }
     const out: ThinkingBudgetRange = {};
-    if (typeof budget.default === "number") out.default = budget.default;
-    if (typeof budget.min === "number") out.min = budget.min;
-    if (typeof budget.max === "number") out.max = budget.max;
+    if (typeof budget.default === "number") {
+      out.default = budget.default;
+    }
+    if (typeof budget.min === "number") {
+      out.min = budget.min;
+    }
+    if (typeof budget.max === "number") {
+      out.max = budget.max;
+    }
     return out;
   }
 
@@ -664,10 +701,16 @@ export class ModelCapabilities {
   getSearchDefaults(providerId: string, modelId: string): SearchDefaults {
     const model = this.getModel(providerId, modelId);
     const search = model?.search;
-    if (!search) return {};
+    if (!search) {
+      return {};
+    }
     const out: SearchDefaults = {};
-    if (typeof search.default === "boolean") out.default = search.default;
-    if (typeof search.forced_search === "boolean") out.forced = search.forced_search;
+    if (typeof search.default === "boolean") {
+      out.default = search.default;
+    }
+    if (typeof search.forced_search === "boolean") {
+      out.forced = search.forced_search;
+    }
     if (typeof search.search_strategy === "string") {
       if (search.search_strategy === "turbo" || search.search_strategy === "max") {
         out.strategy = search.search_strategy;
@@ -679,14 +722,18 @@ export class ModelCapabilities {
   supportsVision(providerId: string, modelId: string): boolean {
     const model = this.getModel(providerId, modelId);
     const inputs = model?.modalities?.input;
-    if (!Array.isArray(inputs)) return false;
+    if (!Array.isArray(inputs)) {
+      return false;
+    }
     return inputs.includes("image");
   }
 
   supportsAudioInput(providerId: string, modelId: string): boolean {
     const model = this.getModel(providerId, modelId);
     const inputs = model?.modalities?.input;
-    if (!Array.isArray(inputs)) return false;
+    if (!Array.isArray(inputs)) {
+      return false;
+    }
     return inputs.includes("audio");
   }
 
@@ -698,7 +745,9 @@ export class ModelCapabilities {
   supportsImageOutput(providerId: string, modelId: string): boolean {
     const model = this.getModel(providerId, modelId);
     const outputs = model?.modalities?.output;
-    if (!Array.isArray(outputs)) return false;
+    if (!Array.isArray(outputs)) {
+      return false;
+    }
     return outputs.includes("image");
   }
 }

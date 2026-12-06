@@ -6,7 +6,7 @@ const permissionBlock = (status: string) => ({
   type: "action",
   action_type: "tool_call_permission",
   status,
-  tool_call: { id: "call_00", name: "write", params: '{"path":"probe-perm.txt","content":"hi\\n"}' },
+  tool_call: { id: "call_00", name: "write", params: String.raw`{"path":"probe-perm.txt","content":"hi\n"}` },
   extra: { needsUserAction: true, permissionRequestId: "req-1", providerId: "deepseek" },
 });
 

@@ -1,5 +1,7 @@
-import { type FC, useEffect, useRef } from "react";
-import { useBlockContent, type ProcessedPart } from "#/composables/useArtifacts";
+import { useEffect, useRef } from "react";
+import type { FC } from "react";
+import { useBlockContent } from "#/composables/useArtifacts";
+import type { ProcessedPart } from "#/composables/useArtifacts";
 import { completeArtifact, syncArtifact } from "#/stores/artifact";
 import { ArtifactThinking } from "../artifacts/ArtifactThinking";
 import { ArtifactPreview } from "../artifacts/ArtifactPreview";
@@ -55,12 +57,16 @@ const MessageBlockContentBase: FC<MessageBlockContentProps> = ({ block, messageI
     })
     .join("\n__artifact__\n");
   useEffect(() => {
-    if (artifactSnapshot === lastArtifactSnapshot.current) return;
+    if (artifactSnapshot === lastArtifactSnapshot.current) {
+      return;
+    }
     lastArtifactSnapshot.current = artifactSnapshot;
     const currentProps = propsRef.current;
     for (const part of processedContent) {
       const artifact = part.type === "artifact" && part.artifact;
-      if (!artifact) continue;
+      if (!artifact) {
+        continue;
+      }
       const { title, type } = artifact;
       const { content, loading } = part;
       if (currentProps.block.status === "loading") {

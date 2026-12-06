@@ -1,9 +1,11 @@
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { useSelector } from "@tanstack/react-store";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
 import { FoldContentRow } from "./FoldContentRow";
 import { FoldGroupRow } from "./FoldGroupRow";
-import { DURATION_LABELS, collapseFoldBlocks, type FoldGroup, isReasoningBlock } from "./MessageTurnFold.shared";
+import { DURATION_LABELS, collapseFoldBlocks, isReasoningBlock } from "./MessageTurnFold.shared";
+import type { FoldGroup } from "./MessageTurnFold.shared";
 import { formatActivityDuration } from "./messageActivityGroups";
 import { uiSettingsStore } from "#/stores/uiSettingsStore";
 
@@ -12,7 +14,7 @@ import { uiSettingsStore } from "#/stores/uiSettingsStore";
 // ---------------------------------------------------------------------------
 
 interface MessageTurnFoldProps {
-  blocks: DisplayAssistantMessageBlock[];
+  blocks: Array<DisplayAssistantMessageBlock>;
   messageId: string;
   threadId: string;
   durationMs: number;
@@ -30,7 +32,7 @@ const blockKey = (block: DisplayAssistantMessageBlock): string =>
   block.tool_call?.id ??
   `${block.type}:${block.timestamp ?? "no-ts"}:${block.tool_call?.name ?? "anonymous"}:${Array.isArray(block.content) ? block.content.join("").length : (block.content?.length ?? 0)}`;
 const buildGroupItems = (
-  blocks: DisplayAssistantMessageBlock[],
+  blocks: Array<DisplayAssistantMessageBlock>,
 ): Array<{
   key: string;
   item:

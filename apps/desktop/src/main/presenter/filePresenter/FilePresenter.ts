@@ -1,23 +1,20 @@
 import { app, ClipboardItem, clipboard, dialog, nativeImage, net } from "electron";
-import fs from "fs/promises";
-import path from "path";
+import fs from "node:fs/promises";
+import path from "node:path";
 
-import { BaseFileAdapter } from "@argos/file-adapters/BaseFileAdapter";
+import type { BaseFileAdapter } from "@argos/file-adapters/BaseFileAdapter";
 import type { FileAdapterConstructor } from "@argos/file-adapters/FileAdapterConstructor";
-import { FileOperation, IConfigPresenter } from "@argos/shared/presenter";
+import type { FileOperation, IConfigPresenter } from "@argos/shared/presenter";
 import { detectMimeType, getMimeTypeAdapterMap } from "@argos/file-adapters/mime";
-import { IFilePresenter } from "@argos/shared/presenter";
-import { MessageFile } from "@argos/shared/chat";
+import type { IFilePresenter } from "@argos/shared/presenter";
+import type { MessageFile } from "@argos/shared/chat";
 import { estimateTokenCount } from "tokenx";
-import { ImageFileAdapter } from "@argos/file-adapters/ImageFileAdapter";
+import type { ImageFileAdapter } from "@argos/file-adapters/ImageFileAdapter";
 import { nanoid } from "nanoid";
 import { DirectoryAdapter } from "@argos/file-adapters/DirectoryAdapter";
 import { UnsupportFileAdapter } from "@argos/file-adapters/UnsupportFileAdapter";
-import {
-  FileValidationService,
-  type FileValidationResult,
-  type IFileValidationService,
-} from "@argos/file-adapters/FileValidationService";
+import { FileValidationService } from "@argos/file-adapters/FileValidationService";
+import type { FileValidationResult, IFileValidationService } from "@argos/file-adapters/FileValidationService";
 import { setImageProcessingRouteCaller } from "@argos/file-adapters/imageProcessingRoute";
 import { callDaemonRoute } from "#/lib/daemonProxy";
 
@@ -59,7 +56,7 @@ function getImageExtensionFromMimeType(mimeType?: string): string {
     case "image/vnd.microsoft.icon":
       return "ico";
     default:
-      return normalized.replace("image/", "").replace(/[^a-z0-9]/g, "") || "png";
+      return normalized.replace("image/", "").replaceAll(/[^a-z0-9]/g, "") || "png";
   }
 }
 
@@ -93,8 +90,8 @@ function sanitizeFileName(fileName?: string): string | null {
     ?.split("")
     .map((char) => (INVALID_FILE_NAME_CHARS.has(char) || char.charCodeAt(0) < 32 ? "_" : char))
     .join("")
-    .replace(/\s+/g, " ")
-    .replace(/[. ]+$/g, "")
+    .replaceAll(/\s+/g, " ")
+    .replaceAll(/[. ]+$/g, "")
     .trim();
 
   return sanitized || null;
@@ -151,13 +148,13 @@ export class FilePresenter implements IFilePresenter {
 
   async readFile(relativePath: string): Promise<string> {
     const fullPath = await this.resolveUserDataReadPath(relativePath);
-    return fs.readFile(fullPath, "utf-8");
+    return fs.readFile(fullPath, "utf8");
   }
 
   async writeFile(operation: FileOperation): Promise<void> {
     const fullPath = path.join(this.userDataPath, operation.path);
     await fs.mkdir(path.dirname(fullPath), { recursive: true });
-    await fs.writeFile(fullPath, operation.content || "", "utf-8");
+    await fs.writeFile(fullPath, operation.content || "", "utf8");
   }
 
   async deleteFile(relativePath: string): Promise<void> {
@@ -257,7 +254,7 @@ export class FilePresenter implements IFilePresenter {
             fileCreated: new Date(),
             fileModified: new Date(),
           },
-          thumbnail: thumbnail,
+          thumbnail,
           content: content || "",
         };
         return result;
@@ -302,7 +299,7 @@ export class FilePresenter implements IFilePresenter {
     const tempPath = path.join(this.tempDir, tempName);
     // Check if content is binary (Buffer or ArrayBuffer) or string
     if (typeof file.content === "string") {
-      await fs.writeFile(tempPath, file.content, "utf-8");
+      await fs.writeFile(tempPath, file.content, "utf8");
     } else if (Buffer.isBuffer(file.content)) {
       // If it's already a Buffer, write it directly
       await fs.writeFile(tempPath, file.content);
@@ -397,7 +394,7 @@ export class FilePresenter implements IFilePresenter {
   private resolveDataUrlImage(source: string): ResolvedImageData {
     const match = source.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
     const mimeType = normalizeImageMimeType(match?.[1]);
-    const base64Data = match?.[2]?.replace(/\s/g, "");
+    const base64Data = match?.[2]?.replaceAll(/\s/g, "");
 
     if (!mimeType || !base64Data) {
       throw new Error("Invalid image data URL");
@@ -464,7 +461,7 @@ export class FilePresenter implements IFilePresenter {
       throw new Error("Raw image data requires an image MIME type");
     }
 
-    const data = Buffer.from(source.replace(/\s/g, ""), "base64");
+    const data = Buffer.from(source.replaceAll(/\s/g, ""), "base64");
     if (data.length === 0) {
       throw new Error("Invalid raw image data");
     }
@@ -528,7 +525,7 @@ export class FilePresenter implements IFilePresenter {
    * Gets all supported file extensions for knowledge base processing
    * @returns Array of supported file extensions (without dots)
    */
-  getSupportedExtensions(): string[] {
+  getSupportedExtensions(): Array<string> {
     try {
       return this.fileValidationService.getSupportedExtensions();
     } catch (error) {

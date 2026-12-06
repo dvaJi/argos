@@ -28,7 +28,7 @@ export interface DiscordSlashCommandOption {
 export interface DiscordSlashCommandDefinition {
   name: string;
   description: string;
-  options?: DiscordSlashCommandOption[];
+  options?: Array<DiscordSlashCommandOption>;
 }
 
 export class DiscordApiRequestError extends Error {
@@ -112,7 +112,7 @@ export class DiscordClient {
     return url;
   }
 
-  async registerCommands(applicationId: string, commands: DiscordSlashCommandDefinition[]): Promise<void> {
+  async registerCommands(applicationId: string, commands: Array<DiscordSlashCommandDefinition>): Promise<void> {
     await this.request(`/applications/${encodeURIComponent(applicationId)}/commands`, {
       method: "PUT",
       body: JSON.stringify(commands),

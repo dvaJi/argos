@@ -22,16 +22,22 @@ export function SvgArtifact({ block, className }: SvgArtifactProps) {
     let cancelled = false;
     const content = block.content;
     (async () => {
-      if (!content) return;
+      if (!content) {
+        return;
+      }
       try {
         const result = await deviceClient.sanitizeSvgContent(content);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         if (!result) {
           console.warn("SVG content was rejected by sanitizer");
         }
         setSanitized({ for: content, result: result || "", hasError: !result });
       } catch (error) {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         console.error("SVG sanitization failed:", error);
         setSanitized({ for: content, result: "", hasError: true });
       }

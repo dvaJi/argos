@@ -1,6 +1,6 @@
-import { createHash } from "crypto";
-import os from "os";
-import path from "path";
+import { createHash } from "node:crypto";
+import os from "node:os";
+import path from "node:path";
 
 const INVALID_WINDOWS_SEGMENT_CHARS = new Set(["<", ">", ":", '"', "/", "\\", "|", "?", "*"]);
 const TRAILING_WINDOWS_SEGMENT_CHARS = /[. ]+$/g;
@@ -54,7 +54,7 @@ function sanitizeToolCallIdForOffload(toolCallId: string): string {
     return char;
   })
     .join("")
-    .replace(TRAILING_WINDOWS_SEGMENT_CHARS, "");
+    .replaceAll(TRAILING_WINDOWS_SEGMENT_CHARS, "");
 
   const fingerprint = createHash("sha1").update(toolCallId).digest("hex").slice(0, 8);
   const sanitized = [sanitizedBase || "tool_call", fingerprint].filter(Boolean).join("_");

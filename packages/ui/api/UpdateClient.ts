@@ -7,7 +7,8 @@ import {
   daemonApplyUpdateRoute,
   daemonGetUpdateStatusRoute,
 } from "@argos/shared-contracts/routes";
-import { LOCAL_WORKSPACE_ID, readWorkspaceConfig, type WorkspaceEntry } from "@argos/shared/workspaceConfig";
+import { LOCAL_WORKSPACE_ID, readWorkspaceConfig } from "@argos/shared/workspaceConfig";
+import type { WorkspaceEntry } from "@argos/shared/workspaceConfig";
 import { getArgosBridge } from "./core";
 import { isBrowserMode } from "./runtimeKind";
 
@@ -39,7 +40,7 @@ export function createUpdateClient() {
   const canTargetMachines = (): boolean => !isBrowserMode() && Boolean(getArgosBridge().workspace?.invokeOn);
 
   /** Every machine the update center shows a row for. */
-  const listMachines = (): UpdateMachine[] => {
+  const listMachines = (): Array<UpdateMachine> => {
     if (!canTargetMachines()) {
       return [{ id: BROWSER_MACHINE_ID, name: "This server", isSelf: true }];
     }

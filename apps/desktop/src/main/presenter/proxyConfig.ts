@@ -154,7 +154,7 @@ class ProxyConfig {
       // Try to parse the URL
       const parsedUrl = new URL(url);
       // Ensure the port is a valid number (if a port is specified)
-      if (parsedUrl.port && isNaN(parseInt(parsedUrl.port))) {
+      if (parsedUrl.port && Number.isNaN(Number.parseInt(parsedUrl.port))) {
         return false;
       }
 

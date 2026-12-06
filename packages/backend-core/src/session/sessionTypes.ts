@@ -63,16 +63,16 @@ export interface SessionStore {
     options?: Record<string, unknown>,
   ): void;
   get(id: string): SessionRow | null;
-  getMany(ids: string[]): SessionRow[];
+  getMany(ids: Array<string>): Array<SessionRow>;
   list(options?: {
     agentId?: string;
     projectDir?: string;
     includeSubagents?: boolean;
     parentSessionId?: string;
-  }): SessionRow[];
+  }): Array<SessionRow>;
   update(id: string, fields: Record<string, unknown>): void;
   delete(id: string): void;
-  getDisabledAgentTools(id: string): string[];
-  updateDisabledAgentTools(id: string, tools: string[]): void;
+  getDisabledAgentTools(id: string): Array<string>;
+  updateDisabledAgentTools(id: string, tools: Array<string>): void;
   updateAgentId(id: string, agentId: string): void;
 }

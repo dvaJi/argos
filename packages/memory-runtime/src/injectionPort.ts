@@ -20,7 +20,7 @@ export interface MemoryInjectionMemory {
 
 export interface MemoryInjectionPayload {
   selfModel: string | null;
-  memories: MemoryInjectionMemory[];
+  memories: Array<MemoryInjectionMemory>;
   working?: string | null;
   tokenBudget?: number | null;
 }
@@ -60,16 +60,23 @@ export function estimateTokens(text: string): number {
   let cjk = 0;
   let other = 0;
   for (const char of text) {
-    if (isCjkLike(char)) cjk += 1;
-    else other += 1;
+    if (isCjkLike(char)) {
+      cjk += 1;
+    } else {
+      other += 1;
+    }
   }
   return Math.ceil(cjk * CJK_TOKEN_DENSITY + other / 4);
 }
 
 export function resolveInjectionTokenBudget(value: number | null | undefined): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_INJECTION_TOKEN_BUDGET;
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return DEFAULT_INJECTION_TOKEN_BUDGET;
+  }
   const floored = Math.floor(value);
-  if (floored < MIN_INJECTION_TOKEN_BUDGET) return DEFAULT_INJECTION_TOKEN_BUDGET;
+  if (floored < MIN_INJECTION_TOKEN_BUDGET) {
+    return DEFAULT_INJECTION_TOKEN_BUDGET;
+  }
   return Math.min(floored, MAX_INJECTION_TOKEN_BUDGET);
 }
 
@@ -84,7 +91,7 @@ export interface MemoryRuntimePort extends MemoryInjectionPort {
     spanText: string;
     model: { providerId: string; modelId: string };
     sourceSession?: string | null;
-    sourceEntryIds?: number[] | null;
+    sourceEntryIds?: Array<number> | null;
   }): Promise<MemoryExtractionResult>;
 
   maybeReflect(
@@ -111,10 +118,12 @@ const READONLY_NOTICE =
 const ZERO_WIDTH = "\u200b";
 
 export function sanitizeForInjection(text: string): string {
-  if (!text) return "";
+  if (!text) {
+    return "";
+  }
   return text
-    .replace(/<(\/?)(context-data)/gi, `<${ZERO_WIDTH}$1$2`)
-    .replace(/`{3,}/g, (run) => run.split("").join(ZERO_WIDTH))
+    .replaceAll(/<(\/?)(context-data)/gi, `<${ZERO_WIDTH}$1$2`)
+    .replaceAll(/`{3,}/g, (run) => run.split("").join(ZERO_WIDTH))
     .split("\n")
     .map((line) =>
       line
@@ -136,23 +145,32 @@ function buildSection(header: string, body: string): string {
 }
 
 function toPayload(input: MemoryInjectionPayload | MemoryInjectionResult | null): MemoryInjectionPayload | null {
-  if (!input) return null;
+  if (!input) {
+    return null;
+  }
   return "payload" in input ? input.payload : input;
 }
 
 const MEMORY_INJECTION_POLICY_VERSION = 1;
 
-function fitSectionWithinBudget(sections: string[], header: string, body: string, budget: number): string | null {
+function fitSectionWithinBudget(sections: Array<string>, header: string, body: string, budget: number): string | null {
   const projectedTokens = (candidate: string): number =>
     estimateTokens([...sections, buildSection(header, candidate)].join("\n\n"));
-  if (projectedTokens(body) <= budget) return buildSection(header, body);
-  if (projectedTokens("") > budget) return null;
+  if (projectedTokens(body) <= budget) {
+    return buildSection(header, body);
+  }
+  if (projectedTokens("") > budget) {
+    return null;
+  }
   let lo = 0;
   let hi = body.length;
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
-    if (projectedTokens(body.slice(0, mid)) <= budget) lo = mid;
-    else hi = mid - 1;
+    if (projectedTokens(body.slice(0, mid)) <= budget) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
   }
   return buildSection(header, body.slice(0, lo));
 }
@@ -163,12 +181,19 @@ function minimalSectionBody(body: string): string {
   return body.length > MIN_SECTION_BODY_CHARS ? body.slice(0, MIN_SECTION_BODY_CHARS) : body;
 }
 
-function placeHighPrioritySections(sections: string[], personaBody: string, workingBody: string, budget: number): void {
+function placeHighPrioritySections(
+  sections: Array<string>,
+  personaBody: string,
+  workingBody: string,
+  budget: number,
+): void {
   if (personaBody && workingBody) {
     const skeletons = [buildSection(SELF_MODEL_HEADER, ""), buildSection(WORKING_MEMORY_HEADER, "")];
     if (estimateTokens([...sections, ...skeletons].join("\n\n")) > budget) {
       const personaOnly = fitSectionWithinBudget(sections, SELF_MODEL_HEADER, personaBody, budget);
-      if (personaOnly) sections.push(personaOnly);
+      if (personaOnly) {
+        sections.push(personaOnly);
+      }
       return;
     }
     const workingFloor = buildSection(WORKING_MEMORY_HEADER, minimalSectionBody(workingBody));
@@ -180,7 +205,9 @@ function placeHighPrioritySections(sections: string[], personaBody: string, work
       buildSection(SELF_MODEL_HEADER, "");
     sections.push(persona);
     const working = fitSectionWithinBudget(sections, WORKING_MEMORY_HEADER, workingBody, budget);
-    if (working) sections.push(working);
+    if (working) {
+      sections.push(working);
+    }
     return;
   }
   const single = personaBody
@@ -188,7 +215,9 @@ function placeHighPrioritySections(sections: string[], personaBody: string, work
     : workingBody
       ? fitSectionWithinBudget(sections, WORKING_MEMORY_HEADER, workingBody, budget)
       : null;
-  if (single) sections.push(single);
+  if (single) {
+    sections.push(single);
+  }
 }
 
 function assembleMemorySection(payload: MemoryInjectionPayload | null): {
@@ -208,7 +237,7 @@ function assembleMemorySection(payload: MemoryInjectionPayload | null): {
     };
   }
   const budget = resolveInjectionTokenBudget(payload.tokenBudget);
-  const sections: string[] = [];
+  const sections: Array<string> = [];
 
   const personaBody = payload.selfModel ? sanitizeForInjection(payload.selfModel) : "";
   const workingBody = payload.working ? sanitizeForInjection(payload.working) : "";
@@ -219,17 +248,18 @@ function assembleMemorySection(payload: MemoryInjectionPayload | null): {
     ...recalled.filter((memory) => memory.kind !== "episodic"),
     ...recalled.filter((memory) => memory.kind === "episodic"),
   ];
-  const lines: string[] = [];
+  const lines: Array<string> = [];
   const selected: MemoryInjectionManifest["selected"] = [];
   const dropped: MemoryInjectionManifest["dropped"] = [];
   for (const memory of ordered) {
-    const candidate = [...lines, `- ${sanitizeForInjection(memory.content)}`];
+    const bullet = `- ${sanitizeForInjection(memory.content)}`;
+    const candidate = [...lines, bullet];
     const projected = [...sections, buildSection(MEMORIES_HEADER, candidate.join("\n"))].join("\n\n");
     if (estimateTokens(projected) > budget) {
       dropped.push({ id: memory.id, kind: memory.kind, reason: "budget" });
       continue;
     }
-    lines.push(candidate[candidate.length - 1]);
+    lines.push(bullet);
     selected.push({
       id: memory.id,
       kind: memory.kind,
@@ -264,7 +294,9 @@ export function appendMemorySection(
   payload: MemoryInjectionPayload | MemoryInjectionResult | null,
 ): string {
   const section = buildMemorySection(payload);
-  if (!section) return systemPrompt;
+  if (!section) {
+    return systemPrompt;
+  }
   return `${systemPrompt}\n\n${READONLY_NOTICE}\n\n${section}`;
 }
 
@@ -272,10 +304,14 @@ export function appendMemorySectionWithManifest(
   systemPrompt: string,
   result: MemoryInjectionResult | MemoryInjectionPayload | null,
 ): { prompt: string; manifest: MemoryInjectionManifest | null } {
-  if (!result) return { prompt: systemPrompt, manifest: null };
+  if (!result) {
+    return { prompt: systemPrompt, manifest: null };
+  }
   const payload = toPayload(result);
   const assembled = assembleMemorySection(payload);
-  if (!assembled.section) return { prompt: systemPrompt, manifest: null };
+  if (!assembled.section) {
+    return { prompt: systemPrompt, manifest: null };
+  }
   const baseManifest = "manifest" in result ? result.manifest : assembled.manifest;
   return {
     prompt: `${systemPrompt}\n\n${READONLY_NOTICE}\n\n${assembled.section}`,

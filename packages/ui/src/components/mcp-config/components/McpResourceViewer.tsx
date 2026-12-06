@@ -1,4 +1,6 @@
-import { type FC, useState, useEffect } from "react";
+import { cn } from "#shadcn/lib/utils";
+import { useState, useEffect } from "react";
+import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
 import { Badge } from "#shadcn/components/ui/badge";
@@ -16,21 +18,45 @@ interface McpResourceViewerProps {
   onOpenChange: (value: boolean) => void;
 }
 const getResourceIcon = (uri: string) => {
-  if (uri.endsWith(".json")) return "lucide:file-json";
-  if (uri.endsWith(".txt")) return "lucide:file-text";
-  if (uri.endsWith(".md")) return "lucide:file-text";
-  if (uri.endsWith(".csv")) return "lucide:file-spreadsheet";
-  if (uri.endsWith(".xml")) return "lucide:file-code";
-  if (uri.startsWith("http")) return "lucide:globe";
+  if (uri.endsWith(".json")) {
+    return "lucide:file-json";
+  }
+  if (uri.endsWith(".txt")) {
+    return "lucide:file-text";
+  }
+  if (uri.endsWith(".md")) {
+    return "lucide:file-text";
+  }
+  if (uri.endsWith(".csv")) {
+    return "lucide:file-spreadsheet";
+  }
+  if (uri.endsWith(".xml")) {
+    return "lucide:file-code";
+  }
+  if (uri.startsWith("http")) {
+    return "lucide:globe";
+  }
   return "lucide:file";
 };
 const getResourceType = (uri: string) => {
-  if (uri.endsWith(".json")) return "JSON";
-  if (uri.endsWith(".txt")) return "Text";
-  if (uri.endsWith(".md")) return "Markdown";
-  if (uri.endsWith(".csv")) return "CSV";
-  if (uri.endsWith(".xml")) return "XML";
-  if (uri.startsWith("http")) return "URL";
+  if (uri.endsWith(".json")) {
+    return "JSON";
+  }
+  if (uri.endsWith(".txt")) {
+    return "Text";
+  }
+  if (uri.endsWith(".md")) {
+    return "Markdown";
+  }
+  if (uri.endsWith(".csv")) {
+    return "CSV";
+  }
+  if (uri.endsWith(".xml")) {
+    return "XML";
+  }
+  if (uri.startsWith("http")) {
+    return "URL";
+  }
   return "File";
 };
 const McpResourceViewer: FC<McpResourceViewerProps> = ({ serverName, open, onOpenChange }) => {
@@ -46,15 +72,21 @@ const McpResourceViewer: FC<McpResourceViewerProps> = ({ serverName, open, onOpe
     : mcpStore.resources;
 
   useEffect(() => {
-    if (!open || !serverName) return;
+    if (!open || !serverName) {
+      return;
+    }
     let cancelled = false;
     createMcpClient()
       .getAllResourceTemplates()
       .then((all) => {
-        if (!cancelled) setResourceTemplates(all.filter((t) => t.client?.name === serverName));
+        if (!cancelled) {
+          setResourceTemplates(all.filter((t) => t.client?.name === serverName));
+        }
       })
       .catch(() => {
-        if (!cancelled) setResourceTemplates([]);
+        if (!cancelled) {
+          setResourceTemplates([]);
+        }
       });
     return () => {
       cancelled = true;
@@ -80,7 +112,9 @@ const McpResourceViewer: FC<McpResourceViewerProps> = ({ serverName, open, onOpe
     setSelectedResource(resource.uri);
   };
   const loadResourceContent = async (resource: ResourceListEntry) => {
-    if (!resource) return;
+    if (!resource) {
+      return;
+    }
     try {
       setResourceLoading(true);
       const result = await mcpStore.readResource(resource);
@@ -190,10 +224,10 @@ const McpResourceViewer: FC<McpResourceViewerProps> = ({ serverName, open, onOpe
                       <Button
                         key={resource.uri}
                         variant="ghost"
-                        className={[
+                        className={cn(
                           "w-full justify-start h-auto p-3 text-left",
                           selectedResource === resource.uri ? "bg-accent text-accent-foreground" : "",
-                        ].join(" ")}
+                        )}
                         onClick={() => selectResource(resource)}
                       >
                         <div className="flex items-start space-x-2 w-full">

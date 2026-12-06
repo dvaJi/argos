@@ -67,13 +67,17 @@ export class McpRouterManager {
       throw new Error(`McpRouter list failed: HTTP ${res.status}`);
     }
     const json = (await res.json()) as McpRouterListResponse;
-    if (json.code !== 0) throw new Error(json.message || "List servers error");
+    if (json.code !== 0) {
+      throw new Error(json.message || "List servers error");
+    }
     return json.data || { servers: [] };
   }
 
   async getServer(serverKey: string): Promise<McpRouterGetResponse["data"]> {
     const apiKey = this.configPresenter.getSetting<string>("mcprouterApiKey") || "";
-    if (!apiKey) throw new Error("McpRouter API key missing");
+    if (!apiKey) {
+      throw new Error("McpRouter API key missing");
+    }
     const headers = {
       ...this.getCommonHeaders(),
       Authorization: `Bearer ${apiKey}`,
@@ -93,7 +97,9 @@ export class McpRouterManager {
       throw new Error(`McpRouter get failed: HTTP ${res.status}`);
     }
     const json = (await res.json()) as McpRouterGetResponse;
-    if (json.code !== 0 || !json.data) throw new Error(json.message || "Get server error");
+    if (json.code !== 0 || !json.data) {
+      throw new Error(json.message || "Get server error");
+    }
     return json.data;
   }
 
@@ -108,10 +114,14 @@ export class McpRouterManager {
    */
   async installServer(serverKey: string): Promise<boolean> {
     const detail = await this.getServer(serverKey);
-    if (!detail) throw new Error("Server detail not found");
+    if (!detail) {
+      throw new Error("Server detail not found");
+    }
 
     const apiKey = this.configPresenter.getSetting<string>("mcprouterApiKey") || "";
-    if (!apiKey) throw new Error("McpRouter API key missing");
+    if (!apiKey) {
+      throw new Error("McpRouter API key missing");
+    }
 
     // Build MCPServerConfig
     const config: MCPServerConfig = {

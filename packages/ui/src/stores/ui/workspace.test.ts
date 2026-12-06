@@ -19,7 +19,9 @@ function addRemoteMachine(active: boolean): void {
     createdAt: 1,
     trustState: "paired",
   });
-  if (active) config.activeWorkspaceId = "ws-mini";
+  if (active) {
+    config.activeWorkspaceId = "ws-mini";
+  }
   writeWorkspaceConfig(config);
   notifyWorkspaceConfigChanged();
 }
@@ -40,6 +42,7 @@ describe("workspace store", () => {
   });
 
   it("picks up machines added from another window (e.g. Settings)", async () => {
+    // oxlint-disable-next-line landmines/no-cold-import-in-test -- fresh workspace module state per test
     const { initWorkspaceStore, getWorkspaces } = await import("./workspace");
     initWorkspaceStore();
 
@@ -50,6 +53,7 @@ describe("workspace store", () => {
   });
 
   it("reloads onto a fresh route when the active machine changes elsewhere", async () => {
+    // oxlint-disable-next-line landmines/no-cold-import-in-test -- fresh workspace module state per test
     const { initWorkspaceStore } = await import("./workspace");
     initWorkspaceStore();
 
@@ -71,6 +75,7 @@ describe("workspace store", () => {
       },
     };
     try {
+      // oxlint-disable-next-line landmines/no-cold-import-in-test -- fresh workspace module state per test
       const { initWorkspaceStore, getConnectionStates } = await import("./workspace");
       initWorkspaceStore();
       expect(getConnectionStates()).toEqual({});

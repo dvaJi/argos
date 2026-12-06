@@ -17,7 +17,7 @@ interface ServerInfo {
   icons: string;
   descriptions: string;
   command: string;
-  args: string[];
+  args: Array<string>;
   enabled: boolean;
   isRunning: boolean;
   type?: string;
@@ -72,9 +72,15 @@ const McpServerCard: FC<McpServerCardProps> = ({
   const fullDescription = isBuiltIn ? server.descriptions : server.descriptions;
 
   const serverStatus = (() => {
-    if (isLoading) return "loading";
-    if (server.errorMessage) return "error";
-    if (server.isRunning) return "running";
+    if (isLoading) {
+      return "loading";
+    }
+    if (server.errorMessage) {
+      return "error";
+    }
+    if (server.isRunning) {
+      return "running";
+    }
     return "stopped";
   })();
 

@@ -1,9 +1,6 @@
 import type { TelegramCommandPayload, WeixinIlinkInboundMessage } from "../types";
-import {
-  WEIXIN_ILINK_CDN_BASE_URL,
-  type WeixinIlinkInboundApiMessage,
-  type WeixinIlinkMessageItem,
-} from "./weixinIlinkClient";
+import { WEIXIN_ILINK_CDN_BASE_URL } from "./weixinIlinkClient";
+import type { WeixinIlinkInboundApiMessage, WeixinIlinkMessageItem } from "./weixinIlinkClient";
 
 const parseCommand = (text: string): TelegramCommandPayload | null => {
   const match = /^\/([a-z0-9_-]+)(?:\s+([\s\S]*))?$/i.exec(text.trim());

@@ -8,7 +8,7 @@ import AgentAvatar from "#/components/icons/AgentAvatar";
 import { cn } from "#/lib/utils";
 
 interface AgentComboboxProps {
-  agents: Agent[];
+  agents: Array<Agent>;
   value: string;
   onValueChange: (agentId: string) => void;
   disabled?: boolean;
