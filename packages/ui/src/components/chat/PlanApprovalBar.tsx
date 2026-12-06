@@ -24,7 +24,7 @@ function useSessionPlan(sessionId: string): SessionPlan | null {
             setPlan({ sessionId, plan: next });
           }
         })
-        .catch(() => {});
+        .catch((error: unknown) => console.error("[background]", error));
     };
     load();
     const off = sessionClient.onUpdated((payload) => {

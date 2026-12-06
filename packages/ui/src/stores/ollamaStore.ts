@@ -169,7 +169,7 @@ const setupOllamaEventListeners = () => {
         return;
       }
 
-      void syncOllamaRuntimeModels(providerId).catch(() => {});
+      void syncOllamaRuntimeModels(providerId).catch((error: unknown) => console.error("[background]", error));
     });
   }
 

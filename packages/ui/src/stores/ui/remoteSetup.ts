@@ -76,7 +76,7 @@ async function saveWorkspace(workspace: WorkspaceDraft): Promise<void> {
   }
   await handlers.onSave(workspace);
   remoteSetupStore.setState((prev) => ({ ...prev, pendingCredentialRef: null }));
-  closeRemoteDialog().catch(() => undefined);
+  closeRemoteDialog().catch((error: unknown) => console.error("[background]", error));
 }
 
 async function saveWorkspaceAndSwitch(workspace: WorkspaceDraft): Promise<void> {
@@ -89,7 +89,7 @@ async function saveWorkspaceAndSwitch(workspace: WorkspaceDraft): Promise<void> 
   }
   await handlers.onSaveAndSwitch(workspace);
   remoteSetupStore.setState((prev) => ({ ...prev, pendingCredentialRef: null }));
-  closeRemoteDialog().catch(() => undefined);
+  closeRemoteDialog().catch((error: unknown) => console.error("[background]", error));
 }
 
 export function useRemoteSetupStore() {

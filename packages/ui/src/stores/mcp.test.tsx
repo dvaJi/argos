@@ -1,6 +1,7 @@
 import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
+import { loadConfig, useMcpStore } from "./mcp";
 
 const servers: Record<string, { type: string; enabled: boolean; command?: string }> = {
   existing: { type: "stdio", enabled: true, command: "a" },
@@ -35,7 +36,6 @@ vi.mock("../../api/ConfigClient", () => ({
 describe("mcp store add/update", () => {
   it("re-renders the server list after addServer and updateServer", async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    const { useMcpStore, loadConfig } = await import("./mcp");
 
     const storeRef: { current: ReturnType<typeof useMcpStore> | null } = { current: null };
     const Probe = ({ onStore }: { onStore: (store: ReturnType<typeof useMcpStore>) => void }) => {

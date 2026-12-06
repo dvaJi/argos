@@ -67,7 +67,7 @@ export function CodeBlock({ node, showHeader = true, showCopyButton = true, clas
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       })
-      .catch(() => {});
+      .catch((error: unknown) => console.error("[background] clipboard copy failed", error));
   };
   const lang = node.language || "";
   return (

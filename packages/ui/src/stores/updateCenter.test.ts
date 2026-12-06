@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/* oxlint-disable landmines/no-cold-import-in-test -- these tests intentionally import a fresh updateCenter module instance per test */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   WORKSPACE_CONFIG_STORAGE_KEY,

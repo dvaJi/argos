@@ -488,7 +488,9 @@ export class SubagentOrchestratorTool {
         task.completion.resolve();
 
         if (task.sessionId) {
-          await this.runtimePort.cancelConversation(task.sessionId).catch(() => undefined);
+          await this.runtimePort
+            .cancelConversation(task.sessionId)
+            .catch((error: unknown) => console.error("[background]", error));
         }
       }
       this.updateRunStatus(run);
@@ -882,7 +884,9 @@ export class SubagentOrchestratorTool {
         updateTaskStatusFromRuntime(task);
 
         if (task.sessionId) {
-          void this.runtimePort.cancelConversation(task.sessionId).catch(() => undefined);
+          void this.runtimePort
+            .cancelConversation(task.sessionId)
+            .catch((error: unknown) => console.error("[background]", error));
         }
       }
 
@@ -928,7 +932,9 @@ export class SubagentOrchestratorTool {
           task.status = "cancelled";
           task.resultSummary = task.resultSummary || "Cancelled by parent session.";
           maybeResolveTask(task);
-          await this.runtimePort.cancelConversation(child.sessionId).catch(() => undefined);
+          await this.runtimePort
+            .cancelConversation(child.sessionId)
+            .catch((error: unknown) => console.error("[background]", error));
           await this.finalizeTaskTape({
             parentSessionId: parent.sessionId,
             runId,
@@ -1011,7 +1017,7 @@ export class SubagentOrchestratorTool {
     })();
     run.completion = runCompletion;
 
-    void runCompletion.catch(() => undefined);
+    void runCompletion.catch((error: unknown) => console.error("[background]", error));
 
     if (run.background) {
       return this.buildRunProgressResult(run, "Subagent run started");

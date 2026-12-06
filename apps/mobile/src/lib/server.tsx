@@ -36,7 +36,7 @@ export function ServerProvider({
     const load = () => {
       listAgents(client)
         .then(setAgents)
-        .catch(() => {});
+        .catch((error: unknown) => console.error("[background] listAgents failed", error));
     };
     const offStatus = client.onStatus((next) => {
       if (next === "online") {

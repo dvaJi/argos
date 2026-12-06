@@ -415,7 +415,7 @@ export class MemoryPresenter {
         if (vector?.length) {
           const fingerprint = embeddingFingerprint(embedding.providerId, embedding.modelId);
           if (this.hasStaleEmbeddings(agentId, vector.length, fingerprint)) {
-            void this.reindexEmbeddings(agentId).catch(() => undefined);
+            void this.reindexEmbeddings(agentId).catch((error: unknown) => console.error("[background]", error));
           } else {
             const store = await this.getVectorStore(
               agentId,
@@ -436,10 +436,12 @@ export class MemoryPresenter {
                 vecMatches.push({ row, similarity });
               }
               if (!this.reindexing.has(agentId)) {
-                void this.backfillEmbeddings(agentId).catch(() => undefined);
+                void this.backfillEmbeddings(agentId).catch((error: unknown) => console.error("[background]", error));
               }
             } else if (!this.reindexing.has(agentId)) {
-              void this.reindexEmbeddings(agentId, true).catch(() => undefined);
+              void this.reindexEmbeddings(agentId, true).catch((error: unknown) =>
+                console.error("[background]", error),
+              );
             }
           }
         }
@@ -473,7 +475,7 @@ export class MemoryPresenter {
     this.deps.repository.delete(memoryId);
     const store = await this.vectorStoreForAgent(agentId);
     if (store) {
-      await store.deleteByMemoryIds([memoryId]).catch(() => undefined);
+      await store.deleteByMemoryIds([memoryId]).catch((error: unknown) => console.error("[background]", error));
     }
     this.emitChanged(agentId, "delete");
     return true;
@@ -489,7 +491,7 @@ export class MemoryPresenter {
     await this.runExclusiveForAgent(agentId, async () => {
       await this.closeVectorStore(agentId);
       await this.deps.resetVectorStore(agentId);
-    }).catch(() => undefined);
+    }).catch((error: unknown) => console.error("[background]", error));
     if (removed > 0) {
       this.emitChanged(agentId, "clear");
     }
@@ -574,7 +576,7 @@ export class MemoryPresenter {
           createdIds.push(...ids);
           this.registerMaintenanceAgent(agentId);
           this.emitChanged(agentId, "extract");
-          void this.processPendingEmbeddings(agentId).catch(() => undefined);
+          void this.processPendingEmbeddings(agentId).catch((error: unknown) => console.error("[background]", error));
           this.scheduleConsolidation(agentId);
         }
       } catch (error) {
@@ -930,7 +932,7 @@ export class MemoryPresenter {
     }
     const timer = setTimeout(() => {
       this.consolidationTimers.delete(agentId);
-      void this.runConsolidationPass(agentId).catch(() => undefined);
+      void this.runConsolidationPass(agentId).catch((error: unknown) => console.error("[background]", error));
     }, CONSOLIDATION_IDLE_MS);
     this.consolidationTimers.set(agentId, timer);
   }
@@ -1139,7 +1141,7 @@ export class MemoryPresenter {
 
     if (reflectionIds.length > 0) {
       this.emitChanged(agentId, "extract");
-      void this.processPendingEmbeddings(agentId).catch(() => undefined);
+      void this.processPendingEmbeddings(agentId).catch((error: unknown) => console.error("[background]", error));
     }
 
     return {
@@ -1230,7 +1232,7 @@ export class MemoryPresenter {
         }
 
         this.emitChanged(agentId, "persona-evolve");
-        void this.processPendingEmbeddings(agentId).catch(() => undefined);
+        void this.processPendingEmbeddings(agentId).catch((error: unknown) => console.error("[background]", error));
 
         return {
           draftId,
@@ -1360,7 +1362,7 @@ export class MemoryPresenter {
     for (const agentId of this.maintenanceAgents) {
       void this.canContinueAgentMemoryTask(agentId).then((ok) => {
         if (ok) {
-          void this.runConsolidationPass(agentId).catch(() => undefined);
+          void this.runConsolidationPass(agentId).catch((error: unknown) => console.error("[background]", error));
         }
       });
     }
@@ -1436,7 +1438,7 @@ export class MemoryPresenter {
     for (const pending of this.vectorStores.values()) {
       const store = await pending.catch(() => null);
       if (store) {
-        await store.close().catch(() => undefined);
+        await store.close().catch((error: unknown) => console.error("[background]", error));
       }
     }
     this.vectorStores.clear();
@@ -1458,7 +1460,7 @@ export class MemoryPresenter {
     this.vectorStoreIdentities.delete(agentId);
     const store = await pending.catch(() => null);
     if (store) {
-      await store.close().catch(() => undefined);
+      await store.close().catch((error: unknown) => console.error("[background]", error));
     }
   }
 

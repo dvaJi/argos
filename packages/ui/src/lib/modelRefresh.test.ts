@@ -45,6 +45,9 @@ const model = (id: string) => ({ id, name: id, group: "default" });
 
 describe("refreshProviderModels", () => {
   it("reads the daemon's current catalog even when the store's client just cached one", async () => {
+    // Deliberate fresh-module import: the test asserts store state under
+    // this module's own client wiring, not the file-level shared stub.
+    // oxlint-disable-next-line landmines/no-cold-import-in-test -- module-state reset pattern
     const { modelStore, refreshProviderModels } = await import("#/stores/modelStore");
     const storeClient = shared.storeClient!;
 

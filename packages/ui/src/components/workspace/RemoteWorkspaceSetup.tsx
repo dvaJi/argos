@@ -164,7 +164,7 @@ export function RemoteWorkspaceSetup({
     void deviceClient
       .getAppVersion()
       .then(setClientVersion)
-      .catch(() => {});
+      .catch((error: unknown) => console.error("[background]", error));
   }, []);
 
   const copyCommand = (command: string) => {

@@ -166,7 +166,7 @@ const SkillEditorForm = function SkillEditorForm({ skill, onSaved, onClose }: Sk
         }
         setEditContent(parseSkillContent(content));
       })
-      .catch(() => {});
+      .catch((error: unknown) => console.error("[background]", error));
     void loadSkillRuntime(name).then(() => {
       if (loadRequestId.current !== rid) {
         return;

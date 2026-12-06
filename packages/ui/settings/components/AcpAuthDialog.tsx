@@ -184,7 +184,7 @@ export default function AcpAuthDialog({
       // Covers both a running flow and a start that is still setting up its
       // connection — an orphaned pending start would launch an invisible
       // terminal login later and block the agent.
-      void providerClient.cancelAcpAuth(agentId).catch(() => undefined);
+      void providerClient.cancelAcpAuth(agentId).catch((error: unknown) => console.error("[background]", error));
     }
     onOpenChange(nextOpen);
   };
@@ -365,7 +365,9 @@ export default function AcpAuthDialog({
             <Button
               variant="outline"
               onClick={() => {
-                void providerClient.cancelAcpAuth(agentId).catch(() => undefined);
+                void providerClient
+                  .cancelAcpAuth(agentId)
+                  .catch((error: unknown) => console.error("[background]", error));
               }}
             >
               Cancel

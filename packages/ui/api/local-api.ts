@@ -35,7 +35,7 @@ function getPreloadLocalApi(): LocalApi | undefined {
 
 export const browserLocalApi: LocalApi = {
   copyText: (text: string) => {
-    navigator.clipboard?.writeText(text).catch(() => {});
+    navigator.clipboard?.writeText(text).catch((error: unknown) => console.error("[background]", error));
   },
   copyImage: () => {},
   readClipboardText: () => Promise.resolve(""),

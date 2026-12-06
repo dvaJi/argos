@@ -156,7 +156,7 @@ function createTerminalStore({ client }: { client: TerminalClient }) {
       tabs: prev.tabs.filter((tab) => tab.terminalId !== terminalId),
       activeTerminalId: nextActive,
     }));
-    void client.kill(terminalId).catch(() => undefined);
+    void client.kill(terminalId).catch((error: unknown) => console.error("[background]", error));
   };
 
   /** Replace an exited tab with a fresh shell session. */

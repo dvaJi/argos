@@ -78,7 +78,7 @@ ${source}
     const handleAbort = () => {
       void worker
         .terminate()
-        .catch(() => {})
+        .catch((error: unknown) => console.error("[background] worker terminate failed", error))
         .finally(() => {
           settleReject(createAbortError(name));
         });

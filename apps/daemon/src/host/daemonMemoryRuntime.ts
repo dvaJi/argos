@@ -290,7 +290,9 @@ export class DaemonMemoryRuntime {
       category: (category as never) ?? null,
       status: "pending_embedding" as AgentMemoryStatus,
     });
-    void this.presenter.processPendingEmbeddings(agentId).catch(() => undefined);
+    void this.presenter
+      .processPendingEmbeddings(agentId)
+      .catch((error: unknown) => console.error("[background]", error));
     return { id: row.id };
   }
 
@@ -334,7 +336,9 @@ export class DaemonMemoryRuntime {
     };
     const ids = this.presenter.writeMemoriesSync([candidate], { agentId });
     if (ids.length > 0) {
-      void this.presenter.processPendingEmbeddings(agentId).catch(() => undefined);
+      void this.presenter
+        .processPendingEmbeddings(agentId)
+        .catch((error: unknown) => console.error("[background]", error));
       return { action: "created", id: ids[0] };
     }
     return { action: "noop", reason: "duplicate" };

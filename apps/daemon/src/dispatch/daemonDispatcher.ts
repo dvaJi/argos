@@ -3556,7 +3556,9 @@ export function createDaemonDispatcher(
       await (runtime as any).sessionRepository.rename(input.sessionId, input.title);
       // Best-effort: mirror the title into the agent's own transcript.
       // Fire-and-forget so a slow or unresponsive agent never delays the rename.
-      void acpSessionExecutionPort?.pushAcpSessionTitle?.(input.sessionId, input.title)?.catch(() => undefined);
+      void acpSessionExecutionPort
+        ?.pushAcpSessionTitle?.(input.sessionId, input.title)
+        ?.catch((error: unknown) => console.error("[background]", error));
       return sessionsRenameRoute.output.parse({ updated: true });
     }
 
@@ -3570,7 +3572,9 @@ export function createDaemonDispatcher(
       const input = sessionsSetArchivedRoute.input.parse(rawInput);
       await (runtime as any).sessionRepository.setArchived(input.sessionId, input.archived);
       // Best-effort: mirror the archive state into the agent (capability-gated).
-      await acpSessionExecutionPort?.archiveAcpSession?.(input.sessionId, input.archived).catch(() => undefined);
+      await acpSessionExecutionPort
+        ?.archiveAcpSession?.(input.sessionId, input.archived)
+        .catch((error: unknown) => console.error("[background]", error));
       return sessionsSetArchivedRoute.output.parse({ updated: true });
     }
 

@@ -122,7 +122,7 @@ export class TurnSnapshotService {
       );
     // Snapshots are two workspace copies per turn; drop the ones that fell out
     // of the keep window (also covers turns that never settled).
-    void this.prune(input.sessionId).catch(() => undefined);
+    void this.prune(input.sessionId).catch((error: unknown) => console.error("[background]", error));
   }
 
   async endTurn(input: { sessionId: string; userMessageId: string }): Promise<void> {
@@ -145,7 +145,7 @@ export class TurnSnapshotService {
         input.sessionId,
         input.userMessageId,
       );
-    await this.prune(input.sessionId).catch(() => undefined);
+    await this.prune(input.sessionId).catch((error: unknown) => console.error("[background]", error));
   }
 
   /**

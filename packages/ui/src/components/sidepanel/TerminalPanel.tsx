@@ -86,7 +86,7 @@ function TerminalView({ tab, active, client, registerSink, onRestart }: Terminal
     }
 
     const onData = term.onData((data) => {
-      void client.sendInput(tab.terminalId, data).catch(() => undefined);
+      void client.sendInput(tab.terminalId, data).catch((error: unknown) => console.error("[background]", error));
     });
 
     return () => {
@@ -182,7 +182,9 @@ function TerminalView({ tab, active, client, registerSink, onRestart }: Terminal
         if (cols > 0 && rows > 0 && (cols !== lastCols || rows !== lastRows)) {
           lastCols = cols;
           lastRows = rows;
-          void client.resize(tab.terminalId, cols, rows).catch(() => undefined);
+          void client
+            .resize(tab.terminalId, cols, rows)
+            .catch((error: unknown) => console.error("[background]", error));
         }
       });
     });

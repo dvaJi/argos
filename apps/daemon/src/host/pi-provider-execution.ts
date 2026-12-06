@@ -308,7 +308,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
         if (this.turnSnapshots && activeTurn.userMessageId) {
           await this.turnSnapshots
             .endTurn({ sessionId, userMessageId: activeTurn.userMessageId })
-            .catch(() => undefined);
+            .catch((error: unknown) => console.error("[background]", error));
         }
         this.eventPublisher.publish("chat.stream.failed", {
           requestId,
@@ -317,7 +317,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
           failedAt: Date.now(),
           error: message,
         });
-        await this.markError(sessionId).catch(() => {});
+        await this.markError(sessionId).catch((error: unknown) => console.error("[background]", error));
       }
     })();
 
@@ -1243,7 +1243,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   }
 
   private persistSnapshotBlocks(turn: ActiveTurn): void {
-    void this.sessionRepository.updateAssistantContent(turn.messageId, turn.blocks).catch(() => {});
+    void this.sessionRepository
+      .updateAssistantContent(turn.messageId, turn.blocks)
+      .catch((error: unknown) => console.error("[background]", error));
   }
 
   private send(worker: ChildProcessWithoutNullStreams, command: PiWorkerCommand): void {

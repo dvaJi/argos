@@ -49,6 +49,7 @@ describe("appearance cache", () => {
   });
 
   it("caches the font size whenever the shared setting changes", async () => {
+    // oxlint-disable-next-line landmines/no-cold-import-in-test -- fresh store import isolates this test's settings state
     const { uiSettingsStore } = await import("#/stores/uiSettingsStore");
 
     uiSettingsStore.setState((s) => ({ ...s, fontSizeLevel: 4 }));

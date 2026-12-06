@@ -279,6 +279,6 @@ const mirrors: Array<DaemonMirrorStore<Record<string, unknown>>> = [];
 
 export function registerMirror<T extends Record<string, unknown>>(store: DaemonMirrorStore<T>): DaemonMirrorStore<T> {
   mirrors.push(unsafeCoerce<DaemonMirrorStore<Record<string, unknown>>>(store));
-  store.refresh().catch(() => {});
+  store.refresh().catch((error: unknown) => console.error("[background]", error));
   return store;
 }

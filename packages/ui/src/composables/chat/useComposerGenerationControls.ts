@@ -227,7 +227,7 @@ export function useComposerReasoning() {
           serviceTier: (s?.serviceTier as ServiceTier) ?? "standard",
         });
       })
-      .catch(() => {});
+      .catch((error: unknown) => console.error("[background]", error));
     return () => {
       cancelled = true;
     };
@@ -365,7 +365,7 @@ export function useComposerAgentMode() {
             permissionMode: state.permissionMode,
           });
         })
-        .catch(() => {});
+        .catch((error: unknown) => console.error("[background]", error));
     };
     load();
     const off = sessionClient.onUpdated((payload) => {
@@ -427,7 +427,7 @@ export function useSessionAgentMode(sessionId: string) {
             permissionMode: state.permissionMode,
           });
         })
-        .catch(() => {});
+        .catch((error: unknown) => console.error("[background]", error));
     };
     load();
     const off = sessionClient.onUpdated((payload) => {
@@ -467,7 +467,7 @@ export function useComposerPermissionMode() {
           patchSessionControls(sessionId, { permissionMode: mode as PermissionMode });
         }
       })
-      .catch(() => {});
+      .catch((error: unknown) => console.error("[background]", error));
     return () => {
       cancelled = true;
     };

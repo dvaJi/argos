@@ -43,10 +43,14 @@ const api = Object.freeze({
   // invokes are fire-and-forget (clipboard failures are not actionable in the
   // renderer), so rejections are swallowed to avoid unhandled rejections.
   copyText: (text: string) => {
-    void ipcRenderer.invoke("clipboard:write-text", text).catch(() => {});
+    void ipcRenderer
+      .invoke("clipboard:write-text", text)
+      .catch((error: unknown) => console.error("[background]", error));
   },
   copyImage: (image: string) => {
-    void ipcRenderer.invoke("clipboard:write-image", image).catch(() => {});
+    void ipcRenderer
+      .invoke("clipboard:write-image", image)
+      .catch((error: unknown) => console.error("[background]", error));
   },
   readClipboardText: () => {
     return ipcRenderer.invoke("clipboard:read-text") as Promise<string>;
@@ -557,7 +561,7 @@ function initWorkspaceConnections(): void {
   const config = readWorkspaceConfig();
   for (const ws of config.workspaces) {
     if (ws.mode === "remote" && ws.id !== config.activeWorkspaceId) {
-      connectToRemoteWorkspace(ws).catch(() => {});
+      connectToRemoteWorkspace(ws).catch((error: unknown) => console.error("[background]", error));
     }
   }
   void applyActiveWorkspace(config);
@@ -677,7 +681,7 @@ function buildWorkspaceApi() {
       notifyWorkspaceConfigChanged();
 
       if (newEntry.mode === "remote") {
-        connectToRemoteWorkspace(newEntry).catch(() => {});
+        connectToRemoteWorkspace(newEntry).catch((error: unknown) => console.error("[background]", error));
       }
 
       return newEntry;

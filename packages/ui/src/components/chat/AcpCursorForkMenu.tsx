@@ -53,7 +53,7 @@ const AcpCursorForkMenu: FC<{ sessionId: string; turnActive?: boolean }> = ({ se
           setCursors(list.filter((cursor) => cursor.forkable));
         }
       })
-      .catch(() => {});
+      .catch((error: unknown) => console.error("[background]", error));
     return () => {
       mountedRef.current = false;
     };

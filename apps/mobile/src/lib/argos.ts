@@ -199,7 +199,9 @@ export class ArgosClient {
       }
     });
     socket.addOnOpenedListener(() => {
-      socket.send(JSON.stringify({ type: "subscribe", events: this.subscribedEvents })).catch(() => {});
+      socket
+        .send(JSON.stringify({ type: "subscribe", events: this.subscribedEvents }))
+        .catch((error: unknown) => console.error("[background]", error));
     });
     socket.addOnClosedListener(() => {
       if (this.socket !== socket) {

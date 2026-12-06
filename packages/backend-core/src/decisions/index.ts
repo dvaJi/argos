@@ -162,7 +162,7 @@ export const createOpenRouterDecisionsClient = (
         clearTimeout(bodyTimer);
       }
       // Abandoned bodies (timeout path) must not hold the stream open.
-      void response.body?.cancel().catch(() => {});
+      void response.body?.cancel().catch((error: unknown) => console.error("[background]", error));
     }
   };
 

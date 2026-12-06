@@ -496,7 +496,8 @@ export class WebSocketBridge implements ArgosBridge {
     );
 
     this.reconnectTimer = setTimeout(() => {
-      this.connect().catch(() => {
+      this.connect().catch((error: unknown) => {
+        console.warn("[websocket-bridge] reconnect attempt failed; will retry via onclose", error);
         // will retry via onclose
       });
     }, delay);
@@ -516,7 +517,8 @@ export class WebSocketBridge implements ArgosBridge {
     this.probeTimer = setTimeout(() => {
       this.probeTimer = null;
       this.probing = false;
-      this.connect().catch(() => {
+      this.connect().catch((error: unknown) => {
+        console.warn("[websocket-bridge] reconnect attempt failed; will retry via onclose", error);
         // will retry via onclose
       });
     }, this.maxReconnectDelayMs);
