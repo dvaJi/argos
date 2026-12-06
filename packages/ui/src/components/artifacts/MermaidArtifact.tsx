@@ -12,6 +12,7 @@ interface MermaidArtifactProps {
 }
 
 // mermaid is heavy — keep it out of the main bundle and load it on first render.
+// oxlint-disable-next-line typescript/consistent-type-imports -- types the lazily imported heavy dependency; a top-level type import would defeat the lazy load
 type MermaidAPI = (typeof import("mermaid"))["default"];
 let mermaidModulePromise: Promise<MermaidAPI> | null = null;
 const loadMermaid = () => {

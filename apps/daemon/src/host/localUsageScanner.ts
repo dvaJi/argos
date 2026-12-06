@@ -66,6 +66,7 @@ function readSqliteRows(dbPath: string, sql: string): Array<Record<string, unkno
     // Dynamic import keeps this out of the hot path and avoids a hard dep when
     // no SQLite source is present.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
+    // oxlint-disable-next-line typescript/consistent-type-imports -- types the lazy require; bun:sqlite namespace typing
     const { Database } = require("bun:sqlite") as typeof import("bun:sqlite");
     const db = new Database(dbPath, { readonly: true });
     try {

@@ -1,5 +1,5 @@
 import type { ProviderBatchUpdate, ProviderChange } from "@argos/shared/provider-operations";
-import type { LLM_PROVIDER } from "@argos/shared/presenter";
+import type { IConfigPresenter, LLM_PROVIDER } from "@argos/shared/presenter";
 import type { BaseLLMProvider } from "../baseProvider";
 import { GithubCopilotProvider } from "../providers/githubCopilotProvider";
 import { OllamaProvider } from "../providers/ollamaProvider";
@@ -11,7 +11,7 @@ import type { ProviderMcpRuntimePort } from "../runtimePorts";
 import { resolveAiSdkProviderDefinition } from "@argos/backend-core/provider/registry";
 
 interface ProviderInstanceManagerOptions {
-  configPresenter: import("@argos/shared/presenter").IConfigPresenter;
+  configPresenter: IConfigPresenter;
   activeStreams: Map<string, StreamState>;
   rateLimitManager: RateLimitManager;
   getCurrentProviderId: () => string | null;

@@ -16,7 +16,7 @@ import {
 import type { McpHostPorts } from "@argos/mcp-runtime";
 import { BuiltinKnowledgeServer } from "@argos/backend-core";
 import type { IEventPublisher } from "@argos/backend-core";
-import type { McpElicitationDecision, McpElicitationRequestPayload } from "@argos/shared/presenter";
+import type { McpElicitationDecision, McpElicitationRequestPayload, QueryResult } from "@argos/shared/presenter";
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { DaemonConfigPresenter } from "./daemonConfigPresenter";
 import type { ToolchainService } from "./toolchains/service";
@@ -53,7 +53,7 @@ export function pickSamplingModelId(provider: SamplingProvider): string | null {
 }
 
 export interface DaemonKnowledgePort {
-  similarityQuery(id: string, key: string): Promise<Array<import("@argos/shared/presenter").QueryResult>>;
+  similarityQuery(id: string, key: string): Promise<Array<QueryResult>>;
 }
 
 type StoredToolPolicy = {

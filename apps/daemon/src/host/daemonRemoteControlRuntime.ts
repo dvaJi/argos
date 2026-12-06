@@ -5,7 +5,12 @@ import type {
   RemoteConfigPort,
   RemoteModelGroupInfo,
 } from "@argos/remote-control-runtime";
-import type { CreateSessionInput, SendMessageInput, SessionWithState } from "@argos/shared/types/agent-interface";
+import type {
+  ChatMessageRecord,
+  CreateSessionInput,
+  SendMessageInput,
+  SessionWithState,
+} from "@argos/shared/types/agent-interface";
 import type { SearchResult } from "@argos/shared/types/core/search";
 
 type ProviderExecutionWithGeneration = {
@@ -25,8 +30,8 @@ type SessionRepositoryLike = {
   get(sessionId: string): Promise<SessionWithState | null>;
   list(filters?: { agentId?: string; includeSubagents?: boolean }): Promise<Array<SessionWithState>>;
   rename(sessionId: string, title: string): Promise<void>;
-  listMessages(sessionId: string): Promise<Array<import("@argos/shared/types/agent-interface").ChatMessageRecord>>;
-  getMessage(messageId: string): Promise<import("@argos/shared/types/agent-interface").ChatMessageRecord | null>;
+  listMessages(sessionId: string): Promise<Array<ChatMessageRecord>>;
+  getMessage(messageId: string): Promise<ChatMessageRecord | null>;
   setProviderModel(sessionId: string, providerId: string, modelId: string): Promise<void>;
   getSearchResults(messageId: string, searchId?: string): Promise<Array<SearchResult>>;
 };

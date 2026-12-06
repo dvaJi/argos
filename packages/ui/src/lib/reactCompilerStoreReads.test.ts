@@ -96,7 +96,7 @@ describe("React Compiler store reads", () => {
       }
     }
     expect([...new Set(violations)]).toEqual([]);
-  }, 120_000);
+  });
 
   it("recomputes pending tool interactions on every stream snapshot", async () => {
     // Streaming snapshots mutate the message cache without a messageStore
@@ -113,5 +113,5 @@ describe("React Compiler store reads", () => {
     expect(call).toBeGreaterThan(-1);
     const guard = code.slice(code.lastIndexOf("if (", call), call);
     expect(guard).toContain("streamState.streamRevision");
-  }, 60_000);
+  });
 });

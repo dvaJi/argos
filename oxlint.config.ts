@@ -88,6 +88,23 @@ export default defineConfig({
         "shadcn/require-static-classes": "off",
       },
     },
+    {
+      // Ambient declarations legitimately reference types via import().
+      files: ["**/*.d.ts"],
+      rules: {
+        "typescript/consistent-type-imports": "off",
+      },
+    },
+    {
+      // D10: mock stubs legitimately coerce to typed interfaces (chained
+      // casts stay banned in product code). vitest's importOriginal<T =
+      // typeof import(...)>() idiom also needs import() type annotations.
+      files: ["**/*.{test,spec}.{ts,tsx}", "**/test/**"],
+      rules: {
+        "quality/no-chained-type-assertions": "off",
+        "typescript/consistent-type-imports": "off",
+      },
+    },
   ],
   rules: {
     // === Adoption debts: enabled rule-by-rule in later phases ===
@@ -102,10 +119,10 @@ export default defineConfig({
     "@typescript-eslint/no-import-type-side-effects": "off",
     "@typescript-eslint/no-require-imports": "off",
     // Phase 2 debt (40 findings, not autofixable): `import("m").Type`
-    // annotations, largely in ambient `*.d.ts` presenters where top-level
-    // imports would change declaration semantics. Revisit as its own
-    // decision before enabling.
-    "typescript/consistent-type-imports": "off",
+    // annotations. Enabled with `**/*.d.ts` exempt (ambient declarations);
+    // source-file findings converted to top-level type imports.
+    "typescript/consistent-type-imports": "error",
+    "landmines/no-cold-import-in-test": "error",
     "array-callback-return": "off",
     eqeqeq: "off",
     "import/export": "off",
@@ -162,11 +179,12 @@ export default defineConfig({
     "landmines/no-fixed-sleep": "error",
     "landmines/no-unsignaled-poll": "error",
     "landmines/no-shared-signal": "error",
-    // === Phase 4 ratchet backlog (counts from the 2026-12-04 sweep; only go down) ===
+    "landmines/no-flake-masking": "error",
+    // === Phase 4 ratchet backlog (armed rules surface their counts when the
+    // D9 test-dir ignore re-lands; only go down) ===
     "landmines/no-silent-catch": "off", // 44 (3 sites already fixed)
     "landmines/no-cold-import-in-test": "off", // 38 (co-located test files)
-    "landmines/no-flake-masking": "off", // 2 (Playwright CI retries)
-    "landmines/no-test-doubles": "off", // 84 — D10: mock policy unchanged
+    "landmines/no-test-doubles": "off", // 84 - D10: mock policy unchanged
 
     // === Phase 3 ratchet backlog (counts from the 2026-12-04 sweep; only go down) ===
     "shadcn/no-arbitrary-values": "off", // 509

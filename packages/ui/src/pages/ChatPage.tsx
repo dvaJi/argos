@@ -33,6 +33,7 @@ import { useTurnUndo } from "#/composables/chat/useTurnUndo";
 import { createChatClient } from "../../api/ChatClient";
 import { useUiSettingsStore } from "#/stores/uiSettingsStore";
 import { sessionStore, fetchSessions, selectSession, applyRestoredSession } from "#/stores/ui/session";
+import type { UIActiveSessionSummary } from "#/stores/ui/session";
 import { resumeThreadOnSend } from "#/stores/ui/threadSidebar";
 import { useMessageStore, addOptimisticUserMessage } from "#/stores/ui/message";
 import { agentPlanStore } from "#/stores/ui/agentPlan";
@@ -251,7 +252,7 @@ function useChatPageLifecycle(input: {
 }
 /** Model selection for the active session, if fully specified. */
 function resolveActiveModelSelection(
-  activeSession: import("#/stores/ui/session").UIActiveSessionSummary | null,
+  activeSession: UIActiveSessionSummary | null,
 ): { providerId: string; modelId: string } | null {
   const s = activeSession;
   if (!s?.providerId || !s?.modelId) {
@@ -274,9 +275,8 @@ function ChatPage({ sessionId }: ChatPageProps) {
   const connectionState = useRuntimeConnectionState();
   const isDaemonConnected = connectionState.connected;
 
-  const activeSession = (sessionState.activeSessionSummary ?? sessionState.bootstrapActiveSession) as
-    | import("#/stores/ui/session").UIActiveSessionSummary
-    | null;
+  const activeSession = (sessionState.activeSessionSummary ??
+    sessionState.bootstrapActiveSession) as UIActiveSessionSummary | null;
   const messageSearchRootRef = useRef<HTMLDivElement>(null);
   const bottomScrollAnchorRef = useRef<HTMLDivElement>(null);
   const planFloatLayerRef = useRef<HTMLDivElement>(null);
@@ -800,7 +800,7 @@ function buildUsage(metadata: MessageMetadata): DisplayMessageUsage {
 type DisplayMessageContext = {
   messageStore: ReturnType<typeof useMessageStore>;
   modelStore: ReturnType<typeof useModelStore>;
-  activeSession: import("#/stores/ui/session").UIActiveSessionSummary | null;
+  activeSession: UIActiveSessionSummary | null;
   sessionId: string;
 };
 function toDisplayMessage(record: ChatMessageRecord, ctx: DisplayMessageContext): DisplayMessage {
@@ -1210,7 +1210,7 @@ function useChatDisplayMessages(input: {
   streamState: typeof streamStateStore.state;
   messageStore: ReturnType<typeof useMessageStore>;
   modelStore: ReturnType<typeof useModelStore>;
-  activeSession: import("#/stores/ui/session").UIActiveSessionSummary | null;
+  activeSession: UIActiveSessionSummary | null;
   sessionId: string;
   hasInlineStreamingTarget: boolean;
   ephemeralRateLimitBlock: DisplayAssistantMessageBlock | null;
@@ -1269,7 +1269,7 @@ function useChatDisplayMessages(input: {
 /** All chat page mutations: submit/queue/steer, tool interactions, message ops, pending-input ops. */
 function useChatActions(input: {
   sessionId: string;
-  activeSession: import("#/stores/ui/session").UIActiveSessionSummary | null;
+  activeSession: UIActiveSessionSummary | null;
   isGenerating: boolean;
   isReadOnlySession: boolean;
   isAcpWorkdirMissing: boolean;

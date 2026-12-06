@@ -1,7 +1,8 @@
 import React from "react";
 import { Icon } from "@iconify/react";
+import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
 interface MessageBlockAudioProps {
-  block: import("#/components/chat/messageListItems").DisplayAssistantMessageBlock;
+  block: DisplayAssistantMessageBlock;
   messageId?: string;
   threadId?: string;
 }

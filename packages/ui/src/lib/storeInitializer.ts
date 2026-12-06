@@ -8,6 +8,7 @@ import { initWorkspaceStore } from "#/stores/ui/workspace";
 
 // Lazy router import: breaks the circular dependency
 // (storeInitializer → router → routeTree → routes → storeInitializer).
+// oxlint-disable-next-line typescript/consistent-type-imports -- typeof import pairs with the lazy runtime import that breaks the router circular dependency
 let routerInstance: (typeof import("#/router"))["router"] | null = null;
 const getRouter = async () => {
   if (!routerInstance) {
