@@ -910,7 +910,7 @@ export class AcpContentMapper {
           name: state.toolName,
           params: finalArgs,
         },
-        ...(state.rawContents?.length ? { raw_contents: state.rawContents } : {}),
+        ...(state.rawContents?.length && { raw_contents: state.rawContents }),
       }),
     );
     this.toolCallStates.delete(this.getToolCallStateKey(state.sessionId, toolCallId));

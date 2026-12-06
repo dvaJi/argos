@@ -267,9 +267,9 @@ export async function extractToolCallImagePreviews(
     }
     previews.push({
       id: `${input.source}-${previews.length + 1}`,
-      ...(data ? { data } : {}),
+      ...(data && { data }),
       mimeType: data ? inferMimeType(data, input.mimeType) : input.mimeType,
-      ...(input.title ? { title: input.title } : {}),
+      ...(input.title && { title: input.title }),
       source: input.source,
     });
   }

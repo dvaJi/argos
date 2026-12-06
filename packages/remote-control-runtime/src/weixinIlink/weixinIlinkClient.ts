@@ -264,7 +264,7 @@ const fetchGetJson = async <T>(baseUrl: string, endpoint: string, timeoutMs?: nu
   return await withTimeout(timeoutMs, async (signal) => {
     const response = await fetch(new URL(endpoint, ensureTrailingSlash(baseUrl)).toString(), {
       method: "GET",
-      ...(signal ? { signal } : {}),
+      ...(signal && { signal }),
     });
 
     if (!response.ok) {
@@ -289,15 +289,13 @@ const fetchPostJson = async <T>(params: {
       headers: {
         "Content-Type": "application/json",
         AuthorizationType: "ilink_bot_token",
-        ...(params.token?.trim()
-          ? {
-              Authorization: `Bearer ${params.token.trim()}`,
-            }
-          : {}),
         "X-WECHAT-UIN": buildRandomWechatUin(),
+        ...(params.token?.trim() && {
+          Authorization: `Bearer ${params.token.trim()}`,
+        }),
       },
       body: payload,
-      ...(signal ? { signal } : {}),
+      ...(signal && { signal }),
     });
 
     if (!response.ok) {
@@ -492,11 +490,7 @@ export class WeixinIlinkClient {
               },
             },
           ],
-          ...(params.contextToken?.trim()
-            ? {
-                context_token: params.contextToken.trim(),
-              }
-            : {}),
+          ...(params.contextToken?.trim() && { context_token: params.contextToken.trim() }),
         },
       },
     });
@@ -573,11 +567,7 @@ export class WeixinIlinkClient {
                 },
               },
             ],
-            ...(params.contextToken?.trim()
-              ? {
-                  context_token: params.contextToken.trim(),
-                }
-              : {}),
+            ...(params.contextToken?.trim() && { context_token: params.contextToken.trim() }),
           },
         },
       });
@@ -595,7 +585,7 @@ export class WeixinIlinkClient {
             "Content-Type": "application/octet-stream",
           },
           body: Uint8Array.from(params.content),
-          ...(signal ? { signal } : {}),
+          ...(signal && { signal }),
         },
       );
 
@@ -623,11 +613,7 @@ export class WeixinIlinkClient {
       timeoutMs: WEIXIN_ILINK_REQUEST_TIMEOUT_MS,
       body: {
         ilink_user_id: params.ilinkUserId,
-        ...(params.contextToken?.trim()
-          ? {
-              context_token: params.contextToken.trim(),
-            }
-          : {}),
+        ...(params.contextToken?.trim() && { context_token: params.contextToken.trim() }),
       },
     });
 

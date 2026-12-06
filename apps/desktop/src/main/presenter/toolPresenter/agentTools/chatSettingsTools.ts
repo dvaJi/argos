@@ -158,7 +158,7 @@ const buildError = (errorCode: ApplyError["errorCode"], message: string, details
   ok: false,
   errorCode,
   message,
-  ...(details ? { details } : {}),
+  ...(details !== undefined && details !== null && { details }),
 });
 
 export class ChatSettingsToolHandler {

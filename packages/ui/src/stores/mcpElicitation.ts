@@ -149,7 +149,7 @@ const submitDecision = async (action: McpElicitationDecision["action"]) => {
     await mcpClient.submitElicitationDecision({
       requestId: request.requestId,
       action,
-      ...(action === "accept" ? { content: buildContent() } : {}),
+      ...(action === "accept" && { content: buildContent() }),
     });
     removeRequest(request.requestId);
   } catch (error) {

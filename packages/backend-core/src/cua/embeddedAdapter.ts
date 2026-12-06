@@ -643,13 +643,8 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
     }
     safetyHooks.updateLaunchContext({
       endpoint,
-      ...(daemonPid ? { daemonPid: daemonPid.toString() } : {}),
-      ...(identity
-        ? {
-            endpointDevice: identity.device.toString(),
-            endpointInode: identity.inode.toString(),
-          }
-        : {}),
+      ...(daemonPid && { daemonPid: daemonPid.toString() }),
+      ...(identity && { endpointDevice: identity.device.toString(), endpointInode: identity.inode.toString() }),
     });
   }
 
@@ -671,7 +666,7 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
     const cuaLog = process.env[CUA_LOG_ENV];
     return {
       ...createMinimalProcessEnvironment(process.env, this.options.platform),
-      ...(cuaLog !== undefined ? { [CUA_LOG_ENV]: cuaLog } : {}),
+      ...(cuaLog !== undefined && { [CUA_LOG_ENV]: cuaLog }),
       ...this.environment,
     };
   }
@@ -679,7 +674,7 @@ export class CuaEmbeddedRuntimeAdapter implements PluginRuntimeAdapterInstance {
   private createProxyEnvironment(): Record<string, string> {
     const cuaLog = process.env[CUA_LOG_ENV];
     return {
-      ...(cuaLog !== undefined ? { [CUA_LOG_ENV]: cuaLog } : {}),
+      ...(cuaLog !== undefined && { [CUA_LOG_ENV]: cuaLog }),
       ...this.environment,
     };
   }

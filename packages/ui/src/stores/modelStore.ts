@@ -1275,7 +1275,7 @@ export const initialize = async () => {
     modelStore.setState((prev) => ({
       ...prev,
       isInitializing: false,
-      ...(prev.initialized ? {} : { initializationPromise: null }),
+      ...(!prev.initialized && { initializationPromise: null }),
     }));
   }
 };

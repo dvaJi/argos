@@ -162,14 +162,14 @@ export class NewSessionManager {
 
     const updated: InternalSessionRecord = {
       ...current,
-      ...(fields.title !== undefined ? { title: fields.title } : {}),
-      ...(fields.projectDir !== undefined ? { projectDir: fields.projectDir } : {}),
-      ...(fields.isPinned !== undefined ? { isPinned: fields.isPinned } : {}),
-      ...(fields.isDraft !== undefined ? { isDraft: fields.isDraft } : {}),
-      ...(fields.sessionKind !== undefined ? { sessionKind: fields.sessionKind } : {}),
-      ...(fields.parentSessionId !== undefined ? { parentSessionId: fields.parentSessionId } : {}),
-      ...(fields.subagentEnabled !== undefined ? { subagentEnabled: fields.subagentEnabled } : {}),
-      ...(fields.subagentMeta !== undefined ? { subagentMeta: fields.subagentMeta } : {}),
+      ...(fields.title !== undefined && { title: fields.title }),
+      ...(fields.projectDir !== undefined && { projectDir: fields.projectDir }),
+      ...(fields.isPinned !== undefined && { isPinned: fields.isPinned }),
+      ...(fields.isDraft !== undefined && { isDraft: fields.isDraft }),
+      ...(fields.sessionKind !== undefined && { sessionKind: fields.sessionKind }),
+      ...(fields.parentSessionId !== undefined && { parentSessionId: fields.parentSessionId }),
+      ...(fields.subagentEnabled !== undefined && { subagentEnabled: fields.subagentEnabled }),
+      ...(fields.subagentMeta !== undefined && { subagentMeta: fields.subagentMeta }),
       updatedAt: Date.now(),
     };
     this.sessions.set(id, updated);

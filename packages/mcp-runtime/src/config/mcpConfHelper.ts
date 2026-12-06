@@ -57,52 +57,48 @@ function isLinux(): boolean {
 // Platform-specific MCP server configurations
 const PLATFORM_SPECIFIC_SERVERS: Record<string, Omit<MCPServerConfig, "enabled">> = {
   // macOS specific services
-  ...(isMacOS()
-    ? {
-        "argos/apple-server": {
-          args: [],
-          descriptions: "Argos built-in Apple system integration service (macOS only)",
-          icons: "🍎",
-          autoApprove: ["all"],
-          type: "inmemory" as MCPServerType,
-          command: "argos/apple-server",
-          env: {},
-          disable: false,
-        },
-      }
-    : {}),
+  ...(isMacOS() && {
+    "argos/apple-server": {
+      args: [],
+      descriptions: "Argos built-in Apple system integration service (macOS only)",
+      icons: "🍎",
+      autoApprove: ["all"],
+      type: "inmemory" as MCPServerType,
+      command: "argos/apple-server",
+      env: {},
+      disable: false,
+    },
+  }),
 
   // Windows specific services (reserved)
-  ...(isWindows()
-    ? {
-        // 'argos-inmemory/windows-server': {
-        //   args: [],
-        //   descriptions: 'Argos built-in Windows system integration service (Windows only)',
-        //   icons: '🪟',
-        //   autoApprove: ['all'],
-        //   type: 'inmemory' as MCPServerType,
-        //   command: 'argos-inmemory/windows-server',
-        //   env: {},
-        //   disable: false
-        // }
-      }
-    : {}),
+  ...(isWindows() &&
+    {
+      // 'argos-inmemory/windows-server': {
+      //   args: [],
+      //   descriptions: 'Argos built-in Windows system integration service (Windows only)',
+      //   icons: '🪟',
+      //   autoApprove: ['all'],
+      //   type: 'inmemory' as MCPServerType,
+      //   command: 'argos-inmemory/windows-server',
+      //   env: {},
+      //   disable: false
+      // }
+    }),
 
   // Linux specific services (reserved)
-  ...(isLinux()
-    ? {
-        // 'argos-inmemory/linux-server': {
-        //   args: [],
-        //   descriptions: 'Argos built-in Linux system integration service (Linux only)',
-        //   icons: '🐧',
-        //   autoApprove: ['all'],
-        //   type: 'inmemory' as MCPServerType,
-        //   command: 'argos-inmemory/linux-server',
-        //   env: {},
-        //   disable: false
-        // }
-      }
-    : {}),
+  ...(isLinux() &&
+    {
+      // 'argos-inmemory/linux-server': {
+      //   args: [],
+      //   descriptions: 'Argos built-in Linux system integration service (Linux only)',
+      //   icons: '🐧',
+      //   autoApprove: ['all'],
+      //   type: 'inmemory' as MCPServerType,
+      //   command: 'argos-inmemory/linux-server',
+      //   env: {},
+      //   disable: false
+      // }
+    }),
 };
 
 // Extract inmemory type services as constants

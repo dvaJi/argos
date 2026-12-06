@@ -143,12 +143,12 @@ const supportsVerbosityControls = (portrait: ReasoningPortrait | undefined | nul
 
 const clonePortrait = (portrait: ReasoningPortrait): ReasoningPortrait => ({
   ...portrait,
-  ...(portrait.budget ? { budget: { ...portrait.budget } } : {}),
-  ...(portrait.effortOptions ? { effortOptions: [...portrait.effortOptions] } : {}),
-  ...(portrait.verbosityOptions ? { verbosityOptions: [...portrait.verbosityOptions] } : {}),
-  ...(portrait.levelOptions ? { levelOptions: [...portrait.levelOptions] } : {}),
-  ...(portrait.continuation ? { continuation: [...portrait.continuation] } : {}),
-  ...(portrait.notes ? { notes: [...portrait.notes] } : {}),
+  ...(portrait.budget && { budget: { ...portrait.budget } }),
+  ...(portrait.effortOptions && { effortOptions: [...portrait.effortOptions] }),
+  ...(portrait.verbosityOptions && { verbosityOptions: [...portrait.verbosityOptions] }),
+  ...(portrait.levelOptions && { levelOptions: [...portrait.levelOptions] }),
+  ...(portrait.continuation && { continuation: [...portrait.continuation] }),
+  ...(portrait.notes && { notes: [...portrait.notes] }),
 });
 
 const mergeReasoningPortraits = (
@@ -564,12 +564,10 @@ export class ModelCapabilities {
         mode: "effort",
         effort: "medium",
         effortOptions: [...DEFAULT_REASONING_EFFORT_OPTIONS],
-        ...(matchesModelFamily(normalizedModelId, OPENAI_VERBOSITY_MODEL_FAMILIES)
-          ? {
-              verbosity: "medium" as const,
-              verbosityOptions: [...DEFAULT_VERBOSITY_OPTIONS],
-            }
-          : {}),
+        ...(matchesModelFamily(normalizedModelId, OPENAI_VERBOSITY_MODEL_FAMILIES) && {
+          verbosity: "medium" as const,
+          verbosityOptions: [...DEFAULT_VERBOSITY_OPTIONS],
+        }),
       };
     }
 

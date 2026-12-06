@@ -249,7 +249,7 @@ export const parseCuaRuntimeIntegrityDescriptor = (
       catalogPath,
       files,
       executablePaths,
-      ...(macos ? { macos } : {}),
+      ...(macos && { macos }),
     });
   } catch (error) {
     throw new Error(

@@ -524,7 +524,7 @@ export class RemoteCommandRouter {
           ? "Reply with your answer in your next message."
           : this.describeInteractionResponse(interaction, response),
       ],
-      ...(result.execution ? { conversation: result.execution } : {}),
+      ...(result.execution && { conversation: result.execution }),
     };
   }
 
@@ -764,7 +764,7 @@ export class RemoteCommandRouter {
     return {
       type: "sendMessage",
       text: prompt.text,
-      ...(prompt.replyMarkup ? { replyMarkup: prompt.replyMarkup } : {}),
+      ...(prompt.replyMarkup && { replyMarkup: prompt.replyMarkup }),
     };
   }
 

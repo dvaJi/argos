@@ -162,7 +162,7 @@ export class AcpMessageFormatter {
             type: "image",
             data: item.data,
             mimeType: item.mimeType,
-            ...(item.uri ? { uri: item.uri } : {}),
+            ...(item.uri && { uri: item.uri }),
           };
         }
         return item.uri
@@ -180,7 +180,7 @@ export class AcpMessageFormatter {
             resource: {
               uri: item.uri,
               text: item.text,
-              ...(item.mimeType ? { mimeType: item.mimeType } : {}),
+              ...(item.mimeType && { mimeType: item.mimeType }),
             },
           };
         }
@@ -190,7 +190,7 @@ export class AcpMessageFormatter {
           type: "resource_link",
           uri: item.uri,
           name: item.name ?? item.uri,
-          ...(item.mimeType ? { mimeType: item.mimeType } : {}),
+          ...(item.mimeType && { mimeType: item.mimeType }),
         };
     }
   }
@@ -233,7 +233,7 @@ export class AcpMessageFormatter {
           data,
           mimeType,
           name: file.name,
-          ...(file.path ? { uri: file.path } : {}),
+          ...(file.path && { uri: file.path }),
         });
         return;
       }
@@ -251,7 +251,7 @@ export class AcpMessageFormatter {
         type: "resource_link",
         uri: file.path || file.name || "unknown",
         name: file.name,
-        ...(typeof mimeType === "string" ? { mimeType } : {}),
+        ...(typeof mimeType === "string" && { mimeType }),
       });
     });
 

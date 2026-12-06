@@ -526,14 +526,12 @@ const toggleServer = async (serverName: string) => {
     const message = error instanceof Error ? error.message : String(error);
     mcpStore.setState((s) => ({
       ...s,
-      ...(persisted
-        ? {}
-        : {
-            config: {
-              ...s.config,
-              mcpServers: { ...s.config.mcpServers, [serverName]: previousConfig },
-            },
-          }),
+      ...(!persisted && {
+        config: {
+          ...s.config,
+          mcpServers: { ...s.config.mcpServers, [serverName]: previousConfig },
+        },
+      }),
       serverStatuses: persisted && nextEnabled ? { ...s.serverStatuses, [serverName]: false } : s.serverStatuses,
       serverErrors: { ...s.serverErrors, [serverName]: message },
       serverLoadingStates: { ...s.serverLoadingStates, [serverName]: false },

@@ -462,12 +462,7 @@ function PromptActionFields({
                     action: {
                       ...t.action,
                       agentId: value,
-                      ...(preset
-                        ? {
-                            providerId: preset.providerId,
-                            modelId: preset.modelId,
-                          }
-                        : {}),
+                      ...(preset && { providerId: preset.providerId, modelId: preset.modelId }),
                     },
                   }) as ScheduledTask,
               );

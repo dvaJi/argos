@@ -151,7 +151,6 @@ export default defineConfig({
     // down. See docs/architecture/anti-slop-lint-guardrails/tasks.md T2.x. ===
     "no-explicit-any": "off", // 510 (297 `: any` + 304 `as any` upper bounds)
     "no-non-null-assertion": "off", // 186
-    "quality/no-conditional-empty-object-spread": "off", // 192
     "quality/no-known-value-widening": "off", // 377
     "quality/no-unknown-returns": "off", // 176
     "quality/no-unsafe-dictionary-type": "off", // 648 `Record<string, unknown>` dictionaries

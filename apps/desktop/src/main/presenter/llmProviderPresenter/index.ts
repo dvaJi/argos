@@ -416,7 +416,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
               input_audio: {
                 data: normalizedAudioBase64,
                 media_type: normalizedMimeType,
-                ...(filename?.trim() ? { filename: filename.trim() } : {}),
+                ...(filename?.trim() && { filename: filename.trim() }),
               },
             },
           ],
@@ -506,7 +506,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     return {
       providerId,
       modelId,
-      ...(mergedImageOptions ? { options: mergedImageOptions } : {}),
+      ...(mergedImageOptions && { options: mergedImageOptions }),
       images,
     };
   }
@@ -586,7 +586,7 @@ export class LLMProviderPresenter implements ILlmProviderPresenter {
     return {
       providerId,
       modelId,
-      ...(mergedVideoOptions ? { options: mergedVideoOptions } : {}),
+      ...(mergedVideoOptions && { options: mergedVideoOptions }),
       videos,
     };
   }

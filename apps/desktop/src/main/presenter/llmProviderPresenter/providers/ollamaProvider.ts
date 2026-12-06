@@ -281,8 +281,8 @@ export class OllamaProvider extends BaseLLMProvider {
     return {
       ...secondary,
       ...primary,
-      ...(mergedGeneral ? { general: mergedGeneral } : {}),
-      ...(mergedVision ? { vision: mergedVision } : {}),
+      ...(mergedGeneral && { general: mergedGeneral }),
+      ...(mergedVision && { vision: mergedVision }),
     };
   }
 
@@ -447,7 +447,7 @@ export class OllamaProvider extends BaseLLMProvider {
         vision: model.vision || false,
         functionCall: model.functionCall || false,
         reasoning: model.reasoning || false,
-        ...(model.type ? { type: model.type } : {}),
+        ...(model.type && { type: model.type }),
       }));
     }
   }
@@ -574,14 +574,14 @@ export class OllamaProvider extends BaseLLMProvider {
       const parameterCount = this.findModelInfoValue(entries, "general.parameter_count");
       const quantizationVersion = this.findModelInfoValue(entries, "general.quantization_version");
       const general = {
-        ...(architecture ? { architecture } : {}),
+        ...(architecture && { architecture }),
         ...(typeof fileType === "string"
           ? { file_type: fileType }
           : typeof fileType === "number"
             ? { file_type: String(fileType) }
             : {}),
-        ...(typeof parameterCount === "number" ? { parameter_count: parameterCount } : {}),
-        ...(typeof quantizationVersion === "number" ? { quantization_version: quantizationVersion } : {}),
+        ...(typeof parameterCount === "number" && { parameter_count: parameterCount }),
+        ...(typeof quantizationVersion === "number" && { quantization_version: quantizationVersion }),
       };
       const capabilities = this.normalizeCapabilities(showResponse.capabilities);
 
@@ -594,8 +594,8 @@ export class OllamaProvider extends BaseLLMProvider {
         model_info: {
           context_length,
           embedding_length,
-          ...(visionEmbeddingLength ? { vision: { embedding_length: visionEmbeddingLength } } : {}),
-          ...(Object.keys(general).length > 0 ? { general } : {}),
+          ...(visionEmbeddingLength && { vision: { embedding_length: visionEmbeddingLength } }),
+          ...(Object.keys(general).length > 0 && { general }),
         },
         capabilities,
       };

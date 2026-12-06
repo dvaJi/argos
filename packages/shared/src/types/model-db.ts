@@ -579,9 +579,9 @@ function getReasoning(obj: unknown): ProviderModel["reasoning"] {
   const budget =
     rawBudget && (rawBudget.default !== undefined || rawBudget.min !== undefined || rawBudget.max !== undefined)
       ? {
-          ...(rawBudget.default !== undefined ? { default: rawBudget.default } : {}),
-          ...(rawBudget.min !== undefined ? { min: rawBudget.min } : {}),
-          ...(rawBudget.max !== undefined ? { max: rawBudget.max } : {}),
+          ...(rawBudget.default !== undefined && { default: rawBudget.default }),
+          ...(rawBudget.min !== undefined && { min: rawBudget.min }),
+          ...(rawBudget.max !== undefined && { max: rawBudget.max }),
         }
       : undefined;
   const effort = getEffortValue((obj as any)["effort"]);

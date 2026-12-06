@@ -603,7 +603,7 @@ export const buildRemoteRenderableBlocks = async (
         text: formatImageNoticeBlock(block, asset),
         truncated: false,
         sourceMessageId: messageId,
-        ...(asset ? { asset } : {}),
+        ...(asset && { asset }),
       });
       continue;
     }

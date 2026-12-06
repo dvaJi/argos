@@ -87,18 +87,16 @@ const discordSlashCommands = (): Array<DiscordSlashCommandDefinition> => {
   return DISCORD_REMOTE_COMMANDS.map((command) => ({
     name: command.command,
     description: command.description,
-    ...(commandsWithArgs.has(command.command)
-      ? {
-          options: [
-            {
-              type: 3 as const,
-              name: "args",
-              description: "Command arguments",
-              required: false,
-            },
-          ],
-        }
-      : {}),
+    ...(commandsWithArgs.has(command.command) && {
+      options: [
+        {
+          type: 3 as const,
+          name: "args",
+          description: "Command arguments",
+          required: false,
+        },
+      ],
+    }),
   }));
 };
 

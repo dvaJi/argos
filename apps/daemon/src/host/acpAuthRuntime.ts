@@ -273,7 +273,7 @@ export class DaemonAcpAuthRuntime {
       exitCode: payload.exitCode ?? null,
       error: payload.error ?? null,
       // The contract allows the field to be omitted, not null.
-      ...(payload.authStatus ? { authStatus: payload.authStatus } : {}),
+      ...(payload.authStatus && { authStatus: payload.authStatus }),
     });
   }
 

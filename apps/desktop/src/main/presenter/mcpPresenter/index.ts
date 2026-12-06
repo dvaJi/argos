@@ -563,7 +563,7 @@ export class McpPresenter implements IMCPPresenter {
       content: formattedContent,
       rawData: {
         ...toolCallResult,
-        ...(imagePreviews.length > 0 ? { imagePreviews } : {}),
+        ...(imagePreviews.length > 0 && { imagePreviews }),
       },
     };
   }

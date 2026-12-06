@@ -1307,13 +1307,11 @@ export class ProviderImportService {
     const provider: LLM_PROVIDER = current
       ? {
           ...current,
-          ...(mapping.targetKind === "custom"
-            ? {
-                name: rawProvider.name,
-                apiType: mapping.targetApiType,
-                custom: true,
-              }
-            : {}),
+          ...(mapping.targetKind === "custom" && {
+            name: rawProvider.name,
+            apiType: mapping.targetApiType,
+            custom: true,
+          }),
           apiKey: rawProvider.apiKey,
           baseUrl: mapping.importMode === "credentials_only" ? current.baseUrl : rawProvider.baseUrl || current.baseUrl,
           enable: true,
@@ -1421,7 +1419,7 @@ export class ProviderImportService {
             apiType: planned.provider.apiType,
             baseUrl: planned.provider.baseUrl,
             enable: planned.provider.enable,
-            ...(planned.provider.custom ? { name: planned.provider.name } : {}),
+            ...(planned.provider.custom && { name: planned.provider.name }),
           },
         });
         results.push(this.buildResult(planned.raw, planned.mapping, "updated", planned));

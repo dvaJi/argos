@@ -107,7 +107,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
     const requestOptions: RequestInitWithAgent = {
       method: "GET",
       headers,
-      ...(signal ? { signal } : {}),
+      ...(signal && { signal }),
     };
 
     // Add proxy support
@@ -443,7 +443,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         method: "POST",
         headers,
         body: JSON.stringify(requestBody),
-        ...(signal ? { signal } : {}),
+        ...(signal && { signal }),
       };
 
       await this.emitRequestTrace(modelConfig, {
@@ -630,7 +630,7 @@ export class GithubCopilotProvider extends BaseLLMProvider {
         method: "POST",
         headers,
         body: JSON.stringify(requestBody),
-        ...(signal ? { signal } : {}),
+        ...(signal && { signal }),
       };
 
       // Add proxy support

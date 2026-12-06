@@ -360,9 +360,9 @@ export class ArgosOrchestrationRuntime {
       case "argos_agents_create":
         result = await this.requireProvisioning().createAgent({
           name: this.requireString(args, "name"),
-          ...(typeof args.description === "string" ? { description: args.description } : {}),
-          ...(typeof args.enabled === "boolean" ? { enabled: args.enabled } : {}),
-          ...(this.asRecord(args.config) ? { config: this.asRecord(args.config) } : {}),
+          ...(typeof args.description === "string" && { description: args.description }),
+          ...(typeof args.enabled === "boolean" && { enabled: args.enabled }),
+          ...(this.asRecord(args.config) && { config: this.asRecord(args.config) }),
         });
         break;
       case "argos_agents_update":

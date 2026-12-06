@@ -407,7 +407,7 @@ const app = agent({ name: "argos-acp-testbed" })
           archive: {},
           status: {},
           fork: {},
-          ...(NO_TITLE ? {} : { title: {} }),
+          ...(!NO_TITLE && { title: {} }),
         },
       },
     };

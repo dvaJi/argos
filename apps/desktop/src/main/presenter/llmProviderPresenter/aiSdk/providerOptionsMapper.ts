@@ -16,11 +16,9 @@ type ProviderOptionsRecord = Record<string, Record<string, unknown>>;
 function cloneMessage(message: ModelMessage): ModelMessage {
   return {
     ...(message as any),
-    ...(Array.isArray((message as any).content)
-      ? {
-          content: (message as any).content.map((part: any) => ({ ...part })),
-        }
-      : {}),
+    ...(Array.isArray((message as any).content) && {
+      content: (message as any).content.map((part: any) => ({ ...part })),
+    }),
   } as ModelMessage;
 }
 
@@ -263,10 +261,8 @@ export function buildProviderOptions(params: BuildProviderOptionsParams): Provid
       const config: Record<string, unknown> = {};
       if (shouldSendThinkingConfig) {
         config.thinkingConfig = {
-          ...(params.modelConfig.thinkingBudget !== undefined
-            ? { thinkingBudget: params.modelConfig.thinkingBudget }
-            : {}),
-          ...(params.modelConfig.reasoningEffort ? { thinkingLevel: params.modelConfig.reasoningEffort } : {}),
+          ...(params.modelConfig.thinkingBudget !== undefined && { thinkingBudget: params.modelConfig.thinkingBudget }),
+          ...(params.modelConfig.reasoningEffort && { thinkingLevel: params.modelConfig.reasoningEffort }),
           includeThoughts: true,
         };
       }
@@ -282,10 +278,8 @@ export function buildProviderOptions(params: BuildProviderOptionsParams): Provid
       };
       if (shouldSendThinkingConfig) {
         config.thinkingConfig = {
-          ...(params.modelConfig.thinkingBudget !== undefined
-            ? { thinkingBudget: params.modelConfig.thinkingBudget }
-            : {}),
-          ...(params.modelConfig.reasoningEffort ? { thinkingLevel: params.modelConfig.reasoningEffort } : {}),
+          ...(params.modelConfig.thinkingBudget !== undefined && { thinkingBudget: params.modelConfig.thinkingBudget }),
+          ...(params.modelConfig.reasoningEffort && { thinkingLevel: params.modelConfig.reasoningEffort }),
           includeThoughts: true,
         };
       }

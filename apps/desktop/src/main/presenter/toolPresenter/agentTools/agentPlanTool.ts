@@ -94,8 +94,8 @@ export class AgentPlanTool {
     const toolCallId = options?.toolCallId?.trim() || undefined;
     const snapshot: AgentPlanSnapshot = {
       sessionId,
-      ...(toolCallId ? { toolCallId } : {}),
-      ...(normalizedArgs.explanation ? { explanation: normalizedArgs.explanation } : {}),
+      ...(toolCallId && { toolCallId }),
+      ...(normalizedArgs.explanation && { explanation: normalizedArgs.explanation }),
       plan: normalizedArgs.plan,
       revision,
       updatedAt,
@@ -145,7 +145,7 @@ export class AgentPlanTool {
   private normalizeArgs(args: z.output<typeof updatePlanToolArgsSchema>): UpdatePlanArgs {
     const explanation = args.explanation?.trim();
     return {
-      ...(explanation ? { explanation } : {}),
+      ...(explanation && { explanation }),
       plan: args.plan.map((item) => ({
         step: item.step,
         status: item.status,

@@ -485,7 +485,7 @@ async function executeTtsPatternB(
     modalities: ["text", "audio"],
     audio: {
       format,
-      ...(tts?.voice ? { voice: tts.voice } : {}),
+      ...(tts?.voice && { voice: tts.voice }),
     },
   };
 
@@ -895,7 +895,7 @@ function buildVideoGenerationRequestBody(
     } else {
       body.input_reference = {
         data: options.inputReference.data,
-        ...(options.inputReference.mimeType ? { mime_type: options.inputReference.mimeType } : {}),
+        ...(options.inputReference.mimeType && { mime_type: options.inputReference.mimeType }),
       };
     }
   }
@@ -1154,7 +1154,7 @@ function splitLeadingSystemMessagesForAiSdk(messages: Array<ModelMessage>): AiSd
   }
 
   return {
-    ...(systemContent.length > 0 ? { system: systemContent.join("\n\n") } : {}),
+    ...(systemContent.length > 0 && { system: systemContent.join("\n\n") }),
     messages: messages.slice(firstConversationIndex),
   };
 }
@@ -1200,8 +1200,8 @@ export async function runAiSdkGenerateText(
   const requestBody = {
     model: runtime.providerContext.resolvedModelId ?? modelId,
     maxOutputTokens: maxTokens,
-    ...(shouldSendTemperature && resolvedTemperature !== undefined ? { temperature: resolvedTemperature } : {}),
-    ...(resolvedTopP !== undefined ? { topP: resolvedTopP } : {}),
+    ...(shouldSendTemperature && resolvedTemperature !== undefined && { temperature: resolvedTemperature }),
+    ...(resolvedTopP !== undefined && { topP: resolvedTopP }),
   };
 
   await context.emitRequestTrace?.(normalizedModelConfig, {
@@ -1212,13 +1212,13 @@ export async function runAiSdkGenerateText(
 
   const result = await generateText({
     model: runtime.providerContext.model,
-    ...(runtime.system ? { system: runtime.system } : {}),
+    ...(runtime.system && { system: runtime.system }),
     messages: runtime.messages,
     allowSystemInMessages: false,
     providerOptions: runtime.providerOptions as any,
-    ...(timeout ? { abortSignal: AbortSignal.timeout(timeout) } : {}),
-    ...(shouldSendTemperature && resolvedTemperature !== undefined ? { temperature: resolvedTemperature } : {}),
-    ...(resolvedTopP !== undefined ? { topP: resolvedTopP } : {}),
+    ...(timeout && { abortSignal: AbortSignal.timeout(timeout) }),
+    ...(shouldSendTemperature && resolvedTemperature !== undefined && { temperature: resolvedTemperature }),
+    ...(resolvedTopP !== undefined && { topP: resolvedTopP }),
     maxOutputTokens: maxTokens,
   });
 
@@ -1364,7 +1364,7 @@ export async function* runAiSdkCoreStream(
       model: providerContext.imageModel,
       prompt,
       ...imageGenerationRequestOptions,
-      ...(timeout ? { abortSignal: AbortSignal.timeout(timeout) } : {}),
+      ...(timeout && { abortSignal: AbortSignal.timeout(timeout) }),
     });
 
     for (const image of result.images) {
@@ -1397,8 +1397,8 @@ export async function* runAiSdkCoreStream(
   const requestBody = {
     model: runtime.providerContext.resolvedModelId ?? modelId,
     maxOutputTokens: maxTokens,
-    ...(shouldSendTemperature && resolvedTemperature !== undefined ? { temperature: resolvedTemperature } : {}),
-    ...(resolvedTopP !== undefined ? { topP: resolvedTopP } : {}),
+    ...(shouldSendTemperature && resolvedTemperature !== undefined && { temperature: resolvedTemperature }),
+    ...(resolvedTopP !== undefined && { topP: resolvedTopP }),
     tools: tools.map((tool) => tool.function.name),
   };
 
@@ -1410,14 +1410,14 @@ export async function* runAiSdkCoreStream(
 
   const result = streamText({
     model: runtime.providerContext.model,
-    ...(runtime.system ? { system: runtime.system } : {}),
+    ...(runtime.system && { system: runtime.system }),
     messages: runtime.messages,
     allowSystemInMessages: false,
     tools: runtime.tools,
     providerOptions: runtime.providerOptions as any,
-    ...(timeout ? { abortSignal: AbortSignal.timeout(timeout) } : {}),
-    ...(shouldSendTemperature && resolvedTemperature !== undefined ? { temperature: resolvedTemperature } : {}),
-    ...(resolvedTopP !== undefined ? { topP: resolvedTopP } : {}),
+    ...(timeout && { abortSignal: AbortSignal.timeout(timeout) }),
+    ...(shouldSendTemperature && resolvedTemperature !== undefined && { temperature: resolvedTemperature }),
+    ...(resolvedTopP !== undefined && { topP: resolvedTopP }),
     maxOutputTokens: maxTokens,
   });
 

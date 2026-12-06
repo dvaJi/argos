@@ -518,7 +518,7 @@ export class AiSdkProvider extends BaseLLMProvider {
 
     return {
       providerKind: this.definition.runtimeKind,
-      ...(supportsOfficialAnthropicReasoning ? { supportsOfficialAnthropicReasoning } : {}),
+      ...(supportsOfficialAnthropicReasoning && { supportsOfficialAnthropicReasoning }),
     };
   }
 
@@ -803,7 +803,7 @@ export class AiSdkProvider extends BaseLLMProvider {
           ...(init.headers as Record<string, string> | undefined),
         },
         signal: controller.signal,
-        ...(dispatcher ? ({ dispatcher } as Record<string, unknown>) : {}),
+        ...(dispatcher && ({ dispatcher } as Record<string, unknown>)),
       } as RequestInit);
 
       if (!response.ok) {
@@ -1165,7 +1165,7 @@ export class AiSdkProvider extends BaseLLMProvider {
       vision: model.vision || false,
       functionCall: model.functionCall || false,
       reasoning: model.reasoning || false,
-      ...(model.type ? { type: model.type } : {}),
+      ...(model.type && { type: model.type }),
     }));
   }
 
@@ -1194,7 +1194,7 @@ export class AiSdkProvider extends BaseLLMProvider {
           ...this.definition.defaultHeadersPatch,
         },
         signal,
-        ...(dispatcher ? ({ dispatcher } as Record<string, unknown>) : {}),
+        ...(dispatcher && ({ dispatcher } as Record<string, unknown>)),
       });
 
       if (!response.ok) {
@@ -1259,7 +1259,7 @@ export class AiSdkProvider extends BaseLLMProvider {
           ...this.definition.defaultHeadersPatch,
         },
         signal,
-        ...(dispatcher ? ({ dispatcher } as Record<string, unknown>) : {}),
+        ...(dispatcher && ({ dispatcher } as Record<string, unknown>)),
       });
 
       if (!response.ok) {
@@ -1845,13 +1845,13 @@ export class AiSdkProvider extends BaseLLMProvider {
           supportedEndpointTypes,
           endpointType: defaultEndpointType,
           ownedBy,
-          ...(capabilityVision !== undefined ? { vision: capabilityVision } : {}),
-          ...(capabilityFunctionCall !== undefined ? { functionCall: capabilityFunctionCall } : {}),
-          ...(capabilityModel || capabilityReasoning ? { reasoning: capabilityReasoning } : {}),
-          ...(typeof rawModel.description === "string" ? { description: rawModel.description } : {}),
-          ...(type ? { type } : {}),
-          ...(contextLengthCandidate !== undefined ? { contextLength: contextLengthCandidate } : {}),
-          ...(maxTokensCandidate !== undefined ? { maxTokens: maxTokensCandidate } : {}),
+          ...(capabilityVision !== undefined && { vision: capabilityVision }),
+          ...(capabilityFunctionCall !== undefined && { functionCall: capabilityFunctionCall }),
+          ...(capabilityModel || capabilityReasoning ? { reasoning: capabilityReasoning } : {}), // oxlint-disable-next-line quality/no-conditional-empty-object-spread -- spread of a typed object union; the && form mis-types MODEL_META
+          description: typeof rawModel.description === "string" ? rawModel.description : undefined,
+          ...(type && { type }),
+          ...(contextLengthCandidate !== undefined && { contextLength: contextLengthCandidate }),
+          ...(maxTokensCandidate !== undefined && { maxTokens: maxTokensCandidate }),
         } satisfies MODEL_META;
       });
 

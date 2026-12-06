@@ -549,7 +549,7 @@ export class AcpSessionManager {
         const newSessionRequest: Record<string, unknown> = {
           cwd: workdir,
           mcpServers,
-          ...(rememberedConfigOptions.length > 0 ? { configOptions: rememberedConfigOptions } : {}),
+          ...(rememberedConfigOptions.length > 0 && { configOptions: rememberedConfigOptions }),
         };
         let response: schema.NewSessionResponse;
         try {

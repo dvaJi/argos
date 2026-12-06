@@ -265,7 +265,7 @@ export class ProviderDbLoader {
       status,
       lastUpdated: meta?.lastUpdated ?? null,
       providersCount,
-      ...(message ? { message } : {}),
+      ...(message && { message }),
     };
   }
 

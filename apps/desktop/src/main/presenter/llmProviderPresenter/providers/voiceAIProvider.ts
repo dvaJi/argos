@@ -323,7 +323,7 @@ export class VoiceAIProvider extends BaseLLMProvider {
     const response = await fetch(url, {
       method: "GET",
       headers,
-      ...(signal ? { signal } : {}),
+      ...(signal && { signal }),
       ...this.getFetchOptions(),
     });
 
@@ -456,7 +456,7 @@ export class VoiceAIProvider extends BaseLLMProvider {
         method: "POST",
         headers,
         body: JSON.stringify(requestBody),
-        ...(signal ? { signal } : {}),
+        ...(signal && { signal }),
         ...this.getFetchOptions(),
       });
 

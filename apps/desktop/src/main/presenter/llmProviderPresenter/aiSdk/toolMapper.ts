@@ -131,8 +131,8 @@ export function normalizeToolInputSchema(schema: Record<string, unknown>): Recor
     return {
       type: "object",
       properties: isObjectSchema(normalized.properties) ? normalized.properties : {},
-      ...(required?.length ? { required } : {}),
-      ...(additionalProperties !== undefined ? { additionalProperties } : {}),
+      ...(required?.length && { required }),
+      ...(additionalProperties !== undefined && { additionalProperties }),
     };
   }
 
@@ -146,8 +146,8 @@ export function normalizeToolInputSchema(schema: Record<string, unknown>): Recor
     ...sanitizedRest,
     type: "object",
     properties: mergeVariantProperties(variants) ?? {},
-    ...(required ? { required } : {}),
-    ...(variants.every((variant) => variant.additionalProperties === false) ? { additionalProperties: false } : {}),
+    ...(required && { required }),
+    ...(variants.every((variant) => variant.additionalProperties === false) && { additionalProperties: false }),
   };
 }
 

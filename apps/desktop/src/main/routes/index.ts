@@ -415,7 +415,7 @@ export function createMainKernelRouteRuntime(deps: {
           message: input.message,
           providerId: input.providerId,
           modelId: input.modelId,
-          ...(input.systemPrompt ? { generationSettings: { systemPrompt: input.systemPrompt } } : {}),
+          ...(input.systemPrompt && { generationSettings: { systemPrompt: input.systemPrompt } }),
         },
         {
           webContentsId: deps.windowPresenter.mainWindow?.webContents?.id ?? -1,

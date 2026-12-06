@@ -1324,7 +1324,7 @@ export class AgentToolManager {
     const imagePreviews: Array<ToolCallImagePreview> = [
       {
         id: "file_read-1",
-        ...(previewData ? { data: previewData } : {}),
+        ...(previewData && { data: previewData }),
         mimeType,
         title: path.basename(filePath),
         source: "file_read",
@@ -1959,7 +1959,7 @@ export class AgentToolManager {
           toolResult: {
             activationApplied,
             activationSource,
-            ...(activationApplied ? { activatedSkill: validationResult.data.name } : {}),
+            ...(activationApplied && { activatedSkill: validationResult.data.name }),
           },
         },
       };
@@ -1989,15 +1989,16 @@ export class AgentToolManager {
     return {
       toolName: "skill_manage",
       ...result,
-      ...(result.success === true && result.action === "create" && result.draftId && result.skillName
-        ? {
-            skillDraft: {
-              status: "created",
-              draftId: result.draftId,
-              skillName: result.skillName,
-            },
-          }
-        : {}),
+      ...(result.success === true &&
+        result.action === "create" &&
+        result.draftId &&
+        result.skillName && {
+          skillDraft: {
+            status: "created",
+            draftId: result.draftId,
+            skillName: result.skillName,
+          },
+        }),
     };
   }
 

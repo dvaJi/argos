@@ -162,7 +162,7 @@ export class ChannelManager {
         {
           connected: snapshot.connected,
           state: snapshot.state,
-          ...(snapshot.lastError ? { error: snapshot.lastError } : {}),
+          ...(snapshot.lastError && { error: snapshot.lastError }),
         },
       ]),
     );

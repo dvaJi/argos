@@ -144,8 +144,8 @@ function workerProvider(
       input: model.vision ? ["text", "image"] : ["text"],
       contextWindow: model.contextLength || 128_000,
       maxTokens: model.maxTokens || 8192,
-      ...(samplingParams ? { samplingParams } : {}),
-      ...(cost ? { cost } : {}),
+      ...(samplingParams && { samplingParams }),
+      ...(cost && { cost }),
     },
   };
 }

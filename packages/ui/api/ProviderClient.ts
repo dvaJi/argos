@@ -204,7 +204,7 @@ export function createProviderClient(bridge: ArgosBridge = getArgosBridge()) {
         return {
           sourceId: selection.sourceId,
           providerIds: [...selection.providerIds],
-          ...(providerOptions ? { providerOptions } : {}),
+          ...(providerOptions && { providerOptions }),
         };
       }),
     });

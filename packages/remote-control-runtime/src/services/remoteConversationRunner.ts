@@ -445,14 +445,8 @@ export class RemoteConversationRunner {
     const session = await this.deps.sessionPort.createDetachedSession({
       title: title?.trim() || "New Chat",
       agentId,
-      ...(projectDir ? { projectDir } : {}),
-      ...(agentType === "acp"
-        ? {
-            providerId: "acp",
-            modelId: agentId,
-            projectDir: projectDir ?? undefined,
-          }
-        : {}),
+      ...(projectDir && { projectDir }),
+      ...(agentType === "acp" && { providerId: "acp", modelId: agentId, projectDir: projectDir ?? undefined }),
     });
     if (bindingMeta) {
       this.bindingStore.setBinding(endpointKey, session.id, bindingMeta);
@@ -1171,7 +1165,7 @@ export class RemoteConversationRunner {
       draftText,
       renderBlocks,
       fullText,
-      ...(generatedImages.length > 0 ? { generatedImages } : {}),
+      ...(generatedImages.length > 0 && { generatedImages }),
       completed,
       pendingInteraction: pendingInteraction ? this.stripPendingInteractionDetails(pendingInteraction) : null,
     };

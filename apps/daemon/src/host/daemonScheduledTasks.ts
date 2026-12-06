@@ -60,9 +60,9 @@ export class DaemonScheduledTasks {
         const sessionInput: CreateSessionInput = {
           agentId: input.agentId,
           message: input.message,
-          ...(input.providerId ? { providerId: input.providerId } : {}),
-          ...(input.modelId ? { modelId: input.modelId } : {}),
-          ...(input.systemPrompt ? { generationSettings: { systemPrompt: input.systemPrompt } } : {}),
+          ...(input.providerId && { providerId: input.providerId }),
+          ...(input.modelId && { modelId: input.modelId }),
+          ...(input.systemPrompt && { generationSettings: { systemPrompt: input.systemPrompt } }),
         };
         const session = await deps.sessionRepository.create(sessionInput, -1);
         if (!session?.id) {

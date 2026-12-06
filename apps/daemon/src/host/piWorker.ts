@@ -115,7 +115,7 @@ function createHostExtension(config: PiWorkerInit): InlineExtension {
           toolCallId: event.toolCallId,
           toolName: event.toolName,
           input: event.input,
-          ...(decision.reason ? { reason: decision.reason } : {}),
+          ...(decision.reason && { reason: decision.reason }),
         });
         if (!granted) {
           return { block: true, reason: "Denied by the user", terminate: true };
@@ -412,7 +412,7 @@ async function initialize(config: PiWorkerInit): Promise<void> {
     modelRuntime,
     model,
     thinkingLevel: config.thinkingLevel as any,
-    ...(allowedTools ? { tools: allowedTools } : {}),
+    ...(allowedTools && { tools: allowedTools }),
     excludeTools: config.disabledTools,
     customTools,
     resourceLoader: loader,

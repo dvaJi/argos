@@ -118,12 +118,12 @@ export const createStreamEvent = {
   text: (content: string, provider_options?: ChatMessageProviderOptions): TextStreamEvent => ({
     type: "text",
     content,
-    ...(provider_options ? { provider_options } : {}),
+    ...(provider_options && { provider_options }),
   }),
   reasoning: (reasoning_content: string, provider_options?: ChatMessageProviderOptions): ReasoningStreamEvent => ({
     type: "reasoning",
     reasoning_content,
-    ...(provider_options ? { provider_options } : {}),
+    ...(provider_options && { provider_options }),
   }),
   toolCallStart: (
     tool_call_id: string,
@@ -133,7 +133,7 @@ export const createStreamEvent = {
     type: "tool_call_start",
     tool_call_id,
     tool_call_name,
-    ...(provider_options ? { provider_options } : {}),
+    ...(provider_options && { provider_options }),
   }),
   toolCallChunk: (
     tool_call_id: string,
@@ -143,7 +143,7 @@ export const createStreamEvent = {
     type: "tool_call_chunk",
     tool_call_id,
     tool_call_arguments_chunk,
-    ...(provider_options ? { provider_options } : {}),
+    ...(provider_options && { provider_options }),
   }),
   toolCallEnd: (
     tool_call_id: string,
@@ -153,7 +153,7 @@ export const createStreamEvent = {
     type: "tool_call_end",
     tool_call_id,
     tool_call_arguments_complete,
-    ...(provider_options ? { provider_options } : {}),
+    ...(provider_options && { provider_options }),
   }),
   permission: (permission: PermissionRequestPayload): PermissionRequestEvent => ({
     type: "permission",

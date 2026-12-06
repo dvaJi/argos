@@ -59,7 +59,7 @@ export const createAgentToolSuccessResult = (
     ok: true,
     summary: options.summary ?? summarizeAgentToolContent(toolName, content),
     data: hasData ? options.data : { content },
-    ...(hasMeta ? { meta: options.meta } : {}),
+    ...(hasMeta && { meta: options.meta }),
   };
 };
 
@@ -79,8 +79,8 @@ export const createAgentToolErrorResult = (
   return {
     ok: false,
     summary: summarizeAgentToolContent(toolName, message),
-    ...(hasData ? { data: options.data } : {}),
-    ...(hasMeta ? { meta: options.meta } : {}),
+    ...(hasData && { data: options.data }),
+    ...(hasMeta && { meta: options.meta }),
     error: {
       code: options.code ?? "TOOL_ERROR",
       message,

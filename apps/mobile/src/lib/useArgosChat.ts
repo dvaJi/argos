@@ -66,7 +66,7 @@ async function startTurn(
       message: "",
       providerId: model.providerId,
       modelId: model.modelId,
-      ...(isArgosAgent && options.askBeforeChanges ? { manualApproval: true } : {}),
+      ...(isArgosAgent && options.askBeforeChanges && { manualApproval: true }),
     });
     activeSessionId = session.id;
   }

@@ -54,7 +54,7 @@ export const goToNewThread = (options: GoToNewThreadOptions = {}): void => {
   pageRouterStore.setState((prev) => ({
     ...prev,
     route: { name: "newThread" },
-    ...(options.refresh ? { newThreadRefreshKey: prev.newThreadRefreshKey + 1 } : {}),
+    ...(options.refresh && { newThreadRefreshKey: prev.newThreadRefreshKey + 1 }),
   }));
 };
 

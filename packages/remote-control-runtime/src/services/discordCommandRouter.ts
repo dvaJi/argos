@@ -357,7 +357,7 @@ export class DiscordCommandRouter {
           ? "Reply with your answer in your next message."
           : this.describeInteractionResponse(interaction, response),
       ],
-      ...(result.execution ? { conversation: result.execution } : {}),
+      ...(result.execution && { conversation: result.execution }),
     };
   }
 

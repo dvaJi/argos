@@ -526,8 +526,8 @@ export class ModelConfigHelper {
         : undefined;
     const storedConfig: ModelConfig = this.applyProviderSpecificPolicies(providerId, modelId, {
       ...config,
-      ...(normalizedMaxTokens !== undefined ? { maxTokens: normalizedMaxTokens } : {}),
-      ...(normalizedTimeout !== undefined ? { timeout: normalizedTimeout } : {}),
+      ...(normalizedMaxTokens !== undefined && { maxTokens: normalizedMaxTokens }),
+      ...(normalizedTimeout !== undefined && { timeout: normalizedTimeout }),
       isUserDefined: source === "user",
     });
     const configData: IModelConfig = {

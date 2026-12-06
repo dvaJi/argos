@@ -169,10 +169,9 @@ function mapAudioUserContentPart(
     type: "file",
     data: part.input_audio.data,
     mediaType,
-    ...(typeof part.input_audio.filename === "string" && part.input_audio.filename.trim()
-      ? { filename: part.input_audio.filename }
-      : {}),
-    ...(providerOptions ? { providerOptions } : {}),
+    ...(typeof part.input_audio.filename === "string" &&
+      part.input_audio.filename.trim() && { filename: part.input_audio.filename }),
+    ...(providerOptions && { providerOptions }),
   };
 }
 
@@ -202,7 +201,7 @@ function mapUserContent(content: ChatMessage["content"], options: MapMessagesToM
         return {
           type: "image",
           image: resolveBinaryData(imageUrl),
-          ...(mediaType ? { mediaType } : {}),
+          ...(mediaType && { mediaType }),
         };
       }
 
@@ -235,9 +234,9 @@ function mapAssistantTextAndReasoning(message: ChatMessage): Array<any> {
     content.push({
       type: "reasoning",
       text: message.reasoning_content ?? "",
-      ...(sanitizeProviderOptions(message.reasoning_provider_options)
-        ? { providerOptions: sanitizeProviderOptions(message.reasoning_provider_options) }
-        : {}),
+      ...(sanitizeProviderOptions(message.reasoning_provider_options) && {
+        providerOptions: sanitizeProviderOptions(message.reasoning_provider_options),
+      }),
     });
   }
 
@@ -250,9 +249,9 @@ function mapAssistantTextAndReasoning(message: ChatMessage): Array<any> {
       content.push({
         type: "text",
         text: part.text,
-        ...(sanitizeProviderOptions(part.provider_options)
-          ? { providerOptions: sanitizeProviderOptions(part.provider_options) }
-          : {}),
+        ...(sanitizeProviderOptions(part.provider_options) && {
+          providerOptions: sanitizeProviderOptions(part.provider_options),
+        }),
       });
     }
 
@@ -264,9 +263,9 @@ function mapAssistantTextAndReasoning(message: ChatMessage): Array<any> {
     content.push({
       type: "text",
       text,
-      ...(sanitizeProviderOptions(message.provider_options)
-        ? { providerOptions: sanitizeProviderOptions(message.provider_options) }
-        : {}),
+      ...(sanitizeProviderOptions(message.provider_options) && {
+        providerOptions: sanitizeProviderOptions(message.provider_options),
+      }),
     });
   }
 
@@ -307,7 +306,7 @@ function buildAssistantModelMessage(
   return {
     role: "assistant",
     content,
-    ...(providerOptions ? { providerOptions } : {}),
+    ...(providerOptions && { providerOptions }),
   } as ModelMessage;
 }
 
@@ -367,9 +366,9 @@ export function mapMessagesToModelMessages(
               type: "tool-call",
               toolCallId,
               toolName: toolCall.function.name,
-              ...(sanitizeProviderOptions(toolCall.provider_options)
-                ? { providerOptions: sanitizeProviderOptions(toolCall.provider_options) }
-                : {}),
+              ...(sanitizeProviderOptions(toolCall.provider_options) && {
+                providerOptions: sanitizeProviderOptions(toolCall.provider_options),
+              }),
               input: typeof rawArgs === "string" ? (tryParseJson(rawArgs) ?? { raw: rawArgs }) : rawArgs,
             });
           }
@@ -444,9 +443,9 @@ export function mapMessagesToModelMessages(
               toolCallId: pending?.id || message.tool_call_id || `tool-result-${generateId()}`,
               toolName: pending?.name || "unknown",
               output: toToolResultOutput(serialized),
-              ...(sanitizeProviderOptions(message.provider_options)
-                ? { providerOptions: sanitizeProviderOptions(message.provider_options) }
-                : {}),
+              ...(sanitizeProviderOptions(message.provider_options) && {
+                providerOptions: sanitizeProviderOptions(message.provider_options),
+              }),
             },
           ],
         } as ModelMessage);

@@ -246,7 +246,7 @@ export class AgentImageGenerationTool {
         recoverable: true,
       },
       prompt: input.prompt,
-      ...(model ? { model } : {}),
+      ...(model && { model }),
     };
     const content = JSON.stringify(output, null, 2);
 

@@ -121,9 +121,9 @@ function normalizeVideoReference(value: unknown): VideoGenerationReference | und
 
   return {
     type,
-    ...(url ? { url } : {}),
-    ...(data ? { data } : {}),
-    ...(mimeType ? { mimeType } : {}),
+    ...(url && { url }),
+    ...(data && { data }),
+    ...(mimeType && { mimeType }),
   };
 }
 
@@ -147,7 +147,7 @@ function normalizeInputReference(
   const mimeType = normalizeOptionalString(value.mimeType);
   return {
     data,
-    ...(mimeType ? { mimeType } : {}),
+    ...(mimeType && { mimeType }),
   };
 }
 

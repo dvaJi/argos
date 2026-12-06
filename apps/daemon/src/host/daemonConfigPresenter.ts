@@ -1088,7 +1088,7 @@ export class DaemonConfigPresenter {
           : typeof model.model === "string" && model.model.trim()
             ? model.model
             : fallbackName,
-      ...(typeof model.model === "string" && model.model.trim() ? { model: model.model } : {}),
+      ...(typeof model.model === "string" && model.model.trim() && { model: model.model }),
       size: typeof model.size === "number" ? model.size : 0,
       digest: typeof model.digest === "string" ? model.digest : "",
       modified_at:
@@ -1106,12 +1106,10 @@ export class DaemonConfigPresenter {
             ? details.quantization_level
             : DEFAULT_OLLAMA_DETAILS.quantization_level,
       },
-      ...(modelInfo ? { model_info: modelInfo as OllamaModel["model_info"] } : {}),
-      ...(Array.isArray(model.capabilities)
-        ? {
-            capabilities: model.capabilities.filter((entry): entry is string => typeof entry === "string"),
-          }
-        : {}),
+      ...(modelInfo && { model_info: modelInfo as OllamaModel["model_info"] }),
+      ...(Array.isArray(model.capabilities) && {
+        capabilities: model.capabilities.filter((entry): entry is string => typeof entry === "string"),
+      }),
     };
   }
 

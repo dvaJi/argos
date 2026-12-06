@@ -178,7 +178,7 @@ export abstract class ChannelAdapter extends EventEmitter implements IChannelAda
     const entry: ChannelLogEntry = {
       level,
       message,
-      ...(context ? { context } : {}),
+      ...(context && { context }),
     };
 
     const writer = this.logger[level] ?? this.logger.info;

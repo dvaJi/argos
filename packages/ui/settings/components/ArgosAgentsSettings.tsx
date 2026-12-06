@@ -2110,7 +2110,7 @@ const CreateAgentDialog = ({
     try {
       const created = await configClient.createArgosAgent({
         name: name.trim(),
-        ...(description.trim() ? { description: description.trim() } : {}),
+        ...(description.trim() && { description: description.trim() }),
       });
       toast({ title: `${created?.name ?? name.trim()} created` });
       close();

@@ -140,7 +140,7 @@ export const buildTelegramPendingInteractionPrompt = (
 
   return {
     text: formatQuestionBody(interaction),
-    ...(optionButtons.length ? { replyMarkup: { inline_keyboard: optionButtons } } : {}),
+    ...(optionButtons.length && { replyMarkup: { inline_keyboard: optionButtons } }),
   };
 };
 
