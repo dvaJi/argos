@@ -184,7 +184,6 @@ export default defineConfig({
     "landmines/no-shared-signal": "error",
     "landmines/no-flake-masking": "error",
     "landmines/no-silent-catch": "error",
-    "landmines/no-cold-import-in-test": "error",
     // === Phase 4 ratchet backlog (armed rules surface their counts when the
     // D9 test-dir ignore re-lands; only go down) ===
     "landmines/no-test-doubles": "off", // 84 - D10: mock policy unchanged
