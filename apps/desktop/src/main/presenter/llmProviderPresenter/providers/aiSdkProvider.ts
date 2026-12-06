@@ -1847,7 +1847,8 @@ export class AiSdkProvider extends BaseLLMProvider {
           ownedBy,
           ...(capabilityVision !== undefined && { vision: capabilityVision }),
           ...(capabilityFunctionCall !== undefined && { functionCall: capabilityFunctionCall }),
-          ...(capabilityModel || capabilityReasoning ? { reasoning: capabilityReasoning } : {}), // oxlint-disable-next-line quality/no-conditional-empty-object-spread -- spread of a typed object union; the && form mis-types MODEL_META
+          // oxlint-disable-next-line quality/no-conditional-empty-object-spread -- spread of a typed object union; the && form mis-types MODEL_META
+          ...(capabilityModel || capabilityReasoning ? { reasoning: capabilityReasoning } : {}),
           description: typeof rawModel.description === "string" ? rawModel.description : undefined,
           ...(type && { type }),
           ...(contextLengthCandidate !== undefined && { contextLength: contextLengthCandidate }),
