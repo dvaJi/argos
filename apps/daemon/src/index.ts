@@ -46,6 +46,7 @@ import { DaemonRemoteControlRuntime } from "./host/daemonRemoteControlRuntime";
 import { DaemonPluginPresenter } from "./host/daemonPluginPresenter";
 import { DaemonScheduledTasks } from "./host/daemonScheduledTasks";
 import { DaemonTriggerRuntime } from "./host/daemonTriggerRuntime";
+import { DaemonPushNotifier } from "./host/daemonPushNotifier";
 import { DaemonPlanRuntime } from "./host/daemonPlanRuntime";
 import { DaemonManualRuntime } from "./host/daemonManualRuntime";
 import { TurnSnapshotService } from "./host/turnSnapshotService";
@@ -1048,6 +1049,12 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     providerExecutionPort,
   });
   triggerRuntime.start();
+  const pushNotifier = new DaemonPushNotifier({
+    settings: configPresenter,
+    eventPublisher,
+    sessions: { get: (sessionId) => sessionRepository.get(sessionId) },
+  });
+  pushNotifier.start();
   const remoteControlRuntime = new DaemonRemoteControlRuntime({
     configPresenter,
     sessionRepository,
@@ -1105,6 +1112,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       toolchainService,
       triggerRuntime,
       turnSnapshots,
+      pushNotifier,
     );
   setRouteDispatcher(dispatcher);
 
@@ -1421,6 +1429,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     } catch {
       logger.warn("[daemon] Failed to stop triggers cleanly");
     }
+    pushNotifier.stop();
     try {
       await remoteControlRuntime.destroy();
     } catch {
@@ -1465,6 +1474,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     close: async () => {
       scheduledTasks.stop();
       triggerRuntime.stop();
+      pushNotifier.stop();
       memoryRuntime.presenter.stopBackgroundMaintenance();
       await memoryRuntime.presenter.dispose().catch(() => undefined);
       await remoteControlRuntime.destroy();

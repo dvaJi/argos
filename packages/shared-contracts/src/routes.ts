@@ -204,6 +204,7 @@ import {
   triggersToggleRoute,
   triggersUpsertRoute,
 } from "./routes/triggers.routes";
+import { pushGetSettingsRoute, pushSendTestRoute, pushSetSettingsRoute } from "./routes/push.routes";
 import {
   providersAddRoute,
   providersGetAcpAgentDiagnosticsRoute,
@@ -531,6 +532,7 @@ export * from "./routes/remote.routes";
 export * from "./routes/project.routes";
 export * from "./routes/scheduledTasks.routes";
 export * from "./routes/triggers.routes";
+export * from "./routes/push.routes";
 export * from "./routes/settings.routes";
 export * from "./routes/startup.routes";
 export * from "./routes/sessions.routes";
@@ -584,6 +586,9 @@ export const ARGOS_ROUTE_CATALOG = {
   [triggersUpsertRoute.name]: triggersUpsertRoute,
   [triggersRemoveRoute.name]: triggersRemoveRoute,
   [triggersToggleRoute.name]: triggersToggleRoute,
+  [pushGetSettingsRoute.name]: pushGetSettingsRoute,
+  [pushSetSettingsRoute.name]: pushSetSettingsRoute,
+  [pushSendTestRoute.name]: pushSendTestRoute,
   [scheduledTasksFireNowRoute.name]: scheduledTasksFireNowRoute,
   [pluginsListRoute.name]: pluginsListRoute,
   [pluginsGetRoute.name]: pluginsGetRoute,
