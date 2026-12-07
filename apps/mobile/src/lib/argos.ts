@@ -180,6 +180,30 @@ export class ArgosClient {
   }
 
   /**
+   * Adds events to the live subscription, for a screen that needs them only while open (a
+   * terminal's output). Kept across reconnects; returns the matching unsubscribe.
+   */
+  subscribe(events: Array<string>): () => void {
+    const added = events.filter((event) => !this.subscribedEvents.includes(event));
+    if (added.length === 0) {
+      return () => {};
+    }
+    this.subscribedEvents = [...this.subscribedEvents, ...added];
+    this.sendToSocket({ type: "subscribe", events: added });
+    return () => {
+      this.subscribedEvents = this.subscribedEvents.filter((event) => !added.includes(event));
+      this.sendToSocket({ type: "unsubscribe", events: added });
+    };
+  }
+
+  private sendToSocket(message: unknown): void {
+    // A socket still opening sends the whole list once it opens.
+    if (this.socket) {
+      this.socket.send(JSON.stringify(message)).catch((error: unknown) => console.error("[background]", error));
+    }
+  }
+
+  /**
    * Drops any waiting backoff and reconnects the live connection now. No-op while online or signed out.
    * `keepAttempts` keeps the backoff growing, for automatic retries that may repeat.
    */

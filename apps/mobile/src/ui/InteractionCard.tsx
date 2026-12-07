@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Linking } from "nitro-ui-core";
-import { ScrollView, Text, TextInput, View } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, Text, TextInput, View } from "nitro-ui-renderer";
 import type { Interaction } from "../lib/chatModel";
 import { buildContent, missingFields } from "../lib/elicitation";
 import type { Elicitation, ElicitationField, ElicitationValue } from "../lib/elicitation";
@@ -192,7 +192,7 @@ function FormBody({
     <View layout={{ gap: space.md }}>
       {fields.length > 0 ? (
         <ScrollView layout={{ maxHeight: 280 }}>
-          <View layout={{ gap: space.md }}>
+          <ScrollViewContent layout={{ gap: space.md }}>
             {fields.map((field) => (
               <FieldInput
                 key={field.key}
@@ -201,7 +201,7 @@ function FormBody({
                 onChange={(value) => setValue(field.key, value)}
               />
             ))}
-          </View>
+          </ScrollViewContent>
         </ScrollView>
       ) : null}
       {missing.length > 0 ? (

@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigation } from "nitro-ui-navigation";
+import { listenForLinks } from "../lib/device";
+import { chatFromLink } from "../lib/push";
 import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import { describeConnection } from "../lib/connection";
+import { pinnedFirst } from "../lib/conversations";
 import { projectLabel } from "../lib/projects";
 import { useServer } from "../lib/server";
 import { useConnection, useNow } from "../lib/useConnection";
 import { useConversations } from "../lib/useConversations";
 import type { Conversation } from "../lib/useConversations";
+import { ChatActionsSheet } from "../ui/ChatActionsSheet";
 import { ConnectionBanner, TONE_COLOR } from "../ui/ConnectionBanner";
+import { Icon } from "../ui/Icon";
 import { Pressable } from "../ui/Pressable";
-import { Pill } from "../ui/ScreenHeader";
+import { HeaderActions, IconButton, Pill } from "../ui/ScreenHeader";
 import { colors, radius, size, space, typography } from "../ui/theme";
 import type { ScreenNavigation } from "./routes";
 
@@ -25,6 +30,8 @@ export function ChatsScreen() {
   const connectionSummary = describeConnection(connectionInfo, useNow(false));
   const [refreshing, setRefreshing] = useState(false);
   const openConnection = useCallback(() => navigation.push("Connection"), [navigation]);
+  // The chat whose actions sheet is open (long press on a row).
+  const [actionsFor, setActionsFor] = useState<Conversation | null>(null);
 
   // Pull to refresh: reload the lists, and retry live updates right away if they're down.
   const onRefresh = useCallback(async () => {
@@ -48,9 +55,21 @@ export function ChatsScreen() {
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);
+  // Tapping a push notification opens argos://chat/<id>; Chats is the stack's root, so it's
+  // always mounted to route those links.
+  useEffect(
+    () =>
+      listenForLinks((url) => {
+        const chatId = chatFromLink(url);
+        if (chatId) {
+          navigation.push("Chat", { sessionId: chatId });
+        }
+      }),
+    [navigation],
+  );
   useEffect(() => {
     dataSource.replaceData([
-      ...conversations.map((chat) => ({ key: chat.id, type: "chat" as const, data: chat })),
+      ...pinnedFirst(conversations).map((chat) => ({ key: chat.id, type: "chat" as const, data: chat })),
       ...(hasMore ? [{ key: "more", type: "more" as const, data: { loading: false } }] : []),
     ]);
   }, [dataSource, conversations, hasMore]);
@@ -70,6 +89,7 @@ export function ChatsScreen() {
               projectDir: item.data.projectDir,
             })
           }
+          onLongPress={() => setActionsFor(item.data)}
         />
       ),
       more: () => (
@@ -96,7 +116,7 @@ export function ChatsScreen() {
         }}
       >
         <Pressable onPress={openConnection} layout={{ flexShrink: 1 }}>
-          <Text {...typography.largeTitle} fontWeight="bold" color={colors.text}>
+          <Text {...typography.largeTitle} fontWeight="bold" color={colors.text} numberOfLines={1}>
             Chats
           </Text>
           <View layout={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 }}>
@@ -109,8 +129,12 @@ export function ChatsScreen() {
             </Text>
           </View>
         </Pressable>
-        <View layout={{ flexDirection: "row", gap: space.sm, flexShrink: 0 }}>
-          <Pill label="Projects" onPress={() => navigation.push("Projects")} />
+        <View layout={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexShrink: 0 }}>
+          <HeaderActions>
+            <IconButton icon="search" onPress={() => navigation.push("Search")} />
+            <IconButton icon="folder" onPress={() => navigation.push("Projects")} />
+            <IconButton icon="zap" onPress={() => navigation.push("Automations")} />
+          </HeaderActions>
           <Pill label="New chat" active onPress={() => navigation.push("Chat", { sessionId: null })} />
         </View>
       </View>
@@ -145,6 +169,15 @@ export function ChatsScreen() {
           layout={{ flex: 1 }}
         />
       )}
+
+      {actionsFor ? (
+        <ChatActionsSheet
+          client={client}
+          chat={actionsFor}
+          onClose={() => setActionsFor(null)}
+          onDone={() => void refresh()}
+        />
+      ) : null}
     </View>
   );
 }
@@ -154,12 +187,15 @@ export function ChatRow({
   agentName,
   projectName,
   onOpen,
+  onLongPress,
 }: {
   chat: Conversation;
   agentName: string;
   /** Project shown in the details line; empty to leave it out. */
   projectName: string;
   onOpen: () => void;
+  /** Opens the chat's actions (rename, pin, archive, delete). */
+  onLongPress?: () => void;
 }) {
   const badge =
     chat.status === "blocked"
@@ -170,8 +206,13 @@ export function ChatRow({
           ? { label: "Error", color: colors.danger }
           : null;
   return (
-    <Pressable onPress={onOpen} layout={{ paddingHorizontal: space.lg, paddingVertical: space.md, gap: 4 }}>
+    <Pressable
+      onPress={onOpen}
+      onLongPress={onLongPress}
+      layout={{ paddingHorizontal: space.lg, paddingVertical: space.md, gap: 4 }}
+    >
       <View layout={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        {chat.pinned ? <Icon name="pin" size={size.icon.xs} color={colors.textMuted} /> : null}
         <Text {...typography.body} fontWeight="medium" color={colors.text} numberOfLines={1} layout={{ flexShrink: 1 }}>
           {chat.title.trim() || "Untitled chat"}
         </Text>

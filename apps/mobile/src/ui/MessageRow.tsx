@@ -34,26 +34,31 @@ export function MessageRow({
   expanded,
   onToggleGroup,
   onRespond,
+  onActions,
 }: {
   message: ChatMessage;
   /** Keys (`toolGroupKey`) of this message's open tool groups. Kept by the screen: list cells are recycled. */
   expanded: ReadonlyArray<string>;
   onToggleGroup: (groupKey: string) => void;
   onRespond: (interaction: Interaction, response: InteractionResponse) => void;
+  /** Opens this message's actions (retry, edit, fork); absent while a turn runs. */
+  onActions?: () => void;
 }) {
   if (message.role === "user") {
     return (
       <View
         layout={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xs, alignItems: "flex-end" }}
       >
-        <View
+        <Pressable
+          onPress={noop}
+          onLongPress={onActions}
           layout={{ maxWidth: "85%", paddingHorizontal: space.lg, paddingVertical: space.md }}
           style={{ cornerRadius: radius.lg, background: colors.userBubble }}
         >
           <Text {...typography.body} color={colors.text}>
             {message.text}
           </Text>
-        </View>
+        </Pressable>
         {message.createdAt ? (
           <Text
             {...typography.caption}
@@ -102,9 +107,24 @@ export function MessageRow({
             );
         }
       })}
+      {onActions && message.state !== "streaming" ? (
+        <Pressable
+          onPress={onActions}
+          layout={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: space.xs }}
+        >
+          <Icon name="more" size={size.icon.sm} color={colors.textFaint} />
+          {message.createdAt ? (
+            <Text {...typography.caption} color={colors.textFaint}>
+              {formatClock(message.createdAt)}
+            </Text>
+          ) : null}
+        </Pressable>
+      ) : null}
     </View>
   );
 }
+
+function noop() {}
 
 function ActivityLine({ text }: { text: string }) {
   return (

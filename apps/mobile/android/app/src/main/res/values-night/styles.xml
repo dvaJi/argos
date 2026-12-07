@@ -1,8 +1,11 @@
 <resources>
   <!-- The prototype is dark-only: a Dark parent keeps native inputs (text, cursor, keyboard) readable on its dark surfaces. -->
+  <!-- Backgrounds match colors.background (src/ui/theme.ts) so screen transitions never show a lighter layer behind. -->
   <style name="NitroUITheme" parent="Theme.Material3.Dark.NoActionBar">
     <item name="android:windowLightStatusBar">false</item>
     <item name="android:windowLightNavigationBar">false</item>
-    <item name="android:windowBackground">@android:color/black</item>
+    <item name="android:windowBackground">@color/app_background</item>
+    <item name="android:colorBackground">@color/app_background</item>
+    <item name="colorSurface">@color/app_background</item>
   </style>
 </resources>

@@ -1,0 +1,4 @@
+<resources>
+  <!-- colors.background in src/ui/theme.ts -->
+  <color name="app_background">#09090B</color>
+</resources>

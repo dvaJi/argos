@@ -1,32 +1,60 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import { TapGestureRecognizer, Text, View } from "nitro-ui-renderer";
+import {
+  GestureRecognizerState,
+  LongPressGestureRecognizer,
+  TapGestureRecognizer,
+  Text,
+  View,
+} from "nitro-ui-renderer";
 import type { ViewProps } from "nitro-ui-renderer";
 import { colors, radius, size, space, typography } from "./theme";
 
 type PressableProps = Omit<ViewProps, "gestureRecognizers" | "children"> & {
   onPress: () => void;
+  /** Called when the press is held (half a second). The release that ends it is not a tap. */
+  onLongPress?: () => void;
   disabled?: boolean;
   children: ReactNode;
 };
 
+/** How long after a long press ends a tap still counts as its release. */
+const RELEASE_GRACE_MS = 400;
+
 /** NitroUI has no Button: a View with a tap recognizer that always calls the latest handler. */
-export function Pressable({ onPress, disabled = false, children, ...viewProps }: PressableProps) {
+export function Pressable({ onPress, onLongPress, disabled = false, children, ...viewProps }: PressableProps) {
   const handler = useRef(onPress);
+  const longHandler = useRef(onLongPress);
   const enabled = useRef(!disabled);
+  const ignoreTapsUntil = useRef(0);
   useEffect(() => {
     handler.current = onPress;
+    longHandler.current = onLongPress;
     enabled.current = !disabled;
   });
+  const holdable = onLongPress !== undefined;
   const gestures = useMemo(() => {
     const tap = new TapGestureRecognizer();
     tap.onTap = () => {
-      if (enabled.current) {
+      if (enabled.current && Date.now() >= ignoreTapsUntil.current) {
         handler.current();
       }
     };
-    return [tap];
-  }, []);
+    if (!holdable) {
+      return [tap];
+    }
+    const hold = new LongPressGestureRecognizer();
+    hold.onLongPress = ({ state }) => {
+      if (state === GestureRecognizerState.Began && enabled.current) {
+        // Swallow the tap some platforms report when the held finger lifts.
+        ignoreTapsUntil.current = Number.POSITIVE_INFINITY;
+        longHandler.current?.();
+      } else if (state === GestureRecognizerState.Ended || state === GestureRecognizerState.Cancelled) {
+        ignoreTapsUntil.current = Date.now() + RELEASE_GRACE_MS;
+      }
+    };
+    return [tap, hold];
+  }, [holdable]);
   return (
     <View {...viewProps} gestureRecognizers={gestures}>
       {children}

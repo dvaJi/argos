@@ -254,9 +254,13 @@ export function parseStoredMessage(record: StoredMessage, sessionWaiting = true)
   if (record.role === "user") {
     let text = record.content;
     try {
-      const parsed = JSON.parse(record.content) as { text?: unknown };
+      const parsed = JSON.parse(record.content) as { text?: unknown; files?: unknown };
       if (parsed && typeof parsed.text === "string") {
-        text = parsed.text;
+        const photos = Array.isArray(parsed.files)
+          ? parsed.files.filter((file: { mimeType?: unknown }) => String(file?.mimeType ?? "").startsWith("image/"))
+              .length
+          : 0;
+        text = attachmentNote(parsed.text, photos);
       }
     } catch {
       // plain-text content
@@ -355,4 +359,16 @@ export function mergeHistory(
 export function prependPage(current: Array<ChatMessage>, page: Array<ChatMessage>): Array<ChatMessage> {
   const shown = new Set(current.map((message) => message.id));
   return [...page.filter((message) => !shown.has(message.id)), ...current];
+}
+
+/** A user message's text plus a note for attached photos (the phone doesn't show the images). */
+export function attachmentNote(text: string, photos: number): string {
+  if (photos === 0) {
+    return text;
+  }
+  const note = photos === 1 ? "[1 photo]" : `[${photos} photos]`;
+  return text
+    ? `${text}
+${note}`
+    : note;
 }

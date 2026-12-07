@@ -7,7 +7,14 @@ export type Conversation = {
   projectDir: string | null;
   status: "idle" | "generating" | "blocked" | "done" | "error";
   updatedAt: number;
+  /** Pinned chats stay at the top of the list. */
+  pinned: boolean;
 };
+
+/** Pinned chats first, each group keeping its order (newest first). */
+export function pinnedFirst(chats: Array<Conversation>): Array<Conversation> {
+  return [...chats.filter((chat) => chat.pinned), ...chats.filter((chat) => !chat.pinned)];
+}
 
 /** Paging cursor of `sessions.listLightweight`. */
 export type Cursor = { updatedAt: number; id: string };

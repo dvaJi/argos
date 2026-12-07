@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigation } from "nitro-ui-navigation";
-import { ScrollView, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ArgosClient, ServerHealth } from "../lib/argos";
 import { ago, describeConnection, duration } from "../lib/connection";
 import { useServer } from "../lib/server";
@@ -54,7 +54,9 @@ export function ConnectionScreen() {
     <View layout={{ flex: 1 }} style={{ background: colors.background }}>
       <ScreenHeader title="Connection" onBack={() => navigation.goBack()} />
       <ScrollView layout={{ flex: 1 }}>
-        <View layout={{ paddingHorizontal: space.lg, paddingBottom: insets.bottom + space.xl, gap: space.xl }}>
+        <ScrollViewContent
+          layout={{ paddingHorizontal: space.lg, paddingBottom: insets.bottom + space.xl, gap: space.xl }}
+        >
           <View
             layout={{ padding: space.lg, gap: space.sm, borderWidth: 1 }}
             style={{ cornerRadius: radius.lg, background: colors.surface, borderColor: colors.border }}
@@ -147,6 +149,13 @@ export function ConnectionScreen() {
             ) : null}
           </Section>
 
+          <Section title="Notifications">
+            <Text {...typography.callout} color={colors.textMuted}>
+              Get an alert when a chat needs you or finishes, even with Argos closed.
+            </Text>
+            <Button label="Set up notifications" variant="quiet" onPress={() => navigation.push("Notifications")} />
+          </Section>
+
           <Section title="This phone">
             <Row label="Paired" value={new Date(connection.pairedAt).toLocaleDateString()} />
             <Text {...typography.footnote} color={colors.textFaint}>
@@ -154,7 +163,7 @@ export function ConnectionScreen() {
             </Text>
             <Button label="Disconnect this phone" variant="quiet" onPress={onDisconnect} />
           </Section>
-        </View>
+        </ScrollViewContent>
       </ScrollView>
     </View>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useNavigation } from "nitro-ui-navigation";
-import { ScrollView, Text, View, useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, Text, View, useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { TextInputRef } from "nitro-ui-renderer";
 import {
   addExistingProject,
@@ -14,9 +15,11 @@ import {
 import type { GithubRepository, SourceControlStatus } from "../lib/projects";
 import { useServer } from "../lib/server";
 import { Field } from "../ui/Field";
+import { FolderBrowser } from "../ui/FolderBrowser";
+import { Icon } from "../ui/Icon";
 import { Button, Pressable } from "../ui/Pressable";
 import { Pill, ScreenHeader } from "../ui/ScreenHeader";
-import { colors, radius, space, typography } from "../ui/theme";
+import { colors, radius, size, space, typography } from "../ui/theme";
 import type { ScreenNavigation } from "./routes";
 
 type Mode = "clone" | "create" | "existing";
@@ -95,7 +98,7 @@ export function AddProjectScreen() {
         ))}
       </View>
       <ScrollView layout={{ flex: 1 }}>
-        <View
+        <ScrollViewContent
           layout={{
             paddingHorizontal: space.lg,
             paddingBottom: insets.bottom + keyboardInset + space.xl,
@@ -107,6 +110,7 @@ export function AddProjectScreen() {
               key="clone"
               status={status}
               parent={parent}
+              location={<LocationPicker parent={parent} loading={!status && !error} onChange={setParentDir} />}
               working={working}
               onSubmit={(repository, folderName) =>
                 void run(() =>
@@ -121,26 +125,18 @@ export function AddProjectScreen() {
             <CreateForm
               key="create"
               parent={parent}
+              location={<LocationPicker parent={parent} loading={!status && !error} onChange={setParentDir} />}
               working={working}
               onSubmit={(folderName, initGit) => void run(() => createProject(client, parent, folderName, initGit))}
             />
           ) : (
-            <ExistingForm
+            <FolderBrowser
               key="existing"
-              home={status?.home ?? ""}
-              working={working}
-              onSubmit={(path) => void run(() => addExistingProject(client, path))}
+              confirmLabel={working ? "Adding…" : "Add this folder"}
+              busy={working}
+              onConfirm={(path) => void run(() => addExistingProject(client, path))}
             />
           )}
-
-          {mode !== "existing" ? (
-            <Field
-              label="Parent folder"
-              placeholder={status?.projectsRoot ?? "Loading…"}
-              hint="On the server. Leave empty for the suggested folder."
-              onChange={setParentDir}
-            />
-          ) : null}
 
           {notice ? (
             <Text {...typography.callout} color={colors.textMuted}>
@@ -152,7 +148,7 @@ export function AddProjectScreen() {
               {error}
             </Text>
           ) : null}
-        </View>
+        </ScrollViewContent>
       </ScrollView>
     </View>
   );
@@ -161,11 +157,13 @@ export function AddProjectScreen() {
 function CloneForm({
   status,
   parent,
+  location,
   working,
   onSubmit,
 }: {
   status: SourceControlStatus | null;
   parent: string;
+  location: ReactNode;
   working: boolean;
   onSubmit: (repository: string, folderName: string) => void;
 }) {
@@ -220,6 +218,7 @@ function CloneForm({
         hint={folderName && parent ? `Clones into ${joinPath(parent, folderName)}` : null}
         onChange={setRepository}
       />
+      {location}
       <Button
         label={working ? "Cloning…" : "Clone"}
         disabled={working || !ready}
@@ -273,10 +272,12 @@ function CloneForm({
 
 function CreateForm({
   parent,
+  location,
   working,
   onSubmit,
 }: {
   parent: string;
+  location: ReactNode;
   working: boolean;
   onSubmit: (folderName: string, initGit: boolean) => void;
 }) {
@@ -294,6 +295,7 @@ function CreateForm({
       <View layout={{ flexDirection: "row", gap: space.sm }}>
         <Pill label="Start a git repository" active={initGit} onPress={() => setInitGit((value) => !value)} />
       </View>
+      {location}
       <Button
         label={working ? "Creating…" : "Create project"}
         disabled={working || !folderName || !parent}
@@ -303,29 +305,47 @@ function CreateForm({
   );
 }
 
-function ExistingForm({
-  home,
-  working,
-  onSubmit,
+/** Where a clone or new folder goes: the folder shown, and a browser to pick another. */
+function LocationPicker({
+  parent,
+  loading,
+  onChange,
 }: {
-  home: string;
-  working: boolean;
-  onSubmit: (path: string) => void;
+  parent: string;
+  loading: boolean;
+  onChange: (path: string) => void;
 }) {
-  const [path, setPath] = useState("");
+  const [browsing, setBrowsing] = useState(false);
   return (
-    <View layout={{ gap: space.lg }}>
-      <Field
-        label="Folder path"
-        placeholder={home ? joinPath(joinPath(home, "code"), "my-project") : "/home/me/code/my-project"}
-        hint="The full path of a folder on the server."
-        onChange={setPath}
-      />
-      <Button
-        label={working ? "Adding…" : "Add folder"}
-        disabled={working || !path.trim()}
-        onPress={() => onSubmit(path)}
-      />
+    <View layout={{ gap: space.sm }}>
+      <Text {...typography.subhead} fontWeight="medium" color={colors.textMuted}>
+        Parent folder
+      </Text>
+      <View
+        layout={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderWidth: 1 }}
+        style={{ cornerRadius: radius.md, background: colors.surface, borderColor: colors.border }}
+      >
+        <Icon name="folder" size={size.icon.md} color={colors.link} />
+        <Text
+          {...typography.callout}
+          color={parent ? colors.text : colors.textFaint}
+          numberOfLines={2}
+          layout={{ flex: 1 }}
+        >
+          {parent || (loading ? "Loading…" : "Choose a folder")}
+        </Text>
+        <Pill label={browsing ? "Cancel" : "Change"} onPress={() => setBrowsing((value) => !value)} />
+      </View>
+      {browsing ? (
+        <FolderBrowser
+          initialPath={parent || undefined}
+          confirmLabel="Use this folder"
+          onConfirm={(path) => {
+            setBrowsing(false);
+            onChange(path);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

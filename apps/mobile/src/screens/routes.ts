@@ -1,13 +1,38 @@
 import type { StackNavigationProp } from "nitro-ui-navigation";
+import type { ModelChoice } from "../lib/models";
+import type { GitChange } from "../lib/workspace";
 
 export type Routes = {
   Chats: undefined;
   /** `sessionId: null` starts a new chat, in `projectDir` when given (for open chats it only labels the header). */
-  Chat: { sessionId: string | null; title?: string; agentName?: string; projectDir?: string | null };
+  Chat: {
+    sessionId: string | null;
+    title?: string;
+    agentName?: string;
+    projectDir?: string | null;
+    /** Set by the Model screen: the pick for a new chat, or the one an open chat just switched to. */
+    model?: ModelChoice | null;
+  };
   Projects: undefined;
   Project: { path: string; name?: string };
   AddProject: undefined;
   Connection: undefined;
+  Search: undefined;
+  /** `root`: the project folder (registered as a workspace on the server before reads). */
+  Changes: { root: string; name?: string };
+  Diff: { root: string; change: GitChange };
+  /** A folder inside the project `root`; `path === root` is the project's top level. */
+  Files: { root: string; path: string; name?: string };
+  FileView: { root: string; path: string };
+  Terminal: { cwd: string; name?: string };
+  Automations: undefined;
+  Notifications: undefined;
+  /** `sessionId: null` picks for a new chat (Argos agents only). */
+  Model: {
+    sessionId: string | null;
+    agentType: "argos" | "acp";
+    current: { providerId: string; modelId: string } | null;
+  };
 };
 
 export type ScreenNavigation<Name extends keyof Routes> = StackNavigationProp<Routes, Name>;

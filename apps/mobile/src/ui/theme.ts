@@ -32,6 +32,13 @@ export const colors = {
   offline: "#6e6e76",
   attention: "#fbbf24",
   attentionSurface: "#2a2110",
+  // Overlays: the dim layer behind a sheet (drawn at partial opacity).
+  scrim: "#000000",
+  // Diffs.
+  diffAdded: "#4ade80",
+  diffAddedSurface: "#0f2418",
+  diffRemoved: "#f87171",
+  diffRemovedSurface: "#2b1517",
 };
 
 export type TextStyle = {

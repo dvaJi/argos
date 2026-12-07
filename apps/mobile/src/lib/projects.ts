@@ -243,6 +243,33 @@ export async function createProject(
   return result.path;
 }
 
+export type Folder = { name: string; path: string };
+
+/** One folder on the server and the folders inside it (hidden ones left out). */
+export type FolderListing = { path: string; parent: string | null; home: string; folders: Array<Folder> };
+
+/**
+ * Lists a folder on the server, the route behind the desktop folder picker. No path, `~` or a
+ * path that isn't a readable folder gives the server user's home folder.
+ */
+export async function browseFolder(client: ArgosClient, path?: string): Promise<FolderListing> {
+  const trimmed = path?.trim();
+  const result = await client.route<{
+    path: string;
+    parent: string | null;
+    home: string;
+    entries: Array<{ name: string; path: string; isDirectory: boolean }>;
+  }>("workspace.browseDirectory", trimmed ? { path: trimmed } : {});
+  return {
+    path: result.path,
+    parent: result.parent,
+    home: result.home,
+    folders: result.entries
+      .filter((entry) => entry.isDirectory)
+      .map(({ name, path: entryPath }) => ({ name, path: entryPath })),
+  };
+}
+
 export async function addExistingProject(client: ArgosClient, path: string): Promise<string> {
   const result = await client.route<{ path: string }>("project.addExisting", { path: path.trim() });
   return result.path;

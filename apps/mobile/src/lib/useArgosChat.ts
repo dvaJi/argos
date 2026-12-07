@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { resolveModel } from "./agents";
-import type { AgentSummary } from "./agents";
+import type { AgentSummary, ModelRef } from "./agents";
 import { ArgosError } from "./argos";
 import type { ArgosClient } from "./argos";
 import {
   applySnapshot,
+  attachmentNote,
   blocksToParts,
   mergeHistory,
   parseStoredMessage,
@@ -14,8 +15,17 @@ import {
 } from "./chatModel";
 import type { ChatMessage, Interaction, ServerBlock, StoredMessage } from "./chatModel";
 import type { ElicitationContent } from "./elicitation";
+import { editAndResend, retryTurn } from "./sessionActions";
 
-export const CHAT_EVENTS = ["chat.stream.updated", "chat.stream.completed", "chat.stream.failed", "sessions.updated"];
+export const CHAT_EVENTS = [
+  "chat.stream.updated",
+  "chat.stream.completed",
+  "chat.stream.failed",
+  "chat.plan.updated",
+  "sessions.updated",
+  "sessions.status.changed",
+  "sessions.pendingInputs.changed",
+];
 
 export type NewChatOptions = {
   agent: AgentSummary | null;
@@ -23,6 +33,8 @@ export type NewChatOptions = {
   askBeforeChanges: boolean;
   /** Folder on the server the chat works in; null for none. */
   projectDir: string | null;
+  /** Model for an Argos agent's new chat; null for the agent's default. */
+  model: ModelRef | null;
 };
 
 export type InteractionResponse =
@@ -76,15 +88,19 @@ function markInteraction(messages: Array<ChatMessage>, messageId: string, toolCa
  * Sends one user turn, creating the chat session first when there is none. The session is created
  * without a message so the stream subscription is in place before the first turn starts.
  */
+/** A file sent with a message; images carry a data: URL in `content` (what ACP agents read). */
+export type OutgoingFile = { name: string; path: string; mimeType: string; size: number; content: string };
+
 async function startTurn(
   client: ArgosClient,
   sessionId: string | null,
   text: string,
   options: NewChatOptions,
+  files: Array<OutgoingFile> = [],
 ): Promise<{ sessionId: string; messageId: string | null }> {
   let activeSessionId = sessionId;
   if (!activeSessionId) {
-    const model = await resolveModel(client, options.agent);
+    const model = options.model ?? (await resolveModel(client, options.agent));
     const isArgosAgent = options.agent?.type !== "acp";
     const { session } = await client.route<{ session: { id: string } }>("sessions.create", {
       agentId: options.agent?.id ?? "argos",
@@ -98,7 +114,7 @@ async function startTurn(
   }
   const result = await client.route<{ accepted: boolean; messageId: string | null }>("chat.sendMessage", {
     sessionId: activeSessionId,
-    content: text,
+    content: files.length > 0 ? { text, files } : text,
   });
   if (!result.accepted) {
     throw new ArgosError("not_accepted", "Argos is busy with another reply. Try again shortly.");
@@ -119,9 +135,24 @@ function toPage(result: StoredPage, sessionWaiting: boolean): HistoryPage {
 }
 
 /** What the header shows about an open chat. */
-export type SessionInfo = { title: string | null; agentId: string | null; projectDir: string | null };
+export type SessionInfo = {
+  title: string | null;
+  agentId: string | null;
+  projectDir: string | null;
+  /** The chat's model (Argos agents). */
+  model: ModelRef | null;
+  pinned: boolean;
+};
 
-type StoredSession = { status?: string; title?: string; agentId?: string; projectDir?: string | null };
+type StoredSession = {
+  status?: string;
+  title?: string;
+  agentId?: string;
+  projectDir?: string | null;
+  providerId?: string;
+  modelId?: string;
+  isPinned?: boolean;
+};
 
 /** The newest messages of a session, or null when the session is gone. */
 async function fetchHistory(
@@ -142,6 +173,9 @@ async function fetchHistory(
       title: session.title?.trim() || null,
       agentId: session.agentId ?? null,
       projectDir: session.projectDir?.trim() || null,
+      model:
+        session.providerId && session.modelId ? { providerId: session.providerId, modelId: session.modelId } : null,
+      pinned: session.isPinned === true,
     },
   };
 }
@@ -256,19 +290,26 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
     sending || messages.some((message) => message.state === "streaming") || pendingInteractions(messages).length > 0;
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, files: Array<OutgoingFile> = []) => {
       const trimmed = text.trim();
-      if (!trimmed || busy) {
+      if ((!trimmed && files.length === 0) || busy) {
         return;
       }
       setError(null);
       setSending(true);
       setMessages((current) => [
         ...current,
-        { id: `local-${Date.now()}`, role: "user", text: trimmed, parts: [], state: "done", createdAt: Date.now() },
+        {
+          id: `local-${Date.now()}`,
+          role: "user",
+          text: attachmentNote(trimmed, files.length),
+          parts: [],
+          state: "done",
+          createdAt: Date.now(),
+        },
       ]);
       try {
-        const turn = await startTurn(client, sessionIdRef.current, trimmed, options);
+        const turn = await startTurn(client, sessionIdRef.current, trimmed, options, files);
         if (sessionIdRef.current !== turn.sessionId) {
           sessionIdRef.current = turn.sessionId;
           setSessionId(turn.sessionId);
@@ -360,6 +401,43 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
     [client, restore, setMessages],
   );
 
+  /**
+   * Runs a turn again from `messageId` (a user message, or an answer: then the question before
+   * it), with `text` replacing the user message when given. The server drops that turn and
+   * everything after it, so the list is cut there right away.
+   */
+  const rerun = useCallback(
+    async (messageId: string, text?: string): Promise<boolean> => {
+      const current = sessionIdRef.current;
+      const list = messagesRef.current;
+      const index = list.findIndex((message) => message.id === messageId);
+      if (!current || index === -1) {
+        return false;
+      }
+      const userIndex = list.findLastIndex((message, position) => position <= index && message.role === "user");
+      const source = list[userIndex];
+      if (!source) {
+        return false;
+      }
+      setError(null);
+      setMessages((messages) => [
+        ...messages.slice(0, userIndex),
+        { ...source, id: `local-${Date.now()}`, text: text?.trim() || source.text, createdAt: Date.now() },
+      ]);
+      try {
+        await (text === undefined
+          ? retryTurn(client, current, source.id)
+          : editAndResend(client, current, source.id, text));
+        return true;
+      } catch (error_) {
+        setError(error_ instanceof Error ? error_.message : "Couldn't run that again.");
+        void restore();
+        return false;
+      }
+    },
+    [client, restore, setMessages],
+  );
+
   return {
     sessionId,
     info,
@@ -370,6 +448,8 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
     sending,
     send,
     redirect,
+    rerun,
+    restore,
     stop,
     respond,
     hasOlder,

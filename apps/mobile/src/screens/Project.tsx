@@ -8,9 +8,11 @@ import { useServer } from "../lib/server";
 import { useConversations } from "../lib/useConversations";
 import type { Conversation } from "../lib/useConversations";
 import { Field } from "../ui/Field";
+import { Icon } from "../ui/Icon";
+import type { IconName } from "../ui/Icon";
 import { Button, Pressable } from "../ui/Pressable";
 import { Pill, ScreenHeader } from "../ui/ScreenHeader";
-import { colors, radius, space, typography } from "../ui/theme";
+import { colors, radius, size, space, typography } from "../ui/theme";
 import { ChatRow } from "./Chats";
 import type { Routes, ScreenNavigation } from "./routes";
 
@@ -111,10 +113,29 @@ export function ProjectScreen() {
         {editing ? (
           <EditPanel project={project} saving={saving} onSave={(patch) => void save(patch)} />
         ) : (
-          <Button
-            label="New chat in this project"
-            onPress={() => navigation.push("Chat", { sessionId: null, projectDir: project.path })}
-          />
+          <>
+            <Button
+              label="New chat in this project"
+              onPress={() => navigation.push("Chat", { sessionId: null, projectDir: project.path })}
+            />
+            <View layout={{ flexDirection: "row", gap: space.sm }}>
+              <ToolButton
+                icon="gitBranch"
+                label="Changes"
+                onPress={() => navigation.push("Changes", { root: project.path, name: project.name })}
+              />
+              <ToolButton
+                icon="folder"
+                label="Files"
+                onPress={() => navigation.push("Files", { root: project.path, path: project.path, name: project.name })}
+              />
+              <ToolButton
+                icon="terminal"
+                label="Terminal"
+                onPress={() => navigation.push("Terminal", { cwd: project.path, name: project.name })}
+              />
+            </View>
+          </>
         )}
         {error ? (
           <Text {...typography.subhead} color={colors.danger}>
@@ -140,6 +161,22 @@ export function ProjectScreen() {
         />
       )}
     </View>
+  );
+}
+
+/** A square shortcut to one of the project's tools. */
+function ToolButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      layout={{ flex: 1, paddingVertical: space.md, alignItems: "center", gap: space.xs, borderWidth: 1 }}
+      style={{ cornerRadius: radius.md, background: colors.surface, borderColor: colors.border }}
+    >
+      <Icon name={icon} size={size.icon.md} color={colors.text} />
+      <Text {...typography.footnote} color={colors.textMuted}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 

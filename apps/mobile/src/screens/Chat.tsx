@@ -10,20 +10,32 @@ import {
   useSafeAreaInsets,
 } from "nitro-ui-renderer";
 import type { ListRenderers, TextInputRef } from "nitro-ui-renderer";
+import { AGENT_MODES, planCardState } from "../lib/agentMode";
 import { DEFAULT_AGENT_ID } from "../lib/agents";
 import type { AgentSummary } from "../lib/agents";
 import { pendingInteractions } from "../lib/chatModel";
+import { acpModelLabel, fetchAcpModelOption } from "../lib/models";
+import type { AcpModelOption } from "../lib/models";
 import type { ChatMessage } from "../lib/chatModel";
 import { baseName, projectKey, projectLabel } from "../lib/projects";
 import type { Project } from "../lib/projects";
 import { useServer } from "../lib/server";
+import { describeUndo, forkChat } from "../lib/sessionActions";
+import { pickPhoto } from "../lib/device";
+import type { PickedImage } from "../lib/device";
 import { useArgosChat } from "../lib/useArgosChat";
-import type { NewChatOptions } from "../lib/useArgosChat";
+import type { NewChatOptions, OutgoingFile } from "../lib/useArgosChat";
+import { useChatExtras } from "../lib/useChatExtras";
+import { ActionSheet } from "../ui/ActionSheet";
+import type { SheetAction } from "../ui/ActionSheet";
+import { ChatActionsSheet } from "../ui/ChatActionsSheet";
+import { Notice, PlanCard, QueuePanel } from "../ui/ChatPanels";
 import { ConnectionBanner } from "../ui/ConnectionBanner";
+import { Field } from "../ui/Field";
 import { Icon } from "../ui/Icon";
 import { ElicitationPanel } from "../ui/InteractionCard";
 import { MessageRow } from "../ui/MessageRow";
-import { Pressable } from "../ui/Pressable";
+import { Button, Pressable } from "../ui/Pressable";
 import { HeaderActions, IconButton, Pill, ScreenHeader } from "../ui/ScreenHeader";
 import { colors, radius, size, space, typography } from "../ui/theme";
 import type { Routes, ScreenNavigation } from "./routes";
@@ -34,6 +46,17 @@ type Rows = {
 };
 const NONE_OPEN: ReadonlyArray<string> = [];
 const OLDER_KEY = "load-older";
+
+/** What the bottom sheet shows, if anything. */
+type Sheet =
+  | { kind: "chat" }
+  | { kind: "message"; message: ChatMessage }
+  | { kind: "edit"; message: ChatMessage }
+  | { kind: "mode" };
+
+type ComposerAction = "send" | "answer" | "redirect" | "queue" | "stop" | "idle";
+
+const REVISE_PLAN_PREFILL = "Revise the plan: ";
 
 const SUGGESTIONS = ["What can you do?", "Summarize what I worked on today", "Draft a short status update"];
 
@@ -49,9 +72,11 @@ export function ChatScreen() {
   const [askBeforeChanges, setAskBeforeChanges] = useState(false);
   const [projectDir, setProjectDir] = useState<string | null>(route.params.projectDir ?? null);
   const agent = agents.find((candidate) => candidate.id === agentId) ?? null;
+  // A model picked for this new chat (Model screen). ACP agents choose their own.
+  const pickedModel = route.params.model ?? null;
   const options = useMemo<NewChatOptions>(
-    () => ({ agent, askBeforeChanges, projectDir }),
-    [agent, askBeforeChanges, projectDir],
+    () => ({ agent, askBeforeChanges, projectDir, model: agent?.type === "acp" ? null : pickedModel }),
+    [agent, askBeforeChanges, projectDir, pickedModel],
   );
 
   const {
@@ -63,12 +88,17 @@ export function ChatScreen() {
     sending,
     send,
     redirect,
+    rerun,
+    restore,
     stop,
     respond,
     hasOlder,
     loadingOlder,
     loadOlder,
   } = useArgosChat(client, route.params.sessionId, options);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [notice, setNotice] = useState<{ text: string; redoId: string | null } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   // Prompts answered outside the list: a typed answer goes through the composer, a form docks above it.
   const pending = pendingInteractions(messages);
   const textPrompt = pending.findLast((entry) => entry.interaction.allowCustom) ?? null;
@@ -78,6 +108,8 @@ export function ChatScreen() {
   // past it would leave the agent blocked, so the composer waits, like the desktop.
   const unanswerable = pending.some((entry) => entry.interaction.kind !== "permission") && !textPrompt && !formPrompt;
   const [draft, setDraft] = useState("");
+  /** Photos waiting to go with the next message (ACP agents only). */
+  const [photos, setPhotos] = useState<Array<PickedImage>>([]);
   const inputRef = useRef<TextInputRef>(null);
   const isNew = sessionId === null && messages.length === 0;
 
@@ -134,6 +166,8 @@ export function ChatScreen() {
     }
   }, [last?.id, loadOlder]);
 
+  // Retry, edit and fork work on stored messages, between turns.
+  const canAct = sessionId !== null && !busy;
   const renderers = useMemo<ListRenderers<Rows>>(
     () => ({
       message: ({ item }) => (
@@ -142,28 +176,43 @@ export function ChatScreen() {
           expanded={item.data.expanded}
           onToggleGroup={(index) => toggleGroup(item.data.message.id, index)}
           onRespond={(interaction, response) => void respond(item.data.message.id, interaction, response)}
+          onActions={
+            canAct && isStored(item.data.message)
+              ? () => setSheet({ kind: "message", message: item.data.message })
+              : undefined
+          }
         />
       ),
       older: ({ item }) => <OlderRow loading={item.data.loading} onPress={() => void showOlder()} />,
     }),
-    [respond, showOlder, toggleGroup],
+    [respond, showOlder, toggleGroup, canAct],
   );
 
   const text = draft.trim();
   /** What the round button does now. */
-  const action: "send" | "answer" | "redirect" | "stop" | "idle" = text
+  // While a turn runs a message queues for after it, like on the desktop; with a permission
+  // prompt open it declines the prompt and redirects the agent instead.
+  const hasContent = text !== "" || (photos.length > 0 && !busy);
+  const action: ComposerAction = hasContent
     ? textPrompt
       ? "answer"
       : formPrompt || unanswerable
         ? "idle"
         : busy
           ? sessionId && !sending
-            ? "redirect"
+            ? permissionPending
+              ? "redirect"
+              : "queue"
             : "idle"
           : "send"
     : busy
       ? "stop"
       : "idle";
+
+  function setComposerText(value: string) {
+    inputRef.current?.setText(value);
+    setDraft(value);
+  }
 
   function clearDraft() {
     inputRef.current?.setText("");
@@ -171,11 +220,22 @@ export function ChatScreen() {
   }
 
   function submit(value: string) {
-    if (!value.trim() || busy) {
+    if ((!value.trim() && photos.length === 0) || busy) {
       return;
     }
     clearDraft();
-    void send(value);
+    setPhotos([]);
+    void send(value, photos.map(toOutgoingFile));
+  }
+
+  function attachPhoto() {
+    pickPhoto()
+      .then((photo) => {
+        if (photo) {
+          setPhotos((current) => [...current, photo].slice(-MAX_PHOTOS));
+        }
+      })
+      .catch((error_: unknown) => setActionError(error_ instanceof Error ? error_.message : "Couldn't add the photo."));
   }
 
   function onAction() {
@@ -186,6 +246,12 @@ export function ChatScreen() {
     } else if (action === "answer" && textPrompt) {
       clearDraft();
       void respond(textPrompt.messageId, textPrompt.interaction, { kind: "question_custom", answerText: text });
+    } else if (action === "queue") {
+      clearDraft();
+      extras.queueText(text).catch((error_: unknown) => {
+        setActionError(error_ instanceof Error ? error_.message : "Couldn't queue that message.");
+        setComposerText(text);
+      });
     } else if (action === "redirect") {
       clearDraft();
       void redirect(text).then((sent) => {
@@ -207,7 +273,7 @@ export function ChatScreen() {
         : permissionPending
           ? "Send a message to decline and redirect"
           : busy
-            ? "Send a message to redirect"
+            ? "Queue a message for after this turn"
             : agent && isNew
               ? `Message ${agent.name}`
               : "Message";
@@ -222,6 +288,123 @@ export function ChatScreen() {
   // Connection trouble shows in the banner below, so the subtitle always names project and agent.
   const subtitle = [projectLabel(chatProject, projects), agentName].filter(Boolean).join(" · ");
 
+  // Model chip above the composer. Argos agents pick from the server's models; ACP agents
+  // expose their own model option once their session runs.
+  // A chat started on this screen uses the agent picked here; an opened one, its stored agent.
+  const startedHere = route.params.sessionId === null;
+  const chatAgentType =
+    (startedHere ? agent?.type : agents.find((candidate) => candidate.id === chatAgentId)?.type) ?? "argos";
+  const agentKnown = startedHere || info !== null;
+  // Only ACP agents (Claude Code, Codex…) receive images; Argos agents get the text alone.
+  const canAttach = agentKnown && chatAgentType === "acp" && !busy;
+  const [acpModel, setAcpModel] = useState<AcpModelOption | null>(null);
+  useEffect(() => {
+    // Read between turns: the agent session may only exist once the first turn ran.
+    if (!sessionId || chatAgentType !== "acp" || busy) {
+      return;
+    }
+    fetchAcpModelOption(client, sessionId)
+      .then(setAcpModel)
+      .catch((error_: unknown) => console.warn("[chat] fetchAcpModelOption failed", error_));
+  }, [client, sessionId, chatAgentType, busy]);
+  // A pick made on the Model screen wins until the next read.
+  const extras = useChatExtras(client, sessionId, agentKnown ? chatAgentType : null, busy);
+  const planState = planCardState(extras.plan, extras.mode, busy);
+  const modeChip =
+    chatAgentType === "acp"
+      ? extras.acpMode
+        ? acpModelLabel(extras.acpMode)
+        : null
+      : sessionId && extras.mode
+        ? (AGENT_MODES.find((entry) => entry.value === extras.mode)?.label ?? null)
+        : null;
+
+  async function runAction(task: () => Promise<void>, failure: string) {
+    setSheet(null);
+    setActionError(null);
+    try {
+      await task();
+    } catch (error_) {
+      setActionError(error_ instanceof Error ? error_.message : failure);
+    }
+  }
+
+  async function undoLastTurn() {
+    const result = await extras.undoLastTurn();
+    if (!result) {
+      return;
+    }
+    setComposerText(result.inputText);
+    setNotice({ text: `Turn undone. ${describeUndo(result)}`.trim(), redoId: result.userMessageId });
+    await restore();
+  }
+
+  async function redo(userMessageId: string) {
+    setNotice(null);
+    await extras.redo(userMessageId);
+    setComposerText("");
+    await restore();
+  }
+
+  async function fork(message: ChatMessage) {
+    if (!sessionId) {
+      return;
+    }
+    const forkId = await forkChat(client, sessionId, message.id);
+    navigation.push("Chat", { sessionId: forkId, projectDir: chatProject });
+  }
+
+  const messageActions = (message: ChatMessage): Array<SheetAction> => [
+    ...(message.role === "user"
+      ? [{ label: "Edit and resend", onPress: () => setSheet({ kind: "edit", message }) }]
+      : []),
+    {
+      label: "Retry",
+      detail:
+        message.role === "user"
+          ? "Send this message again. Later messages are removed."
+          : "Ask again for a new answer. This answer and later messages are removed.",
+      onPress: () =>
+        void runAction(async () => {
+          await rerun(message.id);
+        }, "Couldn't retry."),
+    },
+    {
+      label: "Fork from here",
+      detail: "A new chat with the messages up to this one.",
+      onPress: () => void runAction(() => fork(message), "Couldn't fork the chat."),
+    },
+  ];
+
+  const modeActions = (): Array<SheetAction> =>
+    chatAgentType === "acp"
+      ? (extras.acpMode?.choices ?? []).map((choice) => ({
+          label: choice.label,
+          detail: choice.description,
+          selected: choice.value === extras.acpMode?.current,
+          onPress: () => void runAction(() => extras.changeAcpMode(choice.value), "Couldn't change the mode."),
+        }))
+      : AGENT_MODES.map((entry) => ({
+          label: entry.label,
+          detail: entry.description,
+          selected: entry.value === extras.mode,
+          onPress: () => void runAction(() => extras.changeMode(entry.value), "Couldn't change the mode."),
+        }));
+
+  const acpPick = pickedModel?.providerId === "acp" ? pickedModel : null;
+  const argosPick = pickedModel?.providerId === "acp" ? null : pickedModel;
+  const argosModel = argosPick ?? info?.model ?? (isNew ? (agent?.defaultModel ?? null) : null);
+  const modelChip = !agentKnown
+    ? null
+    : chatAgentType === "acp"
+      ? acpModel && sessionId
+        ? {
+            label: acpPick?.name ?? acpModelLabel(acpModel),
+            current: { providerId: "acp", modelId: acpPick?.modelId ?? acpModel.current },
+          }
+        : null
+      : { label: argosPick?.name ?? argosModel?.modelId ?? "Default model", current: argosModel };
+
   return (
     <View layout={{ flex: 1 }} style={{ background: colors.background }}>
       <ScreenHeader
@@ -229,9 +412,12 @@ export function ChatScreen() {
         subtitle={subtitle || null}
         onBack={() => navigation.goBack()}
         trailing={
-          chatProject && !isNew ? (
+          sessionId ? (
             <HeaderActions>
-              <IconButton icon="folder" onPress={() => navigation.push("Project", { path: chatProject })} />
+              {chatProject ? (
+                <IconButton icon="folder" onPress={() => navigation.push("Project", { path: chatProject })} />
+              ) : null}
+              <IconButton icon="more" onPress={() => setSheet({ kind: "chat" })} />
             </HeaderActions>
           ) : null
         }
@@ -260,15 +446,46 @@ export function ChatScreen() {
         />
       )}
 
-      {error ? (
+      {error || actionError ? (
         <Text
           {...typography.subhead}
           color={colors.danger}
           layout={{ paddingHorizontal: space.lg, paddingBottom: space.sm }}
         >
-          {error}
+          {actionError ?? error ?? ""}
         </Text>
       ) : null}
+
+      {notice ? (
+        <Notice
+          text={notice.text}
+          actionLabel={notice.redoId ? "Redo" : undefined}
+          onAction={() => {
+            const redoId = notice.redoId;
+            if (redoId) {
+              void runAction(() => redo(redoId), "Couldn't redo the turn.");
+            }
+          }}
+          onDismiss={() => setNotice(null)}
+        />
+      ) : null}
+      {extras.plan && planState ? (
+        <PlanCard
+          key={extras.plan.revision}
+          plan={extras.plan}
+          state={planState}
+          onApprove={extras.approve}
+          onRevise={() => {
+            setComposerText(REVISE_PLAN_PREFILL);
+            inputRef.current?.focus();
+          }}
+        />
+      ) : null}
+      <QueuePanel
+        items={extras.queue}
+        onSendNow={(itemId) => void runAction(() => extras.sendQueuedNow(itemId), "Couldn't send it now.")}
+        onRemove={(itemId) => void runAction(() => extras.removeQueuedItem(itemId), "Couldn't remove it.")}
+      />
 
       {formPrompt?.interaction.elicitation ? (
         <ElicitationPanel
@@ -285,6 +502,30 @@ export function ChatScreen() {
           paddingBottom: insets.bottom + keyboardInset + space.sm,
         }}
       >
+        {photos.length > 0 ? (
+          <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingBottom: space.sm }}>
+            {photos.map((photo, index) => (
+              <PhotoChip
+                key={`${photo.name}-${index}`}
+                photo={photo}
+                onRemove={() => setPhotos((current) => current.filter((_, at) => at !== index))}
+              />
+            ))}
+          </View>
+        ) : null}
+        {modelChip || modeChip ? (
+          <View layout={{ flexDirection: "row", alignItems: "center", paddingBottom: space.sm }}>
+            {modelChip ? (
+              <ComposerChip
+                label={modelChip.label}
+                onPress={() =>
+                  navigation.push("Model", { sessionId, agentType: chatAgentType, current: modelChip.current })
+                }
+              />
+            ) : null}
+            {modeChip ? <ComposerChip label={modeChip} onPress={() => setSheet({ kind: "mode" })} /> : null}
+          </View>
+        ) : null}
         <View
           layout={{
             flexDirection: "row",
@@ -297,6 +538,21 @@ export function ChatScreen() {
           }}
           style={{ cornerRadius: radius.pill, background: colors.surface, borderColor: colors.border }}
         >
+          {canAttach ? (
+            <Pressable
+              onPress={attachPhoto}
+              disabled={photos.length >= MAX_PHOTOS}
+              layout={{
+                width: size.iconButton - 8,
+                height: size.iconButton,
+                alignItems: "center",
+                justifyContent: "center",
+                marginLeft: -space.sm,
+              }}
+            >
+              <Icon name="image" size={size.icon.md} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
           <TextInput
             ref={inputRef}
             multiline
@@ -308,18 +564,135 @@ export function ChatScreen() {
           <ComposerButton action={action} onPress={onAction} />
         </View>
       </View>
+
+      {sheet?.kind === "chat" && sessionId ? (
+        <ChatActionsSheet
+          client={client}
+          chat={{ id: sessionId, title, pinned: info?.pinned ?? false }}
+          extraActions={
+            extras.canUndo && !busy
+              ? [
+                  {
+                    label: "Undo last turn",
+                    detail: "Reverts the files it changed and puts your message back in the composer.",
+                    onPress: () => void runAction(undoLastTurn, "Couldn't undo the turn."),
+                  },
+                ]
+              : []
+          }
+          onClose={() => setSheet(null)}
+          onDone={(change) => (change === "deleted" || change === "archived" ? navigation.goBack() : void restore())}
+        />
+      ) : null}
+      {sheet?.kind === "message" ? (
+        <ActionSheet
+          title={sheet.message.role === "user" ? "Your message" : "Answer"}
+          message={sheet.message.text.slice(0, 140) || null}
+          actions={messageActions(sheet.message)}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet?.kind === "edit" ? (
+        <EditMessageSheet
+          message={sheet.message}
+          onClose={() => setSheet(null)}
+          onSend={(value) =>
+            void runAction(async () => {
+              await rerun(sheet.message.id, value);
+            }, "Couldn't resend the message.")
+          }
+        />
+      ) : null}
+      {sheet?.kind === "mode" ? (
+        <ActionSheet
+          title="Mode"
+          message={chatAgentType === "acp" ? "The agent's own modes." : "How much the agent does without asking."}
+          actions={modeActions()}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
     </View>
   );
 }
 
-/** Send (blue arrow), stop (red square) or a dimmed arrow when there is nothing to send. */
-function ComposerButton({
-  action,
-  onPress,
+/** Ids the server knows: optimistic rows ("local-…") can't be retried or forked yet. */
+function isStored(message: ChatMessage): boolean {
+  return !message.id.startsWith("local-") && message.createdAt !== null;
+}
+
+/** At most this many photos per message: each is about 200–400 KB once encoded. */
+const MAX_PHOTOS = 4;
+
+function toOutgoingFile(photo: PickedImage): OutgoingFile {
+  return {
+    name: photo.name,
+    // No server path: the image travels inline as a data: URL, like the desktop's pasted images.
+    path: "",
+    mimeType: photo.mimeType,
+    size: Math.round((photo.base64.length * 3) / 4),
+    content: `data:${photo.mimeType};base64,${photo.base64}`,
+  };
+}
+
+function PhotoChip({ photo, onRemove }: { photo: PickedImage; onRemove: () => void }) {
+  return (
+    <View
+      layout={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingLeft: space.md, borderWidth: 1 }}
+      style={{ cornerRadius: radius.pill, background: colors.surface, borderColor: colors.border }}
+    >
+      <Icon name="image" size={size.icon.xs} color={colors.textMuted} />
+      <Text {...typography.footnote} color={colors.textMuted}>
+        {`Photo · ${photo.width}×${photo.height}`}
+      </Text>
+      <Pressable
+        onPress={onRemove}
+        layout={{
+          width: size.iconButton - 8,
+          height: size.iconButton - 8,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Icon name="close" size={size.icon.xs} color={colors.textMuted} />
+      </Pressable>
+    </View>
+  );
+}
+
+function ComposerChip({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      layout={{ flexDirection: "row", alignItems: "center", flexShrink: 1, gap: space.xs, paddingHorizontal: space.md }}
+    >
+      <Text {...typography.footnote} color={colors.textMuted} numberOfLines={1} layout={{ flexShrink: 1 }}>
+        {label}
+      </Text>
+      <Icon name="chevronDown" size={size.icon.xs} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+function EditMessageSheet({
+  message,
+  onClose,
+  onSend,
 }: {
-  action: "send" | "answer" | "redirect" | "stop" | "idle";
-  onPress: () => void;
+  message: ChatMessage;
+  onClose: () => void;
+  onSend: (text: string) => void;
 }) {
+  const [value, setValue] = useState(message.text);
+  return (
+    <ActionSheet title="Edit and resend" message="Later messages are replaced by the new answer." onClose={onClose}>
+      <Field label="Message" defaultValue={message.text} onChange={setValue} />
+      <Button label="Send" disabled={!value.trim()} onPress={() => onSend(value)} />
+    </ActionSheet>
+  );
+}
+
+/** Send (blue arrow), stop (red square) or a dimmed arrow when there is nothing to send. */
+function ComposerButton({ action, onPress }: { action: ComposerAction; onPress: () => void }) {
   const stopping = action === "stop";
   const active = action !== "idle";
   return (

@@ -39,8 +39,33 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
    repository (browse or search GitHub when `gh` is signed in on the server), creates a
    folder (optionally `git init`), or registers a folder that already exists on the server.
    New chats can pick a project too.
-7. **Disconnect**: tap the Chats header → *Disconnect this phone* revokes the
-   device session on the server.
+7. **Model**: the chip above the composer shows the chat's model; tap it to switch.
+   Argos agents list the models enabled on the server (search by name or provider); an
+   open chat switches from its next message, a new chat starts on the pick. ACP agents
+   list their own model option once their session is running.
+8. **Connection**: the Chats header shows the connection state; tap it for the
+   Connection screen (server health, live-update state, last errors, *Disconnect this
+   phone*, which revokes the device session on the server). A banner with Retry appears
+   when the connection has been down for a few seconds; pull the chat list to refresh.
+9. **Chat management**: long-press a chat (or *⋯* in a chat) to rename, pin, archive or
+   delete it. *Search* on the Chats header searches every chat's messages.
+10. **Message actions**: long-press your message (or *⋯* under an answer) to edit and
+    resend, retry, or fork the chat from there. *Undo last turn* (chat menu) reverts the
+    files the last turn changed and puts the message back in the composer.
+11. **Mode and plans**: the mode chip switches Argos agents between Auto, Ask first, Plan
+    and Full access (ACP agents show their own modes). A plan waiting for approval docks
+    above the composer with Approve / Approve, ask first / Revise.
+12. **Queue**: while a turn runs, sending queues the message for after it (like the
+    desktop); queued messages can be sent now (steer) or removed.
+13. **Project tools**: a project has *Changes* (git status and per-file diffs), *Files*
+    (browse, search, read; markdown preview) and *Terminal* (a shell in the project).
+14. **Automations**: the ⚡ header button lists scheduled tasks and triggers; toggle them
+    or run a task now.
+15. **Photos**: chats with ACP agents (Claude Code, Codex…) can attach up to 4 photos,
+    scaled to 1600 px JPEG on the phone.
+16. **Notifications**: Connection → *Set up notifications* turns on push alerts through
+    the ntfy app (needs you, finished, failed, scheduled tasks). Tapping one opens the
+    chat. See `docs/features/mobile-push-ntfy`.
 
 ## How it talks to Argos
 
@@ -55,7 +80,16 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
 | Prompts | pending `action` blocks (`tool_call_permission`, `question_request`, `elicitation_request`) → `chat.respondToolInteraction` with the block's `tool_call.id` (or `extra.elicitationRequestId`); answers are `permission`, `question_option`, `question_custom` (when `extra.questionCustom` is true) or `elicitation` |
 | Agents | `sessions.getAgents`; ACP agents use `providerId: "acp"` |
 | Projects | `project.listRecent` + `project.listSettings` + `project.listEnvironments` joined by `normalizeProjectKey` (ported in `src/lib/projects.ts`); edits via `project.updateSettings`; adding via `project.sourceControlStatus`, `project.listGithubRepositories`, `project.cloneRepository`, `project.create`, `project.addExisting`; new chats pass `projectDir` to `sessions.create` |
-| Model | agent's `defaultModelPreset` → server `preferredModel` → `defaultModel` → first enabled chat model |
+| Model | new chats: the pick, else agent's `defaultModelPreset` → server `preferredModel` → `defaultModel` → first enabled chat model. Picker: `providers.listSummaries` + `models.statusSnapshot` + `providers.listModels` (stored models count once enabled, custom ones until disabled, like the desktop); `sessions.setModel` switches an open chat. ACP: `sessions.getAcpSessionConfigOptions` / `setAcpSessionConfigOption` on the `model` option |
+| Chat management | `sessions.rename`, `sessions.togglePinned`, `sessions.setArchived`, `sessions.delete`; `sessions.searchHistory` (50 hits) |
+| Message actions | `sessions.retryMessage`, `sessions.editUserMessage` + retry, `sessions.fork`, `sessions.undoState` / `undo` / `redo` |
+| Mode and plans | `sessions.getAgentMode` / `setAgentMode`; ACP `mode` config option; `sessions.getPlan` / `approvePlan`, refreshed on `chat.plan.updated` |
+| Queue | `sessions.queuePendingInput`, `listPendingInputs`, `steerPendingInput`, `deletePendingInput`; `sessions.pendingInputs.changed` |
+| Project tools | `workspace.register` (never unregistered), `workspace.getGitStatus` / `getGitDiff`, `readDirectory`, `searchFiles`, `readFileText`; `terminal.create` / `attach` / `input` / `kill` with `terminal.output` / `terminal.exit` events subscribed only while the screen is open |
+| Automations | `scheduledTasks.list` / `toggle` / `fireNow`, `triggers.list` / `toggle` |
+| Photos | `chat.sendMessage` with `content: { text, files: [{ name, path: "", mimeType, content: "data:image/jpeg;base64,…" }] }` (ACP agents only) |
+| Notifications | `push.getSettings` / `setSettings` / `sendTest`; the daemon posts to ntfy with `click: argos://chat/<id>` |
+| Liveness | event-socket heartbeat (`device.getAppVersion` every 20 s, replaced after 45 s of silence); `GET /health` for the Connection screen |
 
 One event socket per paired server lives in `ServerProvider`; screens only subscribe.
 
@@ -107,10 +141,16 @@ Start a reachable server on the other machine: `argos-daemon --host 0.0.0.0`, th
 iOS needs a Mac with Xcode 27 (`bun run ios --device <UDID>`); it has not been
 built yet.
 
+## Device module (`Modules/Device`)
+
+An app-local Nitro module (Kotlin, Android only) for what NitroUI doesn't cover: open a
+URL in another app, copy text, the system photo picker (scaled and EXIF-rotated on the
+phone), and `argos://` links (`DeviceLinks` catches the launch intent and `onNewIntent`).
+
 ## Known prototype limits
 
-- **Input text color is patched.** NitroUI 0.3's Android `TextInput` hard-codes black
-  text and exposes no color prop, so `patches/nitro-ui-renderer@0.3.0.patch` (a
+- **Input text color is patched.** NitroUI's Android `TextInput` hard-codes black
+  text and exposes no color prop, so `patches/nitro-ui-renderer@0.4.0.patch` (a
   `bun patch`) makes it light for this dark-only app. It's native: rebuild the app after
   `bun install`. iOS needs no patch: its inputs use the system text color, which follows the forced dark appearance. Drop the patch once NitroUI exposes a text color.
 - **Inline markdown styling is Android-only** (see Rich text above). Code blocks wrap
@@ -120,8 +160,22 @@ built yet.
 - ACP prompts (permissions and input requests) are only published live, not stored, so
   the phone shows them only while the chat is open; reopening the chat or reconnecting
   while one is waiting hides it. Answer those on the desktop.
-- Model switching and attachments are not implemented. New chats in a project ignore the
-  project's default model and workspace mode (worktree) settings.
+- Photos reach ACP agents only: Argos agents get the message text alone, so the attach
+  button only shows in ACP chats. The phone shows a "[1 photo]" note, not the image.
+- The terminal shows plain text (escape sequences stripped, no full-screen apps) and its
+  shell is killed when you leave the screen.
+- Sheets (`ActionSheet`) don't close with Android's back gesture; tap outside or Cancel.
+- Push notifications don't know what the phone shows: a chat open on the phone still
+  sends "Finished" (only one open on the desktop counts as seen), and "Needs you" always
+  fires. Photos are stored inline in the message, so they're downloaded again with the chat.
+- New chats in a project ignore the project's default
+  model and workspace mode (worktree) settings. An ACP agent's model can only be picked
+  once its session is running (after the first message).
+- **ScrollView needs ScrollViewContent.** On Android a `ScrollView` accepts only a
+  `ScrollViewContent` child; anything else throws while rendering and blanks the whole
+  navigator. `src/ui/nativeRules.test.ts` checks it.
+- The activity handles rotation and dark mode itself (`configChanges` in the manifest, dark
+  mode set in `MainActivity`), so they don't rebuild the screen.
 - A project's chats are filtered on the phone (`sessions.list` only matches the exact
   folder, not subfolders), so older ones appear as more pages load.
 - Route calls are plain HTTP, and the daemon drops requests after Bun's default 10 s idle

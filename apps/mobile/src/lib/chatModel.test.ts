@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   applySnapshot,
+  attachmentNote,
   blocksToParts,
   mergeHistory,
   parseStoredMessage,
@@ -230,5 +231,18 @@ describe("tool rows", () => {
     );
     expect(toolSummary([tool("todo")])).toBe("Used todo");
     expect(toolSummary([tool("todo"), tool("memory")])).toBe("Used 2 tools");
+  });
+});
+
+describe("photo attachments", () => {
+  test("stored user messages note attached photos", () => {
+    const message = parseStoredMessage({
+      id: "u1",
+      role: "user",
+      content: JSON.stringify({ text: "What's this?", files: [{ name: "a.jpg", path: "", mimeType: "image/jpeg" }] }),
+    });
+    expect(message.text).toBe("What's this?\n[1 photo]");
+    expect(attachmentNote("", 2)).toBe("[2 photos]");
+    expect(attachmentNote("hi", 0)).toBe("hi");
   });
 });

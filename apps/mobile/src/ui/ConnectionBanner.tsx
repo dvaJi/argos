@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Text, View } from "nitro-ui-renderer";
 import { describeConnection } from "../lib/connection";
 import type { ConnectionTone } from "../lib/connection";
@@ -13,6 +14,8 @@ export const TONE_COLOR: Record<ConnectionTone, string> = {
   down: colors.danger,
 };
 
+const BANNER_DELAY_MS = 3000;
+
 const TONE_SURFACE: Record<ConnectionTone, string> = {
   ok: colors.surface,
   degraded: colors.attentionSurface,
@@ -27,8 +30,12 @@ const TONE_SURFACE: Record<ConnectionTone, string> = {
 export function ConnectionBanner({ onOpenDetails }: { onOpenDetails: () => void }) {
   const { client } = useServer();
   const info = useConnection(client);
-  const now = useNow(info.status !== "online" && info.nextRetryAt !== null);
-  if (info.status === "online") {
+  const [mountedAt] = useState(() => Date.now());
+  const now = useNow(info.status !== "online");
+  // Quick reconnects (heartbeat replacements, a network switch) come and go without a banner;
+  // showing one for each would shift the whole screen.
+  const downSince = info.lastOnlineAt ?? mountedAt;
+  if (info.status === "online" || (info.status !== "revoked" && now - downSince < BANNER_DELAY_MS)) {
     return null;
   }
   const summary = describeConnection(info, now);

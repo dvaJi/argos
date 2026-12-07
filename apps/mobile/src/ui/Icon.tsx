@@ -16,6 +16,17 @@ import plus from "../assets/icons/plus.svg";
 import shield from "../assets/icons/shield.svg";
 import message from "../assets/icons/message.svg";
 import refresh from "../assets/icons/refresh.svg";
+import pin from "../assets/icons/pin.svg";
+import clock from "../assets/icons/clock.svg";
+import gitBranch from "../assets/icons/git-branch.svg";
+import file from "../assets/icons/file.svg";
+import image from "../assets/icons/image.svg";
+import close from "../assets/icons/close.svg";
+import listChecks from "../assets/icons/list-checks.svg";
+import zap from "../assets/icons/zap.svg";
+import undo from "../assets/icons/undo.svg";
+import more from "../assets/icons/more.svg";
+import home from "../assets/icons/home.svg";
 
 // Line icons (24×24, 2px strokes), tinted at render time. Bundled SVGs become Android
 // VectorDrawables, so every shape carries its own stroke attributes.
@@ -36,6 +47,17 @@ export const ICONS = {
   shield,
   message,
   refresh,
+  pin,
+  clock,
+  gitBranch,
+  file,
+  image,
+  close,
+  listChecks,
+  zap,
+  undo,
+  more,
+  home,
 };
 export type IconName = keyof typeof ICONS;
 

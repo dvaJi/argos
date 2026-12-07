@@ -7,11 +7,20 @@ import { clearConnection, loadConnection, loadToken } from "./lib/storage";
 import type { StoredConnection } from "./lib/storage";
 import { ChatScreen } from "./screens/Chat";
 import { AddProjectScreen } from "./screens/AddProject";
+import { AutomationsScreen } from "./screens/Automations";
+import { ChangesScreen } from "./screens/Changes";
+import { DiffScreen } from "./screens/Diff";
+import { FilesScreen } from "./screens/Files";
+import { FileViewScreen } from "./screens/FileView";
+import { TerminalScreen } from "./screens/Terminal";
 import { ChatsScreen } from "./screens/Chats";
 import { ConnectionScreen } from "./screens/Connection";
+import { ModelScreen } from "./screens/Model";
+import { NotificationsScreen } from "./screens/Notifications";
 import { Onboarding } from "./screens/Onboarding";
 import { ProjectScreen } from "./screens/Project";
 import { ProjectsScreen } from "./screens/Projects";
+import { SearchScreen } from "./screens/Search";
 import type { Routes } from "./screens/routes";
 import { colors } from "./ui/theme";
 
@@ -70,6 +79,15 @@ export function App() {
           <Stack.Screen name="Project" component={ProjectScreen} />
           <Stack.Screen name="AddProject" component={AddProjectScreen} />
           <Stack.Screen name="Connection" component={ConnectionScreen} />
+          <Stack.Screen name="Model" component={ModelScreen} />
+          <Stack.Screen name="Search" component={SearchScreen} />
+          <Stack.Screen name="Changes" component={ChangesScreen} />
+          <Stack.Screen name="Diff" component={DiffScreen} />
+          <Stack.Screen name="Files" component={FilesScreen} />
+          <Stack.Screen name="FileView" component={FileViewScreen} />
+          <Stack.Screen name="Terminal" component={TerminalScreen} />
+          <Stack.Screen name="Automations" component={AutomationsScreen} />
+          <Stack.Screen name="Notifications" component={NotificationsScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </ServerProvider>

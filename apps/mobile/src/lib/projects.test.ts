@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { buildProjects, isWithinProject, joinPath, projectKey, projectLabel, repositoryFolderName } from "./projects";
+import type { ArgosClient } from "./argos";
+import {
+  browseFolder,
+  buildProjects,
+  isWithinProject,
+  joinPath,
+  projectKey,
+  projectLabel,
+  repositoryFolderName,
+} from "./projects";
 
 describe("project paths", () => {
   test("keys ignore separators, trailing slashes and Windows case", () => {
@@ -63,5 +72,38 @@ describe("project list", () => {
     expect(projectLabel("/code/b", projects)).toBe("Bee");
     expect(projectLabel("/elsewhere/x", projects)).toBe("x");
     expect(projectLabel(null, projects)).toBe("");
+  });
+});
+
+describe("folder browsing", () => {
+  test("asks for the typed path and keeps only folders", async () => {
+    const calls: Array<{ name: string; input: unknown }> = [];
+    const client = {
+      route: (name: string, input: unknown) => {
+        calls.push({ name, input });
+        return Promise.resolve({
+          path: "/home/me/code",
+          parent: "/home/me",
+          home: "/home/me",
+          separator: "/",
+          entries: [
+            { name: "argos", path: "/home/me/code/argos", isDirectory: true },
+            { name: "notes.txt", path: "/home/me/code/notes.txt", isDirectory: false },
+          ],
+        });
+      },
+    } as unknown as ArgosClient;
+
+    const listing = await browseFolder(client, "  ~/code ");
+    expect(calls).toEqual([{ name: "workspace.browseDirectory", input: { path: "~/code" } }]);
+    expect(listing).toEqual({
+      path: "/home/me/code",
+      parent: "/home/me",
+      home: "/home/me",
+      folders: [{ name: "argos", path: "/home/me/code/argos" }],
+    });
+
+    await browseFolder(client, "   ");
+    expect(calls[1]).toEqual({ name: "workspace.browseDirectory", input: {} });
   });
 });

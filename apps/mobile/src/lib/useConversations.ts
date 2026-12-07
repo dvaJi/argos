@@ -7,7 +7,12 @@ import { isWithinProject } from "./projects";
 
 export type { Conversation } from "./conversations";
 
-type ListItem = Conversation & { isDraft?: boolean; sessionKind?: string; archivedAt?: number | null };
+type ListItem = Omit<Conversation, "pinned"> & {
+  isPinned?: boolean;
+  isDraft?: boolean;
+  sessionKind?: string;
+  archivedAt?: number | null;
+};
 type Page = { items: Array<ListItem>; nextCursor: Cursor | null; hasMore: boolean };
 
 const PAGE_SIZE = 30;
@@ -28,6 +33,7 @@ function visible(items: Array<ListItem>, projectPath: string | null): Array<Conv
             projectDir: item.projectDir,
             status: item.status,
             updatedAt: item.updatedAt,
+            pinned: item.isPinned === true,
           },
         ]
       : [],
