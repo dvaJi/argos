@@ -1,15 +1,16 @@
 {
   "dependencies": {
     "nitro-keychain": "0.1.0",
-    "nitro-mmkv": "0.3.0",
-    "nitro-networking": "0.3.0",
-    "nitro-ui-cli": "0.3.0",
-    "nitro-ui-core": "0.3.0",
-    "nitro-ui-glass": "0.3.0",
-    "nitro-ui-navigation": "0.3.0",
-    "nitro-ui-renderer": "0.3.0",
+    "nitro-mmkv": "0.4.0",
+    "nitro-networking": "0.4.0",
+    "nitro-ui-cli": "0.4.0",
+    "nitro-ui-core": "0.4.0",
+    "nitro-ui-glass": "0.4.0",
+    "nitro-ui-navigation": "0.4.0",
+    "nitro-ui-renderer": "0.4.0",
     "react": "19.3.0",
-    "app-richtext": "workspace:*"
+    "app-richtext": "workspace:*",
+    "app-device": "workspace:*"
   },
   "workspaces": [
     "Modules/*"
@@ -27,5 +28,9 @@
   "devDependencies": {
     "@types/react": "19.3.0",
     "typescript": "7.0.2"
+  },
+  "patchedDependencies": {
+    "nitro-ui-renderer@0.4.0": "patches/nitro-ui-renderer@0.4.0.patch",
+    "nitro-ui-navigation@0.4.0": "patches/nitro-ui-navigation@0.4.0.patch"
   }
 }

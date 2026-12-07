@@ -1,27 +1,30 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArgosError } from "./argos";
 import type { ArgosClient } from "./argos";
+import { reloadPages } from "./conversations";
+import type { Conversation, Cursor, ListPage } from "./conversations";
+import { isWithinProject } from "./projects";
 
-export type Conversation = {
-  id: string;
-  title: string;
-  agentId: string;
-  projectDir: string | null;
-  status: "idle" | "generating" | "blocked" | "done" | "error";
-  updatedAt: number;
+export type { Conversation } from "./conversations";
+
+type ListItem = Omit<Conversation, "pinned"> & {
+  isPinned?: boolean;
+  isDraft?: boolean;
+  sessionKind?: string;
+  archivedAt?: number | null;
 };
-
-type ListItem = Conversation & { isDraft?: boolean; sessionKind?: string; archivedAt?: number | null };
-type Cursor = { updatedAt: number; id: string };
-type Page = { items: Array<ListItem>; nextCursor: Cursor | null; hasMore: boolean };
+type Page = ListPage<ListItem>;
 
 const PAGE_SIZE = 30;
 const REFRESH_DEBOUNCE_MS = 400;
 
-/** Threads a person started: no drafts, no subagent sessions, no archived threads. */
-function visible(items: Array<ListItem>): Array<Conversation> {
+/** Threads a person started (no drafts, subagent sessions or archived threads), optionally in one project. */
+function visible(items: Array<ListItem>, projectPath: string | null): Array<Conversation> {
   return items.flatMap((item) =>
-    !item.isDraft && item.sessionKind !== "subagent" && !item.archivedAt
+    !item.isDraft &&
+    item.sessionKind !== "subagent" &&
+    !item.archivedAt &&
+    (!projectPath || (item.projectDir !== null && isWithinProject(item.projectDir, projectPath)))
       ? [
           {
             id: item.id,
@@ -30,6 +33,7 @@ function visible(items: Array<ListItem>): Array<Conversation> {
             projectDir: item.projectDir,
             status: item.status,
             updatedAt: item.updatedAt,
+            pinned: item.isPinned === true,
           },
         ]
       : [],
@@ -40,21 +44,30 @@ async function fetchPage(client: ArgosClient, cursor: Cursor | null): Promise<Pa
   return client.route<Page>("sessions.listLightweight", { limit: PAGE_SIZE, cursor, includeSubagents: false });
 }
 
-export function useConversations(client: ArgosClient) {
+/** Chats on the server, newest first; only those in `projectPath` when given (filtered on the phone). */
+export function useConversations(client: ArgosClient, projectPath: string | null = null) {
   const [conversations, setConversations] = useState<Array<Conversation>>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const cursorRef = useRef<Cursor | null>(null);
+  // Pages loaded so far, so a refresh reloads all of them.
+  const pagesRef = useRef(1);
+  // Mirrors `conversations` so a refresh can merge into what is loaded.
+  const conversationsRef = useRef<Array<Conversation>>([]);
   const status = useSyncExternalStore(client.subscribeStatus, client.getStatus);
 
-  /** Reloads the first page, replacing what is shown. */
+  /** Reloads the pages loaded so far, replacing what is shown. */
   const refresh = useCallback(async () => {
     try {
-      const page = await fetchPage(client, null);
-      cursorRef.current = page.nextCursor;
-      setConversations(visible(page.items));
-      setHasMore(page.hasMore);
+      const reloaded = await reloadPages((cursor) => fetchPage(client, cursor), pagesRef.current);
+      const known = new Set<string>();
+      const next = visible(reloaded.items, projectPath).filter((item) => !known.has(item.id) && known.add(item.id));
+      cursorRef.current = reloaded.cursor;
+      pagesRef.current = reloaded.pages;
+      conversationsRef.current = next;
+      setConversations(next);
+      setHasMore(reloaded.cursor !== null);
       setError(null);
     } catch (error_) {
       if (error_ instanceof ArgosError && error_.code !== "endpoint_unreachable") {
@@ -62,7 +75,7 @@ export function useConversations(client: ArgosClient) {
       }
     }
     setLoaded(true);
-  }, [client]);
+  }, [client, projectPath]);
 
   const loadMore = useCallback(async () => {
     if (!cursorRef.current) {
@@ -70,16 +83,19 @@ export function useConversations(client: ArgosClient) {
     }
     try {
       const page = await fetchPage(client, cursorRef.current);
-      cursorRef.current = page.nextCursor;
+      cursorRef.current = page.hasMore ? page.nextCursor : null;
+      pagesRef.current += 1;
       setHasMore(page.hasMore);
-      setConversations((current) => {
-        const known = new Set(current.map((item) => item.id));
-        return [...current, ...visible(page.items).filter((item) => !known.has(item.id))];
-      });
+      const known = new Set(conversationsRef.current.map((item) => item.id));
+      conversationsRef.current = [
+        ...conversationsRef.current,
+        ...visible(page.items, projectPath).filter((item) => !known.has(item.id)),
+      ];
+      setConversations(conversationsRef.current);
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : "Couldn't load more chats.");
     }
-  }, [client]);
+  }, [client, projectPath]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;

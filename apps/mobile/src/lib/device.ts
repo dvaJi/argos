@@ -1,0 +1,61 @@
+// The app's native Device module (Modules/Device): open links in other apps, copy text, pick a
+// photo, and receive argos:// links. Android only; every call degrades gracefully elsewhere.
+import { Device } from "app-device";
+import type { PickedImage } from "app-device";
+
+export type { PickedImage } from "app-device";
+
+let instance: Device | null | undefined;
+
+function device(): Device | null {
+  if (instance === undefined) {
+    try {
+      instance = new Device();
+    } catch (error) {
+      console.warn("[device] native module unavailable", error);
+      instance = null;
+    }
+  }
+  return instance;
+}
+
+export function openUrl(url: string): boolean {
+  return device()?.openUrl(url) ?? false;
+}
+
+export function copyText(text: string): boolean {
+  const native = device();
+  native?.copyText(text);
+  return native !== null;
+}
+
+/** Longest side of a picked photo, in pixels: enough to read text, small enough to send quickly. */
+const PHOTO_MAX_SIZE = 1600;
+const PHOTO_QUALITY = 82;
+
+export async function pickPhoto(): Promise<PickedImage | null> {
+  const native = device();
+  if (!native) {
+    throw new Error("Picking photos isn't available on this phone.");
+  }
+  return (await native.pickImage(PHOTO_MAX_SIZE, PHOTO_QUALITY)) ?? null;
+}
+
+/**
+ * Calls `onLink` with the argos:// link that launched the app (if any) and every later one.
+ * Returns a function that stops listening.
+ */
+export function listenForLinks(onLink: (url: string) => void): () => void {
+  const native = device();
+  if (!native) {
+    return () => {};
+  }
+  const launch = native.takeLaunchUrl();
+  if (launch) {
+    onLink(launch);
+  }
+  native.onLink = onLink;
+  return () => {
+    native.onLink = undefined;
+  };
+}

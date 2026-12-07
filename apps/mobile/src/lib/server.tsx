@@ -1,8 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { listAgents } from "./agents";
 import type { AgentSummary } from "./agents";
 import type { ArgosClient } from "./argos";
+import { fetchProjects } from "./projects";
+import type { Project } from "./projects";
 import type { StoredConnection } from "./storage";
 import { CHAT_EVENTS } from "./useArgosChat";
 
@@ -10,8 +12,15 @@ type ServerContextValue = {
   client: ArgosClient;
   connection: StoredConnection;
   agents: Array<AgentSummary>;
+  /** The server's projects, pinned first, archived last. */
+  projects: Array<Project>;
+  /** Reloads projects; call after changing one. */
+  refreshProjects: () => Promise<void>;
   onDisconnect: () => void;
 };
+
+/** New chats show up in project chat counts; bursts of session updates collapse into one reload. */
+const PROJECTS_REFRESH_MS = 1500;
 
 const ServerContext = createContext<ServerContextValue | null>(null);
 
@@ -31,6 +40,34 @@ export function ServerProvider({
   children: ReactNode;
 }) {
   const [agents, setAgents] = useState<Array<AgentSummary>>([]);
+  const [projects, setProjects] = useState<Array<Project>>([]);
+
+  const refreshProjects = useCallback(async () => {
+    try {
+      setProjects(await fetchProjects(client));
+    } catch (error) {
+      console.error("[background] fetchProjects failed", error);
+    }
+  }, [client]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const offEvents = client.onEvent((name) => {
+      if (name !== "sessions.updated") {
+        return;
+      }
+      if (timer) {
+        clearTimeout(timer);
+      }
+      timer = setTimeout(() => void refreshProjects(), PROJECTS_REFRESH_MS);
+    });
+    return () => {
+      if (timer) {
+        clearTimeout(timer);
+      }
+      offEvents();
+    };
+  }, [client, refreshProjects]);
 
   useEffect(() => {
     const load = () => {
@@ -41,6 +78,7 @@ export function ServerProvider({
     const offStatus = client.onStatus((next) => {
       if (next === "online") {
         load();
+        void refreshProjects();
       }
     });
     client.connect(CHAT_EVENTS);
@@ -48,11 +86,11 @@ export function ServerProvider({
       offStatus();
       client.close();
     };
-  }, [client]);
+  }, [client, refreshProjects]);
 
   const value = useMemo(
-    () => ({ client, connection, agents, onDisconnect }),
-    [client, connection, agents, onDisconnect],
+    () => ({ client, connection, agents, projects, refreshProjects, onDisconnect }),
+    [client, connection, agents, projects, refreshProjects, onDisconnect],
   );
   return <ServerContext value={value}>{children}</ServerContext>;
 }

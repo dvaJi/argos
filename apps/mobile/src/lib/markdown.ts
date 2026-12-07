@@ -132,8 +132,8 @@ function parseLines(lines: Array<string>): Array<Block> {
           continue;
         }
         // An indented line continues the previous item; anything else ends the list.
-        if (current.trim() && /^\s{2,}/.test(current) && list.items.length > 0) {
-          const last = list.items.at(-1);
+        const last = list.items.at(-1);
+        if (current.trim() && /^\s{2,}/.test(current) && last) {
           last.spans = mergeSpans([...last.spans, { text: "\n" }, ...parseInline(current.trim())]);
           index++;
           continue;

@@ -9,6 +9,8 @@ import { modelsChangedEvent, sessionsStatusChangedEvent } from "@argos/shared-co
 import type { ProviderAggregate } from "@argos/shared/types/model-db";
 import { dispatchConfigRoute } from "@argos/backend-core/dispatch/config/configRouteHandler";
 import { processImageOperations } from "./imageProcess";
+import { toSettingsView } from "../host/daemonPushNotifier";
+import type { DaemonPushNotifier } from "../host/daemonPushNotifier";
 import type { ProviderImportService } from "@argos/backend-core";
 import { SettingsRouteHandler } from "@argos/backend-core/dispatch/settings/settingsHandler";
 import { createSettingsRouteAdapter } from "@argos/backend-core/dispatch/settings/settingsAdapter";
@@ -340,6 +342,9 @@ import {
   triggersUpsertRoute,
   triggersRemoveRoute,
   triggersToggleRoute,
+  pushGetSettingsRoute,
+  pushSetSettingsRoute,
+  pushSendTestRoute,
   providersListModelsRoute,
   providersGetRateLimitStatusRoute,
   providersGetProviderDbRoute,
@@ -1080,6 +1085,7 @@ export function createDaemonDispatcher(
     getUndoMessages(sessionId: string, userMessageId: string): Array<unknown> | null;
     clearUndo(sessionId: string, userMessageId: string): void;
   },
+  pushNotifier?: Pick<DaemonPushNotifier, "getSettings" | "setSettings" | "sendTest">,
 ): RouteDispatcher {
   const settingsHandler = new SettingsRouteHandler(createSettingsRouteAdapter(configPresenter));
   const runtime: {
@@ -1664,6 +1670,27 @@ export function createDaemonDispatcher(
     if (route === triggersToggleRoute.name) {
       const input = triggersToggleRoute.input.parse(rawInput);
       return triggersToggleRoute.output.parse({ trigger: triggerRuntime!.toggle(input.id, input.enabled) });
+    }
+
+    // === Push notifications (ntfy) ===
+    if (
+      route === pushGetSettingsRoute.name ||
+      route === pushSetSettingsRoute.name ||
+      route === pushSendTestRoute.name
+    ) {
+      if (!pushNotifier) {
+        throw new Error("Push notifications are not available in this runtime.");
+      }
+      if (route === pushGetSettingsRoute.name) {
+        pushGetSettingsRoute.input.parse(rawInput);
+        return pushGetSettingsRoute.output.parse({ settings: toSettingsView(pushNotifier.getSettings()) });
+      }
+      if (route === pushSetSettingsRoute.name) {
+        const input = pushSetSettingsRoute.input.parse(rawInput);
+        return pushSetSettingsRoute.output.parse({ settings: toSettingsView(pushNotifier.setSettings(input)) });
+      }
+      pushSendTestRoute.input.parse(rawInput);
+      return pushSendTestRoute.output.parse(await pushNotifier.sendTest());
     }
 
     // === Scheduled tasks ===

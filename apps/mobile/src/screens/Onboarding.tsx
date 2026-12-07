@@ -6,7 +6,7 @@ import { parsePairingInput } from "../lib/pairing";
 import { saveConnection } from "../lib/storage";
 import type { StoredConnection } from "../lib/storage";
 import { Button } from "../ui/Pressable";
-import { colors, radius, space } from "../ui/theme";
+import { colors, radius, size, space, typography } from "../ui/theme";
 
 type Props = { onPaired: (connection: StoredConnection, token: string) => void };
 
@@ -29,10 +29,10 @@ function Welcome({ onContinue }: { onContinue: () => void }) {
       style={{ background: colors.background }}
     >
       <View layout={{ flex: 1, justifyContent: "center" }}>
-        <Text fontSize={44} fontWeight="bold" color={colors.text}>
+        <Text {...typography.display} fontWeight="bold" color={colors.text}>
           Argos
         </Text>
-        <Text fontSize={20} lineHeight={28} color={colors.textMuted} layout={{ marginTop: space.md }}>
+        <Text {...typography.title} color={colors.textMuted} layout={{ marginTop: space.md }}>
           Your agent, in your pocket. It runs on your own Argos server; this app is the window into it.
         </Text>
       </View>
@@ -51,13 +51,13 @@ function Step({ index, text }: { index: number; text: string }) {
     <View layout={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
       <View
         layout={{ width: 28, height: 28, justifyContent: "center", alignItems: "center" }}
-        style={{ cornerRadius: 14, background: colors.surfaceRaised }}
+        style={{ cornerRadius: radius.pill, background: colors.surfaceRaised }}
       >
-        <Text fontSize={14} fontWeight="semibold" color={colors.accent}>
+        <Text {...typography.subhead} fontWeight="semibold" color={colors.accent}>
           {String(index)}
         </Text>
       </View>
-      <Text fontSize={16} color={colors.text} layout={{ flexShrink: 1 }}>
+      <Text {...typography.body} color={colors.text} layout={{ flexShrink: 1 }}>
         {text}
       </Text>
     </View>
@@ -119,10 +119,10 @@ function Connect({ onPaired }: Props) {
     >
       <View layout={{ gap: space.lg }}>
         <View layout={{ gap: space.sm, marginBottom: space.sm }}>
-          <Text fontSize={30} fontWeight="bold" color={colors.text}>
+          <Text {...typography.largeTitle} fontWeight="bold" color={colors.text}>
             Connect your server
           </Text>
-          <Text fontSize={16} lineHeight={23} color={colors.textMuted}>
+          <Text {...typography.body} color={colors.textMuted}>
             Run argos-daemon pair on the machine running Argos. It prints an address and a one-time code.
           </Text>
         </View>
@@ -144,11 +144,11 @@ function Connect({ onPaired }: Props) {
           }}
         />
         {error ? (
-          <Text fontSize={15} lineHeight={21} color={colors.danger}>
+          <Text {...typography.callout} color={colors.danger}>
             {error}
           </Text>
         ) : (
-          <Text fontSize={14} lineHeight={20} color={colors.textFaint}>
+          <Text {...typography.subhead} color={colors.textFaint}>
             You can also paste a full ARGOS1 code into the address field.
           </Text>
         )}
@@ -169,18 +169,18 @@ function Field({
 }) {
   return (
     <View layout={{ gap: space.sm }}>
-      <Text fontSize={14} fontWeight="medium" color={colors.textMuted}>
+      <Text {...typography.subhead} fontWeight="medium" color={colors.textMuted}>
         {label}
       </Text>
       <View
-        layout={{ height: 52, paddingHorizontal: space.lg, justifyContent: "center", borderWidth: 1 }}
+        layout={{ height: size.field, paddingHorizontal: space.lg, justifyContent: "center", borderWidth: 1 }}
         style={{ cornerRadius: radius.md, background: colors.inputField, borderColor: colors.inputField }}
       >
         <TextInput
           defaultValue=""
           placeholder={placeholder}
           onTextChanged={(change) => onChange(change.text)}
-          layout={{ height: 50 }}
+          layout={{ height: size.field - 2 }}
         />
       </View>
     </View>

@@ -1,0 +1,81 @@
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..25f213d6703b3fe572fae838e4ddb7aa4117ee06 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+@@ -1,6 +1,8 @@
+ package com.margelo.nitro.navigation
+ 
++import android.view.Gravity
+ import android.view.View
++import android.view.animation.PathInterpolator
+ import android.widget.ImageView
+ import androidx.activity.BackEventCompat
+ import androidx.activity.OnBackPressedCallback
+@@ -14,11 +16,19 @@ import androidx.lifecycle.LifecycleEventObserver
+ import androidx.transition.ChangeBounds
+ import androidx.transition.ChangeImageTransform
+ import androidx.transition.ChangeTransform
++import androidx.transition.Fade
++import androidx.transition.Slide
++import androidx.transition.Transition
+ import androidx.transition.TransitionSet
+ import com.margelo.nitro.core.Callback
+ import com.margelo.nitro.core.callOnUI
+ import com.margelo.nitro.renderer.*
+ 
++private const val PUSH_DURATION_MS = 260L
++private const val POP_DURATION_MS = 220L
++// Material "emphasized decelerate"-like curve: quick start, soft landing.
++private val EMPHASIZED = PathInterpolator(0.2f, 0f, 0f, 1f)
++
+ class HybridNavigationStack
+ private constructor(
+   private val content: FragmentContainerView,
+@@ -453,8 +463,22 @@ private constructor(
+       } else {
+         null
+       }
+-    if (animated && content.isAttachedToWindow)
+-      transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
++    // Push slides the new screen in from the end edge over the old one, which dims out;
++    // pop slides the top screen back out over the one below. Both are short, like platform navigation.
++    val pushing = previous != null && previous in screens
++    val motion = animated && sharedTransition == null && content.isAttachedToWindow &&
++      previous != null && next != null && previous !== next
++    val incomingFragment = next?.fragment
++    val outgoingFragment = previous?.fragment
++    if (motion && incomingFragment != null && outgoingFragment != null) {
++      if (pushing) {
++        incomingFragment.enterTransition = slide(PUSH_DURATION_MS)
++        outgoingFragment.exitTransition = fade(PUSH_DURATION_MS)
++      } else {
++        incomingFragment.enterTransition = fade(POP_DURATION_MS)
++        outgoingFragment.exitTransition = slide(POP_DURATION_MS)
++      }
++    }
+     for (fragment in manager.fragments) {
+       if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
+     }
+@@ -479,6 +503,9 @@ private constructor(
+       updateScreenHeaders(cards)
+     } finally {
+       active?.sharedElementEnterTransition = null
++      // Transitions are captured by the commit; later transactions start clean.
++      incomingFragment?.enterTransition = null
++      outgoingFragment?.exitTransition = null
+     }
+     updateModals(manager, animated)
+   }
+@@ -523,6 +550,12 @@ private constructor(
+     notifyPop(removed.size)
+   }
+ 
++  private fun slide(duration: Long): Transition =
++    Slide(Gravity.END).setDuration(duration).setInterpolator(EMPHASIZED)
++
++  private fun fade(duration: Long): Transition =
++    Fade().setDuration(duration).setInterpolator(EMPHASIZED)
++
+   private fun sharedElementTransition(
+     transaction: FragmentTransaction,
+     previous: HybridNavigationScreen,
