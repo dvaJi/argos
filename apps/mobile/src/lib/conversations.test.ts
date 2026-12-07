@@ -1,37 +1,48 @@
 import { describe, expect, test } from "bun:test";
-import { mergeFirstPage } from "./conversations";
-import type { Conversation } from "./conversations";
+import { MAX_RELOAD_PAGES, reloadPages } from "./conversations";
+import type { Cursor, ListPage } from "./conversations";
 
-const chat = (id: string, updatedAt: number): Conversation => ({
-  id,
-  title: id,
-  agentId: "argos",
-  projectDir: null,
-  status: "idle",
-  updatedAt,
-});
-const ids = (list: Array<Conversation>) => list.map((item) => item.id);
+/** A server list of `total` rows paged `size` at a time, recording the cursors asked for. */
+function server(total: number, size: number) {
+  const rows = Array.from({ length: total }, (_, index) => ({ id: `c${index}`, updatedAt: total - index }));
+  const asked: Array<Cursor | null> = [];
+  const fetchPage = (cursor: Cursor | null): Promise<ListPage<{ id: string }>> => {
+    asked.push(cursor);
+    const start = cursor ? rows.findIndex((row) => row.id === cursor.id) + 1 : 0;
+    const items = rows.slice(start, start + size);
+    const last = items.at(-1);
+    const hasMore = start + size < rows.length;
+    return Promise.resolve({ items, hasMore, nextCursor: last ? { id: last.id, updatedAt: last.updatedAt } : null });
+  };
+  return { rows, asked, fetchPage };
+}
 
-describe("refreshing the first page", () => {
-  test("keeps older pages and moves an updated chat to the top", () => {
-    const current = [chat("a", 90), chat("b", 80), chat("c", 50), chat("d", 40)];
-    const page = [chat("d", 100), chat("a", 90)];
-    const result = mergeFirstPage(current, page, { updatedAt: 85, id: "x" }, { updatedAt: 40, id: "d" });
-    expect(ids(result.conversations)).toEqual(["d", "a", "b", "c"]);
-    expect(result.cursor).toEqual({ updatedAt: 40, id: "d" });
+describe("reloading the chat list", () => {
+  test("reloads every page that was loaded", async () => {
+    const list = server(7, 3);
+    const result = await reloadPages(list.fetchPage, 2);
+    expect(result.items.map((item) => item.id)).toEqual(["c0", "c1", "c2", "c3", "c4", "c5"]);
+    expect(result.pages).toBe(2);
+    expect(result.cursor).toEqual({ id: "c5", updatedAt: 2 });
   });
 
-  test("first load and single-page lists replace", () => {
-    expect(mergeFirstPage([], [chat("a", 1)], { updatedAt: 1, id: "a" }, null)).toEqual({
-      conversations: [chat("a", 1)],
-      cursor: { updatedAt: 1, id: "a" },
-    });
-    expect(mergeFirstPage([chat("old", 1)], [chat("a", 5)], null, null).conversations).toEqual([chat("a", 5)]);
+  test("a chat deleted elsewhere drops out of older pages", async () => {
+    const list = server(7, 3);
+    list.rows.splice(4, 1);
+    const result = await reloadPages(list.fetchPage, 2);
+    expect(result.items.map((item) => item.id)).not.toContain("c4");
   });
 
-  test("a fully loaded list stays fully loaded", () => {
-    const result = mergeFirstPage([chat("a", 90), chat("c", 50)], [chat("n", 99)], { updatedAt: 80, id: "x" }, null);
-    expect(ids(result.conversations)).toEqual(["n", "c"]);
+  test("stops when the list ends and reports no cursor", async () => {
+    const list = server(4, 3);
+    const result = await reloadPages(list.fetchPage, 5);
+    expect(result.items).toHaveLength(4);
+    expect(result.pages).toBe(2);
     expect(result.cursor).toBeNull();
+  });
+
+  test("loads at least one page and at most the cap", async () => {
+    expect((await reloadPages(server(5, 3).fetchPage, 0)).pages).toBe(1);
+    expect((await reloadPages(server(100, 1).fetchPage, 50)).pages).toBe(MAX_RELOAD_PAGES);
   });
 });

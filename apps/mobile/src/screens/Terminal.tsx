@@ -62,7 +62,8 @@ export function TerminalScreen() {
   const [session, setSession] = useState<Session>({ state: "starting" });
   const [screen, setScreen] = useState<TerminalText>(EMPTY_TERMINAL);
   const [error, setError] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
+  // Only read when sending, so typing doesn't redraw the screen.
+  const draftRef = useRef("");
   const inputRef = useRef<TextInputRef>(null);
 
   useEffect(() => {
@@ -152,9 +153,9 @@ export function TerminalScreen() {
   }
 
   function submit() {
-    send(`${draft}\r`);
+    send(`${draftRef.current}\r`);
     inputRef.current?.setText("");
-    setDraft("");
+    draftRef.current = "";
   }
 
   const rows = useMemo(() => [...screen.lines, screen.partial], [screen]);
@@ -243,7 +244,9 @@ export function TerminalScreen() {
             ref={inputRef}
             defaultValue=""
             placeholder={terminalId ? "Command" : "Waiting for the shell"}
-            onTextChanged={(change) => setDraft(change.text)}
+            onTextChanged={(change) => {
+              draftRef.current = change.text;
+            }}
             layout={{ flex: 1, height: size.composer - 6 }}
           />
           <Pressable

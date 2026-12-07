@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Linking } from "nitro-ui-core";
 import { ScrollView, ScrollViewContent, Text, TextInput, View } from "nitro-ui-renderer";
 import type { Interaction } from "../lib/chatModel";
-import { buildContent, missingFields } from "../lib/elicitation";
+import { buildContent, invalidFields, missingFields } from "../lib/elicitation";
 import type { Elicitation, ElicitationField, ElicitationValue } from "../lib/elicitation";
 import type { InteractionResponse } from "../lib/useArgosChat";
 import { Pressable } from "./Pressable";
@@ -186,6 +186,7 @@ function FormBody({
 }) {
   const [values, setValues] = useState<Record<string, ElicitationValue>>({});
   const missing = missingFields(fields, values);
+  const invalid = invalidFields(fields, values);
   const setValue = (key: string, value: ElicitationValue) => setValues((current) => ({ ...current, [key]: value }));
 
   return (
@@ -209,6 +210,11 @@ function FormBody({
           Required: {missing.join(", ")}
         </Text>
       ) : null}
+      {invalid.length > 0 ? (
+        <Text {...typography.footnote} color={colors.danger} numberOfLines={2}>
+          Not a number: {invalid.join(", ")}
+        </Text>
+      ) : null}
       <View layout={{ flexDirection: "row", gap: space.sm }}>
         <ChoiceButton
           label="Decline"
@@ -218,7 +224,7 @@ function FormBody({
         <ChoiceButton
           label="Submit"
           primary
-          disabled={missing.length > 0}
+          disabled={missing.length > 0 || invalid.length > 0}
           onPress={() => onRespond({ kind: "elicitation", action: "accept", content: buildContent(fields, values) })}
         />
       </View>
@@ -246,10 +252,11 @@ function FieldInput({
     );
   } else if (field.kind === "choice" || field.kind === "multi_choice") {
     const selected = Array.isArray(value) ? value : typeof value === "string" ? [value] : [];
+    const selectedSet = new Set(selected);
     control = (
       <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {field.options.map((option) => {
-          const active = selected.includes(option.value);
+          const active = selectedSet.has(option.value);
           return (
             <Chip
               key={option.value}

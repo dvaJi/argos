@@ -19,26 +19,31 @@ export function pinnedFirst(chats: Array<Conversation>): Array<Conversation> {
 /** Paging cursor of `sessions.listLightweight`. */
 export type Cursor = { updatedAt: number; id: string };
 
+export type ListPage<T> = { items: Array<T>; nextCursor: Cursor | null; hasMore: boolean };
+
+/** Pages reloaded at most by one refresh; scrolling further loads the rest again. */
+export const MAX_RELOAD_PAGES = 10;
+
 /**
- * Applies a reloaded first page without dropping older pages already loaded: the page replaces
- * everything at least as new as its last raw row (`pageEnd`), older loaded chats stay. With no
- * `pageEnd` the page is the whole list. Returns the cursor to keep paging from.
+ * Reloads as many pages as are loaded (at least one, at most `MAX_RELOAD_PAGES`) instead of
+ * merging a fresh first page into the old list: a chat deleted or archived elsewhere then drops
+ * out of the older pages too. `cursor` is where to keep paging, null when the list ended.
  */
-export function mergeFirstPage(
-  current: Array<Conversation>,
-  page: Array<Conversation>,
-  pageEnd: Cursor | null,
-  loadedEnd: Cursor | null,
-): { conversations: Array<Conversation>; cursor: Cursor | null } {
-  if (!pageEnd) {
-    return { conversations: page, cursor: null };
-  }
-  const inPage = new Set(page.map((item) => item.id));
-  const older = current.filter((item) => !inPage.has(item.id) && item.updatedAt < pageEnd.updatedAt);
-  // `loadedEnd` null with older chats shown means every page was loaded already.
-  const loadedFurther = loadedEnd ? loadedEnd.updatedAt < pageEnd.updatedAt : older.length > 0;
-  if (!loadedFurther) {
-    return { conversations: page, cursor: pageEnd };
-  }
-  return { conversations: [...page, ...older], cursor: loadedEnd };
+export async function reloadPages<T>(
+  fetchPage: (cursor: Cursor | null) => Promise<ListPage<T>>,
+  pageCount: number,
+): Promise<{ items: Array<T>; cursor: Cursor | null; pages: number }> {
+  const wanted = Math.min(Math.max(pageCount, 1), MAX_RELOAD_PAGES);
+  const items: Array<T> = [];
+  let cursor: Cursor | null = null;
+  let pages = 0;
+  do {
+    // Each page starts where the previous one ended, so they load one after another.
+    // oxlint-disable-next-line no-await-in-loop
+    const page: ListPage<T> = await fetchPage(cursor);
+    items.push(...page.items);
+    cursor = page.hasMore ? page.nextCursor : null;
+    pages += 1;
+  } while (cursor && pages < wanted);
+  return { items, cursor, pages };
 }

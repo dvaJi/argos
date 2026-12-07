@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildContent, missingFields, parseElicitation } from "./elicitation";
+import { buildContent, invalidFields, missingFields, parseElicitation } from "./elicitation";
 
 // Payload shape published by the daemon's ACP host (`extra.elicitationPayload`).
 const formPayload = JSON.stringify({
@@ -64,6 +64,10 @@ describe("elicitation payloads", () => {
       throw new Error("expected a form");
     }
     expect(missingFields(parsed.fields, { target: "prod", replicas: "  " })).toEqual(["Replicas"]);
+    // Text that isn't a number is reported as invalid, not silently dropped.
+    expect(invalidFields(parsed.fields, { target: "prod", replicas: "abc" })).toEqual(["Replicas"]);
+    expect(missingFields(parsed.fields, { target: "prod", replicas: "abc" })).toEqual([]);
+    expect(invalidFields(parsed.fields, { target: "prod", replicas: "3.7" })).toEqual([]);
     const values = { target: "prod", replicas: "3.7", dryRun: false, regions: ["eu"], tags: "a, b,", note: "" };
     expect(missingFields(parsed.fields, values)).toEqual([]);
     expect(buildContent(parsed.fields, values)).toEqual({

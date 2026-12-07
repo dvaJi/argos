@@ -184,14 +184,16 @@ export class ArgosClient {
    * terminal's output). Kept across reconnects; returns the matching unsubscribe.
    */
   subscribe(events: Array<string>): () => void {
-    const added = events.filter((event) => !this.subscribedEvents.includes(event));
+    const subscribed = new Set(this.subscribedEvents);
+    const added = events.filter((event) => !subscribed.has(event));
     if (added.length === 0) {
       return () => {};
     }
     this.subscribedEvents = [...this.subscribedEvents, ...added];
     this.sendToSocket({ type: "subscribe", events: added });
+    const addedSet = new Set(added);
     return () => {
-      this.subscribedEvents = this.subscribedEvents.filter((event) => !added.includes(event));
+      this.subscribedEvents = this.subscribedEvents.filter((event) => !addedSet.has(event));
       this.sendToSocket({ type: "unsubscribe", events: added });
     };
   }

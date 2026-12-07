@@ -73,6 +73,7 @@ export function MessageRow({
   }
 
   const waiting = message.state === "streaming" && message.parts.length === 0;
+  const openGroups = new Set(expanded);
   return (
     <View layout={{ paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.md }}>
       {waiting ? <ActivityLine text="Thinking…" /> : null}
@@ -85,9 +86,9 @@ export function MessageRow({
           case "tools":
             return (
               <ToolGroup
-                key={index}
+                key={toolGroupKey(part.tools, index)}
                 tools={part.tools}
-                open={expanded.includes(toolGroupKey(part.tools, index))}
+                open={openGroups.has(toolGroupKey(part.tools, index))}
                 onToggle={() => onToggleGroup(toolGroupKey(part.tools, index))}
               />
             );

@@ -108,12 +108,32 @@ function isAnswered(field: ElicitationField, value: ElicitationValue | undefined
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function isNumberField(field: ElicitationField): boolean {
+  return field.kind === "number" || field.kind === "integer";
+}
+
+/** Labels of number fields holding text that isn't a number (it would be left out of the answer). */
+export function invalidFields(
+  fields: Array<ElicitationField>,
+  values: Record<string, ElicitationValue>,
+): Array<string> {
+  return fields.flatMap((field) => {
+    const value = values[field.key];
+    const invalid =
+      isNumberField(field) && typeof value === "string" && value.trim() !== "" && !Number.isFinite(Number(value));
+    return invalid ? [field.label] : [];
+  });
+}
+
 /** Labels of required fields that still need an answer. */
 export function missingFields(
   fields: Array<ElicitationField>,
   values: Record<string, ElicitationValue>,
 ): Array<string> {
-  return fields.flatMap((field) => (field.required && !isAnswered(field, values[field.key]) ? [field.label] : []));
+  const invalid = new Set(invalidFields(fields, values));
+  return fields.flatMap((field) =>
+    field.required && !invalid.has(field.label) && !isAnswered(field, values[field.key]) ? [field.label] : [],
+  );
 }
 
 /** Encodes form values the way the desktop does (typed numbers, booleans, arrays). */
@@ -134,7 +154,7 @@ export function buildContent(
         content[field.key] = value;
       }
     } else if (typeof value === "string" && value.trim()) {
-      if (field.kind === "number" || field.kind === "integer") {
+      if (isNumberField(field)) {
         const parsed = Number(value);
         if (Number.isFinite(parsed)) {
           content[field.key] = field.kind === "integer" ? Math.trunc(parsed) : parsed;

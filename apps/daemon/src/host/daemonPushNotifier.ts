@@ -49,7 +49,7 @@ export type PushMessage = {
   sessionId: string | null;
 };
 
-export function defaultPushSettings(): PushSettings {
+function defaultPushSettings(): PushSettings {
   return {
     enabled: false,
     server: DEFAULT_SERVER,

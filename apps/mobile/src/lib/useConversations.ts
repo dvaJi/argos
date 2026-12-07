@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArgosError } from "./argos";
 import type { ArgosClient } from "./argos";
-import { mergeFirstPage } from "./conversations";
-import type { Conversation, Cursor } from "./conversations";
+import { reloadPages } from "./conversations";
+import type { Conversation, Cursor, ListPage } from "./conversations";
 import { isWithinProject } from "./projects";
 
 export type { Conversation } from "./conversations";
@@ -13,7 +13,7 @@ type ListItem = Omit<Conversation, "pinned"> & {
   sessionKind?: string;
   archivedAt?: number | null;
 };
-type Page = { items: Array<ListItem>; nextCursor: Cursor | null; hasMore: boolean };
+type Page = ListPage<ListItem>;
 
 const PAGE_SIZE = 30;
 const REFRESH_DEBOUNCE_MS = 400;
@@ -51,24 +51,23 @@ export function useConversations(client: ArgosClient, projectPath: string | null
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const cursorRef = useRef<Cursor | null>(null);
+  // Pages loaded so far, so a refresh reloads all of them.
+  const pagesRef = useRef(1);
   // Mirrors `conversations` so a refresh can merge into what is loaded.
   const conversationsRef = useRef<Array<Conversation>>([]);
   const status = useSyncExternalStore(client.subscribeStatus, client.getStatus);
 
-  /** Reloads the first page, replacing what is shown. */
+  /** Reloads the pages loaded so far, replacing what is shown. */
   const refresh = useCallback(async () => {
     try {
-      const page = await fetchPage(client, null);
-      const merged = mergeFirstPage(
-        conversationsRef.current,
-        visible(page.items, projectPath),
-        page.hasMore ? page.nextCursor : null,
-        cursorRef.current,
-      );
-      cursorRef.current = merged.cursor;
-      conversationsRef.current = merged.conversations;
-      setConversations(merged.conversations);
-      setHasMore(merged.cursor !== null);
+      const reloaded = await reloadPages((cursor) => fetchPage(client, cursor), pagesRef.current);
+      const known = new Set<string>();
+      const next = visible(reloaded.items, projectPath).filter((item) => !known.has(item.id) && known.add(item.id));
+      cursorRef.current = reloaded.cursor;
+      pagesRef.current = reloaded.pages;
+      conversationsRef.current = next;
+      setConversations(next);
+      setHasMore(reloaded.cursor !== null);
       setError(null);
     } catch (error_) {
       if (error_ instanceof ArgosError && error_.code !== "endpoint_unreachable") {
@@ -84,7 +83,8 @@ export function useConversations(client: ArgosClient, projectPath: string | null
     }
     try {
       const page = await fetchPage(client, cursorRef.current);
-      cursorRef.current = page.nextCursor;
+      cursorRef.current = page.hasMore ? page.nextCursor : null;
+      pagesRef.current += 1;
       setHasMore(page.hasMore);
       const known = new Set(conversationsRef.current.map((item) => item.id));
       conversationsRef.current = [
