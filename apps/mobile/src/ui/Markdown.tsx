@@ -4,15 +4,12 @@ import { Text, View } from "nitro-ui-renderer";
 import { RichTextView } from "app-richtext";
 import { parseMarkdown, spansToText } from "../lib/markdown";
 import type { Block, Span, TableAlign } from "../lib/markdown";
-import { colors, radius, space } from "./theme";
+import { colors, proseHeadings, radius, space, typography } from "./theme";
+import type { TextStyle } from "./theme";
 
 // Inline styling needs the app's native RichText view, which exists on Android only.
 // iOS shows the same block structure with plain text runs.
 const SUPPORTS_RICH_TEXT = Platform.OS === "android";
-
-const BODY_SIZE = 16;
-const BODY_LINE = 24;
-const HEADING_SIZES = [24, 21, 18, 17, 16, 16];
 
 function openLink(url: string) {
   Linking.openURL(url).catch((error: unknown) => console.warn("[markdown] openLink failed", error));
@@ -20,22 +17,21 @@ function openLink(url: string) {
 
 type InlineProps = {
   spans: Array<Span>;
-  fontSize?: number;
-  lineHeight?: number;
+  /** Size and line height; defaults to `typography.prose`. */
+  textStyle?: TextStyle;
   bold?: boolean;
   color?: string;
 };
 
-export function InlineText({
-  spans,
-  fontSize = BODY_SIZE,
-  lineHeight = BODY_LINE,
-  bold = false,
-  color = colors.text,
-}: InlineProps) {
+export function InlineText({ spans, textStyle = typography.prose, bold = false, color = colors.text }: InlineProps) {
   if (!SUPPORTS_RICH_TEXT) {
     return (
-      <Text fontSize={fontSize} lineHeight={lineHeight} fontWeight={bold ? "semibold" : "regular"} color={color}>
+      <Text
+        fontSize={textStyle.fontSize}
+        lineHeight={textStyle.lineHeight}
+        fontWeight={bold ? "semibold" : "regular"}
+        color={color}
+      >
         {spansToText(spans)}
       </Text>
     );
@@ -43,8 +39,8 @@ export function InlineText({
   return (
     <RichTextView
       spans={spans}
-      fontSize={fontSize}
-      lineHeight={lineHeight}
+      fontSize={textStyle.fontSize}
+      lineHeight={textStyle.lineHeight}
       bold={bold}
       color={color}
       linkColor={colors.link}
@@ -74,10 +70,9 @@ function BlockList({ blocks, color }: { blocks: Array<Block>; color: string }) {
 function BlockView({ block, color }: { block: Block; color: string }) {
   switch (block.type) {
     case "heading": {
-      const size = HEADING_SIZES[block.level - 1];
       return (
         <View layout={{ marginTop: block.level <= 2 ? space.xs : 0 }}>
-          <InlineText spans={block.spans} fontSize={size} lineHeight={Math.round(size * 1.35)} bold color={color} />
+          <InlineText spans={block.spans} textStyle={proseHeadings[block.level - 1]} bold color={color} />
         </View>
       );
     }
@@ -97,7 +92,7 @@ function BlockView({ block, color }: { block: Block; color: string }) {
                     : "•";
             return (
               <View key={index} layout={{ flexDirection: "row", paddingLeft: item.depth * 18, gap: space.sm }}>
-                <Text fontSize={BODY_SIZE} lineHeight={BODY_LINE} color={colors.textMuted} layout={{ minWidth: 16 }}>
+                <Text {...typography.prose} color={colors.textMuted} layout={{ minWidth: 16 }}>
                   {marker}
                 </Text>
                 <View layout={{ flex: 1 }}>
@@ -115,7 +110,7 @@ function BlockView({ block, color }: { block: Block; color: string }) {
           style={{ cornerRadius: radius.sm, background: colors.codeBlock }}
         >
           {block.lang ? (
-            <Text fontSize={12} color={colors.textFaint}>
+            <Text {...typography.caption} color={colors.textFaint}>
               {block.lang}
             </Text>
           ) : null}
@@ -125,7 +120,7 @@ function BlockView({ block, color }: { block: Block; color: string }) {
     case "quote":
       return (
         <View layout={{ flexDirection: "row", gap: space.md }}>
-          <View layout={{ width: 3 }} style={{ cornerRadius: 2, background: colors.border }} />
+          <View layout={{ width: 3 }} style={{ cornerRadius: radius.hairline, background: colors.border }} />
           <View layout={{ flex: 1 }}>
             <BlockList blocks={block.blocks} color={colors.textMuted} />
           </View>
@@ -141,7 +136,7 @@ function BlockView({ block, color }: { block: Block; color: string }) {
 function CodeText({ text }: { text: string }) {
   if (!SUPPORTS_RICH_TEXT) {
     return (
-      <Text fontSize={13} lineHeight={19} color={colors.codeText}>
+      <Text {...typography.code} color={colors.codeText}>
         {text}
       </Text>
     );
@@ -150,8 +145,8 @@ function CodeText({ text }: { text: string }) {
   return (
     <RichTextView
       spans={[{ text, code: true }]}
-      fontSize={13}
-      lineHeight={19}
+      fontSize={typography.code.fontSize}
+      lineHeight={typography.code.lineHeight}
       codeColor={colors.codeText}
       codeBackground="transparent"
     />
@@ -186,7 +181,7 @@ function TableView({
             alignItems: align[column] === "right" ? "flex-end" : align[column] === "center" ? "center" : "flex-start",
           }}
         >
-          <InlineText spans={cells[column] ?? []} fontSize={14} lineHeight={20} bold={isHeader} color={color} />
+          <InlineText spans={cells[column] ?? []} textStyle={typography.subhead} bold={isHeader} color={color} />
         </View>
       ))}
     </View>

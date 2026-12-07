@@ -6,8 +6,12 @@ import { ServerProvider } from "./lib/server";
 import { clearConnection, loadConnection, loadToken } from "./lib/storage";
 import type { StoredConnection } from "./lib/storage";
 import { ChatScreen } from "./screens/Chat";
+import { AddProjectScreen } from "./screens/AddProject";
 import { ChatsScreen } from "./screens/Chats";
+import { ConnectionScreen } from "./screens/Connection";
 import { Onboarding } from "./screens/Onboarding";
+import { ProjectScreen } from "./screens/Project";
+import { ProjectsScreen } from "./screens/Projects";
 import type { Routes } from "./screens/routes";
 import { colors } from "./ui/theme";
 
@@ -62,6 +66,10 @@ export function App() {
         <Stack.Navigator initialRouteName="Chats" screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Chats" component={ChatsScreen} />
           <Stack.Screen name="Chat" component={ChatScreen} />
+          <Stack.Screen name="Projects" component={ProjectsScreen} />
+          <Stack.Screen name="Project" component={ProjectScreen} />
+          <Stack.Screen name="AddProject" component={AddProjectScreen} />
+          <Stack.Screen name="Connection" component={ConnectionScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </ServerProvider>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import { TapGestureRecognizer, Text, View } from "nitro-ui-renderer";
 import type { ViewProps } from "nitro-ui-renderer";
-import { colors, radius, space } from "./theme";
+import { colors, radius, size, space, typography } from "./theme";
 
 type PressableProps = Omit<ViewProps, "gestureRecognizers" | "children"> & {
   onPress: () => void;
@@ -48,7 +48,7 @@ export function Button({ label, onPress, variant = "primary", disabled = false }
       onPress={onPress}
       disabled={disabled}
       layout={{
-        height: 52,
+        height: size.button,
         justifyContent: "center",
         alignItems: "center",
         paddingHorizontal: space.xl,
@@ -59,7 +59,7 @@ export function Button({ label, onPress, variant = "primary", disabled = false }
       }}
     >
       <Text
-        fontSize={16}
+        {...typography.body}
         fontWeight="semibold"
         color={primary ? (disabled ? colors.textFaint : colors.accentText) : colors.textMuted}
       >

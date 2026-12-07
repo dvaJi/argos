@@ -2,6 +2,9 @@
 // restored history go through the same conversion, so a pending permission prompt
 // reappears after a relaunch exactly as it looked live.
 
+import { parseElicitation } from "./elicitation";
+import type { Elicitation } from "./elicitation";
+
 export type ServerBlock = {
   type: string;
   content?: string;
@@ -24,11 +27,30 @@ export type Interaction = {
   state: InteractionState;
   question: string | null;
   options: Array<string>;
+  /** The question also takes a typed answer (Argos agents; off when `extra.questionCustom` is false). */
+  allowCustom: boolean;
+  /** Form or link for `elicitation` prompts (ACP agents). */
+  elicitation: Elicitation | null;
+};
+
+/** What a tool call does, for its icon and the group summary. */
+export type ToolCategory = "read" | "edit" | "command" | "search" | "web" | "other";
+
+export type ToolCall = {
+  /** Server tool call id; empty when the block has none. */
+  id: string;
+  name: string;
+  category: ToolCategory;
+  /** The most telling argument (command, path, query), if any. */
+  detail: string;
+  failed: boolean;
 };
 
 export type MessagePart =
   | { kind: "markdown"; text: string }
   | { kind: "activity"; text: string }
+  /** Consecutive tool calls, shown as one collapsible row. */
+  | { kind: "tools"; tools: Array<ToolCall> }
   | { kind: "interaction"; interaction: Interaction }
   | { kind: "error"; text: string };
 
@@ -39,6 +61,8 @@ export type ChatMessage = {
   text: string;
   parts: Array<MessagePart>;
   state: "streaming" | "done" | "error";
+  /** When the server stored it; null for messages only seen on the stream so far. */
+  createdAt: number | null;
 };
 
 const INTERACTION_TYPES: Record<string, InteractionKind> = {
@@ -52,9 +76,11 @@ export function blocksToParts(blocks: Array<ServerBlock>, streaming: boolean): A
   const parts: Array<MessagePart> = [];
   const push = (part: MessagePart) => {
     const last = parts.at(-1);
-    // Consecutive text blocks form one markdown document; consecutive tool calls show the latest.
+    // Consecutive text blocks form one markdown document; consecutive tool calls one group.
     if (part.kind === "markdown" && last?.kind === "markdown") {
       last.text += part.text;
+    } else if (part.kind === "tools" && last?.kind === "tools") {
+      last.tools.push(...part.tools);
     } else if (part.kind === "activity" && last?.kind === "activity") {
       last.text = part.text;
     } else {
@@ -66,7 +92,19 @@ export function blocksToParts(blocks: Array<ServerBlock>, streaming: boolean): A
     if (block.type === "content" && block.content) {
       push({ kind: "markdown", text: block.content });
     } else if (block.type === "tool_call") {
-      push({ kind: "activity", text: block.tool_call?.name ? `Used ${block.tool_call.name}` : "Used a tool" });
+      const name = block.tool_call?.name?.trim() || "tool";
+      push({
+        kind: "tools",
+        tools: [
+          {
+            id: block.tool_call?.id ?? "",
+            name,
+            category: toolCategory(name),
+            detail: summarizeParams(block.tool_call?.params),
+            failed: block.status === "error",
+          },
+        ],
+      });
     } else if (block.type === "reasoning_content" && streaming && block.status === "loading") {
       push({ kind: "activity", text: "Thinking…" });
     } else if (block.type === "error" && block.content) {
@@ -99,7 +137,58 @@ function toInteraction(block: ServerBlock): Interaction | null {
     state: block.extra?.needsUserAction === false && state === "pending" ? "answered" : state,
     question: kind === "question" ? questionText(block) : null,
     options: kind === "question" ? questionOptions(block.extra?.questionOptions) : [],
+    allowCustom: kind === "question" && block.extra?.questionCustom !== false,
+    elicitation: kind === "elicitation" ? parseElicitation(block.extra?.elicitationPayload) : null,
   };
+}
+
+const CATEGORY_PATTERNS: Array<[ToolCategory, RegExp]> = [
+  ["command", /bash|shell|exec|command|terminal|powershell|\brun\b/i],
+  ["web", /web|browse|https?:|url|\bfetch\b/i],
+  ["search", /grep|search|find|glob|query/i],
+  ["edit", /write|edit|patch|replace|create|delete|move|rename/i],
+  ["read", /read|view|list|\b(cat|open|ls)\b/i],
+];
+
+/** Sorts a tool into a category by its name (Argos tools and ACP tool titles alike). */
+export function toolCategory(name: string): ToolCategory {
+  return CATEGORY_PATTERNS.find(([, pattern]) => pattern.test(name))?.[0] ?? "other";
+}
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/**
+ * One line for a group of tool calls, like the desktop's activity rows: "Read 2 files",
+ * a lone command as the command itself, mixed groups joined ("Read 1 file, edited 2 files").
+ */
+export function toolSummary(tools: Array<ToolCall>): string {
+  if (tools.length === 1 && tools[0].category === "command" && tools[0].detail) {
+    return tools[0].detail;
+  }
+  const counts = new Map<ToolCategory, number>();
+  for (const tool of tools) {
+    counts.set(tool.category, (counts.get(tool.category) ?? 0) + 1);
+  }
+  const phrases = [...counts].map(([category, count]) => {
+    switch (category) {
+      case "read":
+        return `read ${plural(count, "file", "files")}`;
+      case "edit":
+        return `edited ${plural(count, "file", "files")}`;
+      case "command":
+        return `ran ${plural(count, "command", "commands")}`;
+      case "search":
+        return count === 1 ? "searched" : `searched ${count} times`;
+      case "web":
+        return count === 1 ? "browsed the web" : `browsed ${count} pages`;
+      case "other": {
+        const names = [...new Set(tools.flatMap((tool) => (tool.category === "other" ? [tool.name] : [])))];
+        return names.length === 1 ? `used ${names[0]}` : `used ${plural(count, "tool", "tools")}`;
+      }
+    }
+  });
+  const line = phrases.join(", ");
+  return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 /** The most telling argument of a tool call: a path, command, URL or query. */
@@ -155,7 +244,7 @@ export function replyText(parts: Array<MessagePart>): string {
 }
 
 /** A message stored by the daemon (`sessions.restore`). */
-export type StoredMessage = { id: string; role: string; content: string; status: string };
+export type StoredMessage = { id: string; role: string; content: string; status: string; createdAt?: number };
 
 /**
  * Converts a stored message. `sessionWaiting` says whether the session can still take answers
@@ -172,7 +261,7 @@ export function parseStoredMessage(record: StoredMessage, sessionWaiting = true)
     } catch {
       // plain-text content
     }
-    return { id: record.id, role: "user", text, parts: [], state: "done" };
+    return { id: record.id, role: "user", text, parts: [], state: "done", createdAt: record.createdAt ?? null };
   }
   let blocks: Array<ServerBlock>;
   try {
@@ -191,6 +280,7 @@ export function parseStoredMessage(record: StoredMessage, sessionWaiting = true)
     role: "assistant",
     text: replyText(parts),
     parts,
+    createdAt: record.createdAt ?? null,
     state:
       record.status === "pending" && sessionWaiting
         ? "streaming"
@@ -213,4 +303,56 @@ export function pendingInteractions(
     }
   }
   return pending;
+}
+
+/**
+ * Applies a stream snapshot to a message's parts. ACP agents publish a prompt (permission or
+ * elicitation) as a snapshot holding only that block; keep the reply so far and add or update
+ * the prompt instead of replacing everything with it.
+ */
+export function applySnapshot(current: Array<MessagePart>, next: Array<MessagePart>): Array<MessagePart> {
+  const promptsOnly = next.length > 0 && next.every((part) => part.kind === "interaction");
+  if (!promptsOnly || current.length === 0) {
+    return next;
+  }
+  const merged = current.slice();
+  for (const part of next) {
+    if (part.kind !== "interaction") {
+      continue;
+    }
+    const index = merged.findIndex(
+      (existing) => existing.kind === "interaction" && existing.interaction.toolCallId === part.interaction.toolCallId,
+    );
+    if (index === -1) {
+      merged.push(part);
+    } else {
+      merged[index] = part;
+    }
+  }
+  return merged;
+}
+
+/**
+ * Merges a fresh newest-N window (`sessions.restore`) into the current list, keeping earlier
+ * pages the user loaded. Everything before the window's first message survives; the window
+ * replaces the rest (dropping optimistic rows and messages deleted inside it). `kept` says
+ * whether older rows survived: if so the paging cursor still points before them; if not it
+ * must restart from the window's cursor.
+ */
+export function mergeHistory(
+  current: Array<ChatMessage>,
+  window: Array<ChatMessage>,
+): { messages: Array<ChatMessage>; kept: boolean } {
+  const first = window[0];
+  const index = first ? current.findIndex((message) => message.id === first.id) : -1;
+  if (index <= 0) {
+    return { messages: window, kept: false };
+  }
+  return { messages: [...current.slice(0, index), ...window], kept: true };
+}
+
+/** Prepends an older page, skipping anything already shown. */
+export function prependPage(current: Array<ChatMessage>, page: Array<ChatMessage>): Array<ChatMessage> {
+  const shown = new Set(current.map((message) => message.id));
+  return [...page.filter((message) => !shown.has(message.id)), ...current];
 }

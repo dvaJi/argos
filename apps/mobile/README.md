@@ -22,12 +22,24 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
    OpenCode). For Argos agents, *Ask before changes* starts the session in manual
    approval mode.
 4. **Chat**: streamed replies rendered as markdown (headings, lists, task items,
-   code blocks, quotes, tables, links, inline bold/italic/code/strikethrough), tool
-   activity, and stop.
-5. **Permission prompts**: tool permission requests show as cards with Allow / Deny;
-   agent questions with options are answerable too. Prompts survive a relaunch; a
-   prompt whose run has ended shows as "No longer waiting".
-6. **Disconnect**: tap the Chats header → *Disconnect this phone* revokes the
+   code blocks, quotes, tables, links, inline bold/italic/code/strikethrough), and stop.
+   Runs of tool calls collapse into one row ("Read 2 files", or a lone command itself)
+   that opens into the individual calls. The header shows the chat's project and agent,
+   with a shortcut to the project. While a reply runs, sending a message redirects it
+   (`chat.steerActiveTurn`); with a permission pending, the prompt is declined first.
+   *Load earlier messages* at the top pages back through long chats.
+5. **Permission prompts**: tool permission requests show as cards with Allow once / Decline;
+   agent questions are answerable with their options or, when the agent accepts free
+   text, by typing in the composer. ACP input requests (forms or a link to open) dock
+   above the composer. Prompts survive a relaunch; a prompt whose run has ended shows
+   as "No longer waiting".
+6. **Projects**: *Projects* on the Chats header lists the server's projects (pinned
+   first, archived behind a toggle) with their chat counts. A project shows its chats and
+   starts new chats in it; *Edit* renames, pins or archives it. *Add project* clones a
+   repository (browse or search GitHub when `gh` is signed in on the server), creates a
+   folder (optionally `git init`), or registers a folder that already exists on the server.
+   New chats can pick a project too.
+7. **Disconnect**: tap the Chats header → *Disconnect this phone* revokes the
    device session on the server.
 
 ## How it talks to Argos
@@ -38,15 +50,31 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
 | Routes | `POST /api/v1/route { route, input }` with `Authorization: Bearer <token>` |
 | Events | `POST /api/v1/events/ticket` → `ws://…/api/v1/events?ticket=…` (single-use, 30 s); NitroUI's WebSocket cannot send headers or subprotocols |
 | Chats | `sessions.listLightweight` (drafts, subagents and archived threads hidden), refreshed on `sessions.updated` |
-| Chat | `sessions.create { agentId, message: "", manualApproval? }` → `chat.sendMessage`; `sessions.restore` (newest 100) on open, reconnect and turn end |
-| Prompts | pending `action` blocks (`tool_call_permission`, `question_request`) → `chat.respondToolInteraction` with the block's `tool_call.id` |
+| Chat | `sessions.create { agentId, message: "", manualApproval?, projectDir? }` → `chat.sendMessage`; `sessions.restore` (newest 100) on open, reconnect and turn end; `chat.steerActiveTurn` to redirect a running reply |
+| Older messages | `sessions.listMessagesPage { cursor }` from the cursor `sessions.restore` returned; restores merge into the loaded pages |
+| Prompts | pending `action` blocks (`tool_call_permission`, `question_request`, `elicitation_request`) → `chat.respondToolInteraction` with the block's `tool_call.id` (or `extra.elicitationRequestId`); answers are `permission`, `question_option`, `question_custom` (when `extra.questionCustom` is true) or `elicitation` |
 | Agents | `sessions.getAgents`; ACP agents use `providerId: "acp"` |
+| Projects | `project.listRecent` + `project.listSettings` + `project.listEnvironments` joined by `normalizeProjectKey` (ported in `src/lib/projects.ts`); edits via `project.updateSettings`; adding via `project.sourceControlStatus`, `project.listGithubRepositories`, `project.cloneRepository`, `project.create`, `project.addExisting`; new chats pass `projectDir` to `sessions.create` |
 | Model | agent's `defaultModelPreset` → server `preferredModel` → `defaultModel` → first enabled chat model |
 
 One event socket per paired server lives in `ServerProvider`; screens only subscribe.
 
 The session token is stored with `nitro-keychain` (Android Keystore / iOS
 Keychain); the rest (`origin`, `serverName`) is in `nitro-mmkv`.
+
+## Design tokens (`src/ui/theme.ts`)
+
+Every visual value comes from `theme.ts`, styled after the Argos desktop dark theme:
+
+- `colors`: semantic colors (`background`, `surface`, `text`, `textMuted`, `accent`, `danger`, …).
+- `typography`: text styles spread onto `Text`, as in `<Text {...typography.callout} color={colors.textMuted}>`.
+  The scale runs `display`, `largeTitle`, `title`, `headline`, `body`, `callout`, `subhead`, `footnote`,
+  `caption`, plus `code` and `prose` (markdown replies) and `proseHeadings`.
+- `space`, `radius` (`lg` for cards and bubbles, `pill` for anything fully rounded) and `size`
+  (touch target, buttons, fields, composer, icon sizes).
+
+`src/ui/theme.test.ts` fails on a hex color, font size, line height, corner radius or icon size written
+as a literal outside `theme.ts`, and names the file and line. Add a token instead.
 
 ## Rich text (`Modules/RichText`)
 
@@ -81,13 +109,22 @@ built yet.
 
 ## Known prototype limits
 
-- **Inputs use light fields.** NitroUI 0.3's Android `TextInput` hard-codes black
-  text and exposes no color prop.
+- **Input text color is patched.** NitroUI 0.3's Android `TextInput` hard-codes black
+  text and exposes no color prop, so `patches/nitro-ui-renderer@0.3.0.patch` (a
+  `bun patch`) makes it light for this dark-only app. It's native: rebuild the app after
+  `bun install`. iOS needs no patch: its inputs use the system text color, which follows the forced dark appearance. Drop the patch once NitroUI exposes a text color.
 - **Inline markdown styling is Android-only** (see Rich text above). Code blocks wrap
   instead of scrolling horizontally.
 - **Typed pairing only.** There's no camera/QR or deep-link API in NitroUI yet; QR
   pairing needs a native module (`bun run nitro-ui module …`).
-- Elicitation prompts and free-text answers to agent questions are answered on the
-  desktop. Model switching, project selection, attachments and loading messages older
-  than the newest 100 are not implemented.
+- ACP prompts (permissions and input requests) are only published live, not stored, so
+  the phone shows them only while the chat is open; reopening the chat or reconnecting
+  while one is waiting hides it. Answer those on the desktop.
+- Model switching and attachments are not implemented. New chats in a project ignore the
+  project's default model and workspace mode (worktree) settings.
+- A project's chats are filtered on the phone (`sessions.list` only matches the exact
+  folder, not subfolders), so older ones appear as more pages load.
+- Route calls are plain HTTP, and the daemon drops requests after Bun's default 10 s idle
+  timeout. A clone usually takes longer, so the phone then watches the project list until
+  the new folder appears (up to 10 minutes) instead of waiting on the response.
 - Plain `http://` is fine on a LAN/tailnet. Use HTTPS (reverse proxy) anywhere else.

@@ -1,0 +1,249 @@
+import { ArgosError } from "./errors";
+import type { ArgosClient } from "./argos";
+
+// Projects on the paired server: folders chats run in. The list joins three daemon routes,
+// the same sources the desktop sidebar uses:
+//   - project.listRecent: session project dirs plus folders added by clone / create / add
+//   - project.listSettings: name, pin and archive overrides (docs/features/project-settings)
+//   - project.listEnvironments: chat counts per folder
+
+/**
+ * Port of `normalizeProjectKey` (packages/shared/src/projectKey.ts; this app is outside the
+ * workspace). Paths compare equal regardless of separators, trailing slashes and, for Windows
+ * drive or UNC paths, letter case.
+ */
+export function projectKey(path: string): string {
+  let key = path.trim().replaceAll("\\", "/");
+  key = key.replaceAll(/(?!^)\/{2,}/g, "/");
+  if (key.length > 1 && key.endsWith("/") && !/^[a-zA-Z]:\/$/.test(key)) {
+    key = key.slice(0, -1);
+  }
+  const isWindowsPath = /^[a-zA-Z]:(\/|$)/.test(key) || key.startsWith("//");
+  return isWindowsPath ? key.toLowerCase() : key;
+}
+
+/** True when `child` is `parent` or inside it (a chat in a project subfolder belongs to it). */
+export function isWithinProject(child: string, parent: string): boolean {
+  const childKey = projectKey(child);
+  const parentKey = projectKey(parent);
+  return childKey === parentKey || childKey.startsWith(parentKey.endsWith("/") ? parentKey : `${parentKey}/`);
+}
+
+export function baseName(path: string): string {
+  return (
+    path
+      .replace(/[\\/]+$/, "")
+      .split(/[\\/]/)
+      .at(-1) || path
+  );
+}
+
+export type Project = {
+  path: string;
+  key: string;
+  /** Custom name, else the folder name. */
+  name: string;
+  customName: string | null;
+  pinned: boolean;
+  archived: boolean;
+  chatCount: number;
+  lastUsedAt: number;
+};
+
+/** Name of the project a chat runs in: its custom name when set, else the folder name. */
+export function projectLabel(projectDir: string | null, projects: Array<Project>): string {
+  if (!projectDir) {
+    return "";
+  }
+  const key = projectKey(projectDir);
+  return projects.find((project) => project.key === key)?.name ?? baseName(projectDir);
+}
+
+export type RecentProject = { path: string; lastAccessedAt: number };
+export type ProjectSettings = {
+  key: string;
+  path: string;
+  name: string | null;
+  pinnedAt: number | null;
+  archivedAt: number | null;
+  updatedAt: number;
+};
+export type Environment = { path: string; sessionCount: number; lastUsedAt: number; isTemp: boolean };
+
+/**
+ * Joins the three sources into one list: pinned first (oldest pin first, so the order is
+ * stable), then by last use. Archived projects come last. `recent` is the source of truth for
+ * live projects (the daemon drops added folders that no longer exist); settings alone only
+ * contribute archived projects, which `recent` leaves out. Daemon temp folders are not projects.
+ */
+export function buildProjects(
+  recent: Array<RecentProject>,
+  settings: Array<ProjectSettings>,
+  environments: Array<Environment>,
+): Array<Project> {
+  const settingsByKey = new Map(settings.map((entry) => [projectKey(entry.path), entry]));
+  const envByKey = new Map(environments.map((env) => [projectKey(env.path), env]));
+  const byKey = new Map<string, Project>();
+
+  const add = (path: string, lastUsedAt: number) => {
+    const key = projectKey(path);
+    const env = envByKey.get(key);
+    if (env?.isTemp) {
+      return;
+    }
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.lastUsedAt = Math.max(existing.lastUsedAt, lastUsedAt);
+      return;
+    }
+    const setting = settingsByKey.get(key);
+    const customName = setting?.name?.trim() || null;
+    byKey.set(key, {
+      path,
+      key,
+      name: customName ?? baseName(path),
+      customName,
+      pinned: setting?.pinnedAt != null,
+      archived: setting?.archivedAt != null,
+      chatCount: env?.sessionCount ?? 0,
+      lastUsedAt: Math.max(lastUsedAt, env?.lastUsedAt ?? 0),
+    });
+  };
+
+  for (const entry of recent) {
+    add(entry.path, entry.lastAccessedAt);
+  }
+  for (const entry of settings) {
+    if (entry.archivedAt != null) {
+      add(entry.path, entry.updatedAt);
+    }
+  }
+
+  const pinOrder = (project: Project) => settingsByKey.get(project.key)?.pinnedAt ?? 0;
+  return [...byKey.values()].sort(
+    (a, b) =>
+      Number(a.archived) - Number(b.archived) ||
+      Number(b.pinned) - Number(a.pinned) ||
+      (a.pinned && b.pinned ? pinOrder(a) - pinOrder(b) : 0) ||
+      b.lastUsedAt - a.lastUsedAt,
+  );
+}
+
+export async function fetchProjects(client: ArgosClient): Promise<Array<Project>> {
+  const [recent, settings, environments] = await Promise.all([
+    client.route<{ projects: Array<RecentProject> }>("project.listRecent", { limit: 100 }),
+    client.route<{ projects: Array<ProjectSettings> }>("project.listSettings", {}),
+    client.route<{ environments: Array<Environment> }>("project.listEnvironments", {}),
+  ]);
+  return buildProjects(recent.projects, settings.projects, environments.environments);
+}
+
+export type ProjectPatch = { name?: string | null; pinned?: boolean; archived?: boolean };
+
+export async function updateProject(client: ArgosClient, path: string, patch: ProjectPatch): Promise<void> {
+  await client.route("project.updateSettings", { path, patch });
+}
+
+export type SourceControlStatus = {
+  git: boolean;
+  gh: { installed: boolean; authenticated: boolean; login: string | null };
+  home: string;
+  projectsRoot: string;
+};
+
+export type GithubRepository = { nameWithOwner: string; description: string | null; isPrivate: boolean };
+
+export function sourceControlStatus(client: ArgosClient): Promise<SourceControlStatus> {
+  return client.route<SourceControlStatus>("project.sourceControlStatus", {});
+}
+
+export async function listGithubRepositories(client: ArgosClient, query: string): Promise<Array<GithubRepository>> {
+  const trimmed = query.trim();
+  const result = await client.route<{ repositories: Array<GithubRepository> }>("project.listGithubRepositories", {
+    ...(trimmed && { query: trimmed }),
+    limit: 30,
+  });
+  return result.repositories;
+}
+
+/** Folder name for a clone: the repository name from `owner/repo`, a URL or an ssh address. */
+export function repositoryFolderName(repository: string): string {
+  const cleaned = repository
+    .trim()
+    .replace(/\.git$/, "")
+    .replace(/[\\/]+$/, "");
+  return cleaned.split(/[/:]/).at(-1) ?? "";
+}
+
+/** Joins a parent folder and a child name with the parent's separator style. */
+export function joinPath(parent: string, child: string): string {
+  const separator = parent.includes("\\") && !parent.includes("/") ? "\\" : "/";
+  return `${parent.replace(/[\\/]+$/, "")}${separator}${child}`;
+}
+
+const CLONE_POLL_MS = 3000;
+const CLONE_WAIT_MS = 10 * 60_000;
+
+/**
+ * Clones a repository into `parentDir/folderName`. The daemon's HTTP server drops requests
+ * that run longer than its idle timeout (Bun's default, 10 s) while the clone carries on and
+ * registers the project when done. So a dropped or timed-out request is not a failure: watch
+ * the project list for the new folder instead. `onWaiting` fires when that starts.
+ */
+export async function cloneRepository(
+  client: ArgosClient,
+  repository: string,
+  parentDir: string,
+  folderName: string,
+  { onWaiting, isCancelled }: { onWaiting: () => void; isCancelled: () => boolean },
+): Promise<string> {
+  try {
+    const result = await client.route<{ path: string }>("project.cloneRepository", {
+      repository: repository.trim(),
+      parentDir: parentDir.trim(),
+      folderName: folderName.trim(),
+    });
+    return result.path;
+  } catch (error) {
+    if (!(error instanceof ArgosError) || (error.code !== "request_timeout" && error.code !== "endpoint_unreachable")) {
+      throw error;
+    }
+  }
+  onWaiting();
+  const key = projectKey(joinPath(parentDir.trim(), folderName.trim()));
+  const deadline = Date.now() + CLONE_WAIT_MS;
+  while (Date.now() < deadline && !isCancelled()) {
+    await new Promise<void>((resolve) => setTimeout(resolve, CLONE_POLL_MS));
+    try {
+      const found = (await fetchProjects(client)).find((project) => project.key === key);
+      if (found) {
+        return found.path;
+      }
+    } catch {
+      // Keep waiting through brief disconnects.
+    }
+  }
+  throw new ArgosError(
+    "clone_unconfirmed",
+    "The clone hasn't shown up yet. It may have failed, or still be running: check Projects in a minute.",
+  );
+}
+
+export async function createProject(
+  client: ArgosClient,
+  parentDir: string,
+  folderName: string,
+  initGit: boolean,
+): Promise<string> {
+  const result = await client.route<{ path: string }>("project.create", {
+    parentDir: parentDir.trim(),
+    folderName: folderName.trim(),
+    initGit,
+  });
+  return result.path;
+}
+
+export async function addExistingProject(client: ArgosClient, path: string): Promise<string> {
+  const result = await client.route<{ path: string }>("project.addExisting", { path: path.trim() });
+  return result.path;
+}

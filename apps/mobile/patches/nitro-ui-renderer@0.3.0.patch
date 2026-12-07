@@ -1,0 +1,16 @@
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
+index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..0725fed14150a05c4c9c5f708db2aed50369ce77 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
+@@ -162,8 +162,9 @@ private constructor(
+   companion object : HybridTextInputSpec.Companion {
+     fun create(multiline: Boolean): HybridTextInput {
+       val editor = NativeTextInputView(AndroidHost.context)
+-      editor.setTextColor(Color.BLACK)
+-      editor.setHintTextColor(Color.GRAY)
++      // Argos mobile is dark-only: light text and muted hints on dark fields.
++      editor.setTextColor(Color.parseColor("#F2F2F4"))
++      editor.setHintTextColor(Color.parseColor("#6E6E76"))
+       editor.textSize = 17f
+       editor.includeFontPadding = false
+       editor.minWidth = 0

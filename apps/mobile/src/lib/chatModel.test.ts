@@ -1,5 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { blocksToParts, parseStoredMessage, pendingInteractions, summarizeParams } from "./chatModel";
+import {
+  applySnapshot,
+  blocksToParts,
+  mergeHistory,
+  parseStoredMessage,
+  pendingInteractions,
+  prependPage,
+  summarizeParams,
+  toolCategory,
+  toolSummary,
+} from "./chatModel";
+import type { ToolCall } from "./chatModel";
+import type { ChatMessage } from "./chatModel";
 
 // Shapes captured from a real daemon (argos agent, manualApproval: true).
 const permissionBlock = (status: string) => ({
@@ -16,16 +28,22 @@ describe("assistant blocks", () => {
       [
         { type: "content", content: "Let me " },
         { type: "content", content: "check." },
-        { type: "tool_call", tool_call: { name: "read" } },
-        { type: "tool_call", tool_call: { name: "bash" } },
+        { type: "tool_call", tool_call: { name: "read", params: '{"path":"src/a.ts"}' } },
+        { type: "tool_call", status: "error", tool_call: { name: "bash", params: '{"command":"pnpm test"}' } },
         permissionBlock("pending"),
         { type: "content", content: "Done." },
       ],
       true,
     );
-    expect(parts.map((part) => part.kind)).toEqual(["markdown", "activity", "interaction", "markdown"]);
+    expect(parts.map((part) => part.kind)).toEqual(["markdown", "tools", "interaction", "markdown"]);
     expect(parts[0]).toEqual({ kind: "markdown", text: "Let me check." });
-    expect(parts[1]).toEqual({ kind: "activity", text: "Used bash" });
+    expect(parts[1]).toEqual({
+      kind: "tools",
+      tools: [
+        { id: "", name: "read", category: "read", detail: "src/a.ts", failed: false },
+        { id: "", name: "bash", category: "command", detail: "pnpm test", failed: true },
+      ],
+    });
     expect(parts[2]).toMatchObject({
       interaction: {
         kind: "permission",
@@ -107,4 +125,110 @@ test("param summaries prefer the most telling field", () => {
   expect(summarizeParams('{"command":"ls -la","cwd":"/"}')).toBe("ls -la");
   expect(summarizeParams("not json")).toBe("not json");
   expect(summarizeParams(undefined)).toBe("");
+});
+
+describe("snapshots and history", () => {
+  const user = (id: string): ChatMessage => ({ id, role: "user", text: id, parts: [], state: "done" });
+  const ids = (list: Array<ChatMessage>) => list.map((message) => message.id);
+
+  test("a prompt-only snapshot keeps the reply so far", () => {
+    const current = blocksToParts([{ type: "content", content: "Working on it." }, permissionBlock("granted")], true);
+    const prompt = blocksToParts(
+      [
+        {
+          type: "action",
+          action_type: "elicitation_request",
+          status: "pending",
+          extra: {
+            elicitationRequestId: "el-1",
+            elicitationPayload: JSON.stringify({ mode: "url", url: "https://x" }),
+          },
+        },
+      ],
+      true,
+    );
+    const merged = applySnapshot(current, prompt);
+    expect(merged.map((part) => part.kind)).toEqual(["markdown", "interaction", "interaction"]);
+    expect(merged[2]).toMatchObject({ interaction: { kind: "elicitation", toolCallId: "el-1" } });
+    // The same prompt again updates in place.
+    expect(applySnapshot(merged, prompt)).toHaveLength(3);
+    // A full snapshot still replaces everything.
+    const full = blocksToParts([{ type: "content", content: "Done." }], true);
+    expect(applySnapshot(merged, full)).toEqual(full);
+  });
+
+  test("questions take typed answers unless the agent turns them off", () => {
+    const question = (extra: Record<string, unknown>) =>
+      blocksToParts(
+        [{ type: "action", action_type: "question_request", status: "pending", tool_call: { id: "q" }, extra }],
+        true,
+      )[0];
+    expect(question({})).toMatchObject({ interaction: { allowCustom: true } });
+    expect(question({ questionCustom: false })).toMatchObject({ interaction: { allowCustom: false } });
+  });
+
+  test("a sliding window keeps loaded older pages", () => {
+    const current = [user("1"), user("2"), user("3"), user("4"), user("local-9")];
+    const result = mergeHistory(current, [user("3"), user("4"), user("5")]);
+    expect(result.kept).toBe(true);
+    expect(ids(result.messages)).toEqual(["1", "2", "3", "4", "5"]);
+  });
+
+  test("messages deleted inside the window disappear", () => {
+    const result = mergeHistory([user("1"), user("2"), user("3")], [user("2")]);
+    expect(ids(result.messages)).toEqual(["1", "2"]);
+  });
+
+  test("a window with nothing in common resets", () => {
+    const result = mergeHistory([user("1"), user("2")], [user("7"), user("8")]);
+    expect(result).toEqual({ messages: [user("7"), user("8")], kept: false });
+    expect(mergeHistory([], [user("1")]).kept).toBe(false);
+  });
+
+  test("older pages prepend without duplicates", () => {
+    expect(ids(prependPage([user("3"), user("4")], [user("1"), user("2"), user("3")]))).toEqual(["1", "2", "3", "4"]);
+  });
+});
+
+describe("tool rows", () => {
+  const tool = (name: string, detail = ""): ToolCall => ({
+    id: "",
+    name,
+    category: toolCategory(name),
+    detail,
+    failed: false,
+  });
+
+  test("categories cover Argos tool names and ACP titles", () => {
+    expect(["read", "bash", "edit", "write", "grep", "web_fetch", "todo"].map(toolCategory)).toEqual([
+      "read",
+      "command",
+      "edit",
+      "edit",
+      "search",
+      "web",
+      "other",
+    ]);
+    expect(toolCategory("Read file.ts")).toBe("read");
+    expect(toolCategory("Run pnpm test")).toBe("command");
+    // Short names only count as whole words.
+    expect(["list_tools", "duplicate", "prefetch", "rerun", "tools"].map(toolCategory)).toEqual([
+      "read",
+      "other",
+      "other",
+      "other",
+      "other",
+    ]);
+  });
+
+  test("summaries read like activity lines", () => {
+    expect(toolSummary([tool("read", "a.ts")])).toBe("Read 1 file");
+    expect(toolSummary([tool("bash", "pnpm db:migrate")])).toBe("pnpm db:migrate");
+    expect(toolSummary([tool("bash")])).toBe("Ran 1 command");
+    expect(toolSummary([tool("read"), tool("read"), tool("edit"), tool("bash", "x")])).toBe(
+      "Read 2 files, edited 1 file, ran 1 command",
+    );
+    expect(toolSummary([tool("todo")])).toBe("Used todo");
+    expect(toolSummary([tool("todo"), tool("memory")])).toBe("Used 2 tools");
+  });
 });
