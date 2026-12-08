@@ -81,6 +81,7 @@ export function ChatScreen() {
 
   const {
     sessionId,
+    chatSessionId,
     info,
     messages,
     error,
@@ -294,21 +295,24 @@ export function ChatScreen() {
   const startedHere = route.params.sessionId === null;
   const chatAgentType =
     (startedHere ? agent?.type : agents.find((candidate) => candidate.id === chatAgentId)?.type) ?? "argos";
+  // A new ACP chat reads its agent through the draft session the hook started for it.
+  const chipsAreDraft = startedHere && chatAgentType === "acp";
   const agentKnown = startedHere || info !== null;
   // Only ACP agents (Claude Code, Codex…) receive images; Argos agents get the text alone.
   const canAttach = agentKnown && chatAgentType === "acp" && !busy;
   const [acpModel, setAcpModel] = useState<AcpModelOption | null>(null);
   useEffect(() => {
-    // Read between turns: the agent session may only exist once the first turn ran.
-    if (!sessionId || chatAgentType !== "acp" || busy) {
+    // Read between turns: the agent session may only exist once the first turn ran, or already
+    // run as a draft session for a new chat (no sessionId yet).
+    if (!chatSessionId || chatAgentType !== "acp" || busy) {
       return;
     }
-    fetchAcpModelOption(client, sessionId)
+    fetchAcpModelOption(client, chatSessionId)
       .then(setAcpModel)
       .catch((error_: unknown) => console.warn("[chat] fetchAcpModelOption failed", error_));
-  }, [client, sessionId, chatAgentType, busy]);
+  }, [client, chatSessionId, chatAgentType, busy]);
   // A pick made on the Model screen wins until the next read.
-  const extras = useChatExtras(client, sessionId, agentKnown ? chatAgentType : null, busy);
+  const extras = useChatExtras(client, chatSessionId, agentKnown ? chatAgentType : null, busy);
   const planState = planCardState(extras.plan, extras.mode, busy);
   const modeChip =
     chatAgentType === "acp"
@@ -397,7 +401,7 @@ export function ChatScreen() {
   const modelChip = !agentKnown
     ? null
     : chatAgentType === "acp"
-      ? acpModel && sessionId
+      ? acpModel && chatSessionId
         ? {
             label: acpPick?.name ?? acpModelLabel(acpModel),
             current: { providerId: "acp", modelId: acpPick?.modelId ?? acpModel.current },
@@ -519,7 +523,12 @@ export function ChatScreen() {
               <ComposerChip
                 label={modelChip.label}
                 onPress={() =>
-                  navigation.push("Model", { sessionId, agentType: chatAgentType, current: modelChip.current })
+                  navigation.push("Model", {
+                    sessionId: chatSessionId,
+                    draft: chipsAreDraft,
+                    agentType: chatAgentType,
+                    current: modelChip.current,
+                  })
                 }
               />
             ) : null}

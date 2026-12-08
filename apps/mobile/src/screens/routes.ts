@@ -30,6 +30,8 @@ export type Routes = {
   /** `sessionId: null` picks for a new chat (Argos agents only). */
   Model: {
     sessionId: string | null;
+    /** The id is a new chat's ACP draft session: switch it there, but the chat is still new. */
+    draft?: boolean;
     agentType: "argos" | "acp";
     current: { providerId: string; modelId: string } | null;
   };
