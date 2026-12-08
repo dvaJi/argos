@@ -24,9 +24,9 @@ import { listStoredMachineCredentials } from "./daemonPortHandler";
  * to disk, and broadcast to the other windows.
  */
 
-export const DESKTOP_STATE_LOAD_CHANNEL = "desktop-state:load";
-export const DESKTOP_STATE_SET_CHANNEL = "desktop-state:set";
-export const DESKTOP_STATE_CHANGED_CHANNEL = "desktop-state:changed";
+const DESKTOP_STATE_LOAD_CHANNEL = "desktop-state:load";
+const DESKTOP_STATE_SET_CHANNEL = "desktop-state:set";
+const DESKTOP_STATE_CHANGED_CHANNEL = "desktop-state:changed";
 
 const WRITE_DEBOUNCE_MS = 200;
 
@@ -135,7 +135,7 @@ function scheduleWrite(): void {
 }
 
 /** Write pending changes immediately (app quit). */
-export function flushDesktopState(): void {
+function flushDesktopState(): void {
   if (writeTimer) {
     writeStateNow();
   }

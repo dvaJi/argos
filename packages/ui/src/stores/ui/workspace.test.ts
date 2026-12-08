@@ -63,6 +63,23 @@ describe("workspace store", () => {
     expect(window.location.hash).toBe("#/");
   });
 
+  it("runs before-switch hooks while still on the current machine", async () => {
+    // oxlint-disable-next-line landmines/no-cold-import-in-test -- fresh workspace module state per test
+    const { initWorkspaceStore, onBeforeMachineSwitch, switchWorkspace } = await import("./workspace");
+    addRemoteMachine(false);
+    initWorkspaceStore();
+    const order: Array<string> = [];
+    onBeforeMachineSwitch(async () => {
+      order.push(`hook:${readWorkspaceConfig().activeWorkspaceId}`);
+    });
+    reload.mockImplementation(() => order.push("reload"));
+
+    await switchWorkspace("ws-mini");
+
+    expect(order).toEqual(["hook:local", "reload"]);
+    reload.mockReset();
+  });
+
   it("mirrors per-machine connection state from the preload", async () => {
     let emit: (states: Record<string, unknown>) => void = () => {};
     (window as any).argos = {

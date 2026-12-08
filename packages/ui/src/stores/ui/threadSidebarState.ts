@@ -309,3 +309,76 @@ export function pruneLifecycleEntries(maps: ThreadLifecycleMaps, knownIds: Reado
     next.returnedAtById !== maps.returnedAtById;
   return { next, changed };
 }
+
+/** The per-thread maps stored on the daemon (`thread_sidebar_state`). */
+export interface ThreadStateMaps {
+  overrideById: OverrideMap;
+  snoozeById: SnoozeMap;
+  returnedAtById: TimestampMap;
+}
+
+interface RecordDelta<T> {
+  set: Record<string, T>;
+  removed: Array<string>;
+}
+
+/** Per-thread entries one window changed relative to the state it last synced. */
+export interface ThreadStateDelta {
+  overrideById: RecordDelta<LifecycleOverride>;
+  snoozeById: RecordDelta<SnoozeEntry>;
+  returnedAtById: RecordDelta<number>;
+}
+
+function diffRecord<T>(local: Record<string, T>, base: Record<string, T>): RecordDelta<T> {
+  const delta: RecordDelta<T> = { set: {}, removed: [] };
+  for (const [id, entry] of Object.entries(local)) {
+    if (!(id in base) || JSON.stringify(base[id]) !== JSON.stringify(entry)) {
+      delta.set[id] = entry;
+    }
+  }
+  for (const id of Object.keys(base)) {
+    if (!(id in local)) {
+      delta.removed.push(id);
+    }
+  }
+  return delta;
+}
+
+function applyRecord<T>(target: Record<string, T>, delta: RecordDelta<T>): Record<string, T> {
+  if (Object.keys(delta.set).length === 0 && delta.removed.length === 0) {
+    return target;
+  }
+  const next = { ...target, ...delta.set };
+  for (const id of delta.removed) {
+    delete next[id];
+  }
+  return next;
+}
+
+/**
+ * What `local` changed since `base` (the state last known to be on the
+ * daemon), entry by entry, so concurrent windows only overwrite the threads
+ * they actually touched.
+ */
+export function diffThreadState(local: ThreadStateMaps, base: ThreadStateMaps): ThreadStateDelta {
+  return {
+    overrideById: diffRecord(local.overrideById, base.overrideById),
+    snoozeById: diffRecord(local.snoozeById, base.snoozeById),
+    returnedAtById: diffRecord(local.returnedAtById, base.returnedAtById),
+  };
+}
+
+export function isEmptyThreadStateDelta(delta: ThreadStateDelta): boolean {
+  return [delta.overrideById, delta.snoozeById, delta.returnedAtById].every(
+    (record) => Object.keys(record.set).length === 0 && record.removed.length === 0,
+  );
+}
+
+/** Replay one window's changes on top of the latest daemon state. */
+export function applyThreadStateDelta(target: ThreadStateMaps, delta: ThreadStateDelta): ThreadStateMaps {
+  return {
+    overrideById: applyRecord(target.overrideById, delta.overrideById),
+    snoozeById: applyRecord(target.snoozeById, delta.snoozeById),
+    returnedAtById: applyRecord(target.returnedAtById, delta.returnedAtById),
+  };
+}

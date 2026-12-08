@@ -14,14 +14,18 @@ import {
 } from "#/components/threads/threadSidebarLogic";
 import type { LifecycleContext, LifecycleSettings } from "#/components/threads/threadSidebarLogic";
 import {
+  applyThreadStateDelta,
   diffSessionTransitions,
+  diffThreadState,
+  isEmptyThreadStateDelta,
   omitKey,
   parseOverrideRecord,
   parseSnoozeRecord,
   parseTimestampRecord,
   pruneLifecycleEntries,
 } from "./threadSidebarState";
-import type { OverrideMap, SnoozeMap, TimestampMap } from "./threadSidebarState";
+import { onBeforeMachineSwitch } from "./workspace";
+import type { OverrideMap, SnoozeMap, ThreadStateMaps, TimestampMap } from "./threadSidebarState";
 
 /**
  * Thread sidebar experiment state (v3, t3code inbox model —
@@ -41,6 +45,10 @@ import type { OverrideMap, SnoozeMap, TimestampMap } from "./threadSidebarState"
  * Until that state has loaded (`threadStateLoaded`), nothing is written back
  * and no destructive sweep runs: an older daemon that rejects the key, or a
  * failed load, must never push empty state or auto-settle exempted threads.
+ * Session transitions wait for the load to settle, so first-observation
+ * defaults never replace saved values. Writes replay only this window's
+ * per-thread changes onto the latest daemon state (other windows and devices
+ * write the same entry).
  *
  * Window-local:
  *  - `workingSinceById`: last send time; drives the Working sort + elapsed pill.
@@ -104,8 +112,6 @@ const loadShelves = (): Record<ThreadShelf, boolean> => ({
 
 const persistWorkingSince = (byId: TimestampMap) => writeJson(WORKING_SINCE_STORAGE_KEY, byId);
 
-type ThreadStateMaps = Pick<ThreadSidebarState, "overrideById" | "snoozeById" | "returnedAtById">;
-
 function parseThreadState(raw: ConfigEntryValues["thread_sidebar_state"] | undefined): ThreadStateMaps {
   return {
     overrideById: parseOverrideRecord(raw?.overrides, null),
@@ -143,6 +149,8 @@ function clearLegacyThreadState(): void {
     }
   }
 }
+
+const EMPTY_THREAD_STATE: ThreadStateMaps = { overrideById: {}, snoozeById: {}, returnedAtById: {} };
 
 const isEmptyThreadState = (maps: ThreadStateMaps): boolean =>
   Object.keys(maps.overrideById).length === 0 &&
@@ -206,43 +214,70 @@ async function setThreadSidebarLifecycle(next: LifecycleSettings): Promise<void>
 
 // --- Per-thread state on the daemon ---
 
+/** State last known to be on the daemon; local changes are diffed against it. */
+let syncedThreadState: ThreadStateMaps = EMPTY_THREAD_STATE;
+/** The load finished (successfully or not); session transitions may run. */
+let threadStateSettled = false;
+/** Legacy localStorage keys to clear once a write has reached the daemon. */
+let legacyClearPending = false;
 let threadStateWriteTimer: ReturnType<typeof setTimeout> | null = null;
-let threadStateWriteInFlight: Promise<void> | null = null;
-/** JSON of the last state this window wrote, to ignore the echo of its own change event. */
-let lastWrittenThreadState: string | null = null;
+let threadStateSync: Promise<void> | null = null;
+let threadStateSyncAgain = false;
+/** Hook for the session subscription below (transitions + prune after the load). */
+let onThreadStateSettled: () => void = () => {};
 
 function currentThreadState(): ThreadStateMaps {
   const { overrideById, snoozeById, returnedAtById } = threadSidebarStore.state;
   return { overrideById, snoozeById, returnedAtById };
 }
 
-async function writeThreadState(): Promise<void> {
-  threadStateWriteTimer = null;
+/**
+ * Fetch the latest daemon state, replay this window's changes onto it, and
+ * write the result when there were any. Also how other windows' changes are
+ * picked up. Serialized: a request during a sync reruns it afterwards.
+ */
+function syncThreadState(): Promise<void> {
+  if (threadStateWriteTimer) {
+    clearTimeout(threadStateWriteTimer);
+    threadStateWriteTimer = null;
+  }
   if (!threadSidebarStore.state.threadStateLoaded) {
-    return;
+    return Promise.resolve();
   }
-  const value = serializeThreadState(currentThreadState());
-  const json = JSON.stringify(value);
-  if (json === lastWrittenThreadState) {
-    return;
+  if (threadStateSync) {
+    threadStateSyncAgain = true;
+    return threadStateSync;
   }
-  lastWrittenThreadState = json;
-  const write = (async () => {
-    try {
-      await configClient.setSetting(THREAD_SIDEBAR_STATE_KEY, value);
-    } catch (persistError) {
-      lastWrittenThreadState = null;
-      console.warn("[threadSidebar] Failed to persist thread state:", persistError);
-    }
+  const run = (async () => {
+    do {
+      threadStateSyncAgain = false;
+      try {
+        const remote = parseThreadState(await configClient.getSetting(THREAD_SIDEBAR_STATE_KEY));
+        const delta = diffThreadState(currentThreadState(), syncedThreadState);
+        const merged = applyThreadStateDelta(remote, delta);
+        threadSidebarStore.setState((prev) => ({ ...prev, ...merged }));
+        syncedThreadState = remote;
+        if (!isEmptyThreadStateDelta(delta)) {
+          await configClient.setSetting(THREAD_SIDEBAR_STATE_KEY, serializeThreadState(merged));
+          syncedThreadState = merged;
+        }
+        if (legacyClearPending) {
+          legacyClearPending = false;
+          clearLegacyThreadState();
+        }
+      } catch (syncError) {
+        // Local changes stay pending (still differ from syncedThreadState) and go with the next sync.
+        console.warn("[threadSidebar] Failed to sync thread state:", syncError);
+      }
+    } while (threadStateSyncAgain);
   })();
-  threadStateWriteInFlight = write;
-  await write;
-  if (threadStateWriteInFlight === write) {
-    threadStateWriteInFlight = null;
-  }
+  threadStateSync = run.finally(() => {
+    threadStateSync = null;
+  });
+  return threadStateSync;
 }
 
-/** Debounced write-back; a no-op until the daemon's state has been loaded and merged. */
+/** Debounced write-back; a no-op until the daemon's state has been loaded. */
 function scheduleThreadStateWrite(): void {
   if (!threadSidebarStore.state.threadStateLoaded) {
     return;
@@ -250,61 +285,59 @@ function scheduleThreadStateWrite(): void {
   if (threadStateWriteTimer) {
     clearTimeout(threadStateWriteTimer);
   }
-  threadStateWriteTimer = setTimeout(() => void writeThreadState(), THREAD_STATE_WRITE_DEBOUNCE_MS);
+  threadStateWriteTimer = setTimeout(() => void syncThreadState(), THREAD_STATE_WRITE_DEBOUNCE_MS);
+}
+
+/** Write pending changes now (before a machine switch points the bridge elsewhere). */
+export async function flushThreadSidebarState(): Promise<void> {
+  if (threadStateWriteTimer || threadStateSync) {
+    await syncThreadState();
+  }
 }
 
 /**
- * Load per-thread state from the active machine's daemon. Entries this window
- * recorded before the load finished win over the loaded ones (they are newer).
- * When the daemon has none yet, state from older builds' `localStorage` is
- * migrated once.
+ * Load per-thread state from the active machine's daemon. Changes this window
+ * made before the load finished are kept on top of it. When the daemon has
+ * none yet, state from older builds' `localStorage` is migrated (and cleared
+ * only once the daemon has it).
  */
 export async function loadThreadSidebarState(): Promise<void> {
+  if (threadSidebarStore.state.threadStateLoaded) {
+    return;
+  }
   let raw: ConfigEntryValues["thread_sidebar_state"] | undefined;
   try {
     raw = await configClient.getSetting(THREAD_SIDEBAR_STATE_KEY);
   } catch (loadError) {
     // e.g. a remote machine on an older daemon: keep state in memory only.
     console.warn("[threadSidebar] Failed to load thread state:", loadError);
+    threadStateSettled = true;
+    onThreadStateSettled();
     return;
   }
 
-  let loaded = parseThreadState(raw);
-  let migrated = false;
+  const remote = parseThreadState(raw);
+  let base = remote;
   if (raw === undefined) {
     const legacy = readLegacyThreadState();
     if (!isEmptyThreadState(legacy)) {
-      loaded = legacy;
-      migrated = true;
+      base = legacy;
+      legacyClearPending = true;
     }
   }
-
-  const wasLoaded = threadSidebarStore.state.threadStateLoaded;
-  const local = currentThreadState();
-  const next: ThreadStateMaps = wasLoaded
-    ? loaded
-    : {
-        overrideById: { ...loaded.overrideById, ...local.overrideById },
-        snoozeById: { ...loaded.snoozeById, ...local.snoozeById },
-        returnedAtById: { ...loaded.returnedAtById, ...local.returnedAtById },
-      };
-  if (raw !== undefined) {
-    lastWrittenThreadState = JSON.stringify(serializeThreadState(loaded));
-  }
-  threadSidebarStore.setState((prev) => ({ ...prev, ...next, threadStateLoaded: true }));
-  if (migrated) {
-    clearLegacyThreadState();
-  }
-  if (migrated || (!wasLoaded && !isEmptyThreadState(local))) {
+  const merged = applyThreadStateDelta(base, diffThreadState(currentThreadState(), EMPTY_THREAD_STATE));
+  syncedThreadState = remote;
+  threadStateSettled = true;
+  threadSidebarStore.setState((prev) => ({ ...prev, ...merged, threadStateLoaded: true }));
+  onThreadStateSettled();
+  if (!isEmptyThreadStateDelta(diffThreadState(currentThreadState(), syncedThreadState))) {
     scheduleThreadStateWrite();
   }
 }
 
 export async function loadThreadSidebarEnabled(): Promise<void> {
   void loadThreadSidebarLifecycle();
-  if (!threadSidebarStore.state.threadStateLoaded) {
-    void loadThreadSidebarState();
-  }
+  void loadThreadSidebarState();
   try {
     const enabled = (await configClient.getSetting(THREAD_SIDEBAR_ENABLED_KEY)) ?? false;
     threadSidebarStore.setState((prev) => ({ ...prev, enabled: Boolean(enabled), enabledLoaded: true }));
@@ -333,7 +366,8 @@ if (typeof window !== "undefined") {
       void loadThreadSidebarLifecycle();
     }
     if (payload.changedKeys.includes(THREAD_SIDEBAR_STATE_KEY)) {
-      void reloadThreadStateFromDaemon();
+      // Another window or device (or this window's own write; syncing again is harmless).
+      void syncThreadState();
     }
   });
 
@@ -341,16 +375,26 @@ if (typeof window !== "undefined") {
   // auto-settle, so the next sweep cannot re-archive it).
   onSessionUnarchived((sessionId) => unsettleSession(sessionId));
 
+  // Pending per-thread changes belong to the current machine: write them
+  // before the switch points the bridge at another daemon.
+  onBeforeMachineSwitch(flushThreadSidebarState);
+
   // Reflect session-status flips (turn start clears overrides, send →
   // working → returned, early snooze wake). TanStack Store's subscribe only passes the new state, so keep the
-  // previous sessions in a closure to diff transitions.
-  let previousSessions: Array<UISession> = sessionStore.state.sessions;
+  // previous sessions in a closure to diff transitions. Nothing is diffed until
+  // the daemon state has settled: first observations seed defaults (e.g.
+  // returnedAt from updatedAt) only where no saved value exists.
+  let previousSessions: Array<UISession> = [];
   let previousActiveSessionId: string | null = sessionStore.state.activeSessionId;
   let lifecycleSwept = false;
-  sessionStore.subscribe((state) => {
+
+  const applySessionTransitions = (sessions: Array<UISession>) => {
+    if (!threadStateSettled) {
+      return;
+    }
     const current = threadSidebarStore.state;
     const transition = diffSessionTransitions(
-      state.sessions,
+      sessions,
       previousSessions,
       {
         overrideById: current.overrideById,
@@ -360,20 +404,59 @@ if (typeof window !== "undefined") {
       },
       Date.now(),
     );
-    previousSessions = state.sessions;
-    if (transition.changed) {
-      threadSidebarStore.setState((prev) => ({ ...prev, ...transition.next }));
-      if (transition.next.workingSinceById !== current.workingSinceById) {
-        persistWorkingSince(transition.next.workingSinceById);
-      }
-      if (
-        transition.next.returnedAtById !== current.returnedAtById ||
-        transition.next.snoozeById !== current.snoozeById ||
-        transition.next.overrideById !== current.overrideById
-      ) {
-        scheduleThreadStateWrite();
-      }
+    previousSessions = sessions;
+    if (!transition.changed) {
+      return;
     }
+    threadSidebarStore.setState((prev) => ({ ...prev, ...transition.next }));
+    if (transition.next.workingSinceById !== current.workingSinceById) {
+      persistWorkingSince(transition.next.workingSinceById);
+    }
+    if (
+      transition.next.returnedAtById !== current.returnedAtById ||
+      transition.next.snoozeById !== current.snoozeById ||
+      transition.next.overrideById !== current.overrideById
+    ) {
+      scheduleThreadStateWrite();
+    }
+  };
+
+  // One-time prune once the whole history and the daemon's thread state are
+  // loaded; with paging, an absent id is not proof of deletion until !hasMore.
+  const pruneOnce = (state: typeof sessionStore.state) => {
+    if (
+      lifecycleSwept ||
+      !threadSidebarStore.state.threadStateLoaded ||
+      !state.hasLoadedInitialPage ||
+      state.sessions.length === 0 ||
+      state.hasMore
+    ) {
+      return;
+    }
+    lifecycleSwept = true;
+    const latest = threadSidebarStore.state;
+    const pruned = pruneLifecycleEntries(
+      {
+        overrideById: latest.overrideById,
+        snoozeById: latest.snoozeById,
+        workingSinceById: latest.workingSinceById,
+        returnedAtById: latest.returnedAtById,
+      },
+      new Set(state.sessions.map((session) => session.id)),
+    );
+    if (pruned.changed) {
+      threadSidebarStore.setState((prev) => ({ ...prev, ...pruned.next }));
+      persistAll(pruned.next);
+    }
+  };
+
+  onThreadStateSettled = () => {
+    applySessionTransitions(sessionStore.state.sessions);
+    pruneOnce(sessionStore.state);
+  };
+
+  sessionStore.subscribe((state) => {
+    applySessionTransitions(state.sessions);
     // Opening a thread by any path (list click, Alt/⌘+N, original sidebar,
     // route restore) acknowledges its "Woke" notice.
     if (state.activeSessionId !== previousActiveSessionId) {
@@ -382,31 +465,7 @@ if (typeof window !== "undefined") {
         markThreadOpened(state.activeSessionId);
       }
     }
-    // One-time prune once the whole history and the daemon's thread state are
-    // loaded; with paging, an absent id is not proof of deletion until !hasMore.
-    if (
-      !lifecycleSwept &&
-      threadSidebarStore.state.threadStateLoaded &&
-      state.hasLoadedInitialPage &&
-      state.sessions.length > 0 &&
-      !state.hasMore
-    ) {
-      lifecycleSwept = true;
-      const latest = threadSidebarStore.state;
-      const pruned = pruneLifecycleEntries(
-        {
-          overrideById: latest.overrideById,
-          snoozeById: latest.snoozeById,
-          workingSinceById: latest.workingSinceById,
-          returnedAtById: latest.returnedAtById,
-        },
-        new Set(state.sessions.map((session) => session.id)),
-      );
-      if (pruned.changed) {
-        threadSidebarStore.setState((prev) => ({ ...prev, ...pruned.next }));
-        persistAll(pruned.next);
-      }
-    }
+    pruneOnce(state);
   });
 
   // Shelf flags changed in another window. Per-thread state syncs through the
@@ -417,31 +476,6 @@ if (typeof window !== "undefined") {
     }
     threadSidebarStore.setState((prev) => ({ ...prev, shelfExpanded: loadShelves() }));
   });
-}
-
-/**
- * Another window or device changed the thread state. Skipped while this
- * window has its own write pending (that write is newer) and for the echo of
- * this window's last write.
- */
-async function reloadThreadStateFromDaemon(): Promise<void> {
-  if (!threadSidebarStore.state.threadStateLoaded || threadStateWriteTimer || threadStateWriteInFlight) {
-    return;
-  }
-  try {
-    const raw = await configClient.getSetting(THREAD_SIDEBAR_STATE_KEY);
-    if (raw === undefined || threadStateWriteTimer || threadStateWriteInFlight) {
-      return;
-    }
-    const json = JSON.stringify(raw);
-    if (json === lastWrittenThreadState) {
-      return;
-    }
-    lastWrittenThreadState = json;
-    threadSidebarStore.setState((prev) => ({ ...prev, ...parseThreadState(raw) }));
-  } catch (loadError) {
-    console.warn("[threadSidebar] Failed to reload thread state:", loadError);
-  }
 }
 
 function persistAll(
