@@ -1060,11 +1060,13 @@ export function getInstance(lifecycleManager: ILifecycleManager): Presenter {
 registerMainKernelRoutes(ipcMain, () => (presenter ? getMainKernelRouteRuntime() : undefined));
 
 import { registerDaemonPortHandler } from "#/routes/daemonPortHandler";
+import { registerDesktopStateHandler } from "#/routes/desktopStateHandler";
 import { createLogger } from "@argos/shared/logger";
 
 const log = createLogger("Presenter");
 
 registerDaemonPortHandler();
+registerDesktopStateHandler();
 
 // Guard: Rolldown may bundle this module twice due to circular imports,
 // causing top-level side effects to execute multiple times.

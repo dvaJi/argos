@@ -47,6 +47,13 @@ function readCredentials(): StoredCredentials {
   }
 }
 
+/** Paired machines with a stored credential, in write order. Never exposes the token. */
+export function listStoredMachineCredentials(): Array<{ credentialRef: string; remoteUrl: string }> {
+  return Object.entries(readCredentials())
+    .filter(([, stored]) => stored && typeof stored.remoteUrl === "string" && stored.remoteUrl.length > 0)
+    .map(([credentialRef, stored]) => ({ credentialRef, remoteUrl: stored.remoteUrl }));
+}
+
 function writeCredentials(credentials: StoredCredentials): void {
   const path = credentialPath();
   const temporaryPath = `${path}.${process.pid}.${randomUUID()}.tmp`;

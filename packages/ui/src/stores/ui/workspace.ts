@@ -145,6 +145,19 @@ export function updateWorkspace(id: string, patch: Partial<Omit<WorkspaceEntry, 
   persist();
 }
 
+const beforeMachineSwitchHooks = new Set<() => Promise<void>>();
+
+/**
+ * Run `hook` before the active machine changes, while the route bridge still
+ * points at the current machine (e.g. to write pending per-machine state).
+ */
+export function onBeforeMachineSwitch(hook: () => Promise<void>): () => void {
+  beforeMachineSwitchHooks.add(hook);
+  return () => {
+    beforeMachineSwitchHooks.delete(hook);
+  };
+}
+
 export async function switchWorkspace(id: string): Promise<void> {
   const target = workspaceStore.state.workspaces.find((w) => w.id === id);
   if (!target) {
@@ -153,6 +166,8 @@ export async function switchWorkspace(id: string): Promise<void> {
   if (id === workspaceStore.state.activeWorkspaceId) {
     return;
   }
+
+  await Promise.allSettled([...beforeMachineSwitchHooks].map((hook) => hook()));
 
   const workspaceApi = window.argos?.workspace;
   if (workspaceApi) {

@@ -151,6 +151,7 @@ vi.mock("electron", () => ({
     on: vi.fn<(...args: any[]) => any>(),
     handle: vi.fn<(...args: any[]) => any>(),
     removeHandler: vi.fn<(...args: any[]) => any>(),
+    removeAllListeners: vi.fn<(...args: any[]) => any>(),
   },
   ipcRenderer: {
     invoke: vi.fn<(...args: any[]) => any>(),

@@ -13,7 +13,13 @@
           var root = document.documentElement;
           var cached = {};
           try {
-            cached = JSON.parse(localStorage.getItem("argos:appearance") || "{}") || {};
+            // Desktop: disk-backed store from the preload (src/lib/appearanceCache.ts).
+            var store = window.argosStorage;
+            var raw = store && typeof store.getItem === "function" ? store.getItem("argos:appearance") : null;
+            if (raw === null && !store) {
+              raw = localStorage.getItem("argos:appearance");
+            }
+            cached = JSON.parse(raw || "{}") || {};
           } catch (e) {}
           var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           var mode = cached.themeMode;

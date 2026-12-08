@@ -71,6 +71,12 @@ export function readConfigEntries(
       configPresenter.getSetting<ConfigEntryValues["thread_sidebar_lifecycle"]>("thread_sidebar_lifecycle"),
     );
   }
+  if (shouldRead("thread_sidebar_state")) {
+    assignValue(
+      "thread_sidebar_state",
+      configPresenter.getSetting<ConfigEntryValues["thread_sidebar_state"]>("thread_sidebar_state"),
+    );
+  }
   if (shouldRead("pi_enable_powershell_tool")) {
     assignValue("pi_enable_powershell_tool", configPresenter.getSetting<boolean>("pi_enable_powershell_tool") ?? false);
   }

@@ -73,13 +73,15 @@ async function runLifecycleSweep(settings: LifecycleSettings): Promise<void> {
 export function useLifecycleSweep(enabled: boolean): void {
   const settings = useSelector(threadSidebarStore, (state) => state.lifecycleSettings);
   const settingsLoaded = useSelector(threadSidebarStore, (state) => state.lifecycleLoaded);
+  // Overrides exempt threads from auto-settle; sweeping before they load could archive or delete those threads.
+  const threadStateLoaded = useSelector(threadSidebarStore, (state) => state.threadStateLoaded);
   const initialPageLoaded = useSelector(sessionStore, (state) => state.hasLoadedInitialPage);
   useEffect(() => {
-    if (!enabled || !settingsLoaded || !initialPageLoaded) {
+    if (!enabled || !settingsLoaded || !threadStateLoaded || !initialPageLoaded) {
       return;
     }
     void runLifecycleSweep(settings);
     const interval = window.setInterval(() => void runLifecycleSweep(settings), SWEEP_INTERVAL_MS);
     return () => window.clearInterval(interval);
-  }, [enabled, settingsLoaded, initialPageLoaded, settings]);
+  }, [enabled, settingsLoaded, threadStateLoaded, initialPageLoaded, settings]);
 }
