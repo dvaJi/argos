@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.11.0 (2026-12-07)
+
+### Remote machines stay saved
+- Paired remote machines no longer disappear after a restart. The machine list, and preferences such as favorite models, theme, panel sizes and collapsed plans, are now saved on disk (`desktop-state.json` in the app data folder) instead of the window's browser storage, which was reset on every launch
+- On first launch, a remote machine that went missing is restored automatically from its saved pairing (once, named after its address; you can rename it). If you paired the same machine several times, it comes back only once
+- Thread sidebar snoozes and manual settle/un-settle are now stored on the machine that owns the threads, so they survive restarts. The remote machine needs this release too; until it is updated, they last only until restart and auto-archive/delete pauses while it is active
+
+### Projects
+- New **Add project** dialog in the New Thread project menu: **Clone repository…** (your GitHub repos via `gh` on the machine running Argos, GitHub search, `owner/repo` or any clone URL), **Open Folder…** and **New Project…** (optional `git init`)
+- Added projects stay in the list after a reload, even before a thread uses them, and everything runs on the daemon host, so it works on remote machines
+
+### Mobile app and push notifications
+- Push notifications via [ntfy](https://ntfy.sh): turn them on from the mobile app, pick which events notify you (finished, needs input, automations) and tap a notification to open the chat
+- The mobile app gains plan mode, message queueing, git changes with a diff viewer, chat search and management, photo attachments, retry/edit/undo/fork, a file browser, automations and a terminal, plus projects, prompts and a connection screen
+- NitroUI 0.4 with screen transitions and no white flash between screens
+
+### Desktop
+- The onboarding tour no longer blocks mouse clicks anywhere in the window
+- Page and message capture copies the visible area; the screenshot watermark and scroll stitching were removed
+
+### Dev and packaging
+- Image processing uses Bun's built-in `Bun.Image`, removing the `sharp` dependency
+- Stricter lint guardrails (Cloudflare Oxlint preset, shadcn and test-honesty rules), with tests now linted too
+
+### Downloads
+**Argos Desktop (recommended):** pick the installer for your platform.
+- **Windows:** `argos-0.11.0-windows-x64.exe` / `argos-0.11.0-windows-arm64.exe`
+- **macOS (Apple Silicon):** `argos-0.11.0-mac-arm64.dmg` — unsigned build; right-click → **Open** on first launch
+- **Linux:** `argos-0.11.0-linux-x86_64.AppImage` / `argos-0.11.0-linux-x64.tar.gz`
+
+**Argos Server (advanced/headless):** run Argos on a remote machine with the matching `argos-daemon-<os>-<arch>` binary (SHA-256 checksums provided alongside each binary). Do not download the standalone daemon for local desktop use. See the [remote-machine guide](https://github.com/dvaJi/argos/blob/master/docs/guides/remote-machines.md) for install, pairing, and service setup (`argos-daemon update` keeps a server current). Desktop ↔ Server pairing uses **protocol version 1**; keep both sides on the same release to stay protocol-compatible. Update your servers with this release so thread sidebar state persists there.
+
 ## v0.10.0 (2026-12-03)
 
 ### Mobile app and multi-device pairing
