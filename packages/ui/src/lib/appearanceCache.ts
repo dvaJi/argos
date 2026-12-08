@@ -1,5 +1,7 @@
+import { getPersistentItem, setPersistentItem } from "@argos/shared/persistentStorage";
+
 /**
- * Last applied theme and font size, kept in the window so a reload (machine
+ * Last applied theme and font size, kept on disk (desktop) so a launch or reload (machine
  * switch, update) paints with them instead of flashing the defaults until the
  * daemon answers. `index.html` reads the same key before the first paint.
  */
@@ -15,7 +17,7 @@ export interface CachedAppearance {
 
 export function readAppearanceCache(): Partial<CachedAppearance> {
   try {
-    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(APPEARANCE_CACHE_KEY);
+    const raw = getPersistentItem(APPEARANCE_CACHE_KEY);
     if (!raw) {
       return {};
     }
@@ -38,10 +40,7 @@ export function readAppearanceCache(): Partial<CachedAppearance> {
 
 export function writeAppearanceCache(patch: Partial<CachedAppearance>): void {
   try {
-    if (typeof localStorage === "undefined") {
-      return;
-    }
-    localStorage.setItem(APPEARANCE_CACHE_KEY, JSON.stringify({ ...readAppearanceCache(), ...patch }));
+    setPersistentItem(APPEARANCE_CACHE_KEY, JSON.stringify({ ...readAppearanceCache(), ...patch }));
   } catch {
     // Storage unavailable (private mode, quota): the next load just uses defaults.
   }

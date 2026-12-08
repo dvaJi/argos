@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
+import { readPersistentJson, writePersistentJson } from "@argos/shared/persistentStorage";
 import { Button } from "#shadcn/components/ui/button";
 import { createSessionClient } from "#api/SessionClient";
 import { useToast } from "#/components/use-toast";
@@ -66,13 +67,8 @@ function PlanSection({ title, items }: { title: string; items: Array<string> }) 
 const DISMISSED_KEY = "plan-card-dismissed:v1";
 
 function readDismissed(): Array<string> {
-  try {
-    const raw = localStorage.getItem(DISMISSED_KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
-  } catch {
-    return [];
-  }
+  const parsed = readPersistentJson(DISMISSED_KEY);
+  return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
 }
 
 /** Plans the user closed, per session and revision; a new revision shows again. */
@@ -81,9 +77,7 @@ function useDismissedPlans() {
   const dismiss = (key: string) => {
     const next = [...dismissed.filter((item) => item !== key), key].slice(-200);
     setDismissed(next);
-    try {
-      localStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
-    } catch {}
+    writePersistentJson(DISMISSED_KEY, next);
   };
   return { dismissed, dismiss };
 }

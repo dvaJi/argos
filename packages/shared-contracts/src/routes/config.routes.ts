@@ -64,6 +64,23 @@ export const ThreadSidebarLifecycleSettingsSchema = zod.object({
   autoDeleteDays: zod.number().int().positive().nullable(),
 });
 
+const VersionedThreadRecordSchema = zod.object({
+  v: zod.number().int(),
+  byId: zod.record(zod.string(), zod.unknown()),
+});
+
+/**
+ * Per-thread sidebar lifecycle state (manual settle/un-settle, snoozes, last
+ * working→idle time), keyed by session id. Stored on the daemon that owns the
+ * threads so it survives restarts and follows the machine. Entries are
+ * validated again by the UI parsers (`threadSidebarState.ts`).
+ */
+export const ThreadSidebarStateSchema = zod.object({
+  overrides: VersionedThreadRecordSchema,
+  snoozes: VersionedThreadRecordSchema,
+  returnedAt: zod.record(zod.string(), zod.number()),
+});
+
 export const CONFIG_ENTRY_KEYS = [
   "init_complete",
   "preferredModel",
@@ -78,6 +95,7 @@ export const CONFIG_ENTRY_KEYS = [
   "sidebar_group_mode",
   "thread_sidebar_enabled",
   "thread_sidebar_lifecycle",
+  "thread_sidebar_state",
   "pi_enable_powershell_tool",
   "pi_enable_codemode",
   "input_enabledMcpTools",
@@ -100,6 +118,7 @@ export const ConfigEntryValuesSchema = zod.object({
   sidebar_group_mode: zod.string(),
   thread_sidebar_enabled: zod.boolean(),
   thread_sidebar_lifecycle: ThreadSidebarLifecycleSettingsSchema,
+  thread_sidebar_state: ThreadSidebarStateSchema,
   pi_enable_powershell_tool: zod.boolean(),
   pi_enable_codemode: zod.boolean(),
   input_enabledMcpTools: zod.array(zod.string()),
@@ -161,6 +180,10 @@ export const ConfigEntryChangeSchema = zod.discriminatedUnion("key", [
   zod.object({
     key: zod.literal("thread_sidebar_lifecycle"),
     value: ThreadSidebarLifecycleSettingsSchema,
+  }),
+  zod.object({
+    key: zod.literal("thread_sidebar_state"),
+    value: ThreadSidebarStateSchema,
   }),
   zod.object({
     key: zod.literal("pi_enable_powershell_tool"),

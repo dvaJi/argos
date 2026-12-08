@@ -1,5 +1,6 @@
 import { readConfig } from "./serverConfig";
 import { unsafeCoerce } from "./lib/coerce";
+import { getPersistentItem, setPersistentItem, subscribePersistentStorage } from "./persistentStorage";
 
 export const WORKSPACE_CONFIG_STORAGE_KEY = "argos-workspace-config";
 export const WORKSPACE_CONFIG_CHANGED_EVENT = "argos:workspace-config:changed";
@@ -125,9 +126,9 @@ function migrateFromServerConfig(config: WorkspaceConfig): WorkspaceConfig {
   return normalized;
 }
 
-export function readWorkspaceConfig(): WorkspaceConfig {
+/** Parse a stored config string; falls back to the default (local-only) config. */
+export function parseWorkspaceConfig(raw: string | null | undefined): WorkspaceConfig {
   try {
-    const raw = globalThis.localStorage?.getItem(WORKSPACE_CONFIG_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (isWorkspaceConfig(parsed)) {
@@ -147,8 +148,82 @@ export function readWorkspaceConfig(): WorkspaceConfig {
   };
 }
 
+export function readWorkspaceConfig(): WorkspaceConfig {
+  return parseWorkspaceConfig(getPersistentItem(WORKSPACE_CONFIG_STORAGE_KEY));
+}
+
 export function writeWorkspaceConfig(config: WorkspaceConfig): void {
-  globalThis.localStorage?.setItem(WORKSPACE_CONFIG_STORAGE_KEY, JSON.stringify(config));
+  setPersistentItem(WORKSPACE_CONFIG_STORAGE_KEY, JSON.stringify(config));
+}
+
+/** Comparable form of a machine address: scheme + lowercase host[:port], no path or trailing slash. */
+export function normalizeMachineUrl(url: string): string {
+  const trimmed = url.trim();
+  try {
+    const parsed = new URL(trimmed);
+    return `${parsed.protocol}//${parsed.host}`.toLowerCase();
+  } catch {
+    return trimmed.replace(/\/+$/, "").toLowerCase();
+  }
+}
+
+export type StoredMachineCredential = { credentialRef: string; remoteUrl: string };
+
+/**
+ * Re-adds paired machines whose list entry was lost while their secure
+ * credential survived on disk (the machine list used to live only in
+ * per-origin `localStorage`). One entry per machine address: an address
+ * already in the list is skipped, and when the same address was paired
+ * several times the last stored credential wins (`credentials` is in write
+ * order). Unreferenced duplicates are left alone.
+ */
+export function restoreMachinesFromCredentials(
+  config: WorkspaceConfig,
+  credentials: ReadonlyArray<StoredMachineCredential>,
+  now = Date.now(),
+): { config: WorkspaceConfig; restored: Array<WorkspaceEntry> } {
+  const referencedRefs = new Set(config.workspaces.flatMap((workspace) => workspace.credentialRef ?? []));
+  const knownUrls = new Set(
+    config.workspaces.filter((workspace) => workspace.mode === "remote").map((w) => normalizeMachineUrl(w.remoteUrl)),
+  );
+
+  const latestByUrl = new Map<string, StoredMachineCredential>();
+  for (const credential of credentials) {
+    if (!credential.remoteUrl || referencedRefs.has(credential.credentialRef)) {
+      continue;
+    }
+    const url = normalizeMachineUrl(credential.remoteUrl);
+    if (knownUrls.has(url)) {
+      continue;
+    }
+    latestByUrl.delete(url);
+    latestByUrl.set(url, credential);
+  }
+
+  const restored: Array<WorkspaceEntry> = [];
+  for (const credential of latestByUrl.values()) {
+    const remoteUrl = credential.remoteUrl.trim().replace(/\/+$/, "");
+    let name = "Remote machine";
+    try {
+      name = new URL(remoteUrl).hostname || name;
+    } catch {
+      // keep the generic name
+    }
+    restored.push({
+      id: generateWorkspaceId(),
+      name,
+      mode: "remote",
+      remoteUrl,
+      createdAt: now,
+      credentialRef: credential.credentialRef,
+      trustState: "paired",
+    });
+  }
+
+  if (restored.length === 0) {
+    return { config, restored };
+  }
+  return { config: { ...config, workspaces: [...config.workspaces, ...restored] }, restored };
 }
 
 export function subscribeWorkspaceConfig(callback: (config: WorkspaceConfig) => void): () => void {
@@ -161,18 +236,18 @@ export function subscribeWorkspaceConfig(callback: (config: WorkspaceConfig) => 
   }
 
   const handleCustom = () => callback(readWorkspaceConfig());
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key === WORKSPACE_CONFIG_STORAGE_KEY) {
+  // Writes from other windows (Settings, another main window).
+  const unsubscribeStorage = subscribePersistentStorage((key) => {
+    if (key === null || key === WORKSPACE_CONFIG_STORAGE_KEY) {
       callback(readWorkspaceConfig());
     }
-  };
+  });
 
   eventTarget.addEventListener(WORKSPACE_CONFIG_CHANGED_EVENT, handleCustom as EventListener);
-  eventTarget.addEventListener("storage", handleStorage as EventListener);
 
   return () => {
     eventTarget.removeEventListener?.(WORKSPACE_CONFIG_CHANGED_EVENT, handleCustom as EventListener);
-    eventTarget.removeEventListener?.("storage", handleStorage as EventListener);
+    unsubscribeStorage();
   };
 }
 

@@ -1,6 +1,7 @@
 import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import type { SidePanelTab, WorkspaceNavSection, WorkspaceViewMode } from "@argos/shared/presenter";
+import { readPersistentJson, writePersistentJson } from "@argos/shared/persistentStorage";
 
 export interface WorkspaceArtifactContext {
   threadId: string;
@@ -30,18 +31,12 @@ const createSessionState = (): WorkspaceSessionState => ({
 });
 
 function loadFromStorage<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw !== null ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
+  const stored = readPersistentJson(key);
+  return stored !== null ? (stored as T) : fallback;
 }
 
 function persistToStorage<T>(key: string, value: T): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
+  writePersistentJson(key, value);
 }
 
 const WIDTH_STORAGE_KEY = "chat-sidepanel-width";

@@ -13,6 +13,7 @@ import {
   buildRemoteWsUrl as buildWsUrl,
 } from "@argos/shared/workspaceConfig";
 import type { WorkspaceEntry } from "@argos/shared/workspaceConfig";
+import { PERSISTENT_STORAGE_GLOBAL } from "@argos/shared/persistentStorage";
 
 // Bridge surfaces attached to the preload window (see assignments in
 // installBridge). Optional: each is only present on its own surface.
@@ -21,14 +22,24 @@ declare global {
     api?: unknown;
     argos?: unknown;
     __argosDev?: unknown;
+    argosStorage?: unknown;
   }
 }
 import { createBridge } from "./createBridge";
+import { createDesktopStorage } from "./desktopStorage";
 import { HybridBridge } from "./hybridBridge";
 import { WebSocketBridge } from "@argos/client-sdk";
 import { DAEMON_EVENTS } from "../main/events";
 import type { RemotePairingProgressStage } from "@argos/shared-contracts/bridge";
 import type { ConnectionState } from "@argos/shared-contracts/connection";
+
+// Disk-backed state (machine list, UI preferences). Installed before anything
+// below reads the machine list: the UI origin's localStorage is new on every
+// launch (random daemon port), so it cannot hold durable state.
+const desktopStorage = createDesktopStorage();
+if (desktopStorage) {
+  (globalThis as Record<string, unknown>)[PERSISTENT_STORAGE_GLOBAL] = desktopStorage;
+}
 
 const isDevHiddenApiEnabled = process.env.NODE_ENV === "development" || Boolean(process.env.VITE_DEV_SERVER_URL);
 const DEV_WELCOME_OVERRIDE_KEY = "__argos_dev_force_welcome";
@@ -808,6 +819,9 @@ if (process.contextIsolated) {
       },
       workspace: buildWorkspaceApi(),
     });
+    if (desktopStorage) {
+      contextBridge.exposeInMainWorld(PERSISTENT_STORAGE_GLOBAL, desktopStorage);
+    }
     if (argosDevApi) {
       contextBridge.exposeInMainWorld("__argosDev", argosDevApi);
     }

@@ -1,21 +1,16 @@
 import { Store } from "@tanstack/store";
 import type { ArgosEventPayload } from "@argos/shared-contracts/events";
+import { readPersistentJson, writePersistentJson } from "@argos/shared/persistentStorage";
 
 export type AgentPlanViewSnapshot = ArgosEventPayload<"chat.plan.updated">;
 
 function loadCollapsedFromStorage(): Record<string, boolean> {
-  try {
-    const raw = localStorage.getItem("agent-plan-collapsed:v1") ?? localStorage.getItem("agent-plan-collapsed");
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
+  const stored = readPersistentJson("agent-plan-collapsed:v1") ?? readPersistentJson("agent-plan-collapsed");
+  return stored && typeof stored === "object" && !Array.isArray(stored) ? (stored as Record<string, boolean>) : {};
 }
 
 function persistCollapsed(value: Record<string, boolean>): void {
-  try {
-    localStorage.setItem("agent-plan-collapsed:v1", JSON.stringify(value));
-  } catch {}
+  writePersistentJson("agent-plan-collapsed:v1", value);
 }
 
 export const agentPlanStore = new Store({

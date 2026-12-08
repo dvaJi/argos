@@ -2,6 +2,8 @@ import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
 import { useEffect, useState } from "react";
 import { createConfigClient } from "../../../api/ConfigClient";
+import { readPersistentJson, subscribePersistentStorage, writePersistentJson } from "@argos/shared/persistentStorage";
+import type { ConfigEntryValues } from "@argos/shared-contracts/routes";
 import { onSessionUnarchived, sessionStore } from "./session";
 import type { UISession } from "./session";
 import {
@@ -30,13 +32,19 @@ import type { OverrideMap, SnoozeMap, TimestampMap } from "./threadSidebarState"
  * history grouping. The flag is daemon-persisted (`thread_sidebar_enabled`),
  * off by default, toggled from Settings → Appearance.
  *
- * Lifecycle state is renderer-local (the daemon has no schema for it):
+ * Per-thread lifecycle state lives on the daemon that owns the threads
+ * (`thread_sidebar_state`), so it survives restarts and follows the machine:
  *  - `overrideById`: manual settle / un-settle (un-settle exempts auto-settle).
  *  - `snoozeById`: wake time + snoozed-at (+ early wake). Kept after waking so
  *    rows show "Woke" until the thread is opened or the notice dismissed.
- *  - `workingSinceById`: last send time; drives the Working sort + elapsed pill.
  *  - `returnedAtById`: observed working → idle time; drives the inbox sort.
- *  - shelf flags (collapsed by default, like t3code).
+ * Until that state has loaded (`threadStateLoaded`), nothing is written back
+ * and no destructive sweep runs: an older daemon that rejects the key, or a
+ * failed load, must never push empty state or auto-settle exempted threads.
+ *
+ * Window-local:
+ *  - `workingSinceById`: last send time; drives the Working sort + elapsed pill.
+ *  - shelf flags (collapsed by default, like t3code), a per-device preference.
  *
  * Pure pieces live in `threadSidebarState.ts`; view rules in
  * `components/threads/threadSidebarLogic.ts`.
@@ -44,6 +52,9 @@ import type { OverrideMap, SnoozeMap, TimestampMap } from "./threadSidebarState"
 
 const THREAD_SIDEBAR_ENABLED_KEY = "thread_sidebar_enabled";
 const THREAD_SIDEBAR_LIFECYCLE_KEY = "thread_sidebar_lifecycle";
+const THREAD_SIDEBAR_STATE_KEY = "thread_sidebar_state";
+const THREAD_STATE_WRITE_DEBOUNCE_MS = 500;
+// Pre-daemon storage of per-thread state, read once to migrate it.
 const OVERRIDE_STORAGE_KEY = "argos:thread-sidebar:override";
 const LEGACY_SETTLED_STORAGE_KEY = "argos:thread-sidebar:settled";
 const SNOOZED_STORAGE_KEY = "argos:thread-sidebar:snoozed";
@@ -57,13 +68,9 @@ const SHELF_KEYS = {
 
 export type ThreadShelf = keyof typeof SHELF_KEYS;
 
-const SYNCED_STORAGE_KEYS = new Set<string>([
-  OVERRIDE_STORAGE_KEY,
-  SNOOZED_STORAGE_KEY,
-  RETURNED_AT_STORAGE_KEY,
-  ...Object.values(SHELF_KEYS),
-]);
+const SHELF_STORAGE_KEYS = new Set<string>(Object.values(SHELF_KEYS));
 
+/** Window-local `localStorage` (working-since observations and the legacy per-thread keys). */
 function readJson(key: string): unknown {
   if (typeof window === "undefined") {
     return null;
@@ -87,16 +94,60 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
-const loadOverrides = (): OverrideMap =>
-  parseOverrideRecord(readJson(OVERRIDE_STORAGE_KEY), readJson(LEGACY_SETTLED_STORAGE_KEY));
-const loadSnoozes = (): SnoozeMap => parseSnoozeRecord(readJson(SNOOZED_STORAGE_KEY));
 // t3code defaults every shelf to collapsed.
-const loadShelf = (shelf: ThreadShelf): boolean => readJson(SHELF_KEYS[shelf]) === true;
+const loadShelf = (shelf: ThreadShelf): boolean => readPersistentJson(SHELF_KEYS[shelf]) === true;
+const loadShelves = (): Record<ThreadShelf, boolean> => ({
+  working: loadShelf("working"),
+  snoozed: loadShelf("snoozed"),
+  settled: loadShelf("settled"),
+});
 
-const persistOverrides = (byId: OverrideMap) => writeJson(OVERRIDE_STORAGE_KEY, { v: 3, byId });
-const persistSnoozes = (byId: SnoozeMap) => writeJson(SNOOZED_STORAGE_KEY, { v: 2, byId });
 const persistWorkingSince = (byId: TimestampMap) => writeJson(WORKING_SINCE_STORAGE_KEY, byId);
-const persistReturnedAt = (byId: TimestampMap) => writeJson(RETURNED_AT_STORAGE_KEY, byId);
+
+type ThreadStateMaps = Pick<ThreadSidebarState, "overrideById" | "snoozeById" | "returnedAtById">;
+
+function parseThreadState(raw: ConfigEntryValues["thread_sidebar_state"] | undefined): ThreadStateMaps {
+  return {
+    overrideById: parseOverrideRecord(raw?.overrides, null),
+    snoozeById: parseSnoozeRecord(raw?.snoozes),
+    returnedAtById: parseTimestampRecord(raw?.returnedAt),
+  };
+}
+
+function serializeThreadState(maps: ThreadStateMaps): ConfigEntryValues["thread_sidebar_state"] {
+  return {
+    overrides: { v: 3, byId: maps.overrideById },
+    snoozes: { v: 2, byId: maps.snoozeById },
+    returnedAt: maps.returnedAtById,
+  };
+}
+
+/** Per-thread state kept by older builds in window `localStorage`. */
+function readLegacyThreadState(): ThreadStateMaps {
+  return {
+    overrideById: parseOverrideRecord(readJson(OVERRIDE_STORAGE_KEY), readJson(LEGACY_SETTLED_STORAGE_KEY)),
+    snoozeById: parseSnoozeRecord(readJson(SNOOZED_STORAGE_KEY)),
+    returnedAtById: parseTimestampRecord(readJson(RETURNED_AT_STORAGE_KEY)),
+  };
+}
+
+function clearLegacyThreadState(): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  for (const key of [OVERRIDE_STORAGE_KEY, LEGACY_SETTLED_STORAGE_KEY, SNOOZED_STORAGE_KEY, RETURNED_AT_STORAGE_KEY]) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      /* best-effort */
+    }
+  }
+}
+
+const isEmptyThreadState = (maps: ThreadStateMaps): boolean =>
+  Object.keys(maps.overrideById).length === 0 &&
+  Object.keys(maps.snoozeById).length === 0 &&
+  Object.keys(maps.returnedAtById).length === 0;
 
 export interface ThreadSidebarState {
   enabled: boolean;
@@ -106,6 +157,8 @@ export interface ThreadSidebarState {
   workingSinceById: TimestampMap;
   returnedAtById: TimestampMap;
   shelfExpanded: Record<ThreadShelf, boolean>;
+  /** Per-thread state loaded from the daemon; gates write-back, pruning and sweeps. */
+  threadStateLoaded: boolean;
   /** Settle / archive / delete timers (daemon-persisted config entry). */
   lifecycleSettings: LifecycleSettings;
   /** Sweeps wait for the persisted timers so defaults never act on a user's "Off". */
@@ -115,11 +168,12 @@ export interface ThreadSidebarState {
 export const threadSidebarStore = new Store<ThreadSidebarState>({
   enabled: false,
   enabledLoaded: false,
-  overrideById: loadOverrides(),
-  snoozeById: loadSnoozes(),
+  overrideById: {},
+  snoozeById: {},
   workingSinceById: parseTimestampRecord(readJson(WORKING_SINCE_STORAGE_KEY)),
-  returnedAtById: parseTimestampRecord(readJson(RETURNED_AT_STORAGE_KEY)),
-  shelfExpanded: { working: loadShelf("working"), snoozed: loadShelf("snoozed"), settled: loadShelf("settled") },
+  returnedAtById: {},
+  shelfExpanded: loadShelves(),
+  threadStateLoaded: false,
   lifecycleSettings: DEFAULT_LIFECYCLE_SETTINGS,
   lifecycleLoaded: false,
 });
@@ -150,8 +204,107 @@ async function setThreadSidebarLifecycle(next: LifecycleSettings): Promise<void>
   }
 }
 
+// --- Per-thread state on the daemon ---
+
+let threadStateWriteTimer: ReturnType<typeof setTimeout> | null = null;
+let threadStateWriteInFlight: Promise<void> | null = null;
+/** JSON of the last state this window wrote, to ignore the echo of its own change event. */
+let lastWrittenThreadState: string | null = null;
+
+function currentThreadState(): ThreadStateMaps {
+  const { overrideById, snoozeById, returnedAtById } = threadSidebarStore.state;
+  return { overrideById, snoozeById, returnedAtById };
+}
+
+async function writeThreadState(): Promise<void> {
+  threadStateWriteTimer = null;
+  if (!threadSidebarStore.state.threadStateLoaded) {
+    return;
+  }
+  const value = serializeThreadState(currentThreadState());
+  const json = JSON.stringify(value);
+  if (json === lastWrittenThreadState) {
+    return;
+  }
+  lastWrittenThreadState = json;
+  const write = (async () => {
+    try {
+      await configClient.setSetting(THREAD_SIDEBAR_STATE_KEY, value);
+    } catch (persistError) {
+      lastWrittenThreadState = null;
+      console.warn("[threadSidebar] Failed to persist thread state:", persistError);
+    }
+  })();
+  threadStateWriteInFlight = write;
+  await write;
+  if (threadStateWriteInFlight === write) {
+    threadStateWriteInFlight = null;
+  }
+}
+
+/** Debounced write-back; a no-op until the daemon's state has been loaded and merged. */
+function scheduleThreadStateWrite(): void {
+  if (!threadSidebarStore.state.threadStateLoaded) {
+    return;
+  }
+  if (threadStateWriteTimer) {
+    clearTimeout(threadStateWriteTimer);
+  }
+  threadStateWriteTimer = setTimeout(() => void writeThreadState(), THREAD_STATE_WRITE_DEBOUNCE_MS);
+}
+
+/**
+ * Load per-thread state from the active machine's daemon. Entries this window
+ * recorded before the load finished win over the loaded ones (they are newer).
+ * When the daemon has none yet, state from older builds' `localStorage` is
+ * migrated once.
+ */
+export async function loadThreadSidebarState(): Promise<void> {
+  let raw: ConfigEntryValues["thread_sidebar_state"] | undefined;
+  try {
+    raw = await configClient.getSetting(THREAD_SIDEBAR_STATE_KEY);
+  } catch (loadError) {
+    // e.g. a remote machine on an older daemon: keep state in memory only.
+    console.warn("[threadSidebar] Failed to load thread state:", loadError);
+    return;
+  }
+
+  let loaded = parseThreadState(raw);
+  let migrated = false;
+  if (raw === undefined) {
+    const legacy = readLegacyThreadState();
+    if (!isEmptyThreadState(legacy)) {
+      loaded = legacy;
+      migrated = true;
+    }
+  }
+
+  const wasLoaded = threadSidebarStore.state.threadStateLoaded;
+  const local = currentThreadState();
+  const next: ThreadStateMaps = wasLoaded
+    ? loaded
+    : {
+        overrideById: { ...loaded.overrideById, ...local.overrideById },
+        snoozeById: { ...loaded.snoozeById, ...local.snoozeById },
+        returnedAtById: { ...loaded.returnedAtById, ...local.returnedAtById },
+      };
+  if (raw !== undefined) {
+    lastWrittenThreadState = JSON.stringify(serializeThreadState(loaded));
+  }
+  threadSidebarStore.setState((prev) => ({ ...prev, ...next, threadStateLoaded: true }));
+  if (migrated) {
+    clearLegacyThreadState();
+  }
+  if (migrated || (!wasLoaded && !isEmptyThreadState(local))) {
+    scheduleThreadStateWrite();
+  }
+}
+
 export async function loadThreadSidebarEnabled(): Promise<void> {
   void loadThreadSidebarLifecycle();
+  if (!threadSidebarStore.state.threadStateLoaded) {
+    void loadThreadSidebarState();
+  }
   try {
     const enabled = (await configClient.getSetting(THREAD_SIDEBAR_ENABLED_KEY)) ?? false;
     threadSidebarStore.setState((prev) => ({ ...prev, enabled: Boolean(enabled), enabledLoaded: true }));
@@ -178,6 +331,9 @@ if (typeof window !== "undefined") {
       void loadThreadSidebarEnabled();
     } else if (payload.changedKeys.includes(THREAD_SIDEBAR_LIFECYCLE_KEY)) {
       void loadThreadSidebarLifecycle();
+    }
+    if (payload.changedKeys.includes(THREAD_SIDEBAR_STATE_KEY)) {
+      void reloadThreadStateFromDaemon();
     }
   });
 
@@ -210,14 +366,12 @@ if (typeof window !== "undefined") {
       if (transition.next.workingSinceById !== current.workingSinceById) {
         persistWorkingSince(transition.next.workingSinceById);
       }
-      if (transition.next.returnedAtById !== current.returnedAtById) {
-        persistReturnedAt(transition.next.returnedAtById);
-      }
-      if (transition.next.snoozeById !== current.snoozeById) {
-        persistSnoozes(transition.next.snoozeById);
-      }
-      if (transition.next.overrideById !== current.overrideById) {
-        persistOverrides(transition.next.overrideById);
+      if (
+        transition.next.returnedAtById !== current.returnedAtById ||
+        transition.next.snoozeById !== current.snoozeById ||
+        transition.next.overrideById !== current.overrideById
+      ) {
+        scheduleThreadStateWrite();
       }
     }
     // Opening a thread by any path (list click, Alt/⌘+N, original sidebar,
@@ -228,9 +382,15 @@ if (typeof window !== "undefined") {
         markThreadOpened(state.activeSessionId);
       }
     }
-    // One-time prune once the whole history is loaded; with paging, an absent
-    // id is not proof of deletion until !hasMore.
-    if (!lifecycleSwept && state.hasLoadedInitialPage && state.sessions.length > 0 && !state.hasMore) {
+    // One-time prune once the whole history and the daemon's thread state are
+    // loaded; with paging, an absent id is not proof of deletion until !hasMore.
+    if (
+      !lifecycleSwept &&
+      threadSidebarStore.state.threadStateLoaded &&
+      state.hasLoadedInitialPage &&
+      state.sessions.length > 0 &&
+      !state.hasMore
+    ) {
       lifecycleSwept = true;
       const latest = threadSidebarStore.state;
       const pruned = pruneLifecycleEntries(
@@ -249,39 +409,56 @@ if (typeof window !== "undefined") {
     }
   });
 
-  // Cross-window sync: `storage` fires only in *other* windows, so no loops.
-  // workingSinceById is per-window observation and is not synced.
-  window.addEventListener("storage", (event) => {
-    if (event.key !== null && !SYNCED_STORAGE_KEYS.has(event.key)) {
+  // Shelf flags changed in another window. Per-thread state syncs through the
+  // daemon (config.entries.changed above); workingSinceById is per-window.
+  subscribePersistentStorage((key) => {
+    if (key !== null && !SHELF_STORAGE_KEYS.has(key)) {
       return;
     }
-    threadSidebarStore.setState((prev) => ({
-      ...prev,
-      overrideById: loadOverrides(),
-      snoozeById: loadSnoozes(),
-      returnedAtById: parseTimestampRecord(readJson(RETURNED_AT_STORAGE_KEY)),
-      shelfExpanded: { working: loadShelf("working"), snoozed: loadShelf("snoozed"), settled: loadShelf("settled") },
-    }));
+    threadSidebarStore.setState((prev) => ({ ...prev, shelfExpanded: loadShelves() }));
   });
+}
+
+/**
+ * Another window or device changed the thread state. Skipped while this
+ * window has its own write pending (that write is newer) and for the echo of
+ * this window's last write.
+ */
+async function reloadThreadStateFromDaemon(): Promise<void> {
+  if (!threadSidebarStore.state.threadStateLoaded || threadStateWriteTimer || threadStateWriteInFlight) {
+    return;
+  }
+  try {
+    const raw = await configClient.getSetting(THREAD_SIDEBAR_STATE_KEY);
+    if (raw === undefined || threadStateWriteTimer || threadStateWriteInFlight) {
+      return;
+    }
+    const json = JSON.stringify(raw);
+    if (json === lastWrittenThreadState) {
+      return;
+    }
+    lastWrittenThreadState = json;
+    threadSidebarStore.setState((prev) => ({ ...prev, ...parseThreadState(raw) }));
+  } catch (loadError) {
+    console.warn("[threadSidebar] Failed to reload thread state:", loadError);
+  }
 }
 
 function persistAll(
   maps: Pick<ThreadSidebarState, "overrideById" | "snoozeById" | "workingSinceById" | "returnedAtById">,
 ) {
-  persistOverrides(maps.overrideById);
-  persistSnoozes(maps.snoozeById);
   persistWorkingSince(maps.workingSinceById);
-  persistReturnedAt(maps.returnedAtById);
+  scheduleThreadStateWrite();
 }
 
 function setOverrides(next: OverrideMap): void {
   threadSidebarStore.setState((prev) => ({ ...prev, overrideById: next }));
-  persistOverrides(next);
+  scheduleThreadStateWrite();
 }
 
 function setSnoozes(next: SnoozeMap): void {
   threadSidebarStore.setState((prev) => ({ ...prev, snoozeById: next }));
-  persistSnoozes(next);
+  scheduleThreadStateWrite();
 }
 
 // --- Settle / un-settle ---
@@ -339,7 +516,7 @@ export function markThreadOpened(id: string): void {
   if ((returnedAtById[id] ?? 0) < wokeAt) {
     const next = { ...returnedAtById, [id]: wokeAt };
     threadSidebarStore.setState((prev) => ({ ...prev, returnedAtById: next }));
-    persistReturnedAt(next);
+    scheduleThreadStateWrite();
   }
   unsnoozeSession(id);
 }
@@ -348,7 +525,7 @@ export function markThreadOpened(id: string): void {
 
 export function setShelfExpanded(shelf: ThreadShelf, expanded: boolean): void {
   threadSidebarStore.setState((prev) => ({ ...prev, shelfExpanded: { ...prev.shelfExpanded, [shelf]: expanded } }));
-  writeJson(SHELF_KEYS[shelf], expanded);
+  writePersistentJson(SHELF_KEYS[shelf], expanded);
 }
 
 // --- Deletion cleanup ---

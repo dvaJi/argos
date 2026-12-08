@@ -1,24 +1,18 @@
 import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
+import { readPersistentJson, writePersistentJson } from "@argos/shared/persistentStorage";
 
 const STORAGE_KEY = "composer-model-favorites:v1";
 
 export const favoriteKey = (providerId: string, modelId: string): string => `${providerId}:${modelId}`;
 
 export function loadFavorites(): Array<string> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((key): key is string => typeof key === "string") : [];
-  } catch {
-    return [];
-  }
+  const parsed = readPersistentJson(STORAGE_KEY);
+  return Array.isArray(parsed) ? parsed.filter((key): key is string => typeof key === "string") : [];
 }
 
 function persistFavorites(favorites: Array<string>): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites));
-  } catch {}
+  writePersistentJson(STORAGE_KEY, favorites);
 }
 
 /**
