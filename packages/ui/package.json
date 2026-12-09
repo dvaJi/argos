@@ -13,7 +13,8 @@
     "test": "vitest",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build -o storybook-static",
-    "storybook:shots": "node scripts/storybook-screenshots.mjs"
+    "storybook:shots": "node scripts/storybook-screenshots.mjs",
+    "storybook:coverage": "node scripts/storybook-coverage.mjs"
   },
   "dependencies": {
     "@argos/client-sdk": "workspace:*",

@@ -6,7 +6,10 @@ Render `@argos/ui` components in isolation, with no daemon or Electron. Use it t
 bun run --filter @argos/ui storybook          # http://127.0.0.1:6006
 bun run --filter @argos/ui storybook:shots    # screenshot every story (needs Storybook running)
 bun run --filter @argos/ui storybook:shots -- chatinputbox --theme light
+bun run --filter @argos/ui storybook:coverage # stale stories + components worth adding
 ```
+
+For when to add or update stories and how to choose ideal and edge cases, see the `argos-storybook` skill (`.agents/skills/argos-storybook/SKILL.md`).
 
 `storybook:shots` writes PNGs to `packages/ui/storybook-screenshots/` (gitignored). Set `PW_CHANNEL=msedge` (or `chrome`) to use an installed browser instead of Playwright's bundled Chromium.
 
