@@ -2,6 +2,7 @@ import { Client, UnauthorizedError, InMemoryTransport, SSEClientTransport, Strea
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import type { Transport, ElicitResult, CompleteRequest, CreateMessageRequest, CreateMessageResult } from "@modelcontextprotocol/client";
 import { ErrorCode, McpError } from "../protocol/errors";
+import { substituteProjectDir } from "@argos/shared/mcpProjectScope";
 import {
   CallToolResultSchema,
   CancelTaskResultSchema,
@@ -262,9 +263,22 @@ export class McpClient {
         let command = this.serverConfig.command as string;
         let args = this.serverConfig.args as string[];
 
+        // One process serves every session here, so a project-scoped server
+        // (`${projectDir}` in its args) is scoped to its configured folder.
+        // Substitute before env expansion so a `projectDir` env var can't win.
+        const rawWorkingDir = typeof this.serverConfig.cwd === "string" ? this.serverConfig.cwd.trim() : "";
+        const workingDir = rawWorkingDir ? this.ports.runtime.expandPath(rawWorkingDir) : "";
+        const scopedArgs = substituteProjectDir(args, workingDir || null);
+        if (!scopedArgs) {
+          throw new McpError(
+            ErrorCode.InvalidParams,
+            `${this.serverName} works on one project folder. Set its working folder in the server settings, or use it from an ACP agent, which scopes it to the session's project.`,
+          );
+        }
+
         // Handle path expansion (including ~ and environment variables)
         command = this.ports.runtime.expandPath(command);
-        args = args.map((arg) => this.ports.runtime.expandPath(arg));
+        args = scopedArgs.map((arg) => this.ports.runtime.expandPath(arg));
 
         const HOME_DIR = this.ports.paths.homeDir();
 
@@ -458,6 +472,8 @@ export class McpClient {
           command,
           args,
           env,
+          // Run in the configured folder; MCP roots already advertise it.
+          cwd: workingDir || undefined,
           stderr: "pipe",
         });
         (this.transport as StdioClientTransport).stderr?.on("data", (data) => {

@@ -352,7 +352,7 @@ export class AcpSessionManager {
     detachHandlers?: Array<() => void>;
   }> {
     try {
-      const mcpServers = await this.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities, handle);
+      const mcpServers = await this.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities, handle, workdir);
 
       const persistedSession = await this.sessionPersistence.getSessionData(conversationId, agent.id);
       const persistedSessionId = persistedSession?.sessionId?.trim() || null;
@@ -671,6 +671,7 @@ export class AcpSessionManager {
     agentId: string,
     mcpCapabilities?: schema.McpCapabilities,
     handle?: AcpProcessHandle,
+    projectDir?: string | null,
   ): Promise<Array<schema.McpServer>> {
     try {
       const selections = await this.configPresenter.getAgentMcpSelections(agentId);
@@ -699,7 +700,7 @@ export class AcpSessionManager {
                 )
               : null;
           }
-          return convertMcpConfigToAcpFormat(name, cfg);
+          return convertMcpConfigToAcpFormat(name, cfg, { projectDir });
         })
         .filter((item): item is schema.McpServer => Boolean(item));
 

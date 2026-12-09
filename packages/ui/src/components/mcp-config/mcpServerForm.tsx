@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#
 import { ScrollArea } from "#shadcn/components/ui/scroll-area";
 import type { MCPServerConfig } from "@argos/shared/presenter";
 import { EmojiPicker } from "#/components/emoji-picker";
+import { usesProjectDir } from "@argos/shared/mcpProjectScope";
 import { useToast } from "#/components/use-toast";
 import { Icon } from "@iconify/react";
 import { X } from "lucide-react";
@@ -262,6 +263,7 @@ const McpServerForm: FC<McpServerFormProps> = ({
   );
   const [customHeadersFocused, setCustomHeadersFocused] = useState(false);
   const [npmRegistry, setNpmRegistry] = useState(initialConfig?.customNpmRegistry || "");
+  const [workingDir, setWorkingDir] = useState(initialConfig?.cwd || "");
   const [jsonConfig, setJsonConfig] = useState("");
   // Mirror the incoming `defaultJsonConfig` prop into the editable jsonConfig
   // state (prev-compare during render — no effect needed).
@@ -486,6 +488,11 @@ const McpServerForm: FC<McpServerFormProps> = ({
     } else {
       serverConfig.customNpmRegistry = "";
     }
+    if (form.type === "stdio" && workingDir.trim()) {
+      serverConfig.cwd = workingDir.trim();
+    } else {
+      delete serverConfig.cwd;
+    }
     onSubmit(form.name.trim(), serverConfig);
   };
   if (form.currentStep === "simple") {
@@ -535,6 +542,8 @@ const McpServerForm: FC<McpServerFormProps> = ({
             showNpmRegistryInput={showNpmRegistryInput}
             npmRegistry={npmRegistry}
             onNpmRegistryChange={setNpmRegistry}
+            workingDir={workingDir}
+            onWorkingDirChange={setWorkingDir}
             customHeadersFocused={customHeadersFocused}
             onCustomHeadersFocus={() => setCustomHeadersFocused(true)}
             onCustomHeadersBlur={() => setCustomHeadersFocused(false)}
@@ -846,6 +855,8 @@ const McpServerExtraFields = ({
   showNpmRegistryInput,
   npmRegistry,
   onNpmRegistryChange,
+  workingDir,
+  onWorkingDirChange,
   customHeadersFocused,
   onCustomHeadersFocus,
   onCustomHeadersBlur,
@@ -859,6 +870,8 @@ const McpServerExtraFields = ({
   showNpmRegistryInput: boolean;
   npmRegistry: string;
   onNpmRegistryChange: (value: string) => void;
+  workingDir: string;
+  onWorkingDirChange: (value: string) => void;
   customHeadersFocused: boolean;
   onCustomHeadersFocus: () => void;
   onCustomHeadersBlur: () => void;
@@ -890,6 +903,27 @@ const McpServerExtraFields = ({
           onChange={(e) => onNpmRegistryChange(e.target.value)}
           placeholder="Leave empty for default"
         />
+      </div>
+    )}
+
+    {form.type === "stdio" && (
+      <div className="space-y-2">
+        <Label className="text-xs text-muted-foreground" htmlFor="server-working-dir">
+          Working folder
+        </Label>
+        <Input
+          id="server-working-dir"
+          value={workingDir}
+          onChange={(e) => onWorkingDirChange(e.target.value)}
+          placeholder="Optional: folder the server runs in"
+          className="font-mono text-xs"
+        />
+        {usesProjectDir(form.argsRows.map((row) => row.value)) && (
+          <p className="text-xs text-muted-foreground">
+            This server works on one project. ACP agents give it the session&apos;s project; Argos agents use this
+            folder, and the server won&apos;t start without one.
+          </p>
+        )}
       </div>
     )}
 
