@@ -10,7 +10,10 @@
     "preview": "vite preview",
     "typecheck:web": "bun check -p tsconfig.app.json --composite false",
     "typecheck": "bun run typecheck:web",
-    "test": "vitest"
+    "test": "vitest",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build -o storybook-static",
+    "storybook:shots": "node scripts/storybook-screenshots.mjs"
   },
   "dependencies": {
     "@argos/client-sdk": "workspace:*",
@@ -68,6 +71,8 @@
   "devDependencies": {
     "@antv/infographic": "^0.2.20",
     "@electron-toolkit/tsconfig": "^2.0.0",
+    "@playwright/test": "catalog:",
+    "@storybook/react-vite": "^11.0.3",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "catalog:",
     "@tiptap/core": "^3.35.1",
@@ -81,6 +86,7 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "jsdom": "catalog:",
     "oxc-transform-react": "^0.158.0",
+    "storybook": "^11.0.3",
     "tailwind-scrollbar-hide": "^4.0.0",
     "tailwindcss": "catalog:",
     "tailwindcss-animate": "^1.0.7",
