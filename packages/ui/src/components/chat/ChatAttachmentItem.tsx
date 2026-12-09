@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { FC, KeyboardEvent } from "react";
 import { Icon } from "@iconify/react";
 import type { MessageFile } from "@argos/shared/types/agent-interface";
@@ -12,6 +13,10 @@ const ChatAttachmentItem: FC<ChatAttachmentItemProps> = ({ file, removable = fal
   const mimeType = file.mimeType || "application/octet-stream";
   const thumbnail = file.thumbnail || "";
   const fileIcon = getMimeTypeIcon(mimeType);
+  // Remember which thumbnail failed (not a boolean) so a new thumbnail URL
+  // gets a fresh attempt without any reset effect.
+  const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
+  const showThumbnail = thumbnail !== "" && thumbnail !== failedThumbnail;
   return (
     <div
       className="group inline-flex h-7 max-w-full items-center gap-1.5 rounded-lg border border-border/60 bg-muted/40 pr-1 pl-1 text-xs text-foreground transition-colors hover:bg-muted/70"
@@ -29,8 +34,13 @@ const ChatAttachmentItem: FC<ChatAttachmentItemProps> = ({ file, removable = fal
           }
         : {})}
     >
-      {thumbnail ? (
-        <img src={thumbnail} className="size-5 shrink-0 rounded object-cover" alt="" />
+      {showThumbnail ? (
+        <img
+          src={thumbnail}
+          className="size-5 shrink-0 rounded object-cover"
+          alt=""
+          onError={() => setFailedThumbnail(thumbnail)}
+        />
       ) : (
         <span className="flex size-5 shrink-0 items-center justify-center rounded bg-background/60">
           <Icon icon={fileIcon} className="size-3.5 text-muted-foreground" aria-hidden="true" />
