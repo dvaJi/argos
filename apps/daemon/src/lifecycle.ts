@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { BunEventPublisher } from "./host/bun-event-publisher";
 import type { BunPathResolver } from "./host/bun-paths";
+import { flushCapturedLogs } from "./diagnostics/logCapture";
 
 export type WebRootResolution =
   | {
@@ -160,6 +161,7 @@ export function setupGracefulShutdown(
     }
 
     console.log("[daemon] Shutdown complete.");
+    await flushCapturedLogs().catch(() => undefined);
     process.exit(exitCode);
   }
 

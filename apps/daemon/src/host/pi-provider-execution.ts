@@ -32,6 +32,7 @@ import type { TurnSnapshotService } from "./turnSnapshotService";
 import { resolveModelCost as sharedResolveModelCost } from "./modelCost";
 import type { PiAgentProfileManager } from "./piAgentProfileManager";
 import type { PiWorkerCommand, PiWorkerEvent, PiWorkerInit, PiWorkerProvider } from "./piWorkerProtocol";
+import { describeErrorDetails, withErrorBlock } from "../diagnostics/errorDetails";
 import {
   buildPermissionGateRequest,
   createOpenRouterDecisionsClient,
@@ -300,8 +301,17 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
         await this.turnSettledHandler?.(sessionId);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
+        const errorDetails = describeErrorDetails(error);
+        console.error(`[pi] turn failed session=${sessionId}: ${errorDetails}`);
         try {
-          await this.sessionRepository.setMessageError(messageId, activeTurn.blocks, JSON.stringify({ runtime: "pi" }));
+          await this.sessionRepository.setMessageError(
+            messageId,
+            withErrorBlock(activeTurn.blocks, message),
+            JSON.stringify({
+              runtime: "pi",
+              error: { message, details: errorDetails, occurredAt: Date.now() },
+            }),
+          );
         } catch {
           // Best-effort; the failed event below is the source of truth for the UI.
         }

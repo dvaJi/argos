@@ -9,6 +9,7 @@ import { setSelectedAgent } from "./agent";
 import { SETTINGS_NAVIGATION_ITEMS } from "@argos/shared/settingsNavigation";
 import type { SettingsNavigationItem } from "@argos/shared/settingsNavigation";
 import type { HistorySearchHit } from "@argos/shared/presenter";
+import { openIssueReport } from "./issueReport";
 
 type SpotlightItemKind = "session" | "message" | "agent" | "setting" | "action";
 type SpotlightActionId =
@@ -18,6 +19,7 @@ type SpotlightActionId =
   | "open-agents"
   | "open-mcp"
   | "open-shortcuts"
+  | "report-issue"
   | "open-remote";
 
 export interface SpotlightItem {
@@ -114,6 +116,12 @@ const actionItems: Array<{
     routeName: "settings-shortcut",
     icon: "lucide:keyboard",
     keywords: ["shortcut", "hotkey", "keybinding"],
+  },
+  {
+    id: "report-issue",
+    titleKey: "Report an issue",
+    icon: "lucide:bug",
+    keywords: ["report", "issue", "bug", "error", "logs", "triage", "feedback"],
   },
   {
     id: "open-remote",
@@ -511,6 +519,9 @@ const executeItem = async (item: SpotlightItem | undefined) => {
     case "open-shortcuts":
     case "open-remote":
       await navigateToSettings(item.routeName);
+      return;
+    case "report-issue":
+      openIssueReport();
       return;
     default:
       return;

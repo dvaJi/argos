@@ -21,6 +21,7 @@ import { formatPairingInstructions } from "./transport/pairing-output";
 import { runPairCommand } from "./pairCommand";
 import { SessionAuthRepository } from "./host/session-auth-repository";
 import { BunPathResolver } from "./host/bun-paths";
+import { installLogCapture } from "./diagnostics/logCapture";
 import { DaemonConfigPresenter } from "./host/daemonConfigPresenter";
 import { DaemonArgosAgentRuntime } from "./host/daemonArgosAgentRuntime";
 import { BunEventPublisher } from "./host/bun-event-publisher";
@@ -404,6 +405,9 @@ export function startEarlyServer(options: { host: string; port: number; webRoot:
 }
 
 export async function startDaemon(options?: StartDaemonOptions): Promise<DaemonHandle> {
+  // Before anything logs: issue reports need the daemon's own output, which a
+  // remote install otherwise only sends to journald or a detached terminal.
+  installLogCapture({ logsDir: new BunPathResolver(options?.dataDir).getLogsDir() });
   const webRootResolution = options?.web ? resolveWebRoot({ explicitWebRoot: options.webRoot }) : null;
   if (webRootResolution && !webRootResolution.ok) {
     throw new Error(webRootResolution.message);

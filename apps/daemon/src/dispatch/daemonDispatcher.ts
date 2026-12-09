@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { arch, cpus, homedir, platform, release, totalmem, tmpdir } from "node:os";
 import { normalizeProjectKey } from "@argos/shared/projectKey";
 import { readdirSync, statSync, mkdirSync, existsSync } from "node:fs";
@@ -50,6 +51,8 @@ import {
   listGithubRepositories,
 } from "../project/projectImport";
 import { scanLocalUsage } from "../host/localUsageScanner";
+import { collectIssueReport } from "../diagnostics/issueReport";
+import type { IssueReportSessionPort } from "../diagnostics/issueReport";
 import { readUsageLimits } from "../host/localUsageLimits";
 import type {
   IEventPublisher,
@@ -73,6 +76,7 @@ import {
   settingsActivityRecordRoute,
   connectionDescribeEnvironmentRoute,
   daemonGetUpdateStatusRoute,
+  daemonCollectIssueReportRoute,
   daemonApplyUpdateRoute,
   ARGOS_CAPABILITIES,
   settingsListSystemFontsRoute,
@@ -1152,6 +1156,12 @@ export function createDaemonDispatcher(
     if (route === daemonGetUpdateStatusRoute.name) {
       const input = daemonGetUpdateStatusRoute.input.parse(rawInput);
       return daemonGetUpdateStatusRoute.output.parse({ status: await getDaemonUpdateStatus({ force: input.force }) });
+    }
+
+    if (route === daemonCollectIssueReportRoute.name) {
+      const input = daemonCollectIssueReportRoute.input.parse(rawInput);
+      const report = await collectIssueReport(input, unsafeCoerce<IssueReportSessionPort>(sessionRepository));
+      return daemonCollectIssueReportRoute.output.parse({ report });
     }
 
     if (route === daemonApplyUpdateRoute.name) {

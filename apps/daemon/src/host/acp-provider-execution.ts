@@ -37,6 +37,7 @@ import { sessionsStatusChangedEvent } from "@argos/shared-contracts";
 import { methods as acpMethods, PROTOCOL_VERSION } from "@agentclientprotocol/sdk/unstable";
 import type { AcpConfigState, AcpAgentDiagnostics, AcpDebugRequest, AcpDebugRunResult } from "@argos/shared/presenter";
 import { summarizeFileChangesFromBlocks } from "./acpFileChanges";
+import { describeErrorDetails, withErrorBlock } from "../diagnostics/errorDetails";
 import type { TurnSnapshotService } from "./turnSnapshotService";
 
 const ACP_PROVIDER_ID = "acp";
@@ -826,10 +827,16 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
         });
         return;
       }
+      const errorDetails = describeErrorDetails(error);
+      console.error(`[acp] turn failed session=${sessionId} agent=${agent?.id ?? "unknown"}: ${errorDetails}`);
       await this.sessionRepository.setMessageError(
         assistantMessageId,
-        blocks.length > 0 ? blocks : [{ type: "error", content: errorMsg, status: "error", timestamp: Date.now() }],
-        JSON.stringify({ model: agent.id, provider: "acp" }),
+        withErrorBlock(blocks, errorMsg),
+        JSON.stringify({
+          model: agent.id,
+          provider: "acp",
+          error: { message: errorMsg, details: errorDetails, occurredAt: Date.now() },
+        }),
       );
       this.eventPublisher.publish("chat.stream.failed", {
         requestId,

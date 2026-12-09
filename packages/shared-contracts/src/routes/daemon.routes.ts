@@ -43,3 +43,60 @@ export const daemonApplyUpdateRoute = defineRouteContract({
     restartHint: zod.string().nullable(),
   }),
 });
+
+export const IssueReportLogLineSchema = zod.object({
+  ts: zod.number(),
+  level: zod.enum(["debug", "info", "warn", "error"]),
+  text: zod.string(),
+});
+export type IssueReportLogLine = zod.infer<typeof IssueReportLogLineSchema>;
+
+/**
+ * Everything the daemon can tell about a failure, already redacted (keys,
+ * tokens, home paths, private hosts, query strings). The UI lets the user pick
+ * which sections go into the issue.
+ */
+export const IssueReportSchema = zod.object({
+  generatedAt: zod.number(),
+  environment: zod.object({
+    daemonVersion: zod.string(),
+    installKind: DaemonInstallKindSchema,
+    os: zod.string(),
+    arch: zod.string(),
+    runtime: zod.string(),
+    uptimeSeconds: zod.number(),
+    logFile: zod.string().nullable(),
+  }),
+  session: zod
+    .object({
+      agentId: zod.string().nullable(),
+      providerId: zod.string().nullable(),
+      modelId: zod.string().nullable(),
+      status: zod.string().nullable(),
+    })
+    .nullable(),
+  error: zod
+    .object({
+      message: zod.string(),
+      details: zod.string().nullable(),
+      occurredAt: zod.number().nullable(),
+    })
+    .nullable(),
+  /** The user prompt that triggered the failed turn (redacted, truncated). */
+  prompt: zod.string().nullable(),
+  /** Log lines around the failure (or the most recent ones without a message). */
+  logs: zod.array(IssueReportLogLineSchema),
+});
+export type IssueReport = zod.infer<typeof IssueReportSchema>;
+
+export const daemonCollectIssueReportRoute = defineRouteContract({
+  name: "daemon.collectIssueReport",
+  input: zod
+    .object({
+      sessionId: zod.string().optional(),
+      /** The failed assistant message; anchors the error and the log window. */
+      messageId: zod.string().optional(),
+    })
+    .default({}),
+  output: zod.object({ report: IssueReportSchema }),
+});
