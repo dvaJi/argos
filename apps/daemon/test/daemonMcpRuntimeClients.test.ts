@@ -4,7 +4,10 @@ const runtimeMocks = {
   getRunningClients: vi.fn<() => Promise<any[]>>(),
 };
 
+const { summarizeMcpClient } = await import("../../../packages/mcp-runtime/src/runtime/mcpClientSummary");
+
 mock.module("@argos/mcp-runtime", () => ({
+  summarizeMcpClient,
   ServerManager: class {},
   ToolManager: class {
     getRunningClients = runtimeMocks.getRunningClients;
@@ -98,7 +101,7 @@ describe("DaemonMcpRuntime client summaries", () => {
             client: { name: "manual-server", icon: "server-icon" },
           },
         ],
-        resources: [{ uri: "file:///notes.md", name: "Notes" }],
+        resources: [{ uri: "file:///notes.md", name: "Notes", client: { name: "manual-server", icon: "server-icon" } }],
       },
     ]);
   });

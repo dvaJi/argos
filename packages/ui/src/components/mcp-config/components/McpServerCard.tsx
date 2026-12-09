@@ -11,6 +11,9 @@ import {
   DropdownMenuSeparator,
 } from "#shadcn/components/ui/dropdown-menu";
 import { Separator } from "#shadcn/components/ui/separator";
+import { useSelector } from "@tanstack/react-store";
+import { mcpStore } from "#/stores/mcp";
+import { McpIcon } from "../McpIcon";
 
 interface ServerInfo {
   name: string;
@@ -69,7 +72,11 @@ const McpServerCard: FC<McpServerCardProps> = ({
   const canEdit = !isManaged;
   const hasMenuActions = canEdit || !isBuiltIn;
 
-  const fullDescription = isBuiltIn ? server.descriptions : server.descriptions;
+  const serverInfo = useSelector(mcpStore, (s) => s.clients.find((client) => client.name === server.name)?.serverInfo);
+  const fullDescription = server.descriptions || serverInfo?.description || "";
+  const identity = [serverInfo?.title ?? serverInfo?.name, serverInfo?.version ? `v${serverInfo.version}` : undefined]
+    .filter(Boolean)
+    .join(" ");
 
   const serverStatus = (() => {
     if (isLoading) {
@@ -117,7 +124,7 @@ const McpServerCard: FC<McpServerCardProps> = ({
       <div className="px-4 py-2 flex-1">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-1.5 flex-1 min-w-0">
-            <span className="shrink-0">{server.icons}</span>
+            <McpIcon icon={serverInfo?.icon} fallback={server.icons} className="size-4" />
             <h3 className="text-sm font-bold truncate flex-1">{server.name}</h3>
           </div>
 
@@ -178,6 +185,13 @@ const McpServerCard: FC<McpServerCardProps> = ({
           <div className="flex items-center space-x-1.5">
             <div className={["w-2 h-2 rounded-full", statusConfig.dot].join(" ")} />
             <span className={["text-xs", statusConfig.color].join(" ")}>{statusConfig.text}</span>
+            {server.isRunning && identity && (
+              <ServerIdentity
+                identity={identity}
+                websiteUrl={serverInfo?.websiteUrl}
+                instructions={serverInfo?.instructions}
+              />
+            )}
             {server.errorMessage && (
               <Tooltip>
                 <TooltipTrigger>
@@ -261,5 +275,39 @@ const McpServerCard: FC<McpServerCardProps> = ({
     </div>
   );
 };
+
+/** "Title v1.2.0" as reported by the server, with its website and model instructions on hover. */
+function ServerIdentity({
+  identity,
+  websiteUrl,
+  instructions,
+}: {
+  identity: string;
+  websiteUrl?: string;
+  instructions?: string;
+}) {
+  const hasDetails = Boolean(websiteUrl || instructions);
+  const label = <span className="truncate text-xs text-muted-foreground">· {identity}</span>;
+  if (!hasDetails) {
+    return label;
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="flex min-w-0 items-center gap-1" />}>
+        {label}
+        {instructions && <Icon icon="lucide:info" className="size-3 shrink-0 text-muted-foreground" />}
+      </TooltipTrigger>
+      <TooltipContent className="max-w-sm space-y-1.5">
+        {websiteUrl && <p className="text-xs break-all">{websiteUrl}</p>}
+        {instructions && (
+          <>
+            <p className="text-xs font-medium">Instructions for the model</p>
+            <p className="text-xs whitespace-pre-wrap line-clamp-[12]">{instructions}</p>
+          </>
+        )}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 export default McpServerCard;

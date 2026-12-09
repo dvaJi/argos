@@ -17,6 +17,7 @@ import type { UIActiveSessionSummary, UISession } from "#/stores/ui/session";
 import { draftStore as draftStoreRef, useDraftStore } from "#/stores/ui/draft";
 import { useAgentStore, selectedAgent as getSelectedAgent } from "#/stores/ui/agent";
 import { useProjectStore } from "#/stores/ui/project";
+import { McpServerIcon } from "#/components/mcp-config/McpIcon";
 type ToolGroupItem =
   | {
       kind: "tool";
@@ -568,7 +569,7 @@ function McpServersSection({ hasPlugins, servers, getToolsCount }: McpServersSec
         <div className="space-y-1">
           {servers.map((server) => (
             <div key={server.name} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs">
-              <span className="shrink-0">{server.icons}</span>
+              <McpServerIcon serverName={server.name} fallback={server.icons} className="size-3.5" />
               <span className="min-w-0 flex-1 truncate" title={getServerLabel(server.name)}>
                 {getServerLabel(server.name)}
               </span>
@@ -595,11 +596,7 @@ function PluginServersSection({ servers, getToolsCount }: PluginServersSectionPr
       <div className="space-y-1">
         {servers.map((server) => (
           <div key={server.name} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs">
-            {server.icons === "plugin" ? (
-              <Icon icon="lucide:puzzle" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            ) : (
-              <span className="shrink-0">{server.icons}</span>
-            )}
+            <McpServerIcon serverName={server.name} fallback={server.icons} className="size-3.5" />
             <span className="min-w-0 flex-1 truncate" title={getPluginServerLabel(server)}>
               {getPluginServerLabel(server)}
             </span>

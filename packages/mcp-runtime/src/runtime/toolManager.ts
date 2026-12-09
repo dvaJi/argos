@@ -22,6 +22,7 @@ import type {
   MCPTextContent,
   IConfigPresenter,
   Resource,
+  Tool,
 } from "@argos/shared/presenter";
 import type { AgentToolAccessContext } from "@argos/shared/types/presenters/tool.presenter";
 import { CUA_PLUGIN_ID } from "@argos/shared/types/plugin";
@@ -42,6 +43,22 @@ type PluginOwnedServerConfig = {
   sourceId?: unknown;
 };
 
+/** Display-only tool metadata (title, behaviour hints) kept beside the model-facing `function`. */
+export function toolDisplayMetadata(tool: Tool): Pick<MCPToolDefinition, "title" | "annotations"> {
+  const title = tool.title?.trim() || tool.annotations?.title?.trim() || undefined;
+  const hints = tool.annotations;
+  const annotations = hints
+    ? {
+        title: hints.title,
+        readOnlyHint: hints.readOnlyHint,
+        destructiveHint: hints.destructiveHint,
+        idempotentHint: hints.idempotentHint,
+        openWorldHint: hints.openWorldHint,
+      }
+    : undefined;
+  return { title, annotations };
+}
+
 export class ToolManager {
   private configPresenter: IConfigPresenter;
   private serverManager: ServerManager;
@@ -56,6 +73,8 @@ export class ToolManager {
   private catalogToolTargets: Map<string, { serverName: string; tool: PluginToolCatalogTool }> | null = null;
   // Session-scoped permission cache: conversationId -> Set of "serverName:permissionType"
   private sessionPermissions = new Map<string, Set<string>>();
+  /** `server::tool` keys of tools whose annotations declare them destructive. */
+  private destructiveTools = new Set<string>();
 
   constructor(configPresenter: IConfigPresenter, serverManager: ServerManager, ports: McpHostPorts) {
     this.configPresenter = configPresenter;
@@ -437,10 +456,12 @@ export class ToolManager {
               icons: client.serverConfig.icons as string,
               description: client.serverConfig.descriptions as string,
             },
+            ...toolDisplayMetadata(tool),
           });
 
           // Populate the target map
           targetMap.set(finalName, { client: client, originalName: originalName });
+          this.rememberToolHints(client.serverName, originalName, tool.annotations);
         }
       } catch (error: unknown) {
         // Log error but continue building results from other clients
@@ -463,8 +484,22 @@ export class ToolManager {
     return await this.filterToolDefinitions(results, enabledTools, accessContext);
   }
 
+  private rememberToolHints(serverName: string, toolName: string, annotations: Tool["annotations"]): void {
+    const key = `${serverName}::${toolName}`;
+    if (annotations?.destructiveHint === true && annotations.readOnlyHint !== true) {
+      this.destructiveTools.add(key);
+    } else {
+      this.destructiveTools.delete(key);
+    }
+  }
+
   // New method to determine permission type
-  private determinePermissionType(toolName: string): "read" | "write" | "all" {
+  private determinePermissionType(toolName: string, serverName?: string): "read" | "write" | "all" {
+    // Annotations are untrusted hints, so they may only make a tool stricter:
+    // a tool the server marks destructive never passes as a "read" by name.
+    if (serverName && this.destructiveTools.has(`${serverName}::${toolName}`)) {
+      return "write";
+    }
     const lowerToolName = toolName.toLowerCase();
 
     // Read operations
@@ -556,7 +591,7 @@ export class ToolManager {
       `conversationId: ${conversationId}`,
     );
 
-    const permissionType = this.determinePermissionType(originalToolName);
+    const permissionType = this.determinePermissionType(originalToolName, serverName);
     console.log(`[ToolManager] Tool '${originalToolName}' requires '${permissionType}' permission`);
 
     // 1. First check session-level in-memory permission (auto-executed for current session)
@@ -659,7 +694,7 @@ export class ToolManager {
       return null; // Already has permission
     }
 
-    const permissionType = this.determinePermissionType(originalName);
+    const permissionType = this.determinePermissionType(originalName, toolServerName);
     return {
       needsPermission: true,
       toolName: originalName,
@@ -838,7 +873,7 @@ export class ToolManager {
       if (!hasPermission) {
         console.warn(`Permission required for tool '${originalName}' on server '${toolServerName}'.`);
 
-        const permissionType = this.determinePermissionType(originalName);
+        const permissionType = this.determinePermissionType(originalName, toolServerName);
 
         // Return permission request instead of error
         return {
