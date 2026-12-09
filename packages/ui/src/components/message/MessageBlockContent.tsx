@@ -109,6 +109,7 @@ const MessageBlockContentBase: FC<MessageBlockContentProps> = ({ block, messageI
               key={index}
               content={part.content}
               smoothStreaming={shouldSmoothStream}
+              animateArrivals={shouldSmoothStream}
               messageId={messageId}
               threadId={threadId}
               linkContext={linkContext}

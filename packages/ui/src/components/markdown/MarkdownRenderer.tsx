@@ -26,6 +26,8 @@ interface MarkdownRendererProps {
   threadId?: string;
   linkContext?: MarkdownLinkContext;
   smoothStreaming?: boolean;
+  /** Reply is streaming: each markdown block fades up once as it appears. */
+  animateArrivals?: boolean;
   onCopy?: (text: string) => void;
 }
 
@@ -67,6 +69,7 @@ export function MarkdownRenderer({
   threadId,
   linkContext,
   smoothStreaming = true,
+  animateArrivals = false,
 }: MarkdownRendererProps) {
   const themeStore = useThemeStore();
   const uiSettingsStore = useUiSettingsStore();
@@ -308,7 +311,9 @@ export function MarkdownRenderer({
     },
   };
   return (
-    <div className="prose prose-zinc prose-sm dark:prose-invert w-full max-w-none break-all markdown-renderer">
+    <div
+      className={`prose prose-zinc prose-sm dark:prose-invert w-full max-w-none break-all markdown-renderer ${animateArrivals ? "md-stream-in" : ""}`}
+    >
       <ReactMarkdown
         remarkPlugins={REMARK_PLUGINS}
         rehypePlugins={REHYPE_PLUGINS}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import type { DisplayAssistantMessage, DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
 import { MessageBlockContent } from "./MessageBlockContent";
 import { MessageBlockThink } from "./MessageBlockThink";
@@ -12,13 +12,14 @@ import { useUiSettingsStore } from "#/stores/uiSettingsStore";
 import ModelIcon from "#/components/icons/ModelIcon";
 import AgentAvatar from "#/components/icons/AgentAvatar";
 import { agentStore } from "#/stores/ui/agent";
-import { Spinner } from "#shadcn/components/ui/spinner";
 import { MessageBlockAction } from "./MessageBlockAction";
 import { MessageBlockImage } from "./MessageBlockImage";
 import { MessageBlockAudio } from "./MessageBlockAudio";
 import { MessageBlockVideo } from "./MessageBlockVideo";
 import { MessageBlockPlan } from "./MessageBlockPlan";
-import { MessageTurnFold } from "./MessageTurnFold";
+import { MessageActivityRun } from "./MessageActivityRun";
+import { isReasoningBlock } from "./activityKinds";
+import { Arrive } from "#/components/motion/Arrive";
 import { MessageBlockFileChanges } from "./MessageBlockFileChanges";
 import { buildAssistantRenderItems } from "./messageActivityGroups";
 import type { AssistantRenderItem } from "./messageActivityGroups";
@@ -133,6 +134,8 @@ interface MessageItemAssistantProps {
   isCapturingImage: boolean;
   useLegacyActions?: boolean;
   isInGeneratingThread?: boolean;
+  /** This is the message currently being streamed: new blocks animate in. */
+  isLive?: boolean;
   showTrace?: boolean;
   isReadOnly?: boolean;
   onCopyImage?: (messageId: string, parentId: string | undefined, fromTop: boolean) => void;
@@ -150,10 +153,10 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
     isCapturingImage,
     useLegacyActions: useLegacyActionsProp,
     isInGeneratingThread: isInGeneratingThreadProp,
+    isLive = false,
     showTrace: showTraceProp,
     isReadOnly: isReadOnlyProp,
     onContinue,
-    onVariantChanged,
   } = props;
   const themeStore = useThemeStore();
   const deviceClient = createDeviceClient();
@@ -210,12 +213,15 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
     const variant = allVariants[currentVariantIndex - 1];
     return (variant?.content || message.content) as Array<DisplayAssistantMessageBlock>;
   })();
-  const shouldGroupActivity = !resolvedIsInGeneratingThread && currentMessage.status !== "pending";
+  // Only the streaming message is live. Every other message in the thread
+  // stays settled (and grouped) while a new turn generates.
+  const isSettled = !isLive && currentMessage.status !== "pending";
   const currentRenderItems = buildAssistantRenderItems({
     blocks: currentContent,
     messageId: currentMessage.id,
     messageUpdatedAt: currentMessage.updatedAt,
-    shouldGroup: shouldGroupActivity,
+    isSettled,
+    showContinueMarkers: uiSettingsStore.showContinueIndicator,
     isInternalToolCall,
   });
   const getSelectionInCurrentMessage = () => {
@@ -288,9 +294,6 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
       return;
     }
     onContinue?.(conversationId, messageId);
-  };
-  const handleCollapseToggle = () => {
-    onVariantChanged?.(message.id);
   };
   const handleAction = (action: HandleActionType) => {
     if (isReadOnly && (action === "retry" || action === "delete" || action === "fork")) {
@@ -385,18 +388,17 @@ const MessageItemAssistant = forwardRef<MessageItemAssistantRef, MessageItemAssi
 
       <div className="flex flex-col w-full space-y-1.5">
         <MessageInfo name={currentMessage.model_name} timestamp={currentMessage.timestamp} />
-        {currentContent.length === 0 && (currentMessage?.status ?? message.status) === "pending" ? (
-          <Spinner className="size-3 text-muted-foreground" />
-        ) : (
-          <AssistantMessageBlocks
-            items={currentRenderItems}
-            message={currentMessage}
-            threadId={currentThreadId}
-            isReadOnly={isReadOnly}
-            onContinue={handleBlockContinue}
-            onToggleCollapse={handleCollapseToggle}
-          />
-        )}
+        {/* An empty live reply shows nothing here: the chat's status line
+            ("Working") already says the agent is on it. */}
+        <AssistantMessageBlocks
+          items={currentRenderItems}
+          message={currentMessage}
+          threadId={currentThreadId}
+          isReadOnly={isReadOnly}
+          isLive={!isSettled}
+          hideReasoning={isSettled && uiSettingsStore.hideReasoningOnFinishedTurn}
+          onContinue={handleBlockContinue}
+        />
         <MessageToolbar
           loading={message.status === "pending"}
           usage={message.usage}
@@ -477,79 +479,95 @@ const AssistantMessageAvatar = ({
   </div>
 );
 
-const AssistantMessageBlocks = ({
-  items,
-  message,
-  threadId,
-  isReadOnly,
-  onContinue,
-  onToggleCollapse,
-}: {
-  items: Array<AssistantRenderItem>;
+interface AssistantItemContext {
   message: DisplayAssistantMessage;
   threadId: string;
   isReadOnly: boolean;
+  isLive: boolean;
   onContinue: (conversationId: string, messageId: string) => void;
-  onToggleCollapse: () => void;
+}
+
+const renderAssistantItem = (
+  item: AssistantRenderItem,
+  { message, threadId, isReadOnly, isLive, onContinue }: AssistantItemContext,
+): ReactNode => {
+  if (item.kind === "activity-run") {
+    return <MessageActivityRun blocks={item.blocks} messageId={message.id} threadId={threadId} isLive={isLive} />;
+  }
+  const block = item.block;
+  if (block.type === "content") {
+    return <MessageBlockContent key={item.key} block={block} messageId={message.id} threadId={threadId} />;
+  }
+  if ((block.type === "reasoning_content" || block.type === "artifact-thinking") && block.content) {
+    return <MessageBlockThink key={item.key} block={block} />;
+  }
+  if (block.type === "plan") {
+    return <MessageBlockPlan key={item.key} block={block} />;
+  }
+  if (block.type === "tool_call" && !isInternalToolCall(block)) {
+    return <MessageBlockToolCall key={item.key} block={block} messageId={message.id} threadId={threadId} />;
+  }
+  if (block.type === "action" && block.action_type === "question_request") {
+    return <MessageBlockQuestionRequest key={item.key} block={block} />;
+  }
+  if (block.type === "action") {
+    return (
+      <MessageBlockAction
+        key={item.key}
+        messageId={message.id}
+        conversationId={threadId}
+        block={block}
+        isReadOnly={isReadOnly}
+        onContinue={onContinue}
+      />
+    );
+  }
+  if (isAudioBlock(block)) {
+    return <MessageBlockAudio key={item.key} block={block} messageId={message.id} threadId={threadId} />;
+  }
+  if (isVideoBlock(block)) {
+    return <MessageBlockVideo key={item.key} block={block} messageId={message.id} threadId={threadId} />;
+  }
+  if (block.type === "image") {
+    return <MessageBlockImage key={item.key} block={block} messageId={message.id} threadId={threadId} />;
+  }
+  if (block.type === "file_changes") {
+    return <MessageBlockFileChanges key={item.key} block={block} messageId={message.id} threadId={threadId} />;
+  }
+  if (block.type === "error") {
+    return <MessageBlockError key={item.key} block={block} />;
+  }
+  return null;
+};
+
+/** Hides finished reasoning from settled runs when the user opted out of it. */
+const withoutSettledReasoning = (item: AssistantRenderItem): AssistantRenderItem | null => {
+  if (item.kind !== "activity-run") {
+    return item;
+  }
+  const blocks = item.blocks.filter((block) => !isReasoningBlock(block));
+  return blocks.length > 0 ? { ...item, blocks } : null;
+};
+
+const AssistantMessageBlocks = ({
+  items,
+  hideReasoning,
+  ...context
+}: AssistantItemContext & {
+  items: Array<AssistantRenderItem>;
+  hideReasoning: boolean;
 }) => (
   <div className="flex flex-col w-full gap-1.5" data-message-content="true">
-    {items.map((item) => {
-      if (item.kind === "turn-fold") {
-        return (
-          <MessageTurnFold
-            key={item.key}
-            blocks={item.blocks}
-            messageId={message.id}
-            threadId={threadId}
-            durationMs={item.durationMs}
-            onToggleCollapse={onToggleCollapse}
-          />
-        );
-      }
-      const block = item.block;
-      if (block.type === "content") {
-        return <MessageBlockContent key={item.key} block={block} messageId={message.id} threadId={threadId} />;
-      }
-      if ((block.type === "reasoning_content" || block.type === "artifact-thinking") && block.content) {
-        return <MessageBlockThink key={item.key} block={block} />;
-      }
-      if (block.type === "plan") {
-        return <MessageBlockPlan key={item.key} block={block} />;
-      }
-      if (block.type === "tool_call" && !isInternalToolCall(block)) {
-        return <MessageBlockToolCall key={item.key} block={block} messageId={message.id} threadId={threadId} />;
-      }
-      if (block.type === "action" && block.action_type === "question_request") {
-        return <MessageBlockQuestionRequest key={item.key} block={block} />;
-      }
-      if (block.type === "action") {
-        return (
-          <MessageBlockAction
-            key={item.key}
-            messageId={message.id}
-            conversationId={threadId}
-            block={block}
-            isReadOnly={isReadOnly}
-            onContinue={onContinue}
-          />
-        );
-      }
-      if (isAudioBlock(block)) {
-        return <MessageBlockAudio key={item.key} block={block} messageId={message.id} threadId={threadId} />;
-      }
-      if (isVideoBlock(block)) {
-        return <MessageBlockVideo key={item.key} block={block} messageId={message.id} threadId={threadId} />;
-      }
-      if (block.type === "image") {
-        return <MessageBlockImage key={item.key} block={block} messageId={message.id} threadId={threadId} />;
-      }
-      if (block.type === "file_changes") {
-        return <MessageBlockFileChanges key={item.key} block={block} messageId={message.id} threadId={threadId} />;
-      }
-      if (block.type === "error") {
-        return <MessageBlockError key={item.key} block={block} />;
-      }
-      return null;
+    {items.map((rawItem) => {
+      const item = hideReasoning ? withoutSettledReasoning(rawItem) : rawItem;
+      const node = item ? renderAssistantItem(item, context) : null;
+      // While the turn is live, each new block fades up into place; history
+      // renders instantly (Arrive reads `animate` only at mount).
+      return node ? (
+        <Arrive key={rawItem.key} animate={context.isLive}>
+          {node}
+        </Arrive>
+      ) : null;
     })}
   </div>
 );
