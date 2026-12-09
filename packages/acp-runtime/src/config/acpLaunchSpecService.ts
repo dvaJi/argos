@@ -1,3 +1,4 @@
+import { systemTarCommand } from "@argos/backend-core/runtime/systemTar";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -561,16 +562,16 @@ export class AcpLaunchSpecService {
     }
 
     this.validateTarEntries(archivePath);
-    execFileSync("tar", ["-xf", archivePath, "-C", targetDir], {
+    execFileSync(systemTarCommand(), ["-xf", archivePath, "-C", targetDir], {
       stdio: "ignore",
     });
   }
 
   private validateTarEntries(archivePath: string): void {
-    const listed = execFileSync("tar", ["-tf", archivePath], {
+    const listed = execFileSync(systemTarCommand(), ["-tf", archivePath], {
       encoding: "utf8",
     });
-    const verboseListed = execFileSync("tar", ["-tvf", archivePath], {
+    const verboseListed = execFileSync(systemTarCommand(), ["-tvf", archivePath], {
       encoding: "utf8",
     });
 

@@ -1,3 +1,4 @@
+import { systemTarCommand } from "@argos/backend-core/runtime/systemTar";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -168,7 +169,7 @@ describe("applySelfUpdate: web UI staging", () => {
     const archive = join(src, WEB_ASSET);
     try {
       writeFileSync(join(src, "index.html"), content);
-      const tar = Bun.spawnSync(["tar", "-czf", archive, "-C", src, "index.html"]);
+      const tar = Bun.spawnSync([systemTarCommand(), "-czf", archive, "-C", src, "index.html"]);
       if (tar.exitCode !== 0) throw new Error(`tar failed: ${tar.stderr.toString()}`);
       return readFileSync(archive);
     } finally {
