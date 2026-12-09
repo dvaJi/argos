@@ -43,7 +43,10 @@ export type ToolCall = {
   category: ToolCategory;
   /** The most telling argument (command, path, query), if any. */
   detail: string;
+  /** Ended in an error or a denied permission. */
   failed: boolean;
+  /** Still running (the stream hasn't reported a result yet). */
+  running: boolean;
 };
 
 export type MessagePart =
@@ -101,7 +104,8 @@ export function blocksToParts(blocks: Array<ServerBlock>, streaming: boolean): A
             name,
             category: toolCategory(name),
             detail: summarizeParams(block.tool_call?.params),
-            failed: block.status === "error",
+            failed: block.status === "error" || block.status === "denied",
+            running: block.status === "loading",
           },
         ],
       });
@@ -189,6 +193,38 @@ export function toolSummary(tools: Array<ToolCall>): string {
   });
   const line = phrases.join(", ");
   return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
+/**
+ * React keys for an assistant message's parts that survive the stream reshaping them.
+ * Parts only ever append, except the transient "Thinking…" line, so the n-th part of a
+ * kind stays the n-th of that kind; tool groups keep their first call's id. Index keys
+ * would shift every later part when Thinking disappears and replay their arrival.
+ */
+export function partKeys(parts: ReadonlyArray<MessagePart>): Array<string> {
+  const seen = new Map<MessagePart["kind"], number>();
+  return parts.map((part) => {
+    if (part.kind === "tools" && part.tools[0]?.id) {
+      return `tools:${part.tools[0].id}`;
+    }
+    if (part.kind === "interaction") {
+      return `interaction:${part.interaction.toolCallId}`;
+    }
+    const nth = seen.get(part.kind) ?? 0;
+    seen.set(part.kind, nth + 1);
+    return `${part.kind}#${nth}`;
+  });
+}
+
+/** The call a running group is busy with, for the live detail under its summary. */
+export function runningTool(tools: ReadonlyArray<ToolCall>): ToolCall | undefined {
+  // A loop, not findLast: older Hermes builds lack ES2023 array methods.
+  for (let index = tools.length - 1; index >= 0; index--) {
+    if (tools[index].running) {
+      return tools[index];
+    }
+  }
+  return undefined;
 }
 
 /** The most telling argument of a tool call: a path, command, URL or query. */
