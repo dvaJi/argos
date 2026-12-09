@@ -68,6 +68,9 @@ export const sidepanelStore = new Store({
   // full-workspace diff until a real selection exists (auto first-file or user click).
   diffsSelectedPath: null as string | null,
   diffsSelectionReady: false,
+  // Whether the Diffs tab's file list is visible. Opening a diff from a chat
+  // card hides it (the card already is the file list); the tab can toggle it back.
+  diffsFileListVisible: true,
 });
 
 const getNormalizedWidth = () => {
@@ -174,8 +177,17 @@ export const openBrowser = () => {
   sidepanelStore.setState((prev) => ({ ...prev, open: true, activeTab: "browser" }));
 };
 
-export const openDiffs = () => {
-  sidepanelStore.setState((prev) => ({ ...prev, open: true, activeTab: "diffs" }));
+export const openDiffs = (options?: { fileListVisible?: boolean }) => {
+  sidepanelStore.setState((prev) => ({
+    ...prev,
+    open: true,
+    activeTab: "diffs",
+    diffsFileListVisible: options?.fileListVisible ?? prev.diffsFileListVisible,
+  }));
+};
+
+export const toggleDiffsFileList = () => {
+  sidepanelStore.setState((prev) => ({ ...prev, diffsFileListVisible: !prev.diffsFileListVisible }));
 };
 
 const openTerminal = () => {

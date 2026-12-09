@@ -289,10 +289,11 @@ export const MessageBlockFileChanges = function MessageBlockFileChanges({
   const [expanded, setExpanded] = useState(() => shouldAutoExpand(files));
   const [allDirectoriesExpanded, setAllDirectoriesExpanded] = useState(true);
   const handleOpenDiff = (path?: string) => {
-    // The Diffs tab reads a workspace-relative path from the store; a full
-    // null selection means "All changes".
+    // Workspace-relative path (the Diffs tab resolves it against the workspace);
+    // null means "All changes". The card already lists the files, so the tab's
+    // own file list starts hidden (toggleable there).
     setDiffsSelection(path ?? null);
-    openDiffs();
+    openDiffs({ fileListVisible: false });
   };
   const handleToggleAllDirectories = () => {
     setAllDirectoriesExpanded((prev) => !prev);

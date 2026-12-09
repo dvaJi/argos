@@ -293,7 +293,11 @@ export function ChatSidePanel({ sessionId, workspacePath }: ChatSidePanelProps) 
             <ChatSidePanelTabBar
               activeTab={sidepanelStore.activeTab}
               onOpenWorkspace={() => sidepanelStore.openWorkspace(sessionId)}
-              onOpenDiffs={() => sidepanelStore.openDiffs()}
+              // Switching to Diffs via the tab bar always shows the file list
+              // (a chat card may have hidden it); re-clicking the active tab is a no-op.
+              onOpenDiffs={() =>
+                sidepanelStore.openDiffs(sidepanelStore.activeTab === "diffs" ? undefined : { fileListVisible: true })
+              }
               onOpenBrowser={() => sidepanelStore.openBrowser()}
               onOpenTerminal={() => sidepanelStore.openTerminal()}
             />
