@@ -90,6 +90,13 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   private pendingPermissions = new Map<string, PendingAcpPermission>();
   private pendingElicitations = new Map<string, PendingAcpElicitation>();
   private sessionCursors = new Map<string, Array<AcpCursorEntry>>();
+  /**
+   * Agent-side anchor ids (message / tool-call ids) seen during each turn,
+   * in arrival order, keyed by conversation then Argos assistant message id.
+   * Lets a per-message fork resolve the cursor at the end of that turn. In
+   * memory only, like `sessionCursors`: both vanish on restart together.
+   */
+  private readonly turnAnchors = new Map<string, Map<string, Array<string>>>();
   private readonly contentMapper = new AcpContentMapper();
   private readonly turnUserMessageIds = new Map<string, string>();
   /** Invoked after a turn completes successfully (used to drain pending inputs). */
@@ -491,6 +498,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
    */
   private forgetSessionCursors(runtime: AcpRuntime, conversationId: string): void {
     this.sessionCursors.delete(conversationId);
+    this.turnAnchors.delete(conversationId);
     const agentSessionId = runtime.sessionManager.getSession(conversationId)?.sessionId;
     if (agentSessionId) {
       this.contentMapper.forgetSession(agentSessionId);
@@ -625,6 +633,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
           break;
         }
 
+        this.recordTurnAnchor(sessionId, assistantMessageId, notification);
         const mapped = this.contentMapper.map(notification);
         if (mapped.promptSuggestions !== undefined) {
           // Empty array is a valid update: it withdraws the current suggestions.
@@ -1190,6 +1199,131 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     if (!session) {
       throw new Error(`Session not found: ${conversationId}`);
     }
+    const { agentId, acpSessionId, workdir } = await this.requestAgentFork(conversationId, cursorId);
+    const forked = await this.sessionRepository.createForkedAcpSession({
+      agentId,
+      projectDir: workdir,
+      title: `Fork: ${session.title}`,
+      sourceSessionId: conversationId,
+    });
+    const runtime = await this.getRuntime();
+    await runtime.sessionPersistence.saveSessionData(forked.id, agentId, acpSessionId, workdir, "idle", {
+      forkedFrom: conversationId,
+      forkedCursorId: cursorId ?? null,
+    });
+    return forked;
+  }
+
+  /**
+   * Per-message fork that keeps agent context: resolves the forkable cursor
+   * at the end of the turn that produced `targetMessageId`, forks the agent
+   * session there, and copies the Argos transcript up to that message into
+   * the new conversation (same shape as a plain copy-fork). Returns null when
+   * no agent-side fork is possible — no announced cursor for that turn, no
+   * bound process, or `session/fork` failed — so the caller can fall back to
+   * a transcript-only copy.
+   */
+  async forkAcpSessionAtMessage(
+    conversationId: string,
+    targetMessageId: string,
+    newTitle?: string,
+  ): Promise<SessionWithState | null> {
+    const cursorId = this.resolveTurnCursor(conversationId, targetMessageId);
+    if (!cursorId) {
+      return null;
+    }
+    let agentFork: { agentId: string; acpSessionId: string; workdir: string };
+    try {
+      agentFork = await this.requestAgentFork(conversationId, cursorId);
+    } catch (error) {
+      console.warn(`[ACP] agent-side fork failed for ${conversationId} at ${targetMessageId}; copying transcript only:`, error);
+      return null;
+    }
+    const forked = await this.sessionRepository.forkSession(conversationId, targetMessageId, newTitle);
+    const runtime = await this.getRuntime();
+    await runtime.sessionPersistence.saveSessionData(
+      forked.id,
+      agentFork.agentId,
+      agentFork.acpSessionId,
+      agentFork.workdir,
+      "idle",
+      { forkedFrom: conversationId, forkedCursorId: cursorId },
+    );
+    return forked;
+  }
+
+  /** Remember agent-side message / tool-call ids seen while streaming a turn. */
+  private recordTurnAnchor(conversationId: string, assistantMessageId: string, notification: unknown): void {
+    const update = (notification as { update?: Record<string, unknown> } | null)?.update;
+    if (!update) {
+      return;
+    }
+    let anchorId: unknown;
+    switch (update.sessionUpdate) {
+      // User-message ids are left out: a cursor there would fork before the
+      // reply the Argos copy keeps, so the agent and transcript would disagree.
+      case "agent_message_chunk":
+      case "agent_thought_chunk":
+        anchorId = update.messageId;
+        break;
+      case "tool_call":
+        anchorId = update.toolCallId;
+        break;
+      default:
+        return;
+    }
+    if (typeof anchorId !== "string" || !anchorId) {
+      return;
+    }
+    let byMessage = this.turnAnchors.get(conversationId);
+    if (!byMessage) {
+      byMessage = new Map();
+      this.turnAnchors.set(conversationId, byMessage);
+    }
+    const anchors = byMessage.get(assistantMessageId) ?? [];
+    if (anchors.at(-1) !== anchorId) {
+      // Move a repeated id to the end so the list stays in last-seen order.
+      const existing = anchors.indexOf(anchorId);
+      if (existing !== -1) {
+        anchors.splice(existing, 1);
+      }
+      anchors.push(anchorId);
+      byMessage.set(assistantMessageId, anchors);
+    }
+  }
+
+  /**
+   * Pick the forkable cursor closest to the end of the turn behind
+   * `assistantMessageId`: walk that turn's anchors from last to first and take
+   * the latest-announced cursor on it, skipping `before` positions (they would
+   * cut the anchor itself off the fork).
+   */
+  private resolveTurnCursor(conversationId: string, assistantMessageId: string): string | null {
+    const anchors = this.turnAnchors.get(conversationId)?.get(assistantMessageId);
+    const cursors = this.sessionCursors.get(conversationId);
+    if (!anchors?.length || !cursors?.length) {
+      return null;
+    }
+    for (let index = anchors.length - 1; index >= 0; index -= 1) {
+      const match = cursors.findLast(
+        (cursor) => cursor.forkable && cursor.anchorId === anchors[index] && cursor.position !== "before",
+      );
+      if (match) {
+        return match.cursorId;
+      }
+    }
+    return null;
+  }
+
+  /** Ask the bound agent to fork its session (at `cursorId` when given). */
+  private async requestAgentFork(
+    conversationId: string,
+    cursorId?: string,
+  ): Promise<{ agentId: string; acpSessionId: string; workdir: string }> {
+    const session = await this.sessionRepository.get(conversationId);
+    if (!session) {
+      throw new Error(`Session not found: ${conversationId}`);
+    }
     const agentId = session.modelId;
     const runtime = await this.getRuntime();
     const handle = runtime.processManager.getBoundProcess(conversationId);
@@ -1224,18 +1358,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       cwd: workdir,
       configOptions,
     })) as { sessionId: string };
-
-    const forked = await this.sessionRepository.createForkedAcpSession({
-      agentId,
-      projectDir: workdir,
-      title: `Fork: ${session.title}`,
-      sourceSessionId: conversationId,
-    });
-    await runtime.sessionPersistence.saveSessionData(forked.id, agentId, response.sessionId, workdir, "idle", {
-      forkedFrom: conversationId,
-      forkedCursorId: cursorId ?? null,
-    });
-    return forked;
+    return { agentId, acpSessionId: response.sessionId, workdir };
   }
 
   async getAcpSessionCommands(conversationId: string): Promise<

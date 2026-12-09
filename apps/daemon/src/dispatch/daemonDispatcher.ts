@@ -394,6 +394,7 @@ type DaemonAcpSessionExecutionPort = {
   resolveAgentPermission?(requestId: string, granted: boolean): Promise<void>;
   getAcpSessionCursors?(conversationId: string): Promise<unknown>;
   forkAcpSessionAtCursor?(conversationId: string, cursorId?: string): Promise<unknown>;
+  forkAcpSessionAtMessage?(conversationId: string, targetMessageId: string, newTitle?: string): Promise<unknown>;
   pushAcpSessionTitle?(conversationId: string, title: string): Promise<void>;
   archiveAcpSession?(conversationId: string, archived: boolean): Promise<void>;
   getAcpSessionStatus?(conversationId: string): Promise<string | null>;
@@ -3245,11 +3246,21 @@ export function createDaemonDispatcher(
 
     if (route === sessionsForkRoute.name) {
       const input = sessionsForkRoute.input.parse(rawInput);
-      const session = await (runtime as any).sessionRepository.forkSession(
+      // ACP sessions: fork the agent-side session too, so the fork keeps the
+      // agent's context. Null means no agent fork was possible; fall back to
+      // copying the transcript.
+      const agentFork = await acpSessionExecutionPort?.forkAcpSessionAtMessage?.(
         input.sourceSessionId,
         input.targetMessageId,
         input.newTitle,
       );
+      const session =
+        agentFork ??
+        (await (runtime as any).sessionRepository.forkSession(
+          input.sourceSessionId,
+          input.targetMessageId,
+          input.newTitle,
+        ));
       return sessionsForkRoute.output.parse({ session });
     }
 

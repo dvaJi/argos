@@ -70,6 +70,7 @@ export interface ProviderExecutionPort {
   resolveAgentPermission?(requestId: string, granted: boolean): Promise<void>;
   getAcpSessionCursors?(conversationId: string): Promise<unknown>;
   forkAcpSessionAtCursor?(conversationId: string, cursorId?: string): Promise<unknown>;
+  forkAcpSessionAtMessage?(conversationId: string, targetMessageId: string, newTitle?: string): Promise<unknown>;
   pushAcpSessionTitle?(conversationId: string, title: string): Promise<void>;
   archiveAcpSession?(conversationId: string, archived: boolean): Promise<void>;
   getAcpSessionStatus?(conversationId: string): Promise<string | null>;

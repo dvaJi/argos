@@ -90,6 +90,7 @@ type DaemonProviderExecutionPort = Required<
     | "resolveAgentPermission"
     | "getAcpSessionCursors"
     | "forkAcpSessionAtCursor"
+    | "forkAcpSessionAtMessage"
     | "pushAcpSessionTitle"
     | "archiveAcpSession"
     | "getAcpSessionStatus"
@@ -675,6 +676,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     },
     async forkAcpSessionAtCursor(conversationId, cursorId) {
       return acpProviderExecutionPort.forkAcpSessionAtCursor(conversationId, cursorId);
+    },
+    async forkAcpSessionAtMessage(conversationId, targetMessageId, newTitle) {
+      return acpProviderExecutionPort.forkAcpSessionAtMessage(conversationId, targetMessageId, newTitle);
     },
     async pushAcpSessionTitle(conversationId, title) {
       return acpProviderExecutionPort.pushAcpSessionTitle(conversationId, title);

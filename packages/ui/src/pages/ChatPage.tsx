@@ -23,7 +23,6 @@ import SessionRestrictedBadge from "#/components/chat/SessionRestrictedBadge";
 import PendingInputLane from "#/components/chat/PendingInputLane";
 import ChatStatusBar from "#/components/chat/ChatStatusBar";
 import ChatToolInteractionOverlay from "#/components/chat/ChatToolInteractionOverlay";
-import AcpCursorForkMenu from "#/components/chat/AcpCursorForkMenu";
 import McpTaskProgressIndicator from "#/components/chat/McpTaskProgressIndicator";
 import AcpSessionStatusChip from "#/components/chat/AcpSessionStatusChip";
 import TraceDialog from "#/components/trace/TraceDialog";
@@ -1819,7 +1818,6 @@ function ChatComposerDock(input: {
                   </div>
                 )}
                 <SettledBanner sessionId={sessionId} />
-                <AcpCursorForkMenu sessionId={sessionId} turnActive={isGenerating} />
                 {promptSuggestions.length > 0 && !isGenerating && (
                   <div className="mb-2 flex w-full flex-wrap gap-1.5" data-testid="prompt-suggestions">
                     {promptSuggestions.map((suggestion) => (
