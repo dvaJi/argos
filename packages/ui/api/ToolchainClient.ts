@@ -6,7 +6,7 @@ import {
   toolchainsRemoveSourceRoute,
   toolchainsSetSourceRoute,
 } from "@argos/shared-contracts/routes";
-import type { ArgosRouteInput } from "@argos/shared-contracts/routes";
+import type { ArgosRouteInput, InstallableToolchain, ToolchainName } from "@argos/shared-contracts/routes";
 import { getArgosBridge } from "./core";
 
 export function createToolchainClient(bridge: ArgosBridge = getArgosBridge()) {
@@ -18,15 +18,15 @@ export function createToolchainClient(bridge: ArgosBridge = getArgosBridge()) {
     return await bridge.invoke(toolchainsSetSourceRoute.name, input);
   }
 
-  async function removeSource(tool: "node" | "uv" | "ripgrep") {
+  async function removeSource(tool: ToolchainName) {
     return await bridge.invoke(toolchainsRemoveSourceRoute.name, { tool });
   }
 
-  async function install(tool: "node" | "uv") {
+  async function install(tool: InstallableToolchain) {
     return await bridge.invoke(toolchainsInstallRoute.name, { tool });
   }
 
-  async function cancelInstall(tool: "node" | "uv") {
+  async function cancelInstall(tool: InstallableToolchain) {
     return await bridge.invoke(toolchainsCancelInstallRoute.name, { tool });
   }
 

@@ -13,7 +13,16 @@ const EXE = (name: string): string => (process.platform === "win32" ? `${name}.e
 const TOOL_BINARIES: Record<ToolchainName, Array<string>> = {
   node: ["node"],
   uv: ["uv"],
+  python: ["python3", "python"],
+  bun: ["bun"],
+  git: ["git"],
   ripgrep: ["rg"],
+};
+
+/** Tools that may ship in the app's `runtime/` seed folder. */
+const SEEDED_TOOL_DIRS: Partial<Record<ToolchainName, string>> = {
+  uv: "uv",
+  ripgrep: "ripgrep",
 };
 
 /** Candidate roots for the app-shipped runtime seed. */
@@ -40,18 +49,17 @@ function findFileIn(dirs: Array<string>, relative: Array<string>): string | null
 
 /** Locate the bundled seed binary for a tool, or null. */
 function bundledToolPath(tool: ToolchainName, dataDir: string): string | null {
-  if (tool === "node") {
-    // Argos never bundles Node (the daemon itself is a Bun binary).
+  if (tool === "bun") {
+    // When the daemon runs under the Bun CLI (dev, or `bun daemon.js`), that
+    // Bun is the bundled one. A compiled daemon binary is not a usable `bun`.
+    return /^bun(\.exe)?$/i.test(path.basename(process.execPath)) ? process.execPath : null;
+  }
+  const seedDir = SEEDED_TOOL_DIRS[tool];
+  if (!seedDir) {
+    // Argos never bundles Node, Python or Git.
     return null;
   }
-  const dirByTool: Record<Exclude<ToolchainName, "node">, string> = {
-    uv: "uv",
-    ripgrep: "ripgrep",
-  };
-  const root = findFileIn(
-    bundledRoots(dataDir),
-    dirByTool[tool as Exclude<ToolchainName, "node">] ? [dirByTool[tool as Exclude<ToolchainName, "node">]] : [],
-  );
+  const root = findFileIn(bundledRoots(dataDir), [seedDir]);
   if (!root) {
     return null;
   }
@@ -78,10 +86,11 @@ function systemSearchDirs(env: NodeJS.ProcessEnv): Array<string> {
         path.join(home, "AppData", "Roaming", "nvm"),
         path.join(home, "scoop", "shims"),
         path.join(home, ".cargo", "bin"),
+        path.join(home, ".bun", "bin"),
       );
     }
     if (programFiles) {
-      dirs.push(path.join(programFiles, "nodejs"));
+      dirs.push(path.join(programFiles, "nodejs"), path.join(programFiles, "Git", "cmd"));
     }
     if (localAppData) {
       dirs.push(path.join(localAppData, "Programs", "uv"));
@@ -105,6 +114,11 @@ function systemSearchDirs(env: NodeJS.ProcessEnv): Array<string> {
 export function systemToolPath(tool: ToolchainName, env: NodeJS.ProcessEnv): string | null {
   const binaries = TOOL_BINARIES[tool].map((name) => EXE(name));
   for (const dir of expandVersionManagerDirs(systemSearchDirs(env))) {
+    // The Microsoft Store "App Execution Alias" python.exe is a stub that
+    // opens the Store instead of running Python; never treat it as installed.
+    if (tool === "python" && /[\\/]WindowsApps([\\/]|$)/i.test(dir)) {
+      continue;
+    }
     for (const binary of binaries) {
       const candidate = path.join(dir, binary);
       if (isFile(candidate)) {
@@ -177,16 +191,14 @@ export async function resolveDerivedToolchain(
 ): Promise<ResolvedToolchain> {
   const probe = opts.probeVersion ?? (async () => null);
 
-  if (tool === "node" || tool === "uv") {
-    if (opts.managedPath && existsSync(opts.managedPath)) {
-      return {
-        source: "managed",
-        explicit: false,
-        path: opts.managedPath,
-        version: await probe(opts.managedPath),
-        error: null,
-      };
-    }
+  if (opts.managedPath && existsSync(opts.managedPath)) {
+    return {
+      source: "managed",
+      explicit: false,
+      path: opts.managedPath,
+      version: await probe(opts.managedPath),
+      error: null,
+    };
   }
 
   const bundled = bundledToolPath(tool, opts.dataDir);

@@ -1,18 +1,19 @@
-import { existsSync } from "node:fs";
+import { copyFileSync, existsSync, linkSync, symlinkSync } from "node:fs";
 import fs from "node:fs";
 import path from "node:path";
-import type { ToolchainName, ToolchainStatus } from "@argos/shared-contracts/routes";
-import { NODE_PIN, UV_PIN, pinFor } from "./catalog";
-import { installToolchain, ToolchainInstallError } from "./install";
+import { INSTALLABLE_TOOLCHAINS, TOOLCHAIN_NAMES } from "@argos/shared-contracts/routes";
+import type { InstallableToolchain, ToolchainName, ToolchainStatus } from "@argos/shared-contracts/routes";
+import { archiveFor, pinFor } from "./catalog";
+import { findManagedPython, installPythonWithUv, installToolchain } from "./install";
 import { binDirFor, resolveDerivedToolchain } from "./locate";
 import { loadState, saveState } from "./state";
 import type { InstallProgress, ResolvedToolchain, ToolchainSourceEntry, ToolchainStateFile } from "./types";
 
 /**
- * One resolver for external runtimes. Consumers (ACP launch, MCP stdio) must
- * resolve node/uv/ripgrep only through this service. Explicit user choices
- * (custom path, explicit unconfigured) persist; derived sources are computed
- * on demand. See docs/features/managed-toolchains.
+ * One resolver for external runtimes. Consumers (ACP launch, MCP stdio, the
+ * daemon's own git calls) must resolve tools only through this service.
+ * Explicit user choices (custom path, explicit unconfigured) persist; derived
+ * sources are computed on demand. See docs/features/managed-toolchains.
  */
 
 export interface ToolchainServiceDeps {
@@ -22,11 +23,41 @@ export interface ToolchainServiceDeps {
   /** Injectable version probe for tests. */
   probeVersion?: (binaryPath: string) => Promise<string | null>;
   now?: () => number;
+  /**
+   * Keep this env's PATH prefixed with the resolved bin dirs, so code that
+   * spawns `git`/`node`/… by name (the daemon itself) uses the same tools.
+   * The daemon passes `process.env`; detection always uses the PATH captured
+   * at construction, so exported dirs never masquerade as "system" installs.
+   *
+   * Caveat: Bun's own `Bun.spawn`/`Bun.which` ignore runtime PATH edits
+   * unless given `env` explicitly. `node:child_process` and spawns that pass
+   * `{ ...process.env }` (git in workspace/project import, the pi worker)
+   * pick the exported PATH up.
+   */
+  exportPathTo?: NodeJS.ProcessEnv;
 }
 
-const DEFAULT_ENV: NodeJS.ProcessEnv = process.env;
-const MANAGED_TOOLS = ["node", "uv"] as const;
-type ManagedTool = (typeof MANAGED_TOOLS)[number];
+type ManagedTool = InstallableToolchain;
+
+/** Which toolchain serves a spawned command name. */
+const COMMAND_TOOL: Record<string, ToolchainName> = {
+  node: "node",
+  npm: "node",
+  npx: "node",
+  uv: "uv",
+  uvx: "uv",
+  python: "python",
+  python3: "python",
+  bun: "bun",
+  bunx: "bun",
+  git: "git",
+};
+
+const EXE = (name: string): string => (process.platform === "win32" ? `${name}.exe` : name);
+
+function pathKey(env: NodeJS.ProcessEnv): string {
+  return Object.keys(env).find((key) => key.toLowerCase() === "path") ?? "PATH";
+}
 
 export class ToolchainService {
   private readonly dataDir: string;
@@ -34,14 +65,22 @@ export class ToolchainService {
   private readonly fetchImpl: typeof fetch;
   private readonly probeVersionImpl: (binaryPath: string) => Promise<string | null>;
   private readonly now: () => number;
+  private readonly exportTarget: NodeJS.ProcessEnv | null;
+  private readonly basePath: string;
   private state: ToolchainStateFile | null = null;
   private versionCache = new Map<string, string | null>();
   private syncCache = new Map<ToolchainName, ResolvedToolchain>();
   private installJobs = new Map<ManagedTool, InstallProgress>();
+  private installErrors = new Map<ManagedTool, string>();
   private cancelFlags = new Map<ManagedTool, boolean>();
+
   constructor(deps: ToolchainServiceDeps) {
     this.dataDir = deps.dataDir;
-    this.env = deps.env ?? DEFAULT_ENV;
+    // Snapshot: exporting resolved dirs into process.env must not feed back
+    // into system detection.
+    this.env = deps.env ?? { ...process.env };
+    this.basePath = this.env[pathKey(this.env)] ?? "";
+    this.exportTarget = deps.exportPathTo ?? null;
     this.fetchImpl = deps.fetchImpl ?? fetch;
     this.probeVersionImpl =
       deps.probeVersion ??
@@ -84,18 +123,48 @@ export class ToolchainService {
     return version;
   }
 
-  private managedToolPath(tool: ManagedTool): string | null {
-    const pin = pinFor(tool);
-    const binary = tool === "node" ? "node" : "uv";
-    const candidate = path.join(
-      this.dataDir,
-      "toolchains",
-      "tools",
-      tool,
-      pin,
-      process.platform === "win32" ? `${binary}.exe` : tool === "node" ? path.join("bin", binary) : binary,
-    );
-    return existsSync(candidate) ? candidate : null;
+  private managedVersionDir(tool: ManagedTool): string {
+    return path.join(this.dataDir, "toolchains", "tools", tool, pinFor(tool));
+  }
+
+  private managedToolPath(tool: ToolchainName): string | null {
+    if (!(INSTALLABLE_TOOLCHAINS as ReadonlyArray<string>).includes(tool)) {
+      return null;
+    }
+    const root = this.managedVersionDir(tool as ManagedTool);
+    let candidate: string | null;
+    switch (tool) {
+      case "node":
+        candidate = path.join(root, process.platform === "win32" ? "node.exe" : path.join("bin", "node"));
+        break;
+      case "uv":
+        candidate = path.join(root, EXE("uv"));
+        break;
+      case "bun":
+        candidate = path.join(root, EXE("bun"));
+        break;
+      case "git":
+        // MinGit keeps the user-facing git in cmd/.
+        candidate = path.join(root, "cmd", "git.exe");
+        break;
+      case "python":
+        candidate = findManagedPython(root);
+        break;
+      default:
+        candidate = null;
+    }
+    return candidate && existsSync(candidate) ? candidate : null;
+  }
+
+  /** A managed install exists for this tool on this platform. */
+  isInstallable(tool: ToolchainName): tool is ManagedTool {
+    if (tool === "python") {
+      return true;
+    }
+    if (tool === "ripgrep") {
+      return false;
+    }
+    return archiveFor(tool) !== null;
   }
 
   async resolve(tool: ToolchainName): Promise<ResolvedToolchain> {
@@ -115,25 +184,22 @@ export class ToolchainService {
     } else if (entry?.source === "unconfigured") {
       resolved = { source: "unconfigured", explicit: true, path: null, version: null, error: null };
     } else {
-      resolved = await this.resolveDerived(tool);
+      resolved = await resolveDerivedToolchain(tool, {
+        dataDir: this.dataDir,
+        env: this.env,
+        managedPath: this.managedToolPath(tool),
+        probeVersion: (binaryPath) => this.probeVersion(binaryPath),
+      });
     }
 
     this.syncCache.set(tool, resolved);
+    this.exportPath();
     return resolved;
-  }
-
-  private async resolveDerived(tool: ToolchainName): Promise<ResolvedToolchain> {
-    return await resolveDerivedToolchain(tool, {
-      dataDir: this.dataDir,
-      env: this.env,
-      managedPath: tool === "node" || tool === "uv" ? this.managedToolPath(tool) : null,
-      probeVersion: (binaryPath) => this.probeVersion(binaryPath),
-    });
   }
 
   /** Warm the synchronous cache (call at daemon startup). */
   async warmup(): Promise<void> {
-    for (const tool of ["node", "uv", "ripgrep"] as Array<ToolchainName>) {
+    for (const tool of TOOLCHAIN_NAMES) {
       await this.resolve(tool);
     }
   }
@@ -144,10 +210,26 @@ export class ToolchainService {
     );
   }
 
+  /** Prefix the export target's PATH with the resolved bin dirs. */
+  private exportPath(): void {
+    if (!this.exportTarget) {
+      return;
+    }
+    // Only add dirs the original PATH lacks: moving an existing entry such as
+    // /usr/bin to the front would reorder lookups for every other command.
+    const normalize = (dir: string) => path.resolve(dir).toLowerCase();
+    const existing = new Set(this.basePath.split(path.delimiter).filter(Boolean).map(normalize));
+    const added = this.binDirsSync().filter((dir) => !existing.has(normalize(dir)));
+    const key = pathKey(this.exportTarget);
+    this.exportTarget[key] = [...added, this.basePath].filter(Boolean).join(path.delimiter);
+  }
+
   async status(tool: ToolchainName): Promise<ToolchainStatus> {
-    const install = this.installJobs.get(tool as ManagedTool) ?? null;
-    const installError = this.installErrors.get(tool as ManagedTool) ?? null;
+    const managed = tool as ManagedTool;
+    const install = this.installJobs.get(managed) ?? null;
+    const installError = this.installErrors.get(managed) ?? null;
     const resolved = await this.resolve(tool);
+    const installable = this.isInstallable(tool);
     return {
       tool,
       source: resolved.source,
@@ -155,13 +237,14 @@ export class ToolchainService {
       path: resolved.path,
       version: resolved.version,
       error: installError ?? resolved.error,
-      pin: tool === "node" ? NODE_PIN : tool === "uv" ? UV_PIN : null,
+      pin: installable ? pinFor(managed) : null,
       install,
+      installable,
     };
   }
 
   async list(): Promise<Array<ToolchainStatus>> {
-    return Promise.all((["node", "uv", "ripgrep"] as Array<ToolchainName>).map((tool) => this.status(tool)));
+    return Promise.all(TOOLCHAIN_NAMES.map((tool) => this.status(tool)));
   }
 
   async setSource(
@@ -200,12 +283,13 @@ export class ToolchainService {
     return this.status(tool);
   }
 
-  install(tool: "node" | "uv"): { started: boolean } {
-    if (this.installJobs.has(tool)) {
+  install(tool: ManagedTool): { started: boolean } {
+    if (this.installJobs.has(tool) || !this.isInstallable(tool)) {
       return { started: false };
     }
     const progress: InstallProgress = { phase: "downloading", tool, version: pinFor(tool), startedAt: this.now() };
     this.installJobs.set(tool, progress);
+    this.installErrors.delete(tool);
     this.cancelFlags.set(tool, false);
     void this.runInstall(tool);
     return { started: true };
@@ -218,34 +302,28 @@ export class ToolchainService {
         this.installJobs.set(tool, { ...job, phase });
       }
     };
+    const cancelled = () => this.cancelFlags.get(tool) === true;
     let succeeded = false;
     try {
-      await installToolchain(tool, {
-        dataDir: this.dataDir,
-        fetchImpl: this.fetchImpl,
-        cancelled: () => this.cancelFlags.get(tool) === true,
-        onPhase: (phase) => advance(phase),
-        extract: async (archivePath, destinationDir) => {
-          const proc = Bun.spawn(["tar", "-xf", archivePath, "-C", destinationDir], {
-            stdout: "pipe",
-            stderr: "pipe",
-          });
-          const exitCode = await proc.exited;
-          if (exitCode !== 0) {
-            const stderr = await new Response(proc.stderr).text();
-            throw new ToolchainInstallError(
-              `Archive extraction failed (tar exit ${exitCode}): ${stderr.slice(0, 400)}`,
-            );
-          }
-        },
-      });
+      if (tool === "python") {
+        const uv = await this.resolve("uv");
+        await installPythonWithUv({ dataDir: this.dataDir, uvPath: uv.path, cancelled, onPhase: advance });
+      } else {
+        await installToolchain(tool, {
+          dataDir: this.dataDir,
+          fetchImpl: this.fetchImpl,
+          cancelled,
+          onPhase: (phase) => advance(phase),
+          postExtract: tool === "bun" ? addBunxAlias : undefined,
+        });
+      }
       succeeded = true;
     } catch (error) {
       const job = this.installJobs.get(tool);
       if (job) {
         const message = error instanceof Error ? error.message : String(error);
         this.installJobs.set(tool, { ...job, phase: "idle" });
-        // Surface the failure on the next status poll via a synthetic error map.
+        // Surface the failure on the next status poll.
         this.installErrors.set(tool, message);
       }
     }
@@ -255,8 +333,7 @@ export class ToolchainService {
       this.versionCache.clear();
       await this.resolve(tool).catch(() => undefined);
     }
-    // The job record stays until the next `status()`/`install()` observes the
-    // terminal state; keep it for one poll so the UI sees completion.
+    // Keep the job record for one poll so the UI sees completion.
     setTimeout(() => {
       this.installJobs.delete(tool);
       this.installErrors.delete(tool);
@@ -264,9 +341,7 @@ export class ToolchainService {
     }, 2500);
   }
 
-  private installErrors = new Map<ManagedTool, string>();
-
-  cancelInstall(tool: "node" | "uv"): void {
+  cancelInstall(tool: ManagedTool): void {
     this.cancelFlags.set(tool, true);
   }
 
@@ -275,39 +350,11 @@ export class ToolchainService {
    * commands return unchanged so PATH lookup (and its error) still applies.
    */
   async resolveCommand(command: string, args: Array<string>): Promise<{ command: string; args: Array<string> }> {
-    if (command === "node" || command === "npm" || command === "npx") {
-      const node = await this.resolve("node");
-      if (!node.path) {
-        return { command, args };
-      }
-      if (command === "node") {
-        return { command: node.path, args };
-      }
-      const cliRelative = process.platform === "win32" ? "node_modules/npm/bin" : "../lib/node_modules/npm/bin";
-      const cli = path.join(binDirFor(node.path), cliRelative, command === "npx" ? "npx-cli.js" : "npm-cli.js");
-      if (!existsSync(cli)) {
-        return { command, args };
-      }
-      return { command: node.path, args: [cli, ...args] };
+    const tool = COMMAND_TOOL[command];
+    if (tool) {
+      await this.resolve(tool);
     }
-    if (command === "uv" || command === "uvx") {
-      const uv = await this.resolve("uv");
-      if (!uv.path) {
-        return { command, args };
-      }
-      if (command === "uv") {
-        return { command: uv.path, args };
-      }
-      const uvxName = process.platform === "win32" ? "uvx.exe" : "uvx";
-      const uvx = path.join(binDirFor(uv.path), uvxName);
-      if (existsSync(uvx)) {
-        return { command: uvx, args };
-      }
-      // `uvx pkg` is equivalent to `uv tool run pkg`; never pass uvx's
-      // arguments to bare `uv`.
-      return { command: uv.path, args: ["tool", "run", ...args] };
-    }
-    return { command, args };
+    return this.resolveCommandSync(command, args);
   }
 
   /**
@@ -316,57 +363,46 @@ export class ToolchainService {
    * at startup — cache misses resolve to the input unchanged.
    */
   resolveCommandSync(command: string, args: Array<string>): { command: string; args: Array<string> } {
-    if (command === "node" || command === "npm" || command === "npx") {
-      const node = this.cached("node");
-      if (!node.path) {
-        return { command, args };
-      }
-      if (command === "node") {
-        return { command: node.path, args };
-      }
-      const cliRelative = process.platform === "win32" ? "node_modules/npm/bin" : "../lib/node_modules/npm/bin";
-      const cli = path.join(binDirFor(node.path), cliRelative, command === "npx" ? "npx-cli.js" : "npm-cli.js");
-      if (!existsSync(cli)) {
-        return { command, args };
-      }
-      return { command: node.path, args: [cli, ...args] };
+    const tool = COMMAND_TOOL[command];
+    const resolved = tool ? this.cached(tool) : null;
+    if (!tool || !resolved?.path) {
+      return { command, args };
     }
-    if (command === "uv" || command === "uvx") {
-      const uv = this.cached("uv");
-      if (!uv.path) {
-        return { command, args };
+    const binDir = binDirFor(resolved.path);
+    switch (command) {
+      case "npm":
+      case "npx": {
+        const cliRelative = process.platform === "win32" ? "node_modules/npm/bin" : "../lib/node_modules/npm/bin";
+        const cli = path.join(binDir, cliRelative, command === "npx" ? "npx-cli.js" : "npm-cli.js");
+        return existsSync(cli) ? { command: resolved.path, args: [cli, ...args] } : { command, args };
       }
-      if (command === "uv") {
-        return { command: uv.path, args };
+      case "uvx": {
+        const uvx = path.join(binDir, EXE("uvx"));
+        // `uvx pkg` is `uv tool run pkg`; never pass uvx's arguments to bare `uv`.
+        return existsSync(uvx) ? { command: uvx, args } : { command: resolved.path, args: ["tool", "run", ...args] };
       }
-      const uvxName = process.platform === "win32" ? "uvx.exe" : "uvx";
-      const uvx = path.join(binDirFor(uv.path), uvxName);
-      if (existsSync(uvx)) {
-        return { command: uvx, args };
+      case "bunx": {
+        const bunx = path.join(binDir, EXE("bunx"));
+        // `bunx pkg` is `bun x pkg`.
+        return existsSync(bunx) ? { command: bunx, args } : { command: resolved.path, args: ["x", ...args] };
       }
-      // `uvx pkg` is equivalent to `uv tool run pkg`; never pass uvx's
-      // arguments to bare `uv`.
-      return { command: uv.path, args: ["tool", "run", ...args] };
+      default:
+        return { command: resolved.path, args };
     }
-    return { command, args };
   }
 
   /** Bin dirs that should be prepended to PATH for spawned consumers. */
   async binDirs(): Promise<Array<string>> {
-    const dirs: Array<string> = [];
-    for (const tool of ["node", "uv", "ripgrep"] as Array<ToolchainName>) {
-      const resolved = await this.resolve(tool);
-      if (resolved.path) {
-        dirs.push(binDirFor(resolved.path));
-      }
+    for (const tool of TOOLCHAIN_NAMES) {
+      await this.resolve(tool);
     }
-    return [...new Set(dirs)];
+    return this.binDirsSync();
   }
 
   /** Synchronous `binDirs` backed by the warm cache. */
   binDirsSync(): Array<string> {
     const dirs: Array<string> = [];
-    for (const tool of ["node", "uv", "ripgrep"] as Array<ToolchainName>) {
+    for (const tool of TOOLCHAIN_NAMES) {
       const resolved = this.cached(tool);
       if (resolved.path) {
         dirs.push(binDirFor(resolved.path));
@@ -379,5 +415,31 @@ export class ToolchainService {
   binDirForToolSync(tool: ToolchainName): string | null {
     const resolved = this.cached(tool);
     return resolved.path ? binDirFor(resolved.path) : null;
+  }
+}
+
+/**
+ * Bun archives ship only `bun`; `bunx` is the same binary invoked by that
+ * name. Add the alias next to it so agents that run `bunx` directly work:
+ * a symlink on POSIX, a hard link (falling back to a copy) on Windows.
+ */
+function addBunxAlias(stagedDir: string): void {
+  const bun = path.join(stagedDir, EXE("bun"));
+  const bunx = path.join(stagedDir, EXE("bunx"));
+  if (!existsSync(bun) || existsSync(bunx)) {
+    return;
+  }
+  try {
+    if (process.platform === "win32") {
+      linkSync(bun, bunx);
+    } else {
+      symlinkSync("bun", bunx);
+    }
+  } catch {
+    try {
+      copyFileSync(bun, bunx);
+    } catch (error) {
+      console.warn("[toolchains] could not add a bunx alias; `bunx` will run as `bun x`:", error);
+    }
   }
 }
