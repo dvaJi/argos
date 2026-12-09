@@ -17,7 +17,7 @@ import { createDiagnosticsClient } from "#api/DiagnosticsClient";
 import { openRuntimeExternal } from "#api/runtime";
 import { isBrowserMode } from "#api/runtimeKind";
 import { useToast } from "#/components/use-toast";
-import { closeIssueReport, useIssueReportState } from "#/stores/ui/issueReport";
+import { closeIssueReport, startAgentTriageLazy, useIssueReportState } from "#/stores/ui/issueReport";
 import type { IssueReportTarget } from "#/stores/ui/issueReport";
 import {
   DEFAULT_SELECTION,
@@ -158,6 +158,19 @@ export function IssueReportBody({
     });
   };
 
+  const [startingTriage, setStartingTriage] = useState(false);
+  const handleTriage = () => {
+    setStartingTriage(true);
+    startAgentTriageLazy({ ...target, description }).catch((error: unknown) => {
+      setStartingTriage(false);
+      toast({
+        title: "Could not start triage",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
+      });
+    });
+  };
+
   return (
     <>
       <DialogHeader>
@@ -233,6 +246,20 @@ export function IssueReportBody({
       </div>
 
       <DialogFooter>
+        <Button
+          variant="ghost"
+          className="sm:mr-auto"
+          // Triage needs a daemon that can write the triage folder; old daemons fail the report call too.
+          disabled={!report || Boolean(loadError) || startingTriage}
+          title="Open a chat where an agent investigates this on the machine it happened, then helps file the issue"
+          onClick={handleTriage}
+        >
+          <Icon
+            icon={startingTriage ? "lucide:loader-circle" : "lucide:stethoscope"}
+            className={startingTriage ? "size-3.5 animate-spin" : "size-3.5"}
+          />
+          Triage with an agent
+        </Button>
         <Button variant="outline" disabled={!report} onClick={() => void handleCopy()}>
           <Icon icon="lucide:copy" className="size-3.5" />
           Copy report

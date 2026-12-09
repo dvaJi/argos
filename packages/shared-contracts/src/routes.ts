@@ -24,6 +24,7 @@ import {
   daemonApplyUpdateRoute,
   daemonCollectIssueReportRoute,
   daemonGetUpdateStatusRoute,
+  daemonPrepareTriageRoute,
 } from "./routes/daemon.routes";
 import {
   databaseSecurityDiagnoseSchemaRoute,
@@ -563,6 +564,7 @@ export const ARGOS_ROUTE_CATALOG = {
   [daemonGetUpdateStatusRoute.name]: daemonGetUpdateStatusRoute,
   [daemonApplyUpdateRoute.name]: daemonApplyUpdateRoute,
   [daemonCollectIssueReportRoute.name]: daemonCollectIssueReportRoute,
+  [daemonPrepareTriageRoute.name]: daemonPrepareTriageRoute,
   [windowGetCurrentStateRoute.name]: windowGetCurrentStateRoute,
   [windowMinimizeCurrentRoute.name]: windowMinimizeCurrentRoute,
   [windowToggleMaximizeCurrentRoute.name]: windowToggleMaximizeCurrentRoute,

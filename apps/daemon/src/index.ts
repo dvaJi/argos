@@ -22,6 +22,7 @@ import { runPairCommand } from "./pairCommand";
 import { SessionAuthRepository } from "./host/session-auth-repository";
 import { BunPathResolver } from "./host/bun-paths";
 import { installLogCapture } from "./diagnostics/logCapture";
+import { configureTriage } from "./diagnostics/triage";
 import { DaemonConfigPresenter } from "./host/daemonConfigPresenter";
 import { DaemonArgosAgentRuntime } from "./host/daemonArgosAgentRuntime";
 import { BunEventPublisher } from "./host/bun-event-publisher";
@@ -432,6 +433,12 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   const paths = new BunPathResolver(options?.dataDir);
   ensureDirectories(paths);
   const environmentId = loadOrCreateEnvironmentId(paths.getDataDir());
+  configureTriage({
+    dataDir: paths.getDataDir(),
+    configDir: paths.getConfigDir(),
+    logsDir: paths.getLogsDir(),
+    databasePath: paths.getDatabasePath(),
+  });
 
   logger.info("[daemon] Initializing database...");
   const db = await initializeDatabase(paths.getDatabasePath());

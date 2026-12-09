@@ -29,3 +29,12 @@ export function closeIssueReport(): void {
 export function useIssueReportState(): IssueReportState {
   return useSelector(issueReportStore);
 }
+
+/**
+ * Start agent triage for a target. Loaded on demand: triage pulls in the
+ * session store, which the report dialog otherwise doesn't need.
+ */
+export async function startAgentTriageLazy(target: IssueReportTarget & { description?: string }): Promise<void> {
+  const { startAgentTriage } = await import("./triage");
+  await startAgentTriage(target);
+}

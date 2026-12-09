@@ -1,5 +1,5 @@
 import type { ArgosBridge } from "@argos/shared-contracts/bridge";
-import { daemonCollectIssueReportRoute } from "@argos/shared-contracts/routes";
+import { daemonCollectIssueReportRoute, daemonPrepareTriageRoute } from "@argos/shared-contracts/routes";
 import type { IssueReport } from "@argos/shared-contracts/routes";
 import { getArgosBridge } from "./core";
 
@@ -10,5 +10,14 @@ export function createDiagnosticsClient(bridge: ArgosBridge = getArgosBridge()) 
     return result.report;
   }
 
-  return { collectIssueReport };
+  /** Writes a triage folder on the daemon's machine; returns it and the message to start the agent chat with. */
+  async function prepareTriage(input: {
+    sessionId?: string;
+    messageId?: string;
+    description?: string;
+  }): Promise<{ dir: string; seedMessage: string }> {
+    return bridge.invoke(daemonPrepareTriageRoute.name, input);
+  }
+
+  return { collectIssueReport, prepareTriage };
 }

@@ -52,6 +52,7 @@ import {
 } from "../project/projectImport";
 import { scanLocalUsage } from "../host/localUsageScanner";
 import { collectIssueReport } from "../diagnostics/issueReport";
+import { prepareTriageSession } from "../diagnostics/triage";
 import type { IssueReportSessionPort } from "../diagnostics/issueReport";
 import { readUsageLimits } from "../host/localUsageLimits";
 import type {
@@ -77,6 +78,7 @@ import {
   connectionDescribeEnvironmentRoute,
   daemonGetUpdateStatusRoute,
   daemonCollectIssueReportRoute,
+  daemonPrepareTriageRoute,
   daemonApplyUpdateRoute,
   ARGOS_CAPABILITIES,
   settingsListSystemFontsRoute,
@@ -1162,6 +1164,12 @@ export function createDaemonDispatcher(
       const input = daemonCollectIssueReportRoute.input.parse(rawInput);
       const report = await collectIssueReport(input, unsafeCoerce<IssueReportSessionPort>(sessionRepository));
       return daemonCollectIssueReportRoute.output.parse({ report });
+    }
+
+    if (route === daemonPrepareTriageRoute.name) {
+      const input = daemonPrepareTriageRoute.input.parse(rawInput);
+      const result = await prepareTriageSession(input, unsafeCoerce<IssueReportSessionPort>(sessionRepository));
+      return daemonPrepareTriageRoute.output.parse(result);
     }
 
     if (route === daemonApplyUpdateRoute.name) {

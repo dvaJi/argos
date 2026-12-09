@@ -48,7 +48,11 @@ import {
 import { sessionStore, createSession, selectSession, sendMessage, fetchSessions } from "#/stores/ui/session";
 import { agentStore, selectedAgent as getSelectedAgent, inferAgentType } from "#/stores/ui/agent";
 import { modelStore, initialize, getChatSelectableModelGroups } from "#/stores/modelStore";
-import { draftStore, toGenerationSettings as getToGenerationSettings } from "#/stores/ui/draft";
+import {
+  draftStore,
+  takeNewThreadComposerSeed,
+  toGenerationSettings as getToGenerationSettings,
+} from "#/stores/ui/draft";
 import { resumeThreadOnSend } from "#/stores/ui/threadSidebar";
 import { createConfigClient } from "#api/ConfigClient";
 import { createFileClient } from "#api/FileClient";
@@ -1307,7 +1311,18 @@ function NewThreadPage() {
   const connectionState = useRuntimeConnectionState();
   const activeMachine = useWorkspaceStore().activeWorkspace;
   const isDaemonConnected = connectionState.connected;
-  const [message, setMessage] = useState("");
+  // Pure initializer: the seed is cleared in the effect below, not here.
+  const [message, setMessage] = useState(() => draftStore.state.pendingComposerSeed ?? "");
+  // Clear the seed this page started with, and take any that arrives while it is open (e.g. agent triage).
+  useEffect(() => {
+    takeNewThreadComposerSeed();
+    const subscription = draftStore.subscribe(() => {
+      if (draftStore.state.pendingComposerSeed !== null) {
+        setMessage(takeNewThreadComposerSeed() ?? "");
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
   const [attachedFiles, setAttachedFiles] = useState<Array<MessageFile>>([]);
   const pendingSkillsRef = useRef<Array<string>>([]);
   const firstChatGuideHostRef = useRef<HTMLDivElement>(null);

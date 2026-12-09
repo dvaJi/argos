@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This form is usually prefilled by Argos (error block → **Report issue**, or <kbd>Ctrl/Cmd+K</kbd> → **Report an issue**).
+        This form is usually prefilled by Argos (error block → **Report issue**, or <kbd>Ctrl/Cmd+K</kbd> → **Report an issue**), or filed by an agent after **Triage with an agent**.
         The app removes API keys, tokens, home paths and private hosts, but please check the text before submitting.
         If the app said some sections were too long for the link, paste the copied report below.
 
@@ -18,6 +18,12 @@ body:
       description: What you were doing and what you expected instead.
     validations:
       required: true
+
+  - type: textarea
+    id: diagnosis
+    attributes:
+      label: Diagnosis
+      description: Optional. What an investigation (yours or an agent's triage) found, and how confident it is.
 
   - type: textarea
     id: error

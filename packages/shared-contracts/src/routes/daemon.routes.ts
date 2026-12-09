@@ -100,3 +100,24 @@ export const daemonCollectIssueReportRoute = defineRouteContract({
     .default({}),
   output: zod.object({ report: IssueReportSchema }),
 });
+
+/**
+ * Writes a triage folder (playbook, context, redacted log copy) on the
+ * daemon's machine and returns the message to start an agent chat with.
+ */
+export const daemonPrepareTriageRoute = defineRouteContract({
+  name: "daemon.prepareTriage",
+  input: zod
+    .object({
+      sessionId: zod.string().optional(),
+      messageId: zod.string().optional(),
+      /** What the user said happened; goes into the seed message. */
+      description: zod.string().optional(),
+    })
+    .default({}),
+  output: zod.object({
+    /** Absolute path on the daemon's machine; used as the chat's project folder. */
+    dir: zod.string(),
+    seedMessage: zod.string(),
+  }),
+});
