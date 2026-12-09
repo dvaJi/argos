@@ -34,6 +34,7 @@ import {
   type PluginToolCatalogTool,
 } from "@argos/backend-core";
 import { ServerManager } from "./serverManager";
+import { declaresDestructive, permissionTypeForTool } from "./toolPermissions";
 import { McpClient } from "./mcpClient";
 import { jsonrepair } from "jsonrepair";
 
@@ -486,63 +487,16 @@ export class ToolManager {
 
   private rememberToolHints(serverName: string, toolName: string, annotations: Tool["annotations"]): void {
     const key = `${serverName}::${toolName}`;
-    if (annotations?.destructiveHint === true && annotations.readOnlyHint !== true) {
+    if (declaresDestructive(annotations)) {
       this.destructiveTools.add(key);
     } else {
       this.destructiveTools.delete(key);
     }
   }
 
-  // New method to determine permission type
   private determinePermissionType(toolName: string, serverName?: string): "read" | "write" | "all" {
-    // Annotations are untrusted hints, so they may only make a tool stricter:
-    // a tool the server marks destructive never passes as a "read" by name.
-    if (serverName && this.destructiveTools.has(`${serverName}::${toolName}`)) {
-      return "write";
-    }
-    const lowerToolName = toolName.toLowerCase();
-
-    // Read operations
-    if (
-      lowerToolName.includes("read") ||
-      lowerToolName.includes("list") ||
-      lowerToolName.includes("get") ||
-      lowerToolName.includes("show") ||
-      lowerToolName.includes("view") ||
-      lowerToolName.includes("fetch") ||
-      lowerToolName.includes("search") ||
-      lowerToolName.includes("find") ||
-      lowerToolName.includes("query") ||
-      lowerToolName.includes("tree")
-    ) {
-      return "read";
-    }
-
-    // Write operations
-    if (
-      lowerToolName.includes("write") ||
-      lowerToolName.includes("create") ||
-      lowerToolName.includes("update") ||
-      lowerToolName.includes("delete") ||
-      lowerToolName.includes("modify") ||
-      lowerToolName.includes("edit") ||
-      lowerToolName.includes("remove") ||
-      lowerToolName.includes("add") ||
-      lowerToolName.includes("insert") ||
-      lowerToolName.includes("save") ||
-      lowerToolName.includes("execute") ||
-      lowerToolName.includes("run") ||
-      lowerToolName.includes("call") ||
-      lowerToolName.includes("move") ||
-      lowerToolName.includes("copy") ||
-      lowerToolName.includes("mkdir") ||
-      lowerToolName.includes("rmdir")
-    ) {
-      return "write";
-    }
-
-    // Default to write for safety (unknown operations require higher permissions)
-    return "write";
+    const destructive = Boolean(serverName && this.destructiveTools.has(`${serverName}::${toolName}`));
+    return permissionTypeForTool(toolName, destructive);
   }
 
   private async resolveAcpSessionContext(conversationId?: string): Promise<{

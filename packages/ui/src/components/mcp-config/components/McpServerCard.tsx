@@ -182,9 +182,9 @@ const McpServerCard: FC<McpServerCardProps> = ({
         </p>
 
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-1.5">
-            <div className={["w-2 h-2 rounded-full", statusConfig.dot].join(" ")} />
-            <span className={["text-xs", statusConfig.color].join(" ")}>{statusConfig.text}</span>
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <div className={["w-2 h-2 shrink-0 rounded-full", statusConfig.dot].join(" ")} />
+            <span className={["shrink-0 text-xs", statusConfig.color].join(" ")}>{statusConfig.text}</span>
             {server.isRunning && identity && (
               <ServerIdentity
                 identity={identity}
@@ -287,7 +287,7 @@ function ServerIdentity({
   instructions?: string;
 }) {
   const hasDetails = Boolean(websiteUrl || instructions);
-  const label = <span className="truncate text-xs text-muted-foreground">· {identity}</span>;
+  const label = <span className="min-w-0 truncate text-xs text-muted-foreground">· {identity}</span>;
   if (!hasDetails) {
     return label;
   }
@@ -301,7 +301,7 @@ function ServerIdentity({
         {websiteUrl && <p className="text-xs break-all">{websiteUrl}</p>}
         {instructions && (
           <>
-            <p className="text-xs font-medium">Instructions for the model</p>
+            <p className="text-xs font-medium">Server instructions</p>
             <p className="text-xs whitespace-pre-wrap line-clamp-[12]">{instructions}</p>
           </>
         )}

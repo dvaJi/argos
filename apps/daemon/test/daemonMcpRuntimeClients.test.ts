@@ -4,7 +4,7 @@ const runtimeMocks = {
   getRunningClients: vi.fn<() => Promise<any[]>>(),
 };
 
-const { summarizeMcpClient } = await import("../../../packages/mcp-runtime/src/runtime/mcpClientSummary");
+const { summarizeMcpClient } = await import("@argos/mcp-runtime/runtime/mcpClientSummary");
 
 mock.module("@argos/mcp-runtime", () => ({
   summarizeMcpClient,

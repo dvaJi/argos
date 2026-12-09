@@ -8,6 +8,7 @@ import {
   sniffImageType,
   summarizeMcpClient,
 } from "@argos/mcp-runtime";
+import { declaresDestructive, permissionTypeForTool } from "@argos/mcp-runtime/runtime/toolPermissions";
 import type { McpClient as McpRuntimeClient } from "@argos/mcp-runtime";
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 
@@ -168,5 +169,40 @@ describe("summarizeMcpClient", () => {
     expect(tool?.icon).toEqual({ default: pngDataUri });
     expect(Object.keys(tool?.function ?? {})).toEqual(["name", "description", "parameters"]);
     expect(summary.prompts?.[0]).toMatchObject({ title: "Review", icon: undefined });
+  });
+});
+
+describe("resolveMcpIcons deadline", () => {
+  test("does not hold up a listing on a slow icon host, but warms the cache", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const slowFetch = (async () => {
+      await gate;
+      return new Response(PNG);
+    }) as unknown as typeof fetch;
+    const icons = [{ src: "https://slow.example.com/icon.png" }];
+
+    expect(await resolveMcpIcons(icons, {}, { fetch: slowFetch, deadlineMs: 20 })).toBeUndefined();
+    release();
+    await Bun.sleep(5);
+    expect(await resolveMcpIcons(icons, {}, { fetch: slowFetch, deadlineMs: 20 })).toEqual({ default: pngDataUri });
+  });
+});
+
+describe("tool annotations and permissions", () => {
+  const permissionFor = (name: string, hints?: Parameters<typeof declaresDestructive>[0]) =>
+    permissionTypeForTool(name, declaresDestructive(hints));
+
+  test("a destructive hint makes a read-looking tool need write permission", () => {
+    expect(permissionFor("get_and_delete", { destructiveHint: true })).toBe("write");
+    expect(permissionFor("get_and_delete")).toBe("read");
+  });
+
+  test("hints never loosen: read-only keeps the name-based answer", () => {
+    expect(permissionFor("get_cached", { readOnlyHint: true, destructiveHint: true })).toBe("read");
+    expect(permissionFor("run_job", { readOnlyHint: true })).toBe("write");
+    expect(permissionFor("mystery", { destructiveHint: false })).toBe("write");
   });
 });

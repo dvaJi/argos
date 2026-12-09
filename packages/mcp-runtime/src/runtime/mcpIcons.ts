@@ -48,6 +48,7 @@ const MAX_CANDIDATES_PER_THEME = 3;
 const TARGET_ICON_SIZE = 32;
 const CACHE_LIMIT = 500;
 const FAILURE_TTL_MS = 10 * 60_000;
+const DEFAULT_DEADLINE_MS = 1500;
 
 type SniffedType = "image/png" | "image/jpeg" | "image/webp" | "image/svg+xml";
 
@@ -323,11 +324,35 @@ export function resolveMcpIconSource(src: string, policy: McpIconPolicy, deps: M
   return entry.value;
 }
 
-/** Resolve the best icon per theme; undefined when nothing usable was offered. */
+/**
+ * Resolve the best icon per theme; undefined when nothing usable was offered.
+ *
+ * Callers listing servers should not wait on slow icon hosts: past
+ * `deadlineMs` this returns what it has (usually nothing) while the fetches
+ * keep going and warm the cache for the next listing.
+ */
 export async function resolveMcpIcons(
   raw: unknown,
   policy: McpIconPolicy,
-  deps: McpIconDeps = {},
+  deps: McpIconDeps & { deadlineMs?: number } = {},
+): Promise<McpIconSet | undefined> {
+  const work = resolveMcpIconsNow(raw, policy, deps);
+  const deadlineMs = deps.deadlineMs ?? DEFAULT_DEADLINE_MS;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), deadlineMs);
+  });
+  try {
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function resolveMcpIconsNow(
+  raw: unknown,
+  policy: McpIconPolicy,
+  deps: McpIconDeps,
 ): Promise<McpIconSet | undefined> {
   const icons = parseMcpIcons(raw);
   if (icons.length === 0) {
