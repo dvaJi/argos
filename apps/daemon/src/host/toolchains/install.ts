@@ -1,8 +1,10 @@
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { unzipSync } from "fflate";
+import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { archiveFor, pinFor } from "./catalog";
+import type { ArchiveToolchain } from "./catalog";
 import type { ToolchainArchive } from "./types";
 
 /**
@@ -33,9 +35,11 @@ export interface InstallContext {
   archive?: ToolchainArchive;
   /** Phase progress callback (activating fires just before the rename). */
   onPhase?: (phase: "downloading" | "extracting" | "activating") => void;
+  /** Runs on the extracted staging tree before activation (e.g. add a `bunx` link). */
+  postExtract?: (stagedDir: string) => Promise<void> | void;
 }
 
-function ensureCancel(ctx: InstallContext, phase: string): void {
+function ensureCancel(ctx: { cancelled: () => boolean }, phase: string): void {
   if (ctx.cancelled()) {
     throw new ToolchainInstallError(`Install cancelled during ${phase}`, "cancelled");
   }
@@ -49,14 +53,47 @@ function classifyFsError(error: unknown): string {
   return "install_failed";
 }
 
+/**
+ * The archive extractor. On Windows always use the system bsdtar: a GNU tar
+ * earlier on PATH (Git Bash, MSYS2) reads `C:\…` as a remote `host:path`
+ * and cannot unpack zips at all.
+ */
+export function tarCommand(env: NodeJS.ProcessEnv = process.env): string {
+  if (process.platform !== "win32") {
+    return "tar";
+  }
+  const systemRoot = env.SystemRoot ?? env.SYSTEMROOT ?? String.raw`C:\Windows`;
+  const systemTar = path.join(systemRoot, "System32", "tar.exe");
+  return existsSync(systemTar) ? systemTar : "tar";
+}
+
 async function defaultExtract(archivePath: string, destinationDir: string): Promise<void> {
-  const proc = Bun.spawn(["tar", "-xf", archivePath, "-C", destinationDir], {
-    stdout: "pipe",
+  if (process.platform !== "win32" && archivePath.toLowerCase().endsWith(".zip")) {
+    const zip = unzipSync(await Bun.file(archivePath).bytes());
+    for (const [entry, content] of Object.entries(zip)) {
+      const output = path.resolve(destinationDir, entry.replaceAll("\\", "/"));
+      const relative = path.relative(destinationDir, output);
+      if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) || !relative) {
+        throw new ToolchainInstallError("Invalid ZIP entry path");
+      }
+      if (entry.endsWith("/")) {
+        mkdirSync(output, { recursive: true });
+      } else {
+        mkdirSync(path.dirname(output), { recursive: true });
+        await Bun.write(output, content);
+        if (path.basename(output) === "bun") {
+          chmodSync(output, 0o755);
+        }
+      }
+    }
+    return;
+  }
+  const proc = Bun.spawn([tarCommand(), "-xf", archivePath, "-C", destinationDir], {
+    stdout: "ignore",
     stderr: "pipe",
   });
-  const exitCode = await proc.exited;
+  const [exitCode, stderr] = await Promise.all([proc.exited, new Response(proc.stderr).text()]);
   if (exitCode !== 0) {
-    const stderr = await new Response(proc.stderr).text();
     throw new ToolchainInstallError(`Archive extraction failed (tar exit ${exitCode}): ${stderr.slice(0, 400)}`);
   }
 }
@@ -91,7 +128,7 @@ async function extractAndFlatten(
   }
 }
 
-export async function installToolchain(tool: "node" | "uv", ctx: InstallContext): Promise<void> {
+export async function installToolchain(tool: ArchiveToolchain, ctx: InstallContext): Promise<void> {
   const archive = ctx.archive ?? archiveFor(tool);
   if (!archive) {
     throw new ToolchainInstallError(`No managed archive is catalogued for ${tool} on this platform`, "no_archive");
@@ -159,6 +196,7 @@ export async function installToolchain(tool: "node" | "uv", ctx: InstallContext)
   }
   try {
     await extractAndFlatten(archivePath, stagingTarget, ctx.extract ?? defaultExtract);
+    await ctx.postExtract?.(stagingTarget);
     ensureCancel(ctx, "activating");
   } catch (error) {
     // A cancelled or failed extract must not leak a partial staging tree.
@@ -176,8 +214,21 @@ export async function installToolchain(tool: "node" | "uv", ctx: InstallContext)
     );
   }
 
-  // Activate atomically: rotate the previous tree, then rename staging in.
   ctx.onPhase?.("activating");
+  activateStagedTree(stagingTarget, versionDir);
+  // Archive the partial download no longer needed.
+  try {
+    rmSync(archivePath, { force: true });
+  } catch {
+    // best-effort
+  }
+}
+
+/**
+ * Activate atomically: rotate the previous tree to `.prev`, then rename the
+ * staged tree into place. Rolls the previous tree back if the rename fails.
+ */
+function activateStagedTree(stagingTarget: string, versionDir: string): void {
   if (existsSync(versionDir)) {
     const prevPath = `${versionDir}.prev`;
     if (existsSync(prevPath)) {
@@ -207,10 +258,97 @@ export async function installToolchain(tool: "node" | "uv", ctx: InstallContext)
       classifyFsError(error),
     );
   }
-  // Archive the partial download no longer needed.
+}
+
+export interface PythonInstallContext {
+  dataDir: string;
+  /** Resolved uv binary; Python is installed through it. */
+  uvPath: string | null;
+  cancelled: () => boolean;
+  onPhase?: (phase: "downloading" | "extracting" | "activating") => void;
+  /** Injectable uv runner (tests). Resolves to the exit code and stderr. */
+  runUv?: (uvPath: string, args: Array<string>, cancelled: () => boolean) => Promise<{ code: number; stderr: string }>;
+}
+
+async function defaultRunUv(
+  uvPath: string,
+  args: Array<string>,
+  cancelled: () => boolean,
+): Promise<{ code: number; stderr: string }> {
+  const proc = Bun.spawn([uvPath, ...args], { stdout: "pipe", stderr: "pipe" });
+  const poll = setInterval(() => {
+    if (cancelled()) {
+      proc.kill();
+    }
+  }, 250);
   try {
-    rmSync(archivePath, { force: true });
-  } catch {
-    // best-effort
+    const code = await proc.exited;
+    return { code, stderr: await new Response(proc.stderr).text() };
+  } finally {
+    clearInterval(poll);
   }
+}
+
+/**
+ * Install the pinned Python through uv (`uv python install`), which downloads
+ * a python-build-standalone build and verifies its hash. The install lands in
+ * a staging dir first and is activated with the same atomic rename as the
+ * archive installs.
+ */
+export async function installPythonWithUv(ctx: PythonInstallContext): Promise<void> {
+  if (!ctx.uvPath) {
+    throw new ToolchainInstallError("Python is installed through uv. Install or configure uv first.", "missing_uv");
+  }
+  const pin = pinFor("python");
+  const toolsDir = path.join(ctx.dataDir, "toolchains", "tools", "python");
+  const versionDir = path.join(toolsDir, pin);
+  const stagingTarget = `${versionDir}.incoming`;
+  mkdirSync(toolsDir, { recursive: true });
+  if (existsSync(stagingTarget)) {
+    rmSync(stagingTarget, { recursive: true, force: true });
+  }
+  ensureCancel(ctx, "download");
+  ctx.onPhase?.("downloading");
+  const run = ctx.runUv ?? defaultRunUv;
+  const { code, stderr } = await run(
+    ctx.uvPath,
+    ["python", "install", pin, "--install-dir", stagingTarget, "--no-bin"],
+    ctx.cancelled,
+  );
+  if (ctx.cancelled()) {
+    rmSync(stagingTarget, { recursive: true, force: true });
+    throw new ToolchainInstallError("Install cancelled during download", "cancelled");
+  }
+  if (code !== 0) {
+    rmSync(stagingTarget, { recursive: true, force: true });
+    throw new ToolchainInstallError(`uv python install failed (exit ${code}): ${stderr.trim().slice(-400)}`);
+  }
+  ctx.onPhase?.("activating");
+  activateStagedTree(stagingTarget, versionDir);
+}
+
+/**
+ * The interpreter inside a uv-managed Python tree: the full-version
+ * `cpython-<x.y.z>-…` dir (uv also adds a minor-version link, which a rename
+ * of the tree breaks, so links are skipped).
+ */
+export function findManagedPython(versionDir: string): string | null {
+  let entries: Array<string>;
+  try {
+    entries = readdirSync(versionDir);
+  } catch {
+    return null;
+  }
+  const installs = entries
+    .filter((entry) => /^(cpython|pypy)-\d+\.\d+\.\d+/i.test(entry))
+    .toSorted()
+    .toReversed();
+  for (const entry of installs) {
+    const root = path.join(versionDir, entry);
+    const candidate = process.platform === "win32" ? path.join(root, "python.exe") : path.join(root, "bin", "python3");
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
 }

@@ -64,6 +64,7 @@ export interface AcpSessionRecord extends AgentSessionState {
   connection: ClientConnection;
   detachHandlers: Array<() => void>;
   workdir: string;
+  projectDir?: string;
   configState?: AcpConfigState;
   promptCapabilities?: schema.PromptCapabilities;
   systemPromptSent?: boolean;
@@ -103,10 +104,18 @@ export class AcpSessionManager {
     agent: AcpAgentConfig,
     hooks: SessionHooks,
     workdir?: string | null,
+    requestedProjectDir = workdir,
   ): Promise<AcpSessionRecord> {
+    const dir = requestedProjectDir?.trim();
+    const projectDir = dir && this.sessionPersistence.isWorkdirUsable(dir) ? dir : undefined;
     const resolvedWorkdir = this.sessionPersistence.resolveWorkdir(workdir);
     const existing = this.sessionsByConversation.get(conversationId);
-    if (existing && existing.agentId === agent.id && existing.workdir === resolvedWorkdir) {
+    if (
+      existing &&
+      existing.agentId === agent.id &&
+      existing.workdir === resolvedWorkdir &&
+      existing.projectDir === projectDir
+    ) {
       // Reuse existing session, but update hooks for new conversation turn
       // Clean up old handlers
       existing.detachHandlers.forEach((dispose) => {
@@ -130,7 +139,7 @@ export class AcpSessionManager {
       return inflight;
     }
 
-    const createPromise = this.createSession(conversationId, agent, hooks, resolvedWorkdir);
+    const createPromise = this.createSession(conversationId, agent, hooks, resolvedWorkdir, projectDir);
     this.pendingSessions.set(conversationId, createPromise);
     try {
       const session = await createPromise;
@@ -206,6 +215,7 @@ export class AcpSessionManager {
     agent: AcpAgentConfig,
     hooks: SessionHooks,
     workdir: string,
+    projectDir?: string,
   ): Promise<AcpSessionRecord> {
     // Pass workdir to process manager so the process runs in the correct directory
     let handle: AcpProcessHandle;
@@ -220,15 +230,17 @@ export class AcpSessionManager {
     }
     this.processManager.bindProcess(agent.id, conversationId, workdir);
 
-    const session = await this.initializeSession(handle, conversationId, agent, workdir, hooks).catch(async (error) => {
-      const initError = error;
-      try {
-        await this.processManager.unbindProcess(agent.id, conversationId);
-      } catch (cleanupError) {
-        console.warn("[ACP] Failed to unbind process after session initialization error:", cleanupError);
-      }
-      throw initError;
-    });
+    const session = await this.initializeSession(handle, conversationId, agent, workdir, hooks, projectDir).catch(
+      async (error) => {
+        const initError = error;
+        try {
+          await this.processManager.unbindProcess(agent.id, conversationId);
+        } catch (cleanupError) {
+          console.warn("[ACP] Failed to unbind process after session initialization error:", cleanupError);
+        }
+        throw initError;
+      },
+    );
     const detachListeners = session.detachHandlers ?? this.attachSessionHooks(agent.id, session.sessionId, hooks);
 
     // Register session workdir for fs/terminal operations
@@ -293,6 +305,7 @@ export class AcpSessionManager {
       connection: handle.connection,
       detachHandlers: detachListeners,
       workdir,
+      projectDir,
       configState,
       availableModes,
       currentModeId,
@@ -343,6 +356,7 @@ export class AcpSessionManager {
     agent: AcpAgentConfig,
     workdir: string,
     hooks: SessionHooks,
+    projectDir?: string,
   ): Promise<{
     sessionId: string;
     configState: AcpConfigState;
@@ -352,7 +366,7 @@ export class AcpSessionManager {
     detachHandlers?: Array<() => void>;
   }> {
     try {
-      const mcpServers = await this.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities, handle);
+      const mcpServers = await this.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities, handle, projectDir);
 
       const persistedSession = await this.sessionPersistence.getSessionData(conversationId, agent.id);
       const persistedSessionId = persistedSession?.sessionId?.trim() || null;
@@ -671,6 +685,7 @@ export class AcpSessionManager {
     agentId: string,
     mcpCapabilities?: schema.McpCapabilities,
     handle?: AcpProcessHandle,
+    projectDir?: string | null,
   ): Promise<Array<schema.McpServer>> {
     try {
       const selections = await this.configPresenter.getAgentMcpSelections(agentId);
@@ -699,7 +714,7 @@ export class AcpSessionManager {
                 )
               : null;
           }
-          return convertMcpConfigToAcpFormat(name, cfg);
+          return convertMcpConfigToAcpFormat(name, cfg, { projectDir });
         })
         .filter((item): item is schema.McpServer => Boolean(item));
 

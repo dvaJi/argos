@@ -1,3 +1,4 @@
+import { PROJECT_DIR_PLACEHOLDER } from "@argos/shared/mcpProjectScope";
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { BuiltinKnowledgeConfig, MCPServerConfig } from "@argos/shared/presenter";
 import { compare } from "compare-versions";
@@ -249,6 +250,21 @@ const DEFAULT_MCP_SERVERS = {
     // First define built-in MCP servers
     ...DEFAULT_INMEMORY_SERVERS,
     // Then default third-party MCP servers
+    // Repomix packs a project into one AI-friendly file and lets the model read
+    // and grep it. `--sandbox` keeps it read-only, confined to the project, and
+    // stops it from loading the project's repomix.config.* (which is code).
+    // Off by default; needs Node >= 22 (the managed Node toolchain is 24).
+    repomix: {
+      command: "npx",
+      args: ["-y", "repomix@1.19.0", "--mcp", "--sandbox", PROJECT_DIR_PLACEHOLDER],
+      env: {},
+      descriptions: "Pack the current project into one AI-friendly file, then read or search it (read-only, sandboxed)",
+      icons: "📦",
+      // Every tool is read-only in sandbox mode; packing still asks (its name reads as a write).
+      autoApprove: ["read"],
+      disable: false,
+      type: "stdio" as MCPServerType,
+    },
     "nowledge-mem": {
       command: "",
       args: [],

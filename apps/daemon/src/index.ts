@@ -494,7 +494,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   // One resolver for external runtimes; consumers (ACP launch, MCP stdio)
   // must go through it. Warmed before dependent subsystems start so the sync
   // seams (MCP process rewriting) never fall back to PATH mid-startup.
-  const toolchainService = new ToolchainService({ dataDir: paths.getDataDir() });
+  const toolchainService = new ToolchainService({ dataDir: paths.getDataDir(), exportPathTo: process.env });
   const toolchainWarmup = toolchainService.warmup().catch((error) => {
     logger.warn("[daemon] toolchain warmup failed:", error);
   });

@@ -341,16 +341,24 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       version: 1,
     });
 
-    void this.runTurn(runtime, sessionId, agent, prompt, controller, requestId, assistantMessageId, workdir).finally(
-      () => {
-        const current = this.activeTurns.get(sessionId);
-        if (current && current.runId === requestId) {
-          this.activeTurns.delete(sessionId);
-          this.turnUserMessageIds.delete(sessionId);
-        }
-        doneResolve();
-      },
-    );
+    void this.runTurn(
+      runtime,
+      sessionId,
+      agent,
+      prompt,
+      controller,
+      requestId,
+      assistantMessageId,
+      workdir,
+      session.projectDir ?? null,
+    ).finally(() => {
+      const current = this.activeTurns.get(sessionId);
+      if (current && current.runId === requestId) {
+        this.activeTurns.delete(sessionId);
+        this.turnUserMessageIds.delete(sessionId);
+      }
+      doneResolve();
+    });
 
     await this.sessionRepository.setSessionStatus?.(sessionId, "generating");
     this.eventPublisher.publish(sessionsStatusChangedEvent.name, {
@@ -446,6 +454,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
           onElicitation: async () => ({ action: "decline" }),
         },
         normalizedWorkdir,
+        persistedWorkdir,
       );
     } catch (error) {
       if (isAuthRequiredError(error)) {
@@ -615,6 +624,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     requestId: string,
     assistantMessageId: string,
     workdir?: string,
+    projectDir?: string | null,
   ): Promise<void> {
     const blocks: Array<Record<string, unknown>> = [];
     let planRevision = 0;
@@ -631,6 +641,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
         agent: agent as never,
         prompt,
         workdir,
+        projectDir,
         onPermission: (params) => this.handlePermissionRequest(sessionId, assistantMessageId, requestId, params),
         onElicitation: (params) => this.handleElicitationRequest(sessionId, assistantMessageId, requestId, params),
         onElicitationComplete: (elicitationId) => void this.notifyAcpElicitationComplete(elicitationId, sessionId),

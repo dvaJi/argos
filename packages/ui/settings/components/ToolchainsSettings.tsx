@@ -7,7 +7,12 @@ import { Input } from "#shadcn/components/ui/input";
 import { Skeleton } from "#shadcn/components/ui/skeleton";
 import { toast } from "#/components/use-toast";
 import { createToolchainClient } from "#api/ToolchainClient";
-import type { ToolchainName, ToolchainSource, ToolchainStatus } from "@argos/shared-contracts/routes";
+import type {
+  InstallableToolchain,
+  ToolchainName,
+  ToolchainSource,
+  ToolchainStatus,
+} from "@argos/shared-contracts/routes";
 
 const toolchainClient = createToolchainClient();
 
@@ -22,13 +27,33 @@ const TOOL_DESCRIPTIONS: Record<ToolchainName, { title: string; description: str
     description:
       "Runs uvx-based MCP servers and Python tooling. Ships as a bundled seed; a managed install overrides it with the pinned release.",
   },
+  python: {
+    title: "Python",
+    description:
+      "Runs python-based MCP servers, skills and agent scripts. The managed copy is installed through uv from a verified python-build-standalone build. The Microsoft Store python stub is ignored.",
+  },
+  bun: {
+    title: "Bun",
+    description:
+      "Runs bunx-based MCP servers and Bun scripts. The managed copy is pinned, SHA-256 verified, and adds bunx.",
+  },
+  git: {
+    title: "Git",
+    description:
+      "Used by agents and by Argos itself for diffs, worktrees and project import. On Windows, Argos can install a verified MinGit; elsewhere use your system git.",
+  },
   ripgrep: {
     title: "ripgrep",
     description: "Fast file search used by agent tools. Resolved from the bundled seed or your system install.",
   },
 };
 
-const MANAGEABLE: Array<ToolchainName> = ["node", "uv", "ripgrep"];
+const MANAGEABLE: Array<ToolchainName> = ["node", "uv", "python", "bun", "git", "ripgrep"];
+
+/** Older daemons don't report `installable`; they could only install Node and uv. */
+function isInstallable(status: ToolchainStatus): status is ToolchainStatus & { tool: InstallableToolchain } {
+  return status.installable ?? (status.tool === "node" || status.tool === "uv");
+}
 
 function SourceBadge({ source }: { source: ToolchainSource }) {
   const label = source.charAt(0).toUpperCase() + source.slice(1);
@@ -56,6 +81,7 @@ function SourceBadge({ source }: { source: ToolchainSource }) {
 function ToolchainCard({
   status,
   busy,
+  blockedReason,
   onInstall,
   onCancel,
   onRevert,
@@ -63,15 +89,17 @@ function ToolchainCard({
 }: {
   status: ToolchainStatus;
   busy: boolean;
-  onInstall: (tool: "node" | "uv") => void;
-  onCancel: (tool: "node" | "uv") => void;
+  /** Why a managed install can't start right now (e.g. Python needs uv). */
+  blockedReason?: string;
+  onInstall: (tool: InstallableToolchain) => void;
+  onCancel: (tool: InstallableToolchain) => void;
   onRevert: (tool: ToolchainName) => void;
   onSetCustom: (tool: ToolchainName, path: string) => void;
 }) {
   const [customPath, setCustomPath] = useState("");
   const [showCustomInput, setShowCustomInput] = useState(false);
   const meta = TOOL_DESCRIPTIONS[status.tool];
-  const installable = status.tool !== "ripgrep";
+  const installable = isInstallable(status);
   const installing = status.install != null && status.install.phase !== "idle";
 
   return (
@@ -96,7 +124,7 @@ function ToolchainCard({
                 size="sm"
                 variant="outline"
                 disabled={busy}
-                onClick={() => onCancel(status.tool as "node" | "uv")}
+                onClick={() => onCancel(status.tool as InstallableToolchain)}
               >
                 <Icon icon="lucide:x" className="mr-1 size-3.5" /> Cancel
               </Button>
@@ -107,15 +135,17 @@ function ToolchainCard({
                 // path works as-is; installing then only adds an optional pinned,
                 // verified managed copy that takes precedence — not a fix.
                 variant={status.source !== "managed" && status.path ? "ghost" : "outline"}
-                disabled={busy}
+                disabled={busy || Boolean(blockedReason)}
                 title={
-                  status.source === "managed"
-                    ? "Re-download and verify the managed install"
-                    : status.path
-                      ? `Already available (${status.source}). Installs a pinned, SHA-256 verified copy managed by Argos that will be used instead.`
-                      : "Download a pinned, SHA-256 verified copy managed by Argos"
+                  blockedReason
+                    ? blockedReason
+                    : status.source === "managed"
+                      ? "Re-download and verify the managed install"
+                      : status.path
+                        ? `Already available (${status.source}). Installs a pinned, SHA-256 verified copy managed by Argos that will be used instead.`
+                        : "Download a pinned, SHA-256 verified copy managed by Argos"
                 }
-                onClick={() => onInstall(status.tool as "node" | "uv")}
+                onClick={() => onInstall(status.tool as InstallableToolchain)}
               >
                 <Icon icon="lucide:download" className="mr-1 size-3.5" />
                 {status.source === "managed" ? "Repair" : status.path ? "Install managed copy" : "Install"}
@@ -150,7 +180,7 @@ function ToolchainCard({
       ) : null}
 
       <div className="min-w-0 break-all font-mono text-xs text-muted-foreground">
-        {status.path ?? "Not found — npx/uvx commands will fall back to PATH lookup."}
+        {status.path ?? "Not found. Commands that need it fall back to a PATH lookup."}
       </div>
 
       {showCustomInput ? (
@@ -285,6 +315,11 @@ export default function ToolchainsSettings() {
                 key={tool}
                 status={status}
                 busy={busy}
+                blockedReason={
+                  tool === "python" && !tools.find((entry) => entry.tool === "uv")?.path
+                    ? "Python is installed through uv. Install or configure uv first."
+                    : undefined
+                }
                 onInstall={(name) => void run(() => toolchainClient.install(name), `Installing ${name}…`)}
                 onCancel={(name) => void run(() => toolchainClient.cancelInstall(name), "Cancellation requested")}
                 onRevert={(name) => void run(() => toolchainClient.removeSource(name), "Reverted")}

@@ -3,12 +3,20 @@ import { defineRouteContract } from "../common";
 
 /**
  * Managed toolchains: one daemon-owned resolver for external runtimes
- * (Node, uv, ripgrep) with an explicit persisted source and verified
- * managed installs. See docs/features/managed-toolchains.
+ * (Node, uv, Python, Bun, Git, ripgrep) with an explicit persisted source
+ * and verified managed installs. See docs/features/managed-toolchains.
  */
 
-export const TOOLCHAIN_NAMES = ["node", "uv", "ripgrep"] as const;
+export const TOOLCHAIN_NAMES = ["node", "uv", "python", "bun", "git", "ripgrep"] as const;
 export type ToolchainName = (typeof TOOLCHAIN_NAMES)[number];
+
+/**
+ * Tools Argos can install itself. Whether a managed install exists for the
+ * current platform is reported per tool via `ToolchainStatus.installable`
+ * (e.g. Git is only managed on Windows, through MinGit).
+ */
+export const INSTALLABLE_TOOLCHAINS = ["node", "uv", "python", "bun", "git"] as const;
+export type InstallableToolchain = (typeof INSTALLABLE_TOOLCHAINS)[number];
 
 export const TOOLCHAIN_SOURCES = ["bundled", "managed", "system", "custom", "unconfigured"] as const;
 export const TOOLCHAIN_SOURCE_SCHEMA = zod.enum(TOOLCHAIN_SOURCES);
@@ -32,6 +40,8 @@ export const toolchainsStatusSchema = zod.object({
   error: zod.string().nullable(),
   pin: zod.string().nullable(),
   install: toolchainsInstallStateSchema.nullable(),
+  /** A managed install is available for this platform. Absent from older daemons. */
+  installable: zod.boolean().optional(),
 });
 
 export type ToolchainStatus = zod.infer<typeof toolchainsStatusSchema>;
@@ -80,7 +90,7 @@ export const toolchainsRemoveSourceRoute = defineRouteContract({
 export const toolchainsInstallRoute = defineRouteContract({
   name: "toolchains.install",
   input: zod.object({
-    tool: zod.enum(["node", "uv"]),
+    tool: zod.enum(INSTALLABLE_TOOLCHAINS),
   }),
   output: zod.object({
     started: zod.boolean(),
@@ -91,7 +101,7 @@ export const toolchainsInstallRoute = defineRouteContract({
 export const toolchainsCancelInstallRoute = defineRouteContract({
   name: "toolchains.cancelInstall",
   input: zod.object({
-    tool: zod.enum(["node", "uv"]),
+    tool: zod.enum(INSTALLABLE_TOOLCHAINS),
   }),
   output: zod.object({
     cancelled: zod.boolean(),

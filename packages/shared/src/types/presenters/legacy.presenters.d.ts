@@ -1754,6 +1754,11 @@ export interface MCPServerConfig {
   customNpmRegistry?: string;
   /** Environment inheritance for stdio spawns; "minimal" passes only essential vars. */
   inheritEnv?: "legacy" | "minimal";
+  /**
+   * Folder a stdio server runs in (and its MCP root). Also fills `${projectDir}`
+   * in args when Argos itself runs the server; ACP agents use the session's project.
+   */
+  cwd?: string;
   type: "sse" | "stdio" | "inmemory" | "http";
   source?: string; // Source identifier: "mcprouter" | "modelscope" | undefined(for manual)
   sourceId?: string; // Source ID: mcprouter uuid or modelscope mcpServer.id

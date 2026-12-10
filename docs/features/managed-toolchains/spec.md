@@ -94,3 +94,33 @@ Argos has no central runtime resolver. Today:
 - If neither managed nor bundled nor system node exists, `resolveCommand("npx")` returns the
   input unchanged — existing behavior (PATH lookup fails downstream with a clear spawn error)
   rather than a new crash path.
+
+## Extension: Python, Bun, Git
+
+Added after v0.11.0. Same resolver, precedence and settings page; three more tools.
+
+- **Python** (`python`/`python3`): managed copies are installed **through the resolved uv**
+  (`uv python install <PYTHON_PIN> --install-dir <staging> --no-bin`). uv downloads a
+  python-build-standalone build and verifies its pinned hash. The staged tree is then activated
+  with the same atomic rename as archive installs. The pin is a minor version (`3.12`), and the
+  interpreter is the full-version `cpython-3.12.x-…` dir; uv's minor-version link is ignored
+  because a rename breaks it. Installing Python requires uv. System detection skips the
+  Microsoft Store `WindowsApps\python.exe` stub, which opens the Store instead of running Python.
+- **Bun** (`bun`/`bunx`): pinned to the repo's Bun (`BUN_PIN`, hashes from the release's
+  `SHASUMS256.txt`). The archive has no `bunx`, so install adds the alias: a symlink on POSIX,
+  a hard link (falling back to a copy) on Windows. `bunx pkg` rewrites to `bun x pkg` when the
+  alias is missing. "Bundled" Bun is the daemon's own executable only when that is a `bun`
+  binary (dev); a compiled daemon is not a usable `bun`.
+- **Git**: managed only on Windows, via MinGit (`cmd/git.exe`; hashes from the
+  git-for-windows release notes). Elsewhere it resolves from system or custom only.
+  `ToolchainStatus.installable` tells the UI whether a managed install exists for the platform.
+
+**PATH export.** The daemon constructs the service with `exportPathTo: process.env`. Bin dirs
+of resolved tools that the original PATH lacks are prefixed onto `process.env.PATH`. Dirs
+already on PATH are never moved, so nothing else gets reordered. This covers the daemon's own
+`git` spawns (workspace diffs, worktrees, project import) and the pi worker, which spawn with
+`{ ...process.env }` through `node:child_process`. Detection keeps using the PATH captured at
+construction, so exported dirs never read as "system". Caveat: `Bun.spawn`/`Bun.which` ignore
+runtime PATH edits unless they are given `env` explicitly.
+
+Review acceptance: Linux extracts Bun ZIPs without relying on GNU tar. Project-scoped ACP servers require a usable project folder. MCP working folders survive JSON import and can be cleared.

@@ -64,3 +64,5 @@
   touching the active tree; success activates atomically; cancel between phases leaves previous
   tree active; `.prev` rotation.
 - `toolchainsRoutes.test.ts` — dispatcher route surface.
+
+Review implementation: use the existing ZIP library and Bun writes, keep ACP sandbox scope separate from process workdir, and round-trip working folders through configuration.

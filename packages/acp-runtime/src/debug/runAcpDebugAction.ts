@@ -217,7 +217,9 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
     if (typeof sessionManager?.resolveMcpServersForAgent !== "function") {
       return [];
     }
-    return sessionManager.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities, handle);
+    const dir = request.workdir?.trim();
+    const projectDir = dir && sessionPersistence?.isWorkdirUsable(dir) ? dir : null;
+    return sessionManager.resolveMcpServersForAgent(agent.id, handle.mcpCapabilities, handle, projectDir);
   };
 
   try {

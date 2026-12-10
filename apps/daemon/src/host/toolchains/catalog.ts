@@ -5,18 +5,31 @@ import type { ToolchainArchive } from "./types";
  * official release artifacts:
  * - Node from https://nodejs.org/dist/<pin>/SHASUMS256.txt
  * - uv from the GitHub release artifacts for the pin.
+ * - Bun from https://github.com/oven-sh/bun/releases/download/bun-v<pin>/SHASUMS256.txt
+ * - MinGit (Windows only) from the git-for-windows release notes' SHA-256 table.
  *
- * uv archive filenames do not embed the version, so a pin bump without fresh
- * hashes would pass compile-time checks and fail at first install — the
+ * uv and Bun archive filenames do not embed the version, so a pin bump without
+ * fresh hashes would pass compile-time checks and fail at first install — the
  * catalog tests therefore assert every pin has complete non-empty hashes.
+ *
+ * Python has no archive here: `uv python install` fetches a
+ * python-build-standalone build and verifies its pinned hash itself.
  * ripgrep has no managed pin: the bundled seed plus system installs cover it.
+ * Git is only managed on Windows (MinGit); elsewhere the system git is used.
  */
 
-export const NODE_PIN = "v24.18.0";
-export const UV_PIN = "0.9.18";
+const NODE_PIN = "v24.18.0";
+const UV_PIN = "0.9.18";
+/** Matches the repo's `packageManager` Bun. */
+const BUN_PIN = "1.4.4";
+const GIT_PIN = "2.56.1.2";
+/** A minor version: uv picks the newest verified patch release of it. */
+const PYTHON_PIN = "3.12";
 
 const NODE_DIST_BASE = "https://nodejs.org/dist";
 const UV_RELEASE_BASE = "https://github.com/astral-sh/uv/releases/download";
+const BUN_RELEASE_BASE = "https://github.com/oven-sh/bun/releases/download";
+const GIT_RELEASE_BASE = "https://github.com/git-for-windows/git/releases/download";
 
 type PlatformKey = string;
 
@@ -90,17 +103,81 @@ const UV_ARCHIVES: Record<string, Record<PlatformKey, ToolchainArchive>> = {
   },
 };
 
+const bunAsset = (asset: string, sha256: string): ToolchainArchive => ({
+  filename: `bun-${BUN_PIN}-${asset}`,
+  url: `${BUN_RELEASE_BASE}/bun-v${BUN_PIN}/${asset}`,
+  sha256,
+});
+
+const BUN_ARCHIVES: Record<string, Record<PlatformKey, ToolchainArchive>> = {
+  [BUN_PIN]: {
+    "win32-x64": bunAsset("bun-windows-x64.zip", "cd2c0fccc78f3ede1f50ca827a15f063eda13d4d150a3d0674f4f6e323d864a5"),
+    "win32-arm64": bunAsset(
+      "bun-windows-aarch64.zip",
+      "2d57a0eec0cb44d95c918c3f9734f60455a1306ae5085d76fc68f44e3ee30d09",
+    ),
+    "darwin-arm64": bunAsset(
+      "bun-darwin-aarch64.zip",
+      "c240d7f0ccb90c263a849fcdb09b7ee62630d921348ed6aafda86b9d577bc510",
+    ),
+    "darwin-x64": bunAsset("bun-darwin-x64.zip", "50a3491f73abc2fe81673171a85762d3bc2cc1680ccecadd983de99adf77977e"),
+    "linux-x64": bunAsset("bun-linux-x64.zip", "bf8ccbfb2b0b80159e0f9a6d15c55317add8077534dbc6130a3edb52fccb395c"),
+    "linux-arm64": bunAsset(
+      "bun-linux-aarch64.zip",
+      "baa6bb36f51d6e58561e02bbea825038a9df454f673d6d776e8bbf86f8c7850e",
+    ),
+  },
+};
+
+const GIT_ARCHIVES: Record<string, Record<PlatformKey, ToolchainArchive>> = {
+  [GIT_PIN]: {
+    "win32-x64": {
+      filename: `MinGit-${GIT_PIN}-64-bit.zip`,
+      url: `${GIT_RELEASE_BASE}/v2.56.1.windows.2/MinGit-${GIT_PIN}-64-bit.zip`,
+      sha256: "e9a9cad9be796c049d2bf709aadb728d85615011675b8e0c67548bda66f30d28",
+    },
+    "win32-arm64": {
+      filename: `MinGit-${GIT_PIN}-arm64.zip`,
+      url: `${GIT_RELEASE_BASE}/v2.56.1.windows.2/MinGit-${GIT_PIN}-arm64.zip`,
+      sha256: "84ae1d8b39131a6ad363004a3681cc9fa7490ce8eb82bc4f956fa047a2701caf",
+    },
+  },
+};
+
+/** Tools installed from a verified archive (Python installs through uv instead). */
+export type ArchiveToolchain = "node" | "uv" | "bun" | "git";
+
+const ARCHIVE_TABLES: Record<ArchiveToolchain, Record<PlatformKey, ToolchainArchive> | undefined> = {
+  node: NODE_ARCHIVES[NODE_PIN],
+  uv: UV_ARCHIVES[UV_PIN],
+  bun: BUN_ARCHIVES[BUN_PIN],
+  git: GIT_ARCHIVES[GIT_PIN],
+};
+
+const PINS: Record<ArchiveToolchain | "python", string> = {
+  node: NODE_PIN,
+  uv: UV_PIN,
+  bun: BUN_PIN,
+  git: GIT_PIN,
+  python: PYTHON_PIN,
+};
+
 function platformArchKey(): PlatformKey {
   return `${process.platform}-${process.arch}`;
 }
 
 /** Managed archive for the current platform, or null when the tool has no pin. */
-export function archiveFor(tool: "node" | "uv"): ToolchainArchive | null {
-  const key = platformArchKey();
-  const table = tool === "node" ? NODE_ARCHIVES[NODE_PIN] : UV_ARCHIVES[UV_PIN];
-  return table?.[key] ?? null;
+export function archiveFor(tool: ArchiveToolchain, key: PlatformKey = platformArchKey()): ToolchainArchive | null {
+  return ARCHIVE_TABLES[tool]?.[key] ?? null;
 }
 
-export function pinFor(tool: "node" | "uv"): string {
-  return tool === "node" ? NODE_PIN : UV_PIN;
+export function pinFor(tool: ArchiveToolchain | "python"): string {
+  return PINS[tool];
+}
+
+/** Every catalogued archive, for the catalog completeness test. */
+export function allArchives(): Array<{ tool: ArchiveToolchain; platform: PlatformKey; archive: ToolchainArchive }> {
+  return (Object.keys(ARCHIVE_TABLES) as Array<ArchiveToolchain>).flatMap((tool) =>
+    Object.entries(ARCHIVE_TABLES[tool] ?? {}).map(([platform, archive]) => ({ tool, platform, archive })),
+  );
 }
