@@ -30,6 +30,9 @@ jobs:
       - name: lint
         run: bun run lint
 
+      - name: guardrails
+        run: bun run lint:agent-docs && bun run lint:repo-hygiene && bun run lint:daemon-tests
+
       - name: format:check
         run: bun run format:check
 
