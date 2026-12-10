@@ -8,7 +8,15 @@ const args = process.argv.slice(2);
 const baseIndex = args.indexOf("--base");
 const baseRef = baseIndex >= 0 ? args[baseIndex + 1] : null;
 
-const SOURCE_PATTERN = /^(?:apps|packages|scripts)\/.*\.(?:ts|tsx|mts|cts|js|mjs)$/;
+/** Files that are documentation or repository metadata, not implementation. */
+const EXEMPT_PATTERNS = [
+  /^docs\//,
+  /^\.agents\//,
+  /^\.claude\//,
+  /^\.github\/(?:ISSUE_TEMPLATE|PULL_REQUEST_TEMPLATE|CODEOWNERS)/,
+  /^(?:AGENTS|CLAUDE|README|CONTRIBUTING|LICENSE|NOTICE)(?:\.md)?$/i,
+  /^\.gitignore$/,
+];
 const SDD_FILE_PATTERN = /^docs\/(?:features|issues|architecture)\/([^/]+)\/(spec|plan|tasks)\.md$/;
 const RELEASE_PATTERNS = [
   /^package\.json$/,
@@ -19,21 +27,60 @@ const RELEASE_PATTERNS = [
   /^distro\//,
 ];
 
-function git(args) {
-  return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+function git(argv) {
+  return execFileSync("git", argv, { cwd: ROOT, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
 }
 
-function changedFiles() {
-  if (baseRef) {
-    return git(["diff", "--name-only", `${baseRef}...HEAD`]).split(/\r?\n/).filter(Boolean);
+function refExists(ref) {
+  try {
+    git(["rev-parse", "--verify", "--quiet", ref]);
+    return true;
+  } catch {
+    return false;
   }
+}
+
+/**
+ * PR checks pass the base explicitly. Local runs use the branch's upstream
+ * base so committed specs count; on a PR merge commit the first parent is it.
+ */
+function resolveBase() {
+  if (baseRef) return baseRef;
+  if (process.env.SDD_BASE?.trim()) return process.env.SDD_BASE.trim();
+  for (const ref of ["origin/master", "origin/main", "master", "main"]) {
+    if (refExists(ref)) return ref;
+  }
+  try {
+    const parents = git(["rev-list", "--parents", "-n", "1", "HEAD"]).trim().split(/\s+/);
+    if (parents.length > 2) return "HEAD^1";
+  } catch {
+    // No usable base; fall back to the working tree.
+  }
+  return null;
+}
+
+function normalize(file) {
+  return (file.includes(" -> ") ? file.split(" -> ").pop() : file).split(path.sep).join("/");
+}
+
+function workingTreeFiles() {
   const status = git(["status", "--porcelain", "-uall"])
     .split(/\r?\n/)
     .filter(Boolean)
     .map((line) => line.slice(3).trim())
-    .map((file) => (file.includes(" -> ") ? file.split(" -> ").pop() : file));
-  const tracked = git(["diff", "--name-only", "HEAD"]).split(/\r?\n/).filter(Boolean);
-  return [...new Set([...status, ...tracked].map((file) => file.split(path.sep).join("/")))];
+    .map(normalize);
+  const tracked = git(["diff", "--name-only", "HEAD"]).split(/\r?\n/).filter(Boolean).map(normalize);
+  return [...status, ...tracked];
+}
+
+function changedFiles(base) {
+  const committed = base
+    ? git(["diff", "--name-only", `${base}...HEAD`])
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map(normalize)
+    : [];
+  return [...new Set([...committed, ...workingTreeFiles()])];
 }
 
 async function exists(relative) {
@@ -45,12 +92,19 @@ async function exists(relative) {
   }
 }
 
-const changed = changedFiles();
-const sourceChanges = changed.filter((file) => SOURCE_PATTERN.test(file));
-const nonReleaseSource = sourceChanges.filter((file) => !RELEASE_PATTERNS.some((pattern) => pattern.test(file)));
+function isNonReleaseChange(file) {
+  return (
+    !EXEMPT_PATTERNS.some((pattern) => pattern.test(file)) &&
+    !RELEASE_PATTERNS.some((pattern) => pattern.test(file))
+  );
+}
 
-if (nonReleaseSource.length === 0) {
-  console.log("SDD guard passed: no non-release source changes.");
+const base = resolveBase();
+const changed = changedFiles(base);
+const nonReleaseChanges = changed.filter(isNonReleaseChange);
+
+if (nonReleaseChanges.length === 0) {
+  console.log("SDD guard passed: no non-release changes.");
   process.exit(0);
 }
 
@@ -68,14 +122,19 @@ for (const folder of sddFolders) {
 }
 
 if (completeFolders.length > 0) {
-  console.log(`SDD guard passed: ${completeFolders.length} complete SDD folder(s) for ${nonReleaseSource.length} source change(s).`);
+  console.log(
+    `SDD guard passed: ${completeFolders.length} complete SDD folder(s) for ${nonReleaseChanges.length} non-release change(s).`,
+  );
   process.exit(0);
 }
 
 console.error(
-  `SDD guard failed: ${nonReleaseSource.length} source file(s) changed without a complete SDD folder.`,
+  `SDD guard failed: ${nonReleaseChanges.length} non-release file(s) changed without a complete SDD folder.`,
 );
-for (const file of nonReleaseSource.slice(0, 12)) console.error(`- ${file}`);
+for (const file of nonReleaseChanges.slice(0, 12)) console.error(`- ${file}`);
+if (!base) {
+  console.error("Could not detect a branch base; pass --base <ref> or set SDD_BASE.");
+}
 console.error(
   "Create docs/features/<goal>/, docs/issues/<goal>/, or docs/architecture/<goal>/ with spec.md, plan.md, and tasks.md. Release metadata is exempt.",
 );
