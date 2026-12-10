@@ -69,7 +69,12 @@ export function fixtureStories<P extends object, K extends string>(
       useEffect(() => {
         const fixture = fixtures[preset as K];
         if (fixture) {
-          updateArgs({ ...fixture, preset } as PlaygroundArgs<P>);
+          const cleared = Object.fromEntries(
+            Object.keys(props)
+              .filter((key) => !Object.hasOwn(fixture, key))
+              .map((key) => [key, undefined]),
+          );
+          updateArgs({ ...cleared, ...fixture, preset } as PlaygroundArgs<P>);
         }
       }, [preset]);
       return <>{frame(<Component {...unsafeCoerce<P>(props)} />)}</>;

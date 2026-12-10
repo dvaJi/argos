@@ -35,10 +35,16 @@ const index = await fetch(`${baseUrl}/index.json`).then((response) => {
   }
   return response.json();
 });
-const stories = Object.values(index.entries).filter(
-  (entry) => entry.type === "story" && (filters.length === 0 || filters.some((filter) => entry.id.includes(filter))),
+const stories = Object.values(index.entries).filter((entry) => entry.type === "story");
+for (const story of stories) {
+  if (typeof story.id !== "string" || !/^[a-zA-Z0-9_-]+$/.test(story.id)) {
+    throw new Error(`Invalid Storybook story ID: ${JSON.stringify(story.id)}`);
+  }
+}
+const selectedStories = stories.filter(
+  (entry) => filters.length === 0 || filters.some((filter) => entry.id.includes(filter)),
 );
-if (stories.length === 0) {
+if (selectedStories.length === 0) {
   console.error("No stories matched", filters);
   process.exit(1);
 }
@@ -46,20 +52,35 @@ if (stories.length === 0) {
 const outDir = path.resolve(values.out);
 await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
-const page = await browser.newPage({ viewport: { width: 1100, height: 800 }, deviceScaleFactor: 1 });
-const failures = [];
-page.on("pageerror", (error) => failures.push(error.message));
+let captured = 0;
+try {
+  for (const story of selectedStories) {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 800 }, deviceScaleFactor: 1 });
+    const failures = [];
+    page.on("pageerror", (error) => failures.push(error.message));
+    try {
+      const url = new URL(`${baseUrl}/iframe.html`);
+      url.search = new URLSearchParams({ id: story.id, viewMode: "story", globals: `theme:${values.theme}` });
+      await page.goto(url.href);
+      await page.waitForSelector("#storybook-root > *", { timeout: 15_000 });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: path.join(outDir, `${story.id}.png`), fullPage: true });
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : String(error));
+    } finally {
+      await page.close();
+    }
 
-for (const story of stories) {
-  failures.length = 0;
-  await page.goto(`${baseUrl}/iframe.html?id=${story.id}&viewMode=story&globals=theme:${values.theme}`);
-  await page.waitForSelector("#storybook-root > *", { timeout: 15_000 });
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(250);
-  const file = path.join(outDir, `${story.id}.png`);
-  await page.screenshot({ path: file, fullPage: true });
-  console.log(`${failures.length > 0 ? "✗" : "✓"} ${story.id}${failures.length > 0 ? `  (${failures[0]})` : ""}`);
+    if (failures.length === 0) {
+      captured += 1;
+      console.log(`✓ ${story.id}`);
+    } else {
+      process.exitCode = 1;
+      console.error(`✗ ${story.id} (${failures.join("; ")})`);
+    }
+  }
+} finally {
+  await browser.close();
 }
-
-await browser.close();
-console.log(`\n${stories.length} screenshot(s) → ${outDir}`);
+console.log(`\n${captured}/${selectedStories.length} screenshot(s) → ${outDir}`);

@@ -9,7 +9,7 @@ const LOREM =
   "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. ";
 
 /** Prose of exactly `length` characters (wraps on spaces). */
-export const longText = (length: number): string => LOREM.repeat(Math.ceil(length / LOREM.length)).slice(0, length);
+const longText = (length: number): string => LOREM.repeat(Math.ceil(length / LOREM.length)).slice(0, length);
 
 export const edge = {
   empty: "",
