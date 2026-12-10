@@ -60,6 +60,9 @@ describe("Streamable HTTP protocol negotiation", () => {
       },
       ports,
     );
+    const previousFetch = globalThis.fetch;
+    // The Bun suite shares globals with tests that mock fetch.
+    globalThis.fetch = Bun.fetch;
     try {
       expect(await client.listTools()).toMatchObject([{ name: "sample" }]);
       expect(await client.callTool("sample", {})).toMatchObject({ content: [{ text: "sample result" }] });
@@ -68,6 +71,7 @@ describe("Streamable HTTP protocol negotiation", () => {
       expect(authorizationHeaders).toEqual(methods.map(() => "Bearer fixture-token"));
       expect(toolRequestVersions).toEqual([revision, revision]);
     } finally {
+      globalThis.fetch = previousFetch;
       await client.disconnect();
       await server.stop(true);
     }
