@@ -535,7 +535,7 @@ const renderAssistantItem = (
     return <MessageBlockFileChanges key={item.key} block={block} messageId={message.id} threadId={threadId} />;
   }
   if (block.type === "error") {
-    return <MessageBlockError key={item.key} block={block} />;
+    return <MessageBlockError key={item.key} block={block} messageId={message.id} threadId={threadId} />;
   }
   return null;
 };

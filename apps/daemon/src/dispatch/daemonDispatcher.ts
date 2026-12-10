@@ -1,3 +1,4 @@
+import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { arch, cpus, homedir, platform, release, totalmem, tmpdir } from "node:os";
 import { normalizeProjectKey } from "@argos/shared/projectKey";
 import { readdirSync, statSync, mkdirSync, existsSync } from "node:fs";
@@ -50,6 +51,9 @@ import {
   listGithubRepositories,
 } from "../project/projectImport";
 import { scanLocalUsage } from "../host/localUsageScanner";
+import { collectIssueReport } from "../diagnostics/issueReport";
+import { prepareTriageSession } from "../diagnostics/triage";
+import type { IssueReportSessionPort } from "../diagnostics/issueReport";
 import { readUsageLimits } from "../host/localUsageLimits";
 import type {
   IEventPublisher,
@@ -73,6 +77,8 @@ import {
   settingsActivityRecordRoute,
   connectionDescribeEnvironmentRoute,
   daemonGetUpdateStatusRoute,
+  daemonCollectIssueReportRoute,
+  daemonPrepareTriageRoute,
   daemonApplyUpdateRoute,
   ARGOS_CAPABILITIES,
   settingsListSystemFontsRoute,
@@ -562,6 +568,7 @@ type DaemonSessionRepositoryPort = BaseSessionRepository & {
     },
   ): Promise<ChatMessagePageResult>;
   createDraftAcpSession(input: {
+    isolated?: boolean;
     agentId: string;
     projectDir: string;
     permissionMode?: "default" | "full_access";
@@ -1152,6 +1159,18 @@ export function createDaemonDispatcher(
     if (route === daemonGetUpdateStatusRoute.name) {
       const input = daemonGetUpdateStatusRoute.input.parse(rawInput);
       return daemonGetUpdateStatusRoute.output.parse({ status: await getDaemonUpdateStatus({ force: input.force }) });
+    }
+
+    if (route === daemonCollectIssueReportRoute.name) {
+      const input = daemonCollectIssueReportRoute.input.parse(rawInput);
+      const report = await collectIssueReport(input, unsafeCoerce<IssueReportSessionPort>(sessionRepository));
+      return daemonCollectIssueReportRoute.output.parse({ report });
+    }
+
+    if (route === daemonPrepareTriageRoute.name) {
+      const input = daemonPrepareTriageRoute.input.parse(rawInput);
+      const result = await prepareTriageSession(input, unsafeCoerce<IssueReportSessionPort>(sessionRepository));
+      return daemonPrepareTriageRoute.output.parse(result);
     }
 
     if (route === daemonApplyUpdateRoute.name) {
@@ -3089,7 +3108,12 @@ export function createDaemonDispatcher(
         throw new Error(`ACP agent not found: ${input.agentId}`);
       }
       const session = await runtime.sessionRepository!.createDraftAcpSession(input);
-      void acpSessionExecutionPort?.prepareAcpSession?.(session.id, input.agentId, input.projectDir).catch((error) => {
+      const preparation = acpSessionExecutionPort?.prepareAcpSession?.(session.id, input.agentId, input.projectDir);
+      if (input.isolated) {
+        await preparation;
+        return sessionsEnsureAcpDraftRoute.output.parse({ session, isolated: true });
+      }
+      void preparation?.catch((error) => {
         console.warn(`[ACP] Failed to prepare draft session ${session.id}:`, error);
       });
       return sessionsEnsureAcpDraftRoute.output.parse({ session });

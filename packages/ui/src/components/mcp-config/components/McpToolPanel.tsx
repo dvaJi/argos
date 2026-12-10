@@ -19,7 +19,8 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 import McpJsonViewer from "./McpJsonViewer";
-import type { MCPToolDefinition } from "@argos/shared/presenter";
+import { McpIcon } from "../McpIcon";
+import type { MCPToolDefinition, McpIconSet } from "@argos/shared/presenter";
 interface McpToolPanelProps {
   serverName: string;
   open: boolean;
@@ -32,7 +33,19 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
   const [localToolResults, setLocalToolResults] = useState<Record<string, string>>({});
   const [jsonError, setJsonError] = useState<Record<string, boolean>>({});
   const [isParametersExpanded, setIsParametersExpanded] = useState(false);
-  const serverTools = mcpStore.tools.filter((tool) => tool.server.name === serverName);
+  // Tool icons are resolved with the server summary; titles and hints ride on the definitions.
+  const toolIcons = new Map(
+    (mcpStore.clients.find((client) => client.name === serverName)?.tools ?? []).map((tool) => [
+      tool.function.name,
+      tool.icon,
+    ]),
+  );
+  const serverTools = mcpStore.tools
+    .filter((tool) => tool.server.name === serverName)
+    .map((tool) => {
+      const icon = tool.icon ?? toolIcons.get(tool.originalName ?? tool.function.name);
+      return icon ? { ...tool, icon } : tool;
+    });
   const selectedTool = selectedToolName
     ? (serverTools.find((t) => t.function.name === selectedToolName) ?? null)
     : null;
@@ -193,10 +206,14 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
                   <ScrollArea className="flex-1 min-h-0">
                     <div className="px-4 py-4 space-y-4 pb-8">
                       <div>
-                        <div className="flex items-center space-x-2 mb-2">
-                          <Icon icon="lucide:function-square" className="h-5 w-5 text-primary" />
-                          <h2 className="text-lg font-semibold">Function Description</h2>
+                        <div className="flex items-center gap-2 mb-1">
+                          <ToolGlyph icon={selectedTool.icon} className="size-5" />
+                          <h2 className="text-lg font-semibold">{selectedTool.title ?? selectedTool.function.name}</h2>
+                          {selectedTool.title && (
+                            <code className="text-xs text-muted-foreground">{selectedTool.function.name}</code>
+                          )}
                         </div>
+                        <ToolHintBadges tool={selectedTool} className="mb-2" />
                         <p className="text-sm text-secondary-foreground">
                           {selectedTool.function.description || selectedTool.function.name}
                         </p>
@@ -265,8 +282,8 @@ const McpToolTopSelect = ({
       {tools.map((tool) => (
         <SelectItem key={tool.function.name} value={tool.function.name}>
           <div className="flex items-center space-x-2">
-            <Icon icon="lucide:function-square" className="h-3 w-3 text-primary" />
-            <span>{tool.function.name}</span>
+            <ToolGlyph icon={tool.icon} className="size-3" />
+            <span>{tool.title ?? tool.function.name}</span>
           </div>
         </SelectItem>
       ))}
@@ -300,9 +317,13 @@ const McpToolListPanel = ({
             onClick={() => onSelect(tool)}
           >
             <div className="flex items-start space-x-2 w-full">
-              <Icon icon="lucide:function-square" className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+              <ToolGlyph icon={tool.icon} className="size-4 mt-0.5" />
               <div className="flex-1 min-w-0">
-                <div className="font-medium text-sm truncate">{tool.function.name}</div>
+                <div className="font-medium text-sm truncate">{tool.title ?? tool.function.name}</div>
+                {tool.title && (
+                  <div className="truncate font-mono text-[11px] text-muted-foreground">{tool.function.name}</div>
+                )}
+                <ToolHintBadges tool={tool} className="mt-1" />
               </div>
             </div>
           </Button>
@@ -311,6 +332,81 @@ const McpToolListPanel = ({
     </ScrollArea>
   </div>
 );
+
+/** The tool's own icon when the server provides one, else the generic function glyph. */
+const ToolGlyph = ({ icon, className }: { icon?: McpIconSet; className?: string }) =>
+  icon ? (
+    <McpIcon icon={icon} className={className} />
+  ) : (
+    <Icon icon="lucide:function-square" className={cn("shrink-0 text-primary", className)} />
+  );
+
+/**
+ * Behaviour hints the server declared for the tool. They are untrusted
+ * claims, so they are labelled as what the server says, not as guarantees.
+ */
+const ToolHintBadges = ({ tool, className }: { tool: MCPToolDefinition; className?: string }) => {
+  const hints = tool.annotations;
+  if (!hints) {
+    return null;
+  }
+  const badges: Array<{ key: string; label: string; icon: string; tone: string; title: string }> = [];
+  if (hints.readOnlyHint) {
+    badges.push({
+      key: "read",
+      label: "Read-only",
+      icon: "lucide:eye",
+      tone: "text-emerald-700 dark:text-emerald-400",
+      title: "The server says this tool does not modify its environment",
+    });
+  } else if (hints.destructiveHint === true) {
+    badges.push({
+      key: "destructive",
+      label: "Destructive",
+      icon: "lucide:triangle-alert",
+      tone: "text-red-700 dark:text-red-400",
+      title: "The server says this tool may delete or overwrite data. It always asks for write permission.",
+    });
+  }
+  if (!hints.readOnlyHint && hints.idempotentHint) {
+    badges.push({
+      key: "idempotent",
+      label: "Idempotent",
+      icon: "lucide:repeat",
+      tone: "text-muted-foreground",
+      title: "The server says repeating this call with the same input has no extra effect",
+    });
+  }
+  if (hints.openWorldHint === true) {
+    badges.push({
+      key: "open",
+      label: "External",
+      icon: "lucide:globe",
+      tone: "text-muted-foreground",
+      title: "The server says this tool reaches outside systems (web, third-party APIs)",
+    });
+  }
+  if (badges.length === 0) {
+    return null;
+  }
+  return (
+    <div className={cn("flex flex-wrap gap-1", className)}>
+      {badges.map((badge) => (
+        <span
+          key={badge.key}
+          title={badge.title}
+          className={cn(
+            "inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-[10px] leading-4",
+            badge.tone,
+          )}
+        >
+          <Icon icon={badge.icon} className="size-2.5" />
+          {badge.label}
+        </span>
+      ))}
+    </div>
+  );
+};
 
 const McpToolParametersSection = ({
   parameters,
