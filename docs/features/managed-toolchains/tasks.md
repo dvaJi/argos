@@ -23,3 +23,5 @@
   + oxlint clean.
 - Managed-install checksums captured from the official release artifacts at implementation
   time (Node SHASUMS256.txt; uv release assets hashed locally).
+
+- [ ] Fix Linux extraction, ACP project scope, MCP working-folder round trip, and CI exports.

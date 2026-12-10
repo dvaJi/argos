@@ -18,13 +18,13 @@ import type { ToolchainArchive } from "./types";
  * Git is only managed on Windows (MinGit); elsewhere the system git is used.
  */
 
-export const NODE_PIN = "v24.18.0";
-export const UV_PIN = "0.9.18";
+const NODE_PIN = "v24.18.0";
+const UV_PIN = "0.9.18";
 /** Matches the repo's `packageManager` Bun. */
-export const BUN_PIN = "1.4.4";
-export const GIT_PIN = "2.56.1.2";
+const BUN_PIN = "1.4.4";
+const GIT_PIN = "2.56.1.2";
 /** A minor version: uv picks the newest verified patch release of it. */
-export const PYTHON_PIN = "3.12";
+const PYTHON_PIN = "3.12";
 
 const NODE_DIST_BASE = "https://nodejs.org/dist";
 const UV_RELEASE_BASE = "https://github.com/astral-sh/uv/releases/download";

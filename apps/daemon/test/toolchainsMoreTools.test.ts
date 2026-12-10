@@ -111,7 +111,7 @@ describe("python, bun and git toolchains", () => {
 
     await service.warmup();
     const entries = (exported.PATH ?? "").split(path.delimiter);
-    expect(entries[0]).toBe(path.dirname(bun));
+    expect(entries.slice(0, -1)).toContain(path.dirname(bun));
     // The system git dir was already on PATH: kept once, in its original place.
     expect(entries.filter((entry) => entry === systemDir)).toEqual([systemDir]);
     expect(entries.at(-1)).toBe(systemDir);

@@ -122,3 +122,5 @@ already on PATH are never moved, so nothing else gets reordered. This covers the
 `{ ...process.env }` through `node:child_process`. Detection keeps using the PATH captured at
 construction, so exported dirs never read as "system". Caveat: `Bun.spawn`/`Bun.which` ignore
 runtime PATH edits unless they are given `env` explicitly.
+
+Review acceptance: Linux extracts Bun ZIPs without relying on GNU tar. Project-scoped ACP servers require a usable project folder. MCP working folders survive JSON import and can be cleared.

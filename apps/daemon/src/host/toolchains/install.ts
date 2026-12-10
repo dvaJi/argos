@@ -1,6 +1,7 @@
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { unzipSync } from "fflate";
+import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { archiveFor, pinFor } from "./catalog";
 import type { ArchiveToolchain } from "./catalog";
@@ -66,14 +67,33 @@ export function tarCommand(env: NodeJS.ProcessEnv = process.env): string {
   return existsSync(systemTar) ? systemTar : "tar";
 }
 
-export async function defaultExtract(archivePath: string, destinationDir: string): Promise<void> {
+async function defaultExtract(archivePath: string, destinationDir: string): Promise<void> {
+  if (process.platform !== "win32" && archivePath.toLowerCase().endsWith(".zip")) {
+    const zip = unzipSync(await Bun.file(archivePath).bytes());
+    for (const [entry, content] of Object.entries(zip)) {
+      const output = path.resolve(destinationDir, entry.replaceAll("\\", "/"));
+      const relative = path.relative(destinationDir, output);
+      if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) || !relative) {
+        throw new ToolchainInstallError("Invalid ZIP entry path");
+      }
+      if (entry.endsWith("/")) {
+        mkdirSync(output, { recursive: true });
+      } else {
+        mkdirSync(path.dirname(output), { recursive: true });
+        await Bun.write(output, content);
+        if (path.basename(output) === "bun") {
+          chmodSync(output, 0o755);
+        }
+      }
+    }
+    return;
+  }
   const proc = Bun.spawn([tarCommand(), "-xf", archivePath, "-C", destinationDir], {
-    stdout: "pipe",
+    stdout: "ignore",
     stderr: "pipe",
   });
-  const exitCode = await proc.exited;
+  const [exitCode, stderr] = await Promise.all([proc.exited, new Response(proc.stderr).text()]);
   if (exitCode !== 0) {
-    const stderr = await new Response(proc.stderr).text();
     throw new ToolchainInstallError(`Archive extraction failed (tar exit ${exitCode}): ${stderr.slice(0, 400)}`);
   }
 }

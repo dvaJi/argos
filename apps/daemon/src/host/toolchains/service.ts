@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, linkSync, symlinkSync } from "node:fs";
+import { chmodSync, existsSync, linkSync, symlinkSync } from "node:fs";
 import fs from "node:fs";
 import path from "node:path";
 import { INSTALLABLE_TOOLCHAINS, TOOLCHAIN_NAMES } from "@argos/shared-contracts/routes";
@@ -423,7 +423,7 @@ export class ToolchainService {
  * name. Add the alias next to it so agents that run `bunx` directly work:
  * a symlink on POSIX, a hard link (falling back to a copy) on Windows.
  */
-function addBunxAlias(stagedDir: string): void {
+async function addBunxAlias(stagedDir: string): Promise<void> {
   const bun = path.join(stagedDir, EXE("bun"));
   const bunx = path.join(stagedDir, EXE("bunx"));
   if (!existsSync(bun) || existsSync(bunx)) {
@@ -437,7 +437,10 @@ function addBunxAlias(stagedDir: string): void {
     }
   } catch {
     try {
-      copyFileSync(bun, bunx);
+      await Bun.write(bunx, Bun.file(bun));
+      if (process.platform !== "win32") {
+        chmodSync(bunx, 0o755);
+      }
     } catch (error) {
       console.warn("[toolchains] could not add a bunx alias; `bunx` will run as `bun x`:", error);
     }

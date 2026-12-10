@@ -26,6 +26,7 @@ export interface AcpRuntime {
     agent: AcpAgentConfig;
     prompt: SendMessageInput;
     workdir?: string;
+    projectDir?: string | null;
     onPermission?: PermissionResolver;
     onElicitation?: ElicitationResolver;
     onElicitationComplete?: (elicitationId: string) => void;
@@ -108,6 +109,7 @@ export function createAcpRuntime(deps: {
           onElicitationComplete: args.onElicitationComplete,
         },
         args.workdir,
+        args.projectDir,
       );
       const queue = createAsyncQueue<schema.SessionNotification | null>();
       let promptError: Error | null = null;

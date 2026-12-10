@@ -375,6 +375,7 @@ const McpServerForm: FC<McpServerFormProps> = ({
       }
       const [serverName, serverConfig] = serverEntries[0] as [string, any];
       const incomingArgs = Array.isArray(serverConfig.args) ? serverConfig.args : [];
+      setWorkingDir(typeof serverConfig.cwd === "string" ? serverConfig.cwd : "");
       const incomingType = serverConfig.type as MCPServerTypeOption | undefined;
       const url = serverConfig.url || serverConfig.baseUrl || "";
       const fallbackType: MCPServerTypeOption = url ? "http" : "stdio";
@@ -488,11 +489,7 @@ const McpServerForm: FC<McpServerFormProps> = ({
     } else {
       serverConfig.customNpmRegistry = "";
     }
-    if (form.type === "stdio" && workingDir.trim()) {
-      serverConfig.cwd = workingDir.trim();
-    } else {
-      delete serverConfig.cwd;
-    }
+    serverConfig.cwd = form.type === "stdio" ? workingDir.trim() : "";
     onSubmit(form.name.trim(), serverConfig);
   };
   if (form.currentStep === "simple") {
