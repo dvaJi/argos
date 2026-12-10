@@ -625,6 +625,23 @@ describe("BunSessionRepository ACP session ownership", () => {
     );
   });
 
+  it("keeps isolated ACP drafts out of the shared draft pool", async () => {
+    const repo = new BunSessionRepository(
+      createFakeDb() as any,
+      {
+        publish: vi.fn(),
+        subscribe: vi.fn(() => () => undefined),
+      } as any,
+    );
+    const input = { agentId: "acp-agent-1", projectDir: "/tmp/project" };
+    const first = await repo.createDraftAcpSession({ ...input, isolated: true });
+    const second = await repo.createDraftAcpSession({ ...input, isolated: true });
+    const shared = await repo.createDraftAcpSession(input);
+
+    expect(new Set([first.id, second.id, shared.id]).size).toBe(3);
+    expect((await repo.createDraftAcpSession(input)).id).toBe(shared.id);
+  });
+
   it("owns message edit, retry preparation, fork, and delete-from-message persistence", async () => {
     const db = createFakeDb();
     const eventPublisher = {
