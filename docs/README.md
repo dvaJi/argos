@@ -26,6 +26,7 @@ New capabilities enter through a route contract, the `ARGOS_ROUTE_CATALOG`, a re
 - [guides/getting-started.md](./guides/getting-started.md) — local setup
 - [guides/plugin-packaging.md](./guides/plugin-packaging.md) — plugin packaging
 - [guides/remote-machines.md](./guides/remote-machines.md) — desktop versus server, pairing, recovery
+- [guides/triggers.md](./guides/triggers.md) — trigger sources, webhook signing, filters/templates, tunneling
 
 ## Generated Baselines
 

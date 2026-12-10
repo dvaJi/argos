@@ -20,11 +20,20 @@ export type ScheduledTask = {
 export type Trigger = {
   id: string;
   name: string;
-  type: "webhook" | "folder";
-  config: { path?: string; pattern?: string };
+  type: "webhook" | "folder" | "http" | "command" | "stream";
+  config: {
+    path?: string;
+    pattern?: string;
+    url?: string;
+    every?: string;
+    command?: string;
+    follow?: boolean;
+    kind?: "sse" | "websocket";
+  };
   prompt: string;
   enabled: boolean;
   lastRunAt: number | null;
+  lastEventAt?: number | null;
   lastError: string | null;
 };
 
@@ -61,6 +70,18 @@ export function describeTrigger(trigger: Trigger): string {
   if (trigger.type === "folder") {
     const where = trigger.config.path ?? "a folder";
     return trigger.config.pattern ? `Files matching ${trigger.config.pattern} in ${where}` : `Changes in ${where}`;
+  }
+  if (trigger.type === "http") {
+    return `${trigger.config.url ?? "A URL"} · every ${trigger.config.every ?? "5m"}`;
+  }
+  if (trigger.type === "command") {
+    return trigger.config.follow
+      ? `Following ${trigger.config.command ?? "a command"}`
+      : `${trigger.config.command ?? "A command"} · every ${trigger.config.every ?? "1m"}`;
+  }
+  if (trigger.type === "stream") {
+    const kind = trigger.config.kind ?? (/^wss?:\/\//.test(trigger.config.url ?? "") ? "websocket" : "sse");
+    return `${kind} ${trigger.config.url ?? "URL"}`;
   }
   return "A call to its webhook";
 }

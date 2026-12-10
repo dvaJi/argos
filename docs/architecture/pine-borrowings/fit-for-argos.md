@@ -52,6 +52,11 @@ If a feature needs a new top-level control plane, it is out.
 | **TUI, mobile app, SSH attach** | Separate product bets. Remote control channels + web UI cover the away-from-desk case. |
 | **Code-pane redesign** | The sidepanel already has Workspace / Browser / Diffs / Terminal. Improve incrementally; do not rebuild it. |
 
+> **Revision — trigger sources.** The trigger runtime now also ships a curated, coding-native set: `http` poll,
+> `command` poll, and `stream` (SSE/WebSocket, including smee.io), alongside hardened `webhook` and `folder`. This
+> is not the rejected generic catalog: home-automation, mail, and chat adapters stay out, and there is still no
+> topics/routes/state/event-log UI. See [../../features/trigger-sources/spec.md](../../features/trigger-sources/spec.md).
+
 ## The key simplification: “Triggers”, not “Automations”
 
 Do not expose Pine's vocabulary. A user should see one concept:
