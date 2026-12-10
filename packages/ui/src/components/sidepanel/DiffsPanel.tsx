@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { createWorkspaceClient } from "#api/WorkspaceClient";
 import { useThemeStore } from "#/stores/theme";
-import { useSidepanelStore, setDiffsSelection, resetDiffsSelection } from "#/stores/ui/sidepanel";
+import { useSidepanelStore, setDiffsSelection, toggleDiffsFileList } from "#/stores/ui/sidepanel";
 import { DiffsPatchPane } from "./viewer/DiffsPatchPane";
 import type { WorkspaceGitFileChange, WorkspaceGitState } from "@argos/shared/presenter";
 interface DiffsPanelProps {
-  sessionId: string;
   workspacePath: string | null;
 }
 const STATUS_ICON: Record<
@@ -55,27 +54,15 @@ const getBasename = (value: string) =>
     .split(/[\\/]+/)
     .filter(Boolean)
     .pop() ?? value;
+const normalizeSlashes = (value: string) => value.replaceAll("\\", "/");
+const isAbsolutePath = (value: string) =>
+  value.startsWith("/") || /^[a-zA-Z]:[\\/]/.test(value) || value.startsWith(String.raw`\\`);
 
-// Module-scope so effects can trigger patch loads without capturing component
-// state (the setters are passed in explicitly).
-const fetchWorkspacePatch = async (
-  workspaceClient: ReturnType<typeof createWorkspaceClient>,
-  workspacePath: string,
-  filePath: string | null,
-  setPatch: (patch: string) => void,
-  setLoadingPatch: (loading: boolean) => void,
-) => {
-  setLoadingPatch(true);
-  try {
-    const diff = await workspaceClient.getGitDiff(workspacePath, filePath ?? undefined);
-    setPatch(diff ? [diff.staged, diff.unstaged].filter(Boolean).join("\n\n") : "");
-  } catch (error) {
-    console.error("[DiffsPanel] diff failed", error);
-    setPatch("");
-  }
-  setLoadingPatch(false);
-};
-
+// Selections arrive either absolute (sidebar list, markdown links) or
+// workspace-relative (chat changed-files card). The daemon only accepts
+// absolute file paths, so relative ones are joined onto the workspace root.
+const toAbsoluteFilePath = (workspacePath: string, filePath: string) =>
+  isAbsolutePath(filePath) ? filePath : `${workspacePath.replace(/[\\/]+$/, "")}/${filePath.replace(/^[\\/]+/, "")}`;
 /**
  * Top-level sidepanel "Diffs" tab. Lists every changed file (from `getGitStatus`)
  * and renders its diff with `@pierre/diffs <PatchDiff>`, consuming the unified
@@ -91,17 +78,22 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
   // Selection lives in the sidepanel store so chat links can open a file's diff.
   // `selectionReady` gates the patch load: the tab never loads the slow full-
   // workspace diff until a real selection exists (auto first-file or user click).
-  const selectedPath = sidepanelStore.diffsSelectedPath;
-  const selectionReady = sidepanelStore.diffsSelectionReady;
+  const selectionReady = sidepanelStore.diffsSelectionReady && sidepanelStore.diffsSelectionWorkspace === workspacePath;
+  const selectedPath =
+    selectionReady && workspacePath && sidepanelStore.diffsSelectedPath !== null
+      ? toAbsoluteFilePath(workspacePath, sidepanelStore.diffsSelectedPath)
+      : null;
+  const fileListVisible = sidepanelStore.diffsFileListVisible;
   const [state, setState] = useState<WorkspaceGitState | null>(null);
-  const [patch, setPatch] = useState<string>("");
+  const [patchFor, setPatchFor] = useState<{ path: string | null; patch: string } | null>(null);
+  const currentPatch = patchFor?.path === selectedPath ? patchFor : null;
+  const patch = currentPatch?.patch ?? "";
   const [loading, setLoading] = useState(true);
-  const [loadingPatch, setLoadingPatch] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Liveness flag flipped by the status effect; post-await state writes are
   // skipped once the effect is torn down so unmounted refreshes never write state.
   const statusLiveRef = useRef(false);
-  const loadStatus = async () => {
+  const loadStatus = useCallback(async () => {
     if (!workspacePath) {
       return;
     }
@@ -124,15 +116,12 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
       return;
     }
     setLoading(false);
-  };
+  }, [workspacePath]);
   useEffect(() => {
     statusLiveRef.current = true;
     if (!workspacePath) {
       return;
     }
-    // Reset the diff selection whenever the workspace changes (different
-    // session/project); the stale patch is cleared via the render-phase sync below.
-    resetDiffsSelection();
     let cancelled = false;
     let off: (() => void) | undefined;
     void (async () => {
@@ -162,43 +151,40 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
     };
   }, [workspacePath, loadStatus]);
 
-  // Reset the cached patch when the workspace changes (different session/project).
-  const [patchWorkspacePath, setPatchWorkspacePath] = useState(workspacePath);
-  if (patchWorkspacePath !== workspacePath) {
-    setPatchWorkspacePath(workspacePath);
-    setPatch("");
-  }
-
-  // Load the focused diff only once a real selection exists — never the slow
-  // full-workspace patch by default (null = "All changes", an explicit user choice).
+  // Load only an explicit or automatic selection for the current workspace.
   useEffect(() => {
-    if (!selectionReady) {
+    if (!selectionReady || !workspacePath) {
       return;
     }
-    if (!workspacePath) {
-      return;
-    }
-    void fetchWorkspacePatch(workspaceClient, workspacePath, selectedPath, setPatch, setLoadingPatch);
+    let cancelled = false;
+    void workspaceClient
+      .getGitDiff(workspacePath, selectedPath ?? undefined)
+      .then((diff) => {
+        if (!cancelled) {
+          setPatchFor({
+            path: selectedPath,
+            patch: diff ? [diff.staged, diff.unstaged].filter(Boolean).join("\n\n") : "",
+          });
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          console.error("[DiffsPanel] diff failed", error);
+          setPatchFor({ path: selectedPath, patch: "" });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedPath, selectionReady, workspacePath]);
-  const changes = state?.changes ?? [];
 
-  // Auto-select the first changed file once status loads (no prior selection),
-  // so the default view is a single-file diff instead of every file at once.
   useEffect(() => {
-    if (selectionReady) {
-      return;
+    if (!selectionReady && workspacePath && state) {
+      setDiffsSelection(state.changes[0]?.path ?? null, workspacePath);
     }
-    if (!state) {
-      return;
-    }
-    setDiffsSelection(changes[0]?.path ?? null);
-  }, [state, changes, selectionReady]);
-  const handleSelect = (filePath: string) => {
-    setDiffsSelection(filePath);
-  };
-  const handleShowAll = () => {
-    setDiffsSelection(null);
-  };
+  }, [state, selectionReady, workspacePath]);
+
+  const changes = state?.changes ?? [];
   if (!workspacePath) {
     return (
       <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
@@ -223,6 +209,21 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
     <div className="flex h-full min-h-0 flex-col bg-background" data-testid="diffs-panel">
       <div className="flex h-9 shrink-0 items-center justify-between border-b px-3">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          {changes.length > 0 && (
+            <button
+              type="button"
+              className="-ml-1 flex size-6 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-foreground"
+              aria-label={fileListVisible ? "Hide file list" : "Show file list"}
+              aria-pressed={fileListVisible}
+              title={fileListVisible ? "Hide file list" : "Show file list"}
+              onClick={toggleDiffsFileList}
+            >
+              <Icon
+                icon={fileListVisible ? "lucide:panel-left-close" : "lucide:panel-left-open"}
+                className="h-3.5 w-3.5"
+              />
+            </button>
+          )}
           <Icon icon="lucide:git-branch" className="h-3.5 w-3.5" />
           <span className="font-medium text-foreground">{state.branch ?? "HEAD"}</span>
           {(state.ahead > 0 || state.behind > 0) && (
@@ -240,25 +241,25 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
         </div>
       ) : (
         <div className="flex min-h-0 flex-1">
-          <aside className="w-48 shrink-0 overflow-auto border-r">
+          <aside className={`w-48 shrink-0 overflow-auto border-r ${fileListVisible ? "" : "hidden"}`}>
             <button
               type="button"
               className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors hover:bg-accent ${selectedPath === null ? "bg-accent font-medium text-foreground" : "text-muted-foreground"}`}
-              onClick={handleShowAll}
+              onClick={() => setDiffsSelection(null, workspacePath)}
             >
               <Icon icon="lucide:layers" className="h-3.5 w-3.5" />
               All changes
             </button>
             {changes.map((change) => {
               const meta = getStatusMeta(change);
-              const active = selectedPath === change.path;
+              const active = selectedPath !== null && normalizeSlashes(change.path) === normalizeSlashes(selectedPath);
               return (
                 <button
                   key={change.path}
                   type="button"
                   className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors hover:bg-accent ${active ? "bg-accent font-medium text-foreground" : "text-muted-foreground"}`}
                   title={change.relativePath}
-                  onClick={() => handleSelect(change.path)}
+                  onClick={() => setDiffsSelection(change.path, workspacePath)}
                 >
                   <Icon icon={meta.icon} className={`h-3.5 w-3.5 shrink-0 ${meta.className}`} />
                   <span className="truncate">{getBasename(change.relativePath)}</span>
@@ -268,7 +269,7 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
           </aside>
 
           <div className="min-w-0 flex-1 overflow-hidden">
-            {!selectionReady || loadingPatch ? (
+            {!selectionReady || !currentPatch ? (
               <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Loading...</div>
             ) : (
               <DiffsPatchPane patch={patch} diffStyle={themeStore.isDark ? "unified" : "unified"} />

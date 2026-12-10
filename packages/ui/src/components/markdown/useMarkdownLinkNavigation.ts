@@ -122,8 +122,8 @@ export function useMarkdownLinkNavigation(options: UseMarkdownLinkNavigationOpti
         // In-workspace files open in the Diffs tab (the diff is usually what
         // you want from a chat link); files outside the workspace fall back to
         // the workspace file viewer (no diff available for other projects).
-        if (isPathWithinWorkspace(resolution.path, workspacePath)) {
-          setDiffsSelection(resolution.path);
+        if (workspacePath && isPathWithinWorkspace(resolution.path, workspacePath)) {
+          setDiffsSelection(resolution.path, workspacePath);
           openDiffs();
         } else {
           selectFile(ctxSessionId, resolution.path, {
