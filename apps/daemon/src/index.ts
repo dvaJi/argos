@@ -303,6 +303,8 @@ export type StartDaemonOptions = {
   webRoot?: string;
   pair?: boolean;
   noUpdateCheck?: boolean;
+  /** Public origin (tunnel/reverse proxy) advertised in webhook trigger URLs. */
+  publicUrl?: string;
 };
 
 export type DaemonRequestHandlers = {
@@ -1062,6 +1064,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     eventPublisher,
     sessionRepository,
     providerExecutionPort,
+    dataDir: paths.getDataDir(),
   });
   triggerRuntime.start();
   const pushNotifier = new DaemonPushNotifier({
@@ -1388,8 +1391,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   });
 
   const serverPort = (server as any).port ?? port;
-  // The actual bound origin, also used to hand out absolute webhook URLs.
-  triggerRuntime.setOrigin(`http://${host === "::1" ? "[::1]" : host}:${serverPort}`);
+  // The bound origin, or the configured public one (tunnel/reverse proxy), for webhook URLs.
+  const localOrigin = `http://${host === "::1" ? "[::1]" : host}:${serverPort}`;
+  triggerRuntime.setOrigin(options?.publicUrl?.trim() || process.env.ARGOS_PUBLIC_URL?.trim() || localOrigin);
   workspacePresenter.setBaseUrl(`http://${host}:${serverPort}`);
   if (!isNonLoopbackHost(host)) {
     const originHost = host === "::1" ? "[::1]" : host;
@@ -1544,6 +1548,7 @@ Options:
   --web-root <path>   Web asset directory containing index.html
   --pair              Generate a one-time pairing token and print the URL
   --log-level <level> Log level: debug, info, warn, error (default: info)
+  --public-url <url>  Public origin for webhook links (tunnel or reverse proxy)
   --no-update-check   Skip the startup update-available check
   -h, --help          Show this help
 
@@ -1559,6 +1564,7 @@ Environment variables:
   ARGOS_WEB            Same as --web (1/true)
   ARGOS_WEB_ROOT       Same as --web-root
   ARGOS_LOG_LEVEL      Same as --log-level
+  ARGOS_PUBLIC_URL     Same as --public-url
   ARGOS_NO_UPDATE_CHECK  Same as --no-update-check
 `);
     process.exit(0);
@@ -1585,6 +1591,7 @@ Environment variables:
     webRoot: opts.webRoot,
     pair: opts.pair,
     noUpdateCheck: opts.noUpdateCheck,
+    publicUrl: opts.publicUrl,
   }).catch((error) => {
     logger.error("[daemon] Failed to start:", error);
     process.exit(1);

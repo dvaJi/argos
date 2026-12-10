@@ -30,6 +30,7 @@ Renderer
 | [guides/getting-started.md](./guides/getting-started.md) | Quick start for new developers |
 | [guides/plugin-packaging.md](./guides/plugin-packaging.md) | `.dcplugin` packaging, built-in distribution, and release rules |
 | [guides/remote-machines.md](./guides/remote-machines.md) | Desktop versus Argos Server, pairing, exposure, lifecycle, and recovery |
+| [guides/triggers.md](./guides/triggers.md) | Trigger sources, webhook signing, filters/templates, and tunnel recipes |
 | [spec-driven-dev.md](./spec-driven-dev.md) | SDD directory rules, retention periods, and cleanup rules |
 
 ## Baselines Still In Use At Runtime
