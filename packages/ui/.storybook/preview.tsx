@@ -1,5 +1,7 @@
+import "../src/storybook/browserRuntime";
 import "../src/assets/main.css";
 import type { Decorator, Preview } from "@storybook/react-vite";
+import { LazyMotion, MotionConfig, domMax } from "motion/react";
 import { ensureIconsLoaded } from "../src/lib/iconLoader";
 import { installMockBridge, setMockRoutes } from "../src/storybook/mockBridge";
 import type { MockRouteHandlers } from "../src/storybook/mockBridge";
@@ -11,9 +13,13 @@ const withThemeAndMocks: Decorator = (Story, context) => {
   document.documentElement.classList.toggle("dark", isDark);
   setMockRoutes((context.parameters.argos as { routes?: MockRouteHandlers } | undefined)?.routes);
   return (
-    <div className="min-h-screen bg-background p-6 text-foreground">
-      <Story />
-    </div>
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={domMax} strict>
+        <div className="min-h-screen bg-background p-6 text-foreground">
+          <Story />
+        </div>
+      </LazyMotion>
+    </MotionConfig>
   );
 };
 

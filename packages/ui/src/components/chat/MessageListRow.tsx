@@ -7,6 +7,8 @@ import type { DisplayAssistantMessage, DisplayUserMessage, MessageListItem } fro
 interface MessageListRowProps {
   item: MessageListItem;
   isGenerating?: boolean;
+  /** This row is the assistant message currently streaming. */
+  isLive?: boolean;
   showTrace?: boolean;
   isCapturing?: boolean;
   isReadOnly?: boolean;
@@ -25,6 +27,7 @@ interface MessageListRowProps {
 const MessageListRowBase: FC<MessageListRowProps> = ({
   item,
   isGenerating = false,
+  isLive = false,
   showTrace = false,
   isCapturing = false,
   isReadOnly = false,
@@ -141,6 +144,7 @@ const MessageListRowBase: FC<MessageListRowProps> = ({
           message={item as DisplayAssistantMessage}
           useLegacyActions={false}
           isInGeneratingThread={isGenerating}
+          isLive={isLive}
           showTrace={showTrace}
           isCapturingImage={isCapturing}
           isReadOnly={isReadOnly}

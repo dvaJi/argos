@@ -84,6 +84,8 @@ interface ChatPageProps {
 const RATE_LIMIT_STREAM_MESSAGE_PREFIX = "__rate_limit__:";
 const INITIAL_MESSAGE_RESTORE_COUNT = 40;
 const NEAR_BOTTOM_THRESHOLD = 80;
+/** Time constant of the bottom-follow glide: ~63% of the gap closes per tau. */
+const FOLLOW_GLIDE_TAU_MS = 70;
 const TOP_HISTORY_THRESHOLD = 80;
 const MESSAGE_JUMP_RETRY_INTERVAL = 80;
 const MESSAGE_HIGHLIGHT_DURATION = 2000;
@@ -330,6 +332,7 @@ function ChatPage({ sessionId }: ChatPageProps) {
     scrollToBottom,
     schedulePostSubmitScrollToBottom,
     onScroll,
+    onUserScrollIntent,
   } = useChatScrollController({
     autoScrollEnabled: uiSettingsStore.autoScrollEnabled,
     canLoadOlderMessages: () => !messageStore.isLoadingHistory && messageStore.hasMoreHistory,
@@ -475,6 +478,7 @@ function ChatPage({ sessionId }: ChatPageProps) {
     scrollModeRef,
     scrollToBottom,
   });
+  useFollowContentGrowth({ rootRef: messageSearchRootRef, scrollModeRef, scrollToBottom });
   return (
     <div
       ref={scrollContainerRef}
@@ -482,6 +486,10 @@ function ChatPage({ sessionId }: ChatPageProps) {
       data-generating={String(isGenerating)}
       className="message-list-container h-full w-full min-w-0 overflow-y-auto"
       onScroll={onScroll}
+      onWheel={onUserScrollIntent}
+      onTouchStart={onUserScrollIntent}
+      onPointerDown={onUserScrollIntent}
+      onKeyDown={onUserScrollIntent}
     >
       <ChatTopBar
         key={sessionId}
@@ -903,6 +911,36 @@ function toStreamingMessage(
     orderSeq: Number.MAX_SAFE_INTEGER,
   };
 }
+/**
+ * Keeps the bottom in view while it moves for any reason — rows growing,
+ * the status line arriving or leaving, banners — not just measured rows.
+ * Only acts while the user is following the bottom.
+ */
+function useFollowContentGrowth(input: {
+  rootRef: RefObject<HTMLDivElement | null>;
+  scrollModeRef: RefObject<"initial-bottom" | "auto-follow" | "anchored-reading" | "manual-jump">;
+  scrollToBottom: (force?: boolean) => void;
+}) {
+  const { rootRef, scrollModeRef, scrollToBottom } = input;
+  const scrollToBottomRef = useRef(scrollToBottom);
+  useEffect(() => {
+    scrollToBottomRef.current = scrollToBottom;
+  });
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      const mode = scrollModeRef.current;
+      if (mode === "auto-follow" || mode === "initial-bottom") {
+        scrollToBottomRef.current(mode === "initial-bottom");
+      }
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [rootRef, scrollModeRef]);
+}
 /** Scroll position tracking, auto-follow, and history paging for the chat page. */
 function useChatScrollController(input: {
   autoScrollEnabled: boolean;
@@ -920,12 +958,68 @@ function useChatScrollController(input: {
     programmaticScrollUntilRef.current = Math.max(programmaticScrollUntilRef.current, Date.now() + durationMs);
   };
   const isProgrammaticScrollActive = () => Date.now() < programmaticScrollUntilRef.current;
+  // Smooth bottom-follow: while auto-following, scrollTop eases toward the
+  // bottom every frame (exponential approach, retargeted each frame as content
+  // keeps growing) instead of snapping a line at a time. Any user scroll input
+  // cancels it on the spot.
+  const followFrameRef = useRef<number | null>(null);
+  const isGlidingRef = useRef(false);
+  const stopGlide = () => {
+    if (followFrameRef.current !== null) {
+      cancelAnimationFrame(followFrameRef.current);
+      followFrameRef.current = null;
+    }
+    isGlidingRef.current = false;
+  };
   const scrollDomToBottom = () => {
+    stopGlide();
     const el = scrollContainerRef.current;
     if (!el) {
       return;
     }
     el.scrollTop = Math.max(el.scrollHeight - el.clientHeight, 0);
+  };
+  const glideDomToBottom = () => {
+    const el = scrollContainerRef.current;
+    if (!el) {
+      return;
+    }
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      scrollDomToBottom();
+      return;
+    }
+    if (followFrameRef.current !== null) {
+      return; // Already gliding; the loop reads the new bottom every frame.
+    }
+    let lastFrameAt = performance.now();
+    const step = (now: number) => {
+      const node = scrollContainerRef.current;
+      if (!node) {
+        stopGlide();
+        return;
+      }
+      const target = Math.max(node.scrollHeight - node.clientHeight, 0);
+      const gap = target - node.scrollTop;
+      // Settled, or too far to glide meaningfully (a huge paste): snap.
+      if (gap <= 1 || gap > node.clientHeight * 1.5) {
+        if (gap > 0) {
+          node.scrollTop = target;
+        }
+        stopGlide();
+        return;
+      }
+      const elapsed = Math.min(now - lastFrameAt, 64);
+      lastFrameAt = now;
+      const progress = 1 - Math.exp(-elapsed / FOLLOW_GLIDE_TAU_MS);
+      node.scrollTop += Math.max(gap * progress, 1);
+      followFrameRef.current = requestAnimationFrame(step);
+    };
+    isGlidingRef.current = true;
+    followFrameRef.current = requestAnimationFrame(step);
+  };
+  /** Wheel/touch/keys/scrollbar drag: the user takes over from the glide. */
+  const onUserScrollIntent = () => {
+    stopGlide();
   };
   const scheduleScrollMetricsRead = (fromUserScroll = false) => {
     if (fromUserScroll) {
@@ -966,8 +1060,11 @@ function useChatScrollController(input: {
     } else if (!autoScrollEnabled || !shouldAutoFollowRef.current) {
       return;
     }
+    // `force` re-arms following; it doesn't mean "jump". Opening a thread
+    // snaps via scrollDomToBottom (session restore), and the glide itself
+    // snaps when the bottom is far away.
     void Promise.resolve().then(() => {
-      scrollDomToBottom();
+      glideDomToBottom();
       if (force) {
         scheduleScrollMetricsRead();
       }
@@ -1003,7 +1100,8 @@ function useChatScrollController(input: {
     if (!el) {
       return;
     }
-    scheduleScrollMetricsRead(true);
+    // Scroll events caused by our own glide are not the user scrolling away.
+    scheduleScrollMetricsRead(!isGlidingRef.current);
     if (el.scrollTop <= TOP_HISTORY_THRESHOLD) {
       void loadOlderMessagesAtTop();
     }
@@ -1016,6 +1114,7 @@ function useChatScrollController(input: {
     scrollToBottom,
     schedulePostSubmitScrollToBottom,
     onScroll,
+    onUserScrollIntent,
   };
 }
 /** Restores a session's messages on session switch (module-level hook). */

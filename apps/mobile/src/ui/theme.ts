@@ -117,3 +117,15 @@ export const size = {
   statusDot: 7,
   toggle: { width: 44, height: 26, knob: 20 },
 };
+
+/**
+ * Motion, mirroring the desktop's `packages/ui/src/lib/motion.ts` (this app can't import it).
+ * Durations in seconds. New content fades in and rises a few points; history renders still.
+ */
+export const motion = {
+  fast: 0.18,
+  base: 0.24,
+  slow: 0.32,
+  /** How far arriving content rises into place, in points. */
+  risePx: 6,
+};

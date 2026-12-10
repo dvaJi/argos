@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
+import { FAST_TRANSITION } from "#/lib/motion";
 
 /* ─────────────────────────────────────────────────────────
  * LOADING STATE — pixel-grid loader for long-running work
@@ -77,20 +80,33 @@ export default function LoadingState({
   const resolvedLabel = label ?? "Churning";
   const { delays, dur, round } = PATTERNS[variant] ?? PATTERNS.Drive;
 
+  // The label crossfades when it changes ("Churning" → "Waiting for your
+  // answer"); the timer slides over to make room instead of jumping.
   const labelEl = (
-    <span
-      className="bg-clip-text text-[13px] font-medium text-transparent"
-      style={{
-        backgroundImage:
-          "linear-gradient(90deg, var(--muted-foreground) 35%, var(--primary) 50%, var(--muted-foreground) 65%)",
-        backgroundSize: "200% 100%",
-        animation: "shimmer-text 1.4s linear infinite",
-      }}
-    >
-      {resolvedLabel}
-    </span>
+    <AnimatePresence mode="popLayout" initial={false}>
+      <m.span
+        key={resolvedLabel}
+        initial={{ opacity: 0, filter: "blur(2px)" }}
+        animate={{ opacity: 1, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
+        exit={{ opacity: 0, filter: "blur(2px)" }}
+        transition={FAST_TRANSITION}
+        className="bg-clip-text text-[13px] font-medium text-transparent"
+        style={{
+          backgroundImage:
+            "linear-gradient(90deg, var(--muted-foreground) 35%, var(--primary) 50%, var(--muted-foreground) 65%)",
+          backgroundSize: "200% 100%",
+          animation: "shimmer-text 1.4s linear infinite",
+        }}
+      >
+        {resolvedLabel}
+      </m.span>
+    </AnimatePresence>
   );
-  const elapsedEl = <span className="font-mono text-[12px] text-primary tabular-nums">{elapsed}</span>;
+  const elapsedEl = (
+    <m.span layout="position" transition={FAST_TRANSITION} className="font-mono text-[12px] text-primary tabular-nums">
+      {elapsed}
+    </m.span>
+  );
 
   return (
     <div role="status" className="flex w-fit items-center gap-2.5">

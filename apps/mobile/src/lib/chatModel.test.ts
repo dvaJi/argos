@@ -6,7 +6,9 @@ import {
   mergeHistory,
   parseStoredMessage,
   pendingInteractions,
+  partKeys,
   prependPage,
+  runningTool,
   summarizeParams,
   toolCategory,
   toolSummary,
@@ -41,8 +43,8 @@ describe("assistant blocks", () => {
     expect(parts[1]).toEqual({
       kind: "tools",
       tools: [
-        { id: "", name: "read", category: "read", detail: "src/a.ts", failed: false },
-        { id: "", name: "bash", category: "command", detail: "pnpm test", failed: true },
+        { id: "", name: "read", category: "read", detail: "src/a.ts", failed: false, running: false },
+        { id: "", name: "bash", category: "command", detail: "pnpm test", failed: true, running: false },
       ],
     });
     expect(parts[2]).toMatchObject({
@@ -54,6 +56,31 @@ describe("assistant blocks", () => {
         state: "pending",
       },
     });
+  });
+
+  test("denied calls count as failed; loading calls as running", () => {
+    const [part] = blocksToParts(
+      [
+        { type: "tool_call", status: "denied", tool_call: { name: "bash", params: '{"command":"rm -rf build"}' } },
+        { type: "tool_call", status: "loading", tool_call: { name: "bash", params: '{"command":"bun test"}' } },
+      ],
+      true,
+    );
+    expect(part.kind === "tools" && part.tools.map(({ failed, running }) => ({ failed, running }))).toEqual([
+      { failed: true, running: false },
+      { failed: false, running: true },
+    ]);
+    expect(part.kind === "tools" && runningTool(part.tools)?.detail).toBe("bun test");
+  });
+
+  test("part keys stay put when the thinking line goes away", () => {
+    const text = { type: "content", content: "Looking." };
+    const read = { type: "tool_call", tool_call: { id: "call_1", name: "read", params: '{"path":"a.ts"}' } };
+    const thinking = { type: "reasoning_content", status: "loading", content: "hmm" };
+    const before = partKeys(blocksToParts([text, read, { type: "content", content: "So" }, thinking], true));
+    const after = partKeys(blocksToParts([text, read, { type: "content", content: "So far" }], true));
+    expect(before).toEqual(["markdown#0", "tools:call_1", "markdown#1", "activity#0"]);
+    expect(after).toEqual(before.slice(0, 3));
   });
 
   test("thinking shows only while streaming", () => {
@@ -198,6 +225,7 @@ describe("tool rows", () => {
     category: toolCategory(name),
     detail,
     failed: false,
+    running: false,
   });
 
   test("categories cover Argos tool names and ACP titles", () => {

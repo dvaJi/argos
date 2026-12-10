@@ -908,3 +908,64 @@
     background-position: -50% center;
   }
 }
+
+/* ─────────────────────────────────────────────────────────
+ * CHAT MOTION (CSS half; JS half lives in src/lib/motion.ts)
+ *
+ * .chat-shimmer — a light sweep across muted text for
+ *   "something is happening" labels (Working, Thinking, the
+ *   in-flight phrase of an activity summary).
+ * .md-stream-in — while a reply streams, each markdown block
+ *   fades up once when it first mounts. Blocks already on
+ *   screen never replay: the animation runs on mount only.
+ *   Opacity + transform only; blur is too costly on large
+ *   nodes like tables and code.
+ * ───────────────────────────────────────────────────────── */
+@layer components {
+  .chat-shimmer {
+    display: inline-block;
+    --shimmer-base: color-mix(in srgb, var(--muted-foreground) 85%, transparent);
+    --shimmer-peak: var(--foreground);
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background-image: linear-gradient(
+      90deg,
+      var(--shimmer-base) 0%,
+      var(--shimmer-base) 38%,
+      var(--shimmer-peak) 50%,
+      var(--shimmer-base) 62%,
+      var(--shimmer-base) 100%
+    );
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: shimmer-text 2s linear infinite;
+  }
+
+  .md-stream-in :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, table, hr) {
+    animation: md-stream-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes md-stream-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-shimmer {
+    color: var(--muted-foreground);
+    -webkit-text-fill-color: currentColor;
+    background: none;
+    animation: none;
+  }
+  .md-stream-in :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, table, hr) {
+    animation: none;
+  }
+}

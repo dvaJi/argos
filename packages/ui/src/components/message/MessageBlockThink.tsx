@@ -5,8 +5,8 @@ interface MessageBlockThinkProps {
   block: DisplayAssistantMessageBlock;
 }
 
-// Reasoning text only: collapsing and the duration header are owned by the
-// surrounding turn fold (MessageTurnFold).
+// Reasoning text only: collapsing and the "Thought for Xs" label are owned by
+// the surrounding activity run (MessageActivityRun).
 export const MessageBlockThink: FC<MessageBlockThinkProps> = ({ block }) => (
   <div className="overflow-hidden">
     <div className="min-h-0 overflow-hidden">
