@@ -31,7 +31,7 @@ Add the following in `.vscode/launch.json`:
       "name": "Debug Tests",
       "type": "node",
       "request": "launch",
-      "runtimeExecutable": "pnpm",
+      "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "test", "--run"],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
@@ -48,7 +48,7 @@ To open DevTools for a specific renderer, find the focused window inside `Browse
 
 ```bash
 # Start with the inspect flag
-pnpm run dev:inspect
+bun run dev:inspect
 
 # Then open in Chrome
 chrome://inspect
@@ -181,25 +181,25 @@ Use the debug configuration (see above) to launch test debugging.
 
 ```bash
 # Watch mode (auto re-run on file changes)
-pnpm test:watch
+bun run test:watch
 
 # Run all desktop tests once
-pnpm test
+bun run test
 
 # Main-process only
-pnpm test:main
+bun run test:main
 
 # Renderer only
-pnpm test:renderer
+bun run test:renderer
 
 # Run a single test file
-pnpm --filter @argos/desktop exec vitest run test/main/presenter/toolPresenter/agentToolManagerSettings.test.ts
+bun --filter @argos/desktop exec vitest run test/main/presenter/toolPresenter/agentToolManagerSettings.test.ts
 
 # Show verbose output
-pnpm test -- --reporter=verbose
+bun run test -- --reporter=verbose
 
 # Only run matching tests
-pnpm test -- --grep "sendMessage"
+bun run test -- --grep "sendMessage"
 ```
 
 ### Adding debug Statements in Tests
@@ -351,7 +351,7 @@ console.log('[Performance]', measures)
 
 - **ESLint** - JS/TS linting
 - **oxc / oxlint** - The project uses oxlint; the official VSCode extension provides editor integration
-- **oxfmt** - The project's formatter (run via `pnpm run format`)
+- **oxfmt** - The project's formatter (run via `bun run format`)
 - **Tailwind CSS IntelliSense** - Tailwind class completion (the project uses Tailwind)
 - **ES7+ React/Redux/React-Native snippets** - React renderer snippets
 - **GitLens** - Git enhancements
@@ -439,7 +439,7 @@ window.addEventListener('error', (event) => {
 
 ```bash
 # Enable remote debugging on startup
-ELECTRON_ENABLE_LOGGING=1 pnpm run dev
+ELECTRON_ENABLE_LOGGING=1 bun run dev
 
 # Then connect in Chrome
 # chrome://inspect

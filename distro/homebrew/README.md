@@ -27,7 +27,7 @@ The formula is regenerated from `Formula/argos-daemon.rb` on each release:
 2. Run:
 
    ```bash
-   ARGOS_TAP_TOKEN=<github-token-with-repo-scope> pnpm run distro:bump-tap -- 0.1.0
+   ARGOS_TAP_TOKEN=<github-token-with-repo-scope> bun run distro:bump-tap -- 0.1.0
    ```
 
    This resolves the published release assets, computes each `sha256`, rewrites

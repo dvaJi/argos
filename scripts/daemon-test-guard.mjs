@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -49,6 +50,35 @@ try {
   process.exit(1);
 }
 
+function git(args) {
+  return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+}
+
+function changedTestFiles() {
+  const baseIndex = process.argv.indexOf("--base");
+  const baseRef = baseIndex >= 0 ? process.argv[baseIndex + 1] : null;
+  const changed = baseRef
+    ? git(["diff", "--name-only", `${baseRef}...HEAD`]).split(/\r?\n/)
+    : [
+        ...git(["status", "--porcelain", "-uall"])
+          .split(/\r?\n/)
+          .filter(Boolean)
+          .map((line) => line.slice(3).trim())
+          .map((file) => (file.includes(" -> ") ? file.split(" -> ").pop() : file)),
+        ...git(["diff", "--name-only", "HEAD"]).split(/\r?\n/),
+      ];
+  return [
+    ...new Set(
+      changed
+        .filter(Boolean)
+        .map((file) => file.split(path.sep).join("/"))
+        .filter((file) => /^apps\/daemon\/.*\.test\.tsx?$/.test(file)),
+    ),
+  ];
+}
+
+const changedTests = new Set(changedTestFiles());
+const sources = new Map();
 const violations = [];
 for (const filePath of files.sort()) {
   if (/^e2e-.*\.test\.tsx?$/.test(path.basename(filePath))) {
@@ -60,6 +90,7 @@ for (const filePath of files.sort()) {
     });
   }
   const source = await Bun.file(filePath).text();
+  sources.set(filePath, source);
   const lines = source.split(/\r?\n/);
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
@@ -73,6 +104,23 @@ for (const filePath of files.sort()) {
         message: rule.message,
       });
     }
+  }
+}
+
+const unsafeCastPattern = /\bas\s+(?:any|never)\b/;
+for (const relative of changedTests) {
+  const absolute = path.join(ROOT, relative);
+  const source = sources.get(absolute);
+  if (!source) continue;
+  const lines = source.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    if (!unsafeCastPattern.test(lines[index])) continue;
+    violations.push({
+      file: relative,
+      line: index + 1,
+      rule: "test-unsafe-cast",
+      message: "New daemon tests must not use `as any`/`as never`; type the stub or inject a narrow port.",
+    });
   }
 }
 

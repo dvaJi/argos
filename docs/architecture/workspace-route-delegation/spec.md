@@ -2,8 +2,8 @@
 
 ## Problem
 
-The daemon is the canonical backend (`docs/archives/desktop-daemon-bun-decoupling/spec.md`:
-"Desktop is a shell plus transport layer, not a fallback backend"), and the daemon
+The daemon is the canonical backend: desktop is a shell plus transport layer, not a
+fallback backend, and the daemon
 workspace presenter (`apps/daemon/src/workspace/daemonWorkspacePresenter.ts`) implements
 17 of the 19 `workspace.*` route contracts — including HTTP preview URLs that replace
 the Electron custom scheme.

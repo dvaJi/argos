@@ -17,7 +17,7 @@ Create one kebab-case folder per goal:
 - Bug, regression, failing test, CI failure, reliability problem, or prompt/runtime issue: `docs/issues/<goal>/`
 - Refactor, migration, dependency boundary, shared contract, runtime architecture, or cross-module design: `docs/architecture/<goal>/`
 
-If one request contains multiple independent goals, split them into separate folders. Keep current architecture reference docs such as `docs/architecture/agent-system.md` in place; use subfolders for new architecture targets.
+Keep current architecture reference docs such as `docs/architecture/agent-system.md` in place; use subfolders for new architecture targets.
 
 ## Required Artifacts
 
@@ -34,19 +34,16 @@ Resolve every `[NEEDS CLARIFICATION]` marker before implementation. If a request
 1. Inspect the current code and docs first.
 2. Pick the target folder from the classification rules.
 3. Create or update `spec.md`, `plan.md`, and `tasks.md`.
-4. Keep the implementation aligned with existing Argos patterns:
-   - main process Presenter boundaries
-   - typed `shared/contracts/*`
-   - renderer `api/*Client`
-   - the current renderer's component and state patterns
-5. Implement the change after the SDD artifacts are complete.
-6. Update `tasks.md` as work lands.
-7. Run `pnpm run format` and `pnpm run lint` before handoff. Add `pnpm run typecheck`
-   when the change touches TypeScript surfaces.
+4. Implement against current Argos boundaries:
+   - typed route contracts in `packages/shared-contracts/src/routes/`
+   - `ARGOS_ROUTE_CATALOG` registration
+   - handlers in `apps/desktop/src/main/routes/` or `apps/daemon/src/dispatch/`
+   - typed clients in `packages/ui/api/`
+5. Update `tasks.md` as work lands.
+6. Run `bun run format` and `bun run check` (lint plus typecheck) before handoff.
 
 ## Documentation Hygiene
 
-- Move completed or stale SDD target folders to `docs/archives/<goal>/`.
-- Add an archive note when a document references historical code paths.
+- Delete completed or stale SDD target folders; Git history keeps the record.
 - Delete documents that only describe removed code and have no reusable decision record.
-- Update `docs/README.md` when a moved document remains part of the navigation surface.
+- Update `docs/README.md` when the navigation surface changes.

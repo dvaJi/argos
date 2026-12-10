@@ -46,7 +46,7 @@ Order chosen by value/effort: `quality/no-chained-type-assertions` (104) → `ba
 
 ### Phase 5 — Ratchet + docs
 
-Re-measure the baseline table, update AGENTS.md lint guidance, move this folder to `docs/archives/` when done.
+Re-measure the baseline table, update AGENTS.md lint guidance, and delete this folder when done.
 
 ## Affected interfaces
 

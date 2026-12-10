@@ -51,4 +51,4 @@ Order matters: each task maps to one or more commits; `bun run lint` must pass a
 
 - [ ] T5.1 Re-measure baseline table; record deltas here.
 - [ ] T5.2 Final AGENTS.md/DEVELOPMENT doc pass.
-- [ ] T5.3 Archive this folder to `docs/archives/anti-slop-lint-guardrails/`.
+- [ ] T5.3 Delete this folder.

@@ -771,7 +771,7 @@ async function openProject(path: string) {
 Enable IPC call logging with the environment variable `VITE_LOG_IPC_CALL=1`:
 
 ```bash
-VITE_LOG_IPC_CALL=1 npm run dev
+VITE_LOG_IPC_CALL=1 bun run dev
 ```
 
 Console output:

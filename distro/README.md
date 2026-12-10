@@ -68,7 +68,7 @@ is published.
 ## Local checks
 
 ```bash
-pnpm run distro:check   # ruby -c on formula + shellcheck on install.sh (best-effort)
+bun run distro:check   # ruby -c on formula + shellcheck on install.sh (best-effort)
 ```
 
 See `docs/features/daemon-cli-distribution/` for the full design.

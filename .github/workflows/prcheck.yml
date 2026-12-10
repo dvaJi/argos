@@ -30,8 +30,11 @@ jobs:
       - name: lint
         run: bun run lint
 
+      - name: fetch base
+        run: git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+
       - name: guardrails
-        run: bun run lint:agent-docs && bun run lint:repo-hygiene && bun run lint:daemon-tests
+        run: bun run lint:agent-docs && bun run lint:repo-hygiene && bun run lint:daemon-tests -- --base FETCH_HEAD && bun run lint:sdd -- --base FETCH_HEAD
 
       - name: format:check
         run: bun run format:check

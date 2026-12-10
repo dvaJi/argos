@@ -58,11 +58,10 @@ Use the current local date in `YYYY-MM-DD` form. Preserve older changelog sectio
 
 After editing release metadata, run these repo-required commands:
 
-- `pnpm run format`
-- `pnpm run i18n`
-- `pnpm run lint`
+- `bun run format`
+- `bun run lint`
 
-Prefer running `pnpm run typecheck` before cutting the release branch. Run tests when the user asks, when the release touches behavior beyond metadata, or when risk is unclear. Report pre-existing failures separately from the release metadata work.
+Prefer running `bun run typecheck` before cutting the release branch. Run tests when the user asks, when the release touches behavior beyond metadata, or when risk is unclear. Report pre-existing failures separately from the release metadata work.
 
 ## Follow Release Branch Policy
 
