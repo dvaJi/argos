@@ -245,6 +245,25 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     return runtime.sessionManager.getSession(conversationId);
   }
 
+  /**
+   * Workdir for a turn: the live ACP session record wins, then the folder the
+   * conversation was created in. Without the `projectDir` fallback a session
+   * started through `sessions.create` (the mobile app) had no in-memory record
+   * yet, so the first turn ran in the daemon's home directory instead of the
+   * project.
+   */
+  private resolveTurnWorkdir(
+    record: AcpSessionRecord | null,
+    session: { projectDir?: string | null },
+  ): string | undefined {
+    const recordWorkdir = record?.workdir?.trim();
+    if (recordWorkdir) {
+      return recordWorkdir;
+    }
+    const projectDir = session.projectDir?.trim();
+    return projectDir || undefined;
+  }
+
   async sendMessage(sessionId: string, content: string | SendMessageInput): Promise<MessageStartResult> {
     const session = await this.sessionRepository.get(sessionId);
     if (!session) {
@@ -292,6 +311,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
 
     const runtime = await this.getRuntime();
     const record = await this.getSessionRecord(sessionId);
+    const workdir = this.resolveTurnWorkdir(record, session);
     const controller = new AbortController();
     let doneResolve!: () => void;
     const donePromise = new Promise<void>((resolve) => {
@@ -307,7 +327,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
 
     if (this.turnSnapshots) {
       await this.turnSnapshots
-        .beginTurn({ sessionId, userMessageId, workspace: record?.workdir, userText: text })
+        .beginTurn({ sessionId, userMessageId, workspace: workdir, userText: text })
         .catch((error) => console.warn(`[undo:${sessionId.slice(0, 8)}] snapshot start failed`, error));
     }
 
@@ -321,23 +341,16 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       version: 1,
     });
 
-    void this.runTurn(
-      runtime,
-      sessionId,
-      agent,
-      prompt,
-      controller,
-      requestId,
-      assistantMessageId,
-      record?.workdir,
-    ).finally(() => {
-      const current = this.activeTurns.get(sessionId);
-      if (current && current.runId === requestId) {
-        this.activeTurns.delete(sessionId);
-        this.turnUserMessageIds.delete(sessionId);
-      }
-      doneResolve();
-    });
+    void this.runTurn(runtime, sessionId, agent, prompt, controller, requestId, assistantMessageId, workdir).finally(
+      () => {
+        const current = this.activeTurns.get(sessionId);
+        if (current && current.runId === requestId) {
+          this.activeTurns.delete(sessionId);
+          this.turnUserMessageIds.delete(sessionId);
+        }
+        doneResolve();
+      },
+    );
 
     await this.sessionRepository.setSessionStatus?.(sessionId, "generating");
     this.eventPublisher.publish(sessionsStatusChangedEvent.name, {

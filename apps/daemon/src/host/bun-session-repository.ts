@@ -35,6 +35,7 @@ interface PendingInputRow {
 }
 
 interface DaemonSessionMetadata {
+  isolatedDraft?: boolean;
   generationSettings?: Partial<SessionGenerationSettings> | null;
   disabledAgentTools?: Array<string>;
   piSessionFile?: string;
@@ -600,6 +601,7 @@ export class BunSessionRepository implements SessionRepository {
   }
 
   async createDraftAcpSession(input: {
+    isolated?: boolean;
     agentId: string;
     projectDir: string;
     permissionMode?: "default" | "full_access";
@@ -607,7 +609,7 @@ export class BunSessionRepository implements SessionRepository {
     const agentId = input.agentId.trim();
     const projectDir = input.projectDir.trim();
     const permissionMode = input.permissionMode === "default" ? "default" : "full_access";
-    const reusable = await this.findReusableDraftSession(agentId, projectDir);
+    const reusable = input.isolated ? null : await this.findReusableDraftSession(agentId, projectDir);
     if (reusable) {
       return reusable;
     }
@@ -619,6 +621,7 @@ export class BunSessionRepository implements SessionRepository {
       permissionMode,
       isPinned: false,
       isDraft: true,
+      isolatedDraft: input.isolated,
       sessionKind: "regular",
       parentSessionId: null,
       subagentEnabled: false,
@@ -885,6 +888,7 @@ export class BunSessionRepository implements SessionRepository {
     permissionMode: "default" | "full_access";
     isPinned: boolean;
     isDraft: boolean;
+    isolatedDraft?: boolean;
     sessionKind: string;
     parentSessionId: string | null;
     subagentEnabled: boolean;
@@ -896,7 +900,7 @@ export class BunSessionRepository implements SessionRepository {
   }): Promise<SessionWithState> {
     const id = crypto.randomUUID();
     const now = Date.now();
-    const metadata: DaemonSessionMetadata = {};
+    const metadata: DaemonSessionMetadata = input.isolatedDraft ? { isolatedDraft: true } : {};
 
     if (input.generationSettings !== undefined && input.generationSettings !== null) {
       metadata.generationSettings = this.normalizeGenerationSettings(input.generationSettings);
@@ -967,7 +971,7 @@ export class BunSessionRepository implements SessionRepository {
   private async findReusableDraftSession(agentId: string, projectDir: string): Promise<SessionWithState | null> {
     const candidates = await this.list({ agentId, projectDir });
     for (const session of candidates) {
-      if (!session.isDraft || session.providerId !== "acp") {
+      if (!session.isDraft || session.providerId !== "acp" || this.getSessionMetadata(session.id).isolatedDraft) {
         continue;
       }
       const page = await this.listMessagesPage(session.id, { limit: 1 });

@@ -721,32 +721,29 @@
   --font-sans: "Inter Variable", sans-serif;
 }
 
-.chat-input-editor {
-  min-height: 60px;
-}
-
 .chat-input-editor .tiptap {
   outline: none;
-  min-height: 60px;
+  min-height: 44px;
   max-height: 240px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-/* Visible focus ring on the prose-mirror editor when keyboard users tab in.
-   Native browser focus rings don't work on contenteditable surfaces, so
-   this ring is the only visible "where am I" affordance for keyboard users.
-   The transition is short — fast enough not to feel laggy on Tab, slow
-   enough that the eye can track the focus. Reduced motion: instant. */
-.chat-input-editor {
-  transition: box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
+/* Focus affordance lives on the whole composer card (not an inner ring around
+   the editor, which read as a box inside a box). Native focus rings don't work
+   on contenteditable, so this border/halo is the keyboard "where am I" cue.
+   Short transition so Tab never feels laggy; reduced motion: instant. */
+.chat-input-box {
+  transition:
+    border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
 }
-.chat-input-editor:focus-within {
-  box-shadow: 0 0 0 2px var(--ring);
-  border-radius: 0.75rem;
+.chat-input-box:focus-within {
+  border-color: color-mix(in srgb, var(--ring) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 18%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
-  .chat-input-editor {
+  .chat-input-box {
     transition: none;
   }
 }
