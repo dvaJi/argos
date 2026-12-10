@@ -368,7 +368,7 @@ const ChatInputBox = forwardRef<
     return (
       <div
         data-testid="chat-input-box"
-        className={`w-full overflow-hidden rounded-xl border bg-card/30 shadow-sm backdrop-blur-lg ${maxWidthClass}`}
+        className={`chat-input-box w-full overflow-hidden rounded-2xl border bg-card/30 shadow-sm backdrop-blur-lg ${maxWidthClass}`}
         onDragOver={onDragOver}
         onDrop={onDrop}
       >
@@ -385,16 +385,23 @@ const ChatInputBox = forwardRef<
         {filesHelper.selectedFiles.length > 0 && (
           <PendingFileList
             files={filesHelper.selectedFiles}
-            paddingClass={activeSkillNames.length > 0 ? "pt-2" : "pt-3"}
+            paddingClass={activeSkillNames.length > 0 ? "pt-2" : "pt-3.5"}
             onRemove={(index) => filesHelper.deleteFile(index)}
           />
         )}
 
         <div
           data-testid="chat-input-editor"
-          className="chat-input-editor px-4 pt-4 pb-2 text-base sm:text-sm"
+          className="chat-input-editor cursor-text px-4 pt-3.5 pb-1 text-base sm:text-sm"
           onKeyDown={handleKeydown}
           onPasteCapture={onPaste}
+          onMouseDown={(event) => {
+            // Clicks on the padding around the editor focus it too.
+            if (event.target === event.currentTarget) {
+              event.preventDefault();
+              focusInput();
+            }
+          }}
         >
           {editor && (
             <EditorContent
@@ -406,7 +413,7 @@ const ChatInputBox = forwardRef<
         </div>
 
         {footerLeft || toolbar ? (
-          <div className="flex items-center justify-between gap-2 border-t border-border/40 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-2.5">
             <div className="flex min-w-0 items-center gap-1">{footerLeft}</div>
             <div className="flex shrink-0 items-center gap-1">{toolbar}</div>
           </div>
