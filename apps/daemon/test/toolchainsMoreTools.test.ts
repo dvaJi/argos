@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import { zipSync } from "fflate";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "bun:test";
@@ -67,8 +68,12 @@ describe("python, bun and git toolchains", () => {
     expect(await service.resolve("bun")).toMatchObject({ source: "managed", path: bun });
     expect(await service.resolve("python")).toMatchObject({ source: "managed", path: python });
     const gitResolved = await service.resolve("git");
-    expect(gitResolved.source).toBe(WIN ? "managed" : "unconfigured");
-    expect(gitResolved.path).toBe(git);
+    if (WIN) {
+      expect(gitResolved).toMatchObject({ source: "managed", path: git });
+    } else {
+      const systemGit = systemToolPath("git", EMPTY_ENV);
+      expect(gitResolved).toMatchObject({ source: systemGit ? "system" : "unconfigured", path: systemGit });
+    }
   });
 
   it("rewrites python, bun, bunx and git commands", async () => {
@@ -89,7 +94,7 @@ describe("python, bun and git toolchains", () => {
     expect(await service.resolveCommand("deno", ["run"])).toEqual({ command: "deno", args: ["run"] });
   });
 
-  it("never treats the Windows Store python stub as an installed python", () => {
+  it.skipIf(!WIN)("never treats the Windows Store python stub as an installed python", () => {
     const stubDir = path.join(tempRoot(), "Microsoft", "WindowsApps");
     touch(path.join(stubDir, EXE("python")));
     touch(path.join(stubDir, EXE("python3")));
@@ -192,6 +197,24 @@ describe("archive install hooks", () => {
 });
 
 describe("archive extraction", () => {
+  it.skipIf(WIN)("extracts a Bun ZIP and keeps the executable runnable on POSIX", async () => {
+    const dataDir = tempRoot();
+    const payload = Buffer.from(zipSync({ "bun-install/bun": new TextEncoder().encode("test binary") }));
+    await installToolchain("bun", {
+      dataDir,
+      fetchImpl: (async () => new Response(payload)) as unknown as typeof fetch,
+      cancelled: () => false,
+      archive: {
+        filename: "bun-test.zip",
+        url: "https://example.invalid/bun.zip",
+        sha256: createHash("sha256").update(payload).digest("hex"),
+      },
+    });
+    const binary = path.join(managedRoot(dataDir, "bun"), "bun");
+    expect(await Bun.file(binary).text()).toBe("test binary");
+    expect(fs.statSync(binary).mode & 0o111).toBe(0o111);
+  });
+
   it("uses the system bsdtar on Windows, never a GNU tar from PATH", async () => {
     const { tarCommand } = await import("../src/host/toolchains/install");
     if (WIN) {
