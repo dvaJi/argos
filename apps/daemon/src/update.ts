@@ -1,3 +1,4 @@
+import { systemTarCommand } from "@argos/backend-core/runtime/systemTar";
 import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, linkSync, mkdtempSync, renameSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -260,7 +261,7 @@ async function stageWebAssets(baseUrl: string, installDir: string): Promise<Stag
     const extractDir = join(stagingRoot, "web");
     await Bun.write(archivePath, archive);
     await Bun.write(join(extractDir, ".keep"), "");
-    const tar = Bun.spawnSync(["tar", "-xzf", archivePath, "-C", extractDir]);
+    const tar = Bun.spawnSync([systemTarCommand(), "-xzf", archivePath, "-C", extractDir]);
     if (tar.exitCode !== 0) {
       throw new Error(`Failed to extract ${WEB_ASSET}: ${tar.stderr.toString().trim()}`);
     }
