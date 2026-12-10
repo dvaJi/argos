@@ -478,6 +478,31 @@ describe("AcpProviderExecutionPort", () => {
     ).resolves.toEqual({ handledInline: true });
     await expect(pending).resolves.toEqual({ outcome: { outcome: "selected", optionId: "allow-once" } });
   });
+  describe("resolveTurnWorkdir", () => {
+    const port = new AcpProviderExecutionPort({} as never, {} as never, { publish: vi.fn() } as never, {
+      dataDir: "/tmp",
+      appVersion: "1.0.0",
+      toolchains: {} as never,
+      db: { prepare: vi.fn() },
+    });
+
+    it("prefers the live ACP session workdir", () => {
+      expect((port as any).resolveTurnWorkdir({ workdir: "/repo/live" }, { projectDir: "/repo/created" })).toBe(
+        "/repo/live",
+      );
+    });
+
+    it("falls back to the conversation's projectDir for a session with no live record", () => {
+      // A chat created through `sessions.create` (the mobile app) has no ACP
+      // session record yet on its first turn; it must still run in the project.
+      expect((port as any).resolveTurnWorkdir(null, { projectDir: "/repo/created" })).toBe("/repo/created");
+    });
+
+    it("returns undefined when neither a record nor a projectDir exists", () => {
+      expect((port as any).resolveTurnWorkdir(null, { projectDir: null })).toBeUndefined();
+    });
+  });
+
   describe("getAcpSessionConfigOptions", () => {
     const modelState = {
       source: "configOptions",
