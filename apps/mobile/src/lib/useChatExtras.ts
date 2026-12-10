@@ -28,7 +28,8 @@ export function useChatExtras(
   busy: boolean,
 ) {
   const [mode, setMode] = useState<AgentMode | null>(null);
-  const [acpMode, setAcpModeState] = useState<AcpModelOption | null>(null);
+  const [acpModeFor, setAcpModeState] = useState<{ sessionId: string; option: AcpModelOption | null } | null>(null);
+  const acpMode = acpModeFor?.sessionId === sessionId ? acpModeFor.option : null;
   const [plan, setPlan] = useState<SessionPlan | null>(null);
   const [queue, setQueue] = useState<Array<QueuedMessage>>([]);
   const [undo, setUndo] = useState<UndoState | null>(null);
@@ -57,7 +58,9 @@ export function useChatExtras(
       }
     } else if (!busy) {
       // An ACP agent's options exist once its session runs; read them between turns.
-      fetchAcpModeOption(client, sessionId).then(keep(setAcpModeState)).catch(warn("fetchAcpModeOption"));
+      fetchAcpModeOption(client, sessionId)
+        .then(keep((option) => setAcpModeState({ sessionId, option })))
+        .catch(warn("fetchAcpModeOption"));
     }
     listPendingInputs(client, sessionId)
       .then(keep((items: Array<PendingInput>) => setQueue(queuedMessages(items))))
@@ -65,7 +68,12 @@ export function useChatExtras(
   }, [client, sessionId, agentType, busy]);
 
   // Load on open and again whenever a turn starts or ends.
-  useEffect(() => reload(), [reload]);
+  useEffect(() => {
+    reload();
+    return () => {
+      loadId.current += 1;
+    };
+  }, [reload]);
 
   useEffect(() => {
     if (!sessionId) {
@@ -105,7 +113,8 @@ export function useChatExtras(
       if (!sessionId || !acpMode) {
         return;
       }
-      setAcpModeState(await setAcpMode(client, sessionId, acpMode, value));
+      const option = await setAcpMode(client, sessionId, acpMode, value);
+      setAcpModeState((current) => (current?.sessionId === sessionId ? { sessionId, option } : current));
     },
     [client, sessionId, acpMode],
   );

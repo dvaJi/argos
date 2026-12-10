@@ -31,7 +31,7 @@ export function ModelScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<ScreenNavigation<"Model">>();
   const route = useRoute<{ key: string; name: "Model"; params: Routes["Model"] }>();
-  const { sessionId, agentType, current } = route.params;
+  const { sessionId, draft, agentType, current } = route.params;
   const { client } = useServer();
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [query, setQuery] = useState("");
@@ -76,13 +76,22 @@ export function ModelScreen() {
         } else if (sessionId) {
           await setSessionModel(client, sessionId, choice);
         }
-        navigation.popTo("Chat", { sessionId, model: choice }, { merge: true });
+        // A new chat's ACP session is only its draft: the chat stays new until the first message.
+        navigation.popTo(
+          "Chat",
+          {
+            sessionId: draft ? null : sessionId,
+            model: choice,
+            acpModelSessionId: agentType === "acp" ? sessionId : null,
+          },
+          { merge: true },
+        );
       } catch (error_) {
         setError(error_ instanceof Error ? error_.message : "Couldn't change the model.");
         setSaving(false);
       }
     },
-    [client, sessionId, loaded, navigation],
+    [agentType, client, draft, sessionId, loaded, navigation],
   );
 
   const dataSource = useMemo(
@@ -187,7 +196,7 @@ export function ModelScreen() {
     <View layout={{ flex: 1 }} style={{ background: colors.background }}>
       <ScreenHeader
         title="Model"
-        subtitle={sessionId ? "Applies from your next message" : "For this new chat"}
+        subtitle={draft || !sessionId ? "For this new chat" : "Applies from your next message"}
         onBack={() => navigation.goBack()}
       />
       <View layout={{ paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.sm }}>
