@@ -92,12 +92,11 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   private pendingElicitations = new Map<string, PendingAcpElicitation>();
   private sessionCursors = new Map<string, Array<AcpCursorEntry>>();
   /**
-   * Agent-side anchor ids (message / tool-call ids) seen during each turn,
-   * in arrival order, keyed by conversation then Argos assistant message id.
+   * Last agent-side anchor for each turn, keyed by conversation and assistant message.
    * Lets a per-message fork resolve the cursor at the end of that turn. In
    * memory only, like `sessionCursors`: both vanish on restart together.
    */
-  private readonly turnAnchors = new Map<string, Map<string, Array<string>>>();
+  private readonly turnAnchors = new Map<string, Map<string, string>>();
   private readonly contentMapper = new AcpContentMapper();
   private readonly turnUserMessageIds = new Map<string, string>();
   /** Invoked after a turn completes successfully (used to drain pending inputs). */
@@ -1248,6 +1247,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     targetMessageId: string,
     newTitle?: string,
   ): Promise<SessionWithState | null> {
+    if (this.activeTurns.get(conversationId)?.eventId === targetMessageId) {
+      return null;
+    }
     const cursorId = this.resolveTurnCursor(conversationId, targetMessageId);
     if (!cursorId) {
       return null;
@@ -1256,7 +1258,10 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     try {
       agentFork = await this.requestAgentFork(conversationId, cursorId);
     } catch (error) {
-      console.warn(`[ACP] agent-side fork failed for ${conversationId} at ${targetMessageId}; copying transcript only:`, error);
+      console.warn(
+        `[ACP] agent-side fork failed for ${conversationId} at ${targetMessageId}; copying transcript only:`,
+        error,
+      );
       return null;
     }
     const forked = await this.sessionRepository.forkSession(conversationId, targetMessageId, newTitle);
@@ -1272,7 +1277,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     return forked;
   }
 
-  /** Remember agent-side message / tool-call ids seen while streaming a turn. */
+  /** Track the tail of the reply, including updates that cannot anchor a fork. */
   private recordTurnAnchor(conversationId: string, assistantMessageId: string, notification: unknown): void {
     const update = (notification as { update?: Record<string, unknown> } | null)?.update;
     if (!update) {
@@ -1287,12 +1292,14 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
         anchorId = update.messageId;
         break;
       case "tool_call":
+      case "tool_call_update":
         anchorId = update.toolCallId;
         break;
       default:
         return;
     }
     if (typeof anchorId !== "string" || !anchorId) {
+      this.turnAnchors.get(conversationId)?.delete(assistantMessageId);
       return;
     }
     let byMessage = this.turnAnchors.get(conversationId);
@@ -1300,39 +1307,18 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       byMessage = new Map();
       this.turnAnchors.set(conversationId, byMessage);
     }
-    const anchors = byMessage.get(assistantMessageId) ?? [];
-    if (anchors.at(-1) !== anchorId) {
-      // Move a repeated id to the end so the list stays in last-seen order.
-      const existing = anchors.indexOf(anchorId);
-      if (existing !== -1) {
-        anchors.splice(existing, 1);
-      }
-      anchors.push(anchorId);
-      byMessage.set(assistantMessageId, anchors);
-    }
+    byMessage.set(assistantMessageId, anchorId);
   }
 
-  /**
-   * Pick the forkable cursor closest to the end of the turn behind
-   * `assistantMessageId`: walk that turn's anchors from last to first and take
-   * the latest-announced cursor on it, skipping `before` positions (they would
-   * cut the anchor itself off the fork).
-   */
+  /** An earlier cursor would omit part of the reply kept by the copied transcript. */
   private resolveTurnCursor(conversationId: string, assistantMessageId: string): string | null {
-    const anchors = this.turnAnchors.get(conversationId)?.get(assistantMessageId);
-    const cursors = this.sessionCursors.get(conversationId);
-    if (!anchors?.length || !cursors?.length) {
-      return null;
-    }
-    for (let index = anchors.length - 1; index >= 0; index -= 1) {
-      const match = cursors.findLast(
-        (cursor) => cursor.forkable && cursor.anchorId === anchors[index] && cursor.position !== "before",
-      );
-      if (match) {
-        return match.cursorId;
-      }
-    }
-    return null;
+    const anchorId = this.turnAnchors.get(conversationId)?.get(assistantMessageId);
+    return anchorId
+      ? (this.sessionCursors
+          .get(conversationId)
+          ?.findLast((cursor) => cursor.forkable && cursor.anchorId === anchorId && cursor.position === "after")
+          ?.cursorId ?? null)
+      : null;
   }
 
   /** Ask the bound agent to fork its session (at `cursorId` when given). */

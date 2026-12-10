@@ -73,7 +73,7 @@ describe("ACP per-message fork", () => {
     });
   });
 
-  it("falls back to an earlier anchor in the turn when the last one has no cursor", async () => {
+  it("falls back to the transcript when the final anchor has no cursor", async () => {
     const { port, request } = createPort();
     streamTurn(port, "assistant-1", [
       { sessionUpdate: "tool_call", toolCallId: "t1" },
@@ -83,9 +83,21 @@ describe("ACP per-message fork", () => {
       { cursorId: "c-t1", forkable: true, anchorType: "tool_call", anchorId: "t1", position: "after" },
     ]);
 
-    expect(await port.forkAcpSessionAtMessage("conv-1", "assistant-1")).not.toBeNull();
-    const forkCall = request.mock.calls.find(([method]) => method === acpMethods.agent.session.fork);
-    expect((forkCall as unknown as [string, { cursorId: string }])[1].cursorId).toBe("c-t1");
+    expect(await port.forkAcpSessionAtMessage("conv-1", "assistant-1")).toBeNull();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("discards a cursor when trailing reply content has no anchor ID", async () => {
+    const { port, request } = createPort();
+    streamTurn(port, "assistant-1", [
+      { sessionUpdate: "agent_message_chunk", messageId: "m1" },
+      { sessionUpdate: "agent_message_chunk" },
+    ]);
+    (port as any).sessionCursors.set("conv-1", [
+      { cursorId: "c-m1", forkable: true, anchorType: "agent_message", anchorId: "m1", position: "after" },
+    ]);
+    expect(await port.forkAcpSessionAtMessage("conv-1", "assistant-1")).toBeNull();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it("returns null (transcript-copy fallback) when no cursor covers the turn", async () => {
