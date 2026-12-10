@@ -1784,6 +1784,7 @@ export interface MCPToolDefinition {
     description: string;
   };
   /** Display-only metadata; never sent to the model (that is `function`). */
+  originalName?: string;
   title?: string;
   annotations?: McpToolAnnotations;
   icon?: McpIconSet;

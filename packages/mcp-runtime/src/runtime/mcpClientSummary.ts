@@ -45,10 +45,8 @@ export async function describeMcpServer(client: McpClient, deps: McpIconDeps = {
 export async function summarizeMcpClient(client: McpClient, deps: McpIconDeps = {}): Promise<McpClientSummary> {
   const configIcon = String(client.serverConfig.icons ?? "");
   const policy = iconPolicyForServer(client.serverConfig);
-  const tools = (await client.listTools()) ?? [];
-
-  const toolDefinitions = await Promise.all(
-    tools.map(async (tool): Promise<MCPToolDefinition> => {
+  const toolDefinitions = client.listTools().then((tools) => Promise.all(
+    (tools ?? []).map(async (tool): Promise<MCPToolDefinition> => {
       const properties = Object.fromEntries(
         Object.entries(tool.inputSchema.properties ?? {}).map(([name, property]) => {
           const normalized =
@@ -79,41 +77,41 @@ export async function summarizeMcpClient(client: McpClient, deps: McpIconDeps = 
         icon: await resolveMcpIcons(tool.icons, policy, deps),
       };
     }),
+  ));
+
+  const promptDefinitions = client.listPrompts().catch((): Array<PromptListEntry> => []).then((prompts) =>
+    Promise.all(prompts.map(async (prompt) => ({
+      ...prompt,
+      id: prompt.name,
+      content: prompt.description ?? "",
+      description: prompt.description ?? "",
+      arguments: prompt.arguments ?? [],
+      icon: await resolveMcpIcons(prompt.icons, policy, deps),
+      client: { name: client.serverName, icon: configIcon },
+    }))),
+  );
+  const resourceDefinitions = client.listResources().catch((): Array<ResourceListEntry> => []).then((resources) =>
+    Promise.all(resources.map(async (resource) => ({
+      ...resource,
+      icon: await resolveMcpIcons(resource.icons, policy, deps),
+      client: { name: client.serverName, icon: configIcon },
+    }))),
   );
 
-  const summary: McpClientSummary = {
+  const [tools, serverInfo, prompts, resources] = await Promise.all([
+    toolDefinitions,
+    describeMcpServer(client, deps).catch(() => undefined),
+    promptDefinitions,
+    resourceDefinitions,
+  ]);
+
+  return {
     name: client.serverName,
     icon: configIcon,
     isRunning: client.isServerRunning(),
-    tools: toolDefinitions,
-    serverInfo: await describeMcpServer(client, deps).catch(() => undefined),
+    tools,
+    serverInfo,
+    ...(prompts.length ? { prompts } : {}),
+    ...(resources.length ? { resources } : {}),
   };
-
-  const prompts = await client.listPrompts().catch((): Array<PromptListEntry> => []);
-  if (prompts.length) {
-    summary.prompts = await Promise.all(
-      prompts.map(async (prompt) => ({
-        ...prompt,
-        id: prompt.name,
-        content: prompt.description ?? "",
-        description: prompt.description ?? "",
-        arguments: prompt.arguments ?? [],
-        icon: await resolveMcpIcons(prompt.icons, policy, deps),
-        client: { name: client.serverName, icon: configIcon },
-      })),
-    );
-  }
-
-  const resources = await client.listResources().catch((): Array<ResourceListEntry> => []);
-  if (resources.length) {
-    summary.resources = await Promise.all(
-      resources.map(async (resource) => ({
-        ...resource,
-        icon: await resolveMcpIcons(resource.icons, policy, deps),
-        client: { name: client.serverName, icon: configIcon },
-      })),
-    );
-  }
-
-  return summary;
 }

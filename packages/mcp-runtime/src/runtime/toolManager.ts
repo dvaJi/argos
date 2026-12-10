@@ -457,6 +457,7 @@ export class ToolManager {
               icons: client.serverConfig.icons as string,
               description: client.serverConfig.descriptions as string,
             },
+            originalName,
             ...toolDisplayMetadata(tool),
           });
 

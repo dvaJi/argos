@@ -42,9 +42,10 @@ const McpToolPanel: FC<McpToolPanelProps> = ({ serverName, open, onOpenChange })
   );
   const serverTools = mcpStore.tools
     .filter((tool) => tool.server.name === serverName)
-    .map((tool) =>
-      tool.icon || !toolIcons.get(tool.function.name) ? tool : { ...tool, icon: toolIcons.get(tool.function.name) },
-    );
+    .map((tool) => {
+      const icon = tool.icon ?? toolIcons.get(tool.originalName ?? tool.function.name);
+      return icon ? { ...tool, icon } : tool;
+    });
   const selectedTool = selectedToolName
     ? (serverTools.find((t) => t.function.name === selectedToolName) ?? null)
     : null;
