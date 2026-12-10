@@ -42,7 +42,9 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
 7. **Model**: the chip above the composer shows the chat's model; tap it to switch.
    Argos agents list the models enabled on the server (search by name or provider); an
    open chat switches from its next message, a new chat starts on the pick. ACP agents
-   list their own model option once their session is running.
+   list their own model option once their session is running — for a new chat that is as
+   soon as an agent and a project folder are picked, because the phone starts the draft
+   session the first message later runs in (`sessions.ensureAcpDraft`, like the desktop).
 8. **Connection**: the Chats header shows the connection state; tap it for the
    Connection screen (server health, live-update state, last errors, *Disconnect this
    phone*, which revokes the device session on the server). A banner with Retry appears
@@ -80,7 +82,7 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
 | Prompts | pending `action` blocks (`tool_call_permission`, `question_request`, `elicitation_request`) → `chat.respondToolInteraction` with the block's `tool_call.id` (or `extra.elicitationRequestId`); answers are `permission`, `question_option`, `question_custom` (when `extra.questionCustom` is true) or `elicitation` |
 | Agents | `sessions.getAgents`; ACP agents use `providerId: "acp"` |
 | Projects | `project.listRecent` + `project.listSettings` + `project.listEnvironments` joined by `normalizeProjectKey` (ported in `src/lib/projects.ts`); edits via `project.updateSettings`; adding via `project.sourceControlStatus`, `project.listGithubRepositories`, `project.cloneRepository`, `project.create`, `project.addExisting`; new chats pass `projectDir` to `sessions.create` |
-| Model | new chats: the pick, else agent's `defaultModelPreset` → server `preferredModel` → `defaultModel` → first enabled chat model. Picker: `providers.listSummaries` + `models.statusSnapshot` + `providers.listModels` (stored models count once enabled, custom ones until disabled, like the desktop); `sessions.setModel` switches an open chat. ACP: `sessions.getAcpSessionConfigOptions` / `setAcpSessionConfigOption` on the `model` option |
+| Model | new chats: the pick, else agent's `defaultModelPreset` → server `preferredModel` → `defaultModel` → first enabled chat model. Picker: `providers.listSummaries` + `models.statusSnapshot` + `providers.listModels` (stored models count once enabled, custom ones until disabled, like the desktop); `sessions.setModel` switches an open chat. ACP: `sessions.ensureAcpDraft` (agent + project folder) so the model and mode options exist before the first message, then `sessions.getAcpSessionConfigOptions` / `setAcpSessionConfigOption` on the `model` (and `mode`) option; the first message runs in that draft, which `chat.sendMessage` activates |
 | Chat management | `sessions.rename`, `sessions.togglePinned`, `sessions.setArchived`, `sessions.delete`; `sessions.searchHistory` (50 hits) |
 | Message actions | `sessions.retryMessage`, `sessions.editUserMessage` + retry, `sessions.fork`, `sessions.undoState` / `undo` / `redo` |
 | Mode and plans | `sessions.getAgentMode` / `setAgentMode`; ACP `mode` config option; `sessions.getPlan` / `approvePlan`, refreshed on `chat.plan.updated` |
@@ -169,8 +171,10 @@ phone), and `argos://` links (`DeviceLinks` catches the launch intent and `onNew
   sends "Finished" (only one open on the desktop counts as seen), and "Needs you" always
   fires. Photos are stored inline in the message, so they're downloaded again with the chat.
 - New chats in a project ignore the project's default
-  model and workspace mode (worktree) settings. An ACP agent's model can only be picked
-  once its session is running (after the first message).
+  model and workspace mode (worktree) settings. An ACP agent's model and modes need a
+  running session: the phone starts a draft one once an agent and a project folder are
+  picked, so without a project they only show up after the first message. Leaving a new
+  ACP chat unsent leaves its draft on the server, where the next new chat reuses it.
 - **ScrollView needs ScrollViewContent.** On Android a `ScrollView` accepts only a
   `ScrollViewContent` child; anything else throws while rendering and blanks the whole
   navigator. `src/ui/nativeRules.test.ts` checks it.

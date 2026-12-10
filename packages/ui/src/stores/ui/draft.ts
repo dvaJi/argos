@@ -39,7 +39,23 @@ export const draftStore = new Store({
   disabledAgentTools: [] as Array<string>,
   subagentEnabled: false as boolean,
   pendingStartDeeplink: null as StartDeeplinkPayload | null,
+  /** Text the next new-thread composer starts with (e.g. an agent triage prompt). */
+  pendingComposerSeed: null as string | null,
 });
+
+/** Prefill the new-thread composer; picked up when the page mounts or is already open. */
+export function seedNewThreadComposer(text: string): void {
+  draftStore.setState((s) => ({ ...s, pendingComposerSeed: text }));
+}
+
+/** Returns and clears the pending composer seed. */
+export function takeNewThreadComposerSeed(): string | null {
+  const seed = draftStore.state.pendingComposerSeed;
+  if (seed !== null) {
+    draftStore.setState((s) => ({ ...s, pendingComposerSeed: null }));
+  }
+  return seed;
+}
 
 function normalizeDraftImageGeneration(
   value: SessionGenerationSettings["imageGeneration"],

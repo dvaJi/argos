@@ -12,6 +12,7 @@ export type Routes = {
     projectDir?: string | null;
     /** Set by the Model screen: the pick for a new chat, or the one an open chat just switched to. */
     model?: ModelChoice | null;
+    acpModelSessionId?: string | null;
   };
   Projects: undefined;
   Project: { path: string; name?: string };
@@ -30,6 +31,8 @@ export type Routes = {
   /** `sessionId: null` picks for a new chat (Argos agents only). */
   Model: {
     sessionId: string | null;
+    /** The id is a new chat's ACP draft session: switch it there, but the chat is still new. */
+    draft?: boolean;
     agentType: "argos" | "acp";
     current: { providerId: string; modelId: string } | null;
   };

@@ -1,0 +1,52 @@
+name: Issue report
+description: Filed from the app's "Report issue" button, with redacted logs and error details
+labels:
+  - bug
+  - via-report
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is usually prefilled by Argos (error block → **Report issue**, or <kbd>Ctrl/Cmd+K</kbd> → **Report an issue**), or filed by an agent after **Triage with an agent**.
+        The app removes API keys, tokens, home paths and private hosts, but please check the text before submitting.
+        If the app said some sections were too long for the link, paste the copied report below.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you were doing and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnosis
+    attributes:
+      label: Diagnosis
+      description: Optional. What an investigation (yours or an agent's triage) found, and how confident it is.
+
+  - type: textarea
+    id: error
+    attributes:
+      label: Error
+      description: The error shown in the app, with code, agent stderr and stack when available.
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Daemon version, local or remote machine, OS, agent and model.
+
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Prompt
+      description: Optional. The message that triggered the failure.
+      render: text
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Daemon logs
+      description: Log lines around the failure.
+      render: text

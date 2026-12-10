@@ -1,6 +1,6 @@
-import { ServerManager, ToolManager, formatToolCallContent } from "@argos/mcp-runtime";
+import { ServerManager, ToolManager, formatToolCallContent, summarizeMcpClient } from "@argos/mcp-runtime";
 import type { McpHostPorts } from "@argos/mcp-runtime";
-import type { MCPServerConfig, MCPToolDefinition, McpClient } from "@argos/shared/presenter";
+import type { MCPServerConfig, McpClient } from "@argos/shared/presenter";
 import type { DaemonConfigPresenter } from "./daemonConfigPresenter";
 
 /**
@@ -100,78 +100,7 @@ export class DaemonMcpRuntime {
         ),
     );
 
-    return await Promise.all(
-      clients.map(async (client) => {
-        const tools = await client.listTools();
-        const toolDefinitions: Array<MCPToolDefinition> = (tools ?? []).map((tool) => {
-          const properties = Object.fromEntries(
-            Object.entries(tool.inputSchema.properties ?? {}).map(([name, property]) => {
-              const normalizedProperty =
-                property && typeof property === "object" ? { ...(property as Record<string, unknown>) } : property;
-              if (
-                normalizedProperty &&
-                typeof normalizedProperty === "object" &&
-                !("description" in normalizedProperty)
-              ) {
-                normalizedProperty.description = `Params of ${name}`;
-              }
-              return [name, normalizedProperty];
-            }),
-          );
-
-          return {
-            type: "function",
-            function: {
-              name: tool.name,
-              description: tool.description ?? "",
-              parameters: {
-                type: "object",
-                properties,
-                required: Array.isArray(tool.inputSchema.required) ? tool.inputSchema.required : [],
-              },
-            },
-            server: {
-              name: client.serverName,
-              icons: String(client.serverConfig.icons ?? ""),
-              description: String(client.serverConfig.description ?? client.serverConfig.descriptions ?? ""),
-            },
-          };
-        });
-
-        const summary: McpClient = {
-          name: client.serverName,
-          icon: String(client.serverConfig.icons ?? ""),
-          isRunning: client.isServerRunning(),
-          tools: toolDefinitions,
-        };
-
-        if (typeof client.listPrompts === "function") {
-          const prompts = await client.listPrompts().catch(() => []);
-          if (prompts?.length) {
-            summary.prompts = prompts.map((prompt) => ({
-              id: prompt.name,
-              name: prompt.name,
-              content: prompt.description ?? "",
-              description: prompt.description ?? "",
-              arguments: prompt.arguments ?? [],
-              client: {
-                name: client.serverName,
-                icon: String(client.serverConfig.icons ?? ""),
-              },
-            }));
-          }
-        }
-
-        if (typeof client.listResources === "function") {
-          const resources = await client.listResources().catch(() => []);
-          if (resources?.length) {
-            summary.resources = resources;
-          }
-        }
-
-        return summary;
-      }),
-    );
+    return await Promise.all(clients.map((client) => summarizeMcpClient(client)));
   }
 
   async callTool(request: unknown) {
@@ -222,6 +151,7 @@ export class DaemonMcpRuntime {
       for (const prompt of clientPrompts ?? []) {
         prompts.push({
           id: prompt.name,
+          title: prompt.title,
           name: prompt.name,
           description: prompt.description || "",
           arguments: prompt.arguments || [],

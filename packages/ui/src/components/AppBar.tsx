@@ -6,6 +6,7 @@ import { Button } from "#shadcn/components/ui/button";
 import { useLanguageStore } from "#/stores/language";
 import { useUpgradeStore } from "#/stores/upgrade";
 import { refreshUpdates, rowHasUpdates, useUpdateCenter } from "#/stores/updateCenter";
+import { IssueReportDialog } from "./report/IssueReportDialog";
 import UpdateDialog from "./UpdateDialog";
 import MaximizeIcon from "./icons/MaximizeIcon";
 import RestoreIcon from "./icons/RestoreIcon";
@@ -94,6 +95,7 @@ export default function AppBar() {
           </Button>
         )}
         <UpdateDialog open={updateDialogOpen} onOpenChange={setUpdateDialogOpen} />
+        <IssueReportDialog />
         <div className="flex-1" />
 
         {(showCustomWindowButtons || isBrowser) && (

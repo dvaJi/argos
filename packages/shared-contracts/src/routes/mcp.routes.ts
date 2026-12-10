@@ -88,6 +88,7 @@ const ResourceTemplateEntrySchema = zod.object({
   }),
   uriTemplate: zod.string(),
   name: zod.string().optional(),
+  title: zod.string().optional(),
   description: zod.string().optional(),
   mimeType: zod.string().optional(),
 });
