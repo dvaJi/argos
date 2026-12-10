@@ -562,6 +562,7 @@ type DaemonSessionRepositoryPort = BaseSessionRepository & {
     },
   ): Promise<ChatMessagePageResult>;
   createDraftAcpSession(input: {
+    isolated?: boolean;
     agentId: string;
     projectDir: string;
     permissionMode?: "default" | "full_access";
@@ -3089,7 +3090,12 @@ export function createDaemonDispatcher(
         throw new Error(`ACP agent not found: ${input.agentId}`);
       }
       const session = await runtime.sessionRepository!.createDraftAcpSession(input);
-      void acpSessionExecutionPort?.prepareAcpSession?.(session.id, input.agentId, input.projectDir).catch((error) => {
+      const preparation = acpSessionExecutionPort?.prepareAcpSession?.(session.id, input.agentId, input.projectDir);
+      if (input.isolated) {
+        await preparation;
+        return sessionsEnsureAcpDraftRoute.output.parse({ session, isolated: true });
+      }
+      void preparation?.catch((error) => {
         console.warn(`[ACP] Failed to prepare draft session ${session.id}:`, error);
       });
       return sessionsEnsureAcpDraftRoute.output.parse({ session });
