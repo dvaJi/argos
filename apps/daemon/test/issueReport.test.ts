@@ -6,6 +6,7 @@ import type { ChatMessageRecord, SessionWithState } from "@argos/shared/types/ag
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { redactText } from "../src/diagnostics/redact";
 import {
+  flushCapturedLogs,
   getLogsInWindow,
   parseLogFileText,
   recordLogLine,
@@ -31,6 +32,15 @@ describe("redactText", () => {
     expect(out).not.toContain("hunter22");
     expect(out).not.toContain("abcdef0123456789xyz");
     expect(out).toContain('"apiKey":"<redacted>"');
+  });
+
+  it("scrubs numeric, short, and pairing credentials", () => {
+    const input =
+      "password=123456 token=abc refresh_tokens=678900\nPairing code:  ABCD-EFGH\nARGOS1 P home.local private-pairing-value";
+    const out = redactText(input, opts);
+    expect(out).toBe(
+      "password=<redacted> token=<redacted> refresh_tokens=<redacted>\nPairing code:  <redacted>\n<redacted>",
+    );
   });
 
   it("keeps token counts", () => {
@@ -148,6 +158,16 @@ describe("log file fallback", () => {
   afterEach(() => {
     setLogFileForTests(null);
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("preserves persisted lines across successive flushes", async () => {
+    const path = join(dir, "daemon.log");
+    setLogFileForTests(path);
+    recordLogLine("info", ["first"]);
+    await flushCapturedLogs();
+    recordLogLine("error", ["second"]);
+    await flushCapturedLogs();
+    expect(parseLogFileText(await Bun.file(path).text()).map((line) => line.text)).toEqual(["first", "second"]);
   });
 
   it("joins stack frames onto the entry above", () => {

@@ -84,7 +84,7 @@ function formatReportSection(report: IssueReport): string {
   return parts.join("\n");
 }
 
-export function buildTriageContext(input: {
+function buildTriageContext(input: {
   report: IssueReport;
   paths: TriagePaths;
   liveLogFile: string | null;
@@ -156,7 +156,7 @@ async function readRedactedLog(): Promise<string> {
   return redactText(text);
 }
 
-export function buildTriageSeedMessage(input: { dir: string; report: IssueReport; description?: string }): string {
+function buildTriageSeedMessage(input: { dir: string; report: IssueReport; description?: string }): string {
   const lines = [
     "Help me triage a problem with Argos.",
     "",

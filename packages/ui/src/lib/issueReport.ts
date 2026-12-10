@@ -1,8 +1,9 @@
+import { redactText } from "@argos/shared/lib/redactDiagnostics";
 import type { IssueReport } from "@argos/shared-contracts/routes";
 
-export const ISSUE_REPO_URL = "https://github.com/dvaJi/argos";
+const ISSUE_REPO_URL = "https://github.com/dvaJi/argos";
 /** Must match `.github/ISSUE_TEMPLATE/report.yml`, including its field ids. */
-export const ISSUE_TEMPLATE_FILE = "report.yml";
+const ISSUE_TEMPLATE_FILE = "report.yml";
 /** GitHub rejects or truncates very long prefill URLs; stay well under its limit. */
 export const MAX_ISSUE_URL_LENGTH = 6000;
 
@@ -33,7 +34,7 @@ function fence(text: string, lang = ""): string {
   return `${marks}${lang}\n${text}\n${marks}`;
 }
 
-export function formatLogLines(report: IssueReport): string {
+function formatLogLines(report: IssueReport): string {
   return report.logs
     .map((line) => `${new Date(line.ts).toISOString()} ${line.level.toUpperCase().padEnd(5)} ${line.text}`)
     .join("\n");
@@ -41,7 +42,7 @@ export function formatLogLines(report: IssueReport): string {
 
 const UNKNOWN = "unknown";
 
-export function formatEnvironment(report: IssueReport, client: IssueClientInfo): string {
+function formatEnvironment(report: IssueReport, client: IssueClientInfo): string {
   const env = report.environment;
   const lines =
     env.daemonVersion === UNKNOWN
@@ -68,7 +69,7 @@ export function formatEnvironment(report: IssueReport, client: IssueClientInfo):
   return lines.join("\n");
 }
 
-export function formatError(report: IssueReport): string {
+function formatError(report: IssueReport): string {
   if (!report.error) {
     return "";
   }
@@ -82,13 +83,13 @@ export function formatError(report: IssueReport): string {
   return parts.join("\n\n");
 }
 
-export function buildIssueTitle(report: IssueReport, description: string): string {
+function buildIssueTitle(report: IssueReport, description: string, selection: IssueReportSelection): string {
   const firstLine = description.trim().split("\n")[0]?.trim();
   if (firstLine) {
     return firstLine.slice(0, 100);
   }
-  if (report.error) {
-    const agent = report.session?.agentId ? `${report.session.agentId}: ` : "";
+  if (selection.error && report.error) {
+    const agent = selection.environment && report.session?.agentId ? `${report.session.agentId}: ` : "";
     return `${agent}${report.error.message.split("\n")[0]}`.slice(0, 100);
   }
   return "";
@@ -115,7 +116,7 @@ export function buildIssueDraft(
   if (selection.logs && report.logs.length > 0) {
     fields.logs = formatLogLines(report);
   }
-  return { title: buildIssueTitle(report, description), fields };
+  return { title: buildIssueTitle(report, description, selection), fields };
 }
 
 const SECTION_HEADINGS: Array<[string, string, boolean]> = [
@@ -187,7 +188,7 @@ export function buildFallbackReport(errorText: string | undefined, now = Date.no
       logFile: null,
     },
     session: null,
-    error: errorText ? { message: errorText, details: null, occurredAt: null } : null,
+    error: errorText ? { message: redactText(errorText), details: null, occurredAt: null } : null,
     prompt: null,
     logs: [],
   };

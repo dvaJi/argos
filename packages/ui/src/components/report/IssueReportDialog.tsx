@@ -72,7 +72,7 @@ export function IssueReportDialog() {
   );
 }
 
-export function IssueReportBody({
+function IssueReportBody({
   target,
   initialReport = null,
 }: {
@@ -234,6 +234,7 @@ export function IssueReportBody({
           ) : null}
           {report ? (
             <pre className="max-h-72 overflow-auto rounded-lg border border-border/60 bg-muted/30 p-3 font-mono text-[11px] leading-normal whitespace-pre-wrap break-words">
+              {draft?.title && `Title: ${draft.title}\n\n`}
               {markdown || "Nothing selected."}
             </pre>
           ) : (

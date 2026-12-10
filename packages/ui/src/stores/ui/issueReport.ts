@@ -16,7 +16,7 @@ interface IssueReportState {
   requestId: number;
 }
 
-export const issueReportStore = new Store<IssueReportState>({ open: false, target: {}, requestId: 0 });
+const issueReportStore = new Store<IssueReportState>({ open: false, target: {}, requestId: 0 });
 
 export function openIssueReport(target: IssueReportTarget = {}): void {
   issueReportStore.setState((prev) => ({ open: true, target, requestId: prev.requestId + 1 }));

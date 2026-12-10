@@ -44,6 +44,18 @@ describe("buildIssueDraft", () => {
     expect(draft.fields.logs).toContain("ERROR [acp] turn failed");
   });
 
+  it("leaves deselected error and agent text out of the URL", () => {
+    const draft = buildIssueDraft(makeReport(), {
+      description: "",
+      selection: { ...DEFAULT_SELECTION, error: false, environment: false },
+      client,
+    });
+    const { url } = buildIssueUrl(draft);
+    expect(draft.title).toBe("");
+    expect(draft.fields.error).toBeUndefined();
+    expect(url).not.toContain("command-code");
+  });
+
   it("uses the first description line as the title and honours the selection", () => {
     const draft = buildIssueDraft(makeReport(), {
       description: "Command Code fails on every prompt\nmore context",
@@ -97,12 +109,12 @@ describe("buildIssueUrl", () => {
 
 describe("buildFallbackReport", () => {
   it("keeps the visible error reportable when the daemon cannot collect a report", () => {
-    const draft = buildIssueDraft(buildFallbackReport("POST /v1/generate → 500"), {
+    const draft = buildIssueDraft(buildFallbackReport("POST /v1/generate → 500 password=123456"), {
       description: "",
       selection: DEFAULT_SELECTION,
       client,
     });
-    expect(draft.title).toBe("POST /v1/generate → 500");
+    expect(draft.title).toBe("POST /v1/generate → 500 password=<redacted>");
     expect(draft.fields.environment).toContain("Argos daemon: unknown");
     expect(draft.fields.environment).not.toContain("OS:");
     expect(draft.fields.logs).toBeUndefined();

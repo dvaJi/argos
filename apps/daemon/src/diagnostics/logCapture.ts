@@ -1,6 +1,5 @@
 import { mkdirSync } from "node:fs";
-import { open, rename, rm, stat } from "node:fs/promises";
-import type { FileHandle } from "node:fs/promises";
+import { rename } from "node:fs/promises";
 import { join } from "node:path";
 import { format } from "node:util";
 
@@ -27,7 +26,7 @@ const RING_CAPACITY = 2000;
 const MAX_LINE_CHARS = 4000;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const FLUSH_DELAY_MS = 500;
-export const DAEMON_LOG_FILE_NAME = "daemon.log";
+const DAEMON_LOG_FILE_NAME = "daemon.log";
 
 const ring: Array<CapturedLogLine> = [];
 let ringStart = 0;
@@ -36,8 +35,6 @@ let logFilePath: string | null = null;
 let pending: Array<string> = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let flushing: Promise<void> = Promise.resolve();
-let handle: FileHandle | null = null;
-let bytesWritten = 0;
 
 function push(line: CapturedLogLine): void {
   if (ring.length < RING_CAPACITY) {
@@ -98,25 +95,20 @@ async function writePending(): Promise<void> {
   }
   const chunk = pending.join("");
   pending = [];
+  const path = logFilePath;
+  const tempPath = `${path}.tmp`;
   try {
-    if (!handle) {
-      handle = await open(logFilePath, "a");
-      bytesWritten = (await stat(logFilePath)).size;
+    const file = Bun.file(path);
+    const exists = await file.exists();
+    if (exists && file.size + Buffer.byteLength(chunk) > MAX_FILE_BYTES) {
+      await rename(path, `${path}.1`);
+      await Bun.write(tempPath, chunk);
+    } else {
+      await Bun.write(tempPath, exists ? (await file.text()) + chunk : chunk);
     }
-    if (bytesWritten + chunk.length > MAX_FILE_BYTES) {
-      await handle.close();
-      handle = null;
-      const rotated = `${logFilePath}.1`;
-      await rm(rotated, { force: true });
-      await rename(logFilePath, rotated);
-      handle = await open(logFilePath, "a");
-      bytesWritten = 0;
-    }
-    await handle.write(chunk);
-    bytesWritten += Buffer.byteLength(chunk);
+    await rename(tempPath, path);
   } catch {
-    // Logging must never take the daemon down; the ring buffer still has the lines.
-    handle = null;
+    // The in-memory ring remains available if the disk sink fails.
   }
 }
 
@@ -236,5 +228,4 @@ export async function getLogsInWindow(window: { since: number; until: number }):
 /** Test helper: point the file sink at a directory without patching console. */
 export function setLogFileForTests(path: string | null): void {
   logFilePath = path;
-  handle = null;
 }
