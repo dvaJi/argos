@@ -23,6 +23,11 @@ export function createArgosOrchestratorExtension(bridge: ArgosOrchestratorBridge
             label: tool.function.name,
             description: tool.function.description,
             parameters: unsafe(tool.function.parameters),
+            namespace: {
+              name: "argos-orchestration",
+              aliases: ["orchestration"],
+              description: tool.server.description,
+            },
             execute: async (toolCallId, input) => {
               const response = await bridge.call(toolCallId, tool.function.name, input as Record<string, unknown>);
               const content = Array.isArray(response.content)

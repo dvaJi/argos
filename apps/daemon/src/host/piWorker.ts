@@ -43,13 +43,19 @@ let activeCommandId: string | undefined;
 /** Timestamp (ms) of the last assistant message that completed streaming; used to compute thinking time. */
 let lastAssistantTimestamp: number | undefined;
 const pending = new Map<string, { resolve: (value: any) => void; reject: (error: Error) => void }>();
-// `getSessionStats()` returns CUMULATIVE totals for the whole session. To store
-// per-turn usage we emit the delta since the last settled turn (keyed by
-// session file so a resumed session doesn't double-count).
-const lastEmittedTotals = new Map<
-  string,
-  { input: number; output: number; cacheRead: number; cacheWrite: number; cost: number }
->();
+// Pi includes assistant, tool, and standalone extension usage in session-wide totals.
+function readSessionUsage(current: AgentSession) {
+  const { tokens, cost } = current.getSessionStats();
+  return {
+    input: tokens.input,
+    output: tokens.output,
+    cacheRead: tokens.cacheRead,
+    cacheWrite: tokens.cacheWrite,
+    cost: cost ?? 0,
+  };
+}
+
+let usageBaseline: ReturnType<typeof readSessionUsage> | undefined;
 
 function emit(event: PiWorkerEvent): void {
   process.stdout.write(`${JSON.stringify(event)}\n`);
@@ -132,6 +138,13 @@ function createMcpTools(config: PiWorkerInit): Array<ToolDefinition> {
       label: tool.function.name,
       description: tool.function.description,
       parameters: unsafe(tool.function.parameters),
+      ...(tool.source !== "agent" && {
+        namespace: {
+          name: `mcp__${tool.server.name}`,
+          aliases: [tool.server.name],
+          description: tool.server.description,
+        },
+      }),
       execute: async (toolCallId, input) => {
         const response = await request<any>({
           type: "mcpRequest",
@@ -275,21 +288,14 @@ function handleSessionEvent(event: AgentSessionEvent): void {
       // handler, which runs synchronously when the settled event arrives.
       if (session) {
         try {
-          const stats = session.getSessionStats();
-          const key = session.sessionFile ?? activeCommandId ?? "default";
-          const previous = lastEmittedTotals.get(key);
-          const input = stats.tokens.input - (previous?.input ?? 0);
-          const output = stats.tokens.output - (previous?.output ?? 0);
-          const cacheRead = stats.tokens.cacheRead - (previous?.cacheRead ?? 0);
-          const cacheWrite = stats.tokens.cacheWrite - (previous?.cacheWrite ?? 0);
-          const cost = (stats.cost ?? 0) - (previous?.cost ?? 0);
-          lastEmittedTotals.set(key, {
-            input: stats.tokens.input,
-            output: stats.tokens.output,
-            cacheRead: stats.tokens.cacheRead,
-            cacheWrite: stats.tokens.cacheWrite,
-            cost: stats.cost ?? 0,
-          });
+          const stats = readSessionUsage(session);
+          const previous = usageBaseline ?? stats;
+          usageBaseline = stats;
+          const input = stats.input - previous.input;
+          const output = stats.output - previous.output;
+          const cacheRead = stats.cacheRead - previous.cacheRead;
+          const cacheWrite = stats.cacheWrite - previous.cacheWrite;
+          const cost = stats.cost - previous.cost;
           // A resumed session may reset counters; only emit meaningful deltas.
           if (input + output + cacheRead + cacheWrite + cost > 0) {
             emit({
@@ -420,6 +426,7 @@ async function initialize(config: PiWorkerInit): Promise<void> {
     settingsManager,
   });
   session = created.session;
+  usageBaseline = readSessionUsage(session);
   session.bindExtensions({ uiContext: createUiContext(), mode: "rpc" });
   session.subscribe(handleSessionEvent);
 
