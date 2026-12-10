@@ -3,7 +3,7 @@
  * ErrorDX (Sentry-compatible) request tracking.
  *
  * The DSN is read from the `ERRORDX_DSN` Worker binding at runtime - set it
- * with `wrangler secret put ERRORDX_DSN`. Without it the wrapper stays
+ * in Cloudflare Workers secrets. Without it the wrapper stays
  * passive and requests pass through untouched.
  */
 import { withSentry } from "@sentry/cloudflare";

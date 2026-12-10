@@ -13,7 +13,7 @@ Marketing landing page for Argos, built with [TanStack Start](https://tanstack.c
 From the repo root:
 
 ```bash
-pnpm --filter @argos/landing dev
+bun run --filter @argos/landing dev
 ```
 
 Open <http://localhost:3000>.
@@ -21,26 +21,26 @@ Open <http://localhost:3000>.
 ## Build
 
 ```bash
-pnpm --filter @argos/landing build
+bun run --filter @argos/landing build
 ```
 
-Output lands in `.output/` (Workers-compatible server entry + static assets).
+Cloudflare Build Output lands in `.cloudflare/`.
 
 ## Type check
 
 ```bash
-pnpm --filter @argos/landing typecheck
+bun run --filter @argos/landing typecheck
 ```
 
 ## Deploy
 
 ```bash
-pnpm --filter @argos/landing deploy
-# equivalent to: build && wrangler deploy
+bun run --filter @argos/landing deploy
+# requires a Node.js version supported by the Cloudflare CLI
 ```
 
 The Worker serves the custom domain **argos.aipurrjects.xyz** (configured via
-`routes` in `wrangler.jsonc`). On first deploy, Cloudflare provisions the custom
+`worker.domains` in `cloudflare.config.ts`). On first deploy, Cloudflare provisions the custom
 domain DNS record automatically — make sure the `aipurrjects.xyz` zone is active
 in your Cloudflare account.
 
@@ -53,11 +53,12 @@ both sides:
   build-time variable `VITE_ERRORDX_DSN` (put it in `apps/landing/.env`; see
   `.env.example`).
 - **Server (Worker)**: `@sentry/cloudflare` wraps the Worker entry in
-  `src/server-entry.ts` (referenced by `main` in `wrangler.jsonc`). Its DSN is
+  `src/server-entry.ts` (referenced by `worker.entrypoint` in `cloudflare.config.ts`). Its DSN is
   the runtime binding `ERRORDX_DSN`:
 
 ```bash
-pnpm --filter @argos/landing exec wrangler secret put ERRORDX_DSN
+cd apps/landing
+bun x cf workers secrets update ERRORDX_DSN --worker argos-landing
 ```
 
 Both are optional: with no DSN the SDKs stay uninitialized.
@@ -73,14 +74,15 @@ The `client_secret` never ships in the desktop binary — it lives only on the
 Worker. Configure it once:
 
 ```bash
-pnpm --filter @argos/landing exec wrangler secret put GITHUB_CLIENT_SECRET
+cd apps/landing
+bun x cf workers secrets update GITHUB_CLIENT_SECRET --worker argos-landing
 ```
 
-`GITHUB_CLIENT_ID` and `OAUTH_DEEPLINK_SCHEME` are public `vars` in
-`wrangler.jsonc`. Regenerate runtime types after changing them:
+`GITHUB_CLIENT_ID` and `OAUTH_DEEPLINK_SCHEME` are public text bindings in
+`cloudflare.config.ts`. Regenerate runtime types after changing them:
 
 ```bash
-pnpm --filter @argos/landing cf-typegen
+bun run --filter @argos/landing cf-typegen
 ```
 
 ## Project layout

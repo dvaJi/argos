@@ -239,7 +239,7 @@ export class McpClient {
     this.requestIdScope = Math.random().toString(36).slice(2, 10);
 
     try {
-      console.info(`Starting MCP server ${this.serverName}...`, this.serverConfig);
+      console.info(`Starting MCP server ${this.serverName} (${String(this.serverConfig.type)})...`);
 
       // A static Authorization header (e.g. "Bearer <token>") is sent as-is with every request.
       // Opt-in OAuth (`oauth: true` on the server config) wraps the flow in a
@@ -505,6 +505,7 @@ export class McpClient {
       this.client = new Client(
         { name: "Argos", version: this.ports.paths.appVersion() },
         {
+          ...(this.serverConfig.type === "http" ? { versionNegotiation: { mode: "auto" as const } } : {}),
           capabilities: {
             sampling: {},
             // Only advertise elicitation when the host can actually ask the user.
