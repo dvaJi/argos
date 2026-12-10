@@ -12,6 +12,7 @@ export type Routes = {
     projectDir?: string | null;
     /** Set by the Model screen: the pick for a new chat, or the one an open chat just switched to. */
     model?: ModelChoice | null;
+    acpModelSessionId?: string | null;
   };
   Projects: undefined;
   Project: { path: string; name?: string };

@@ -22,7 +22,7 @@ chips read. It is the same route the desktop uses, so both clients share one cod
 
 - **Draft keyed by agent + folder.** The hook keeps the current key in a ref and drops a late result
   for a key the user already replaced; the daemon itself reuses a draft per agent+folder
-  (`findReusableDraftSession`), so switching back and forth is cheap.
+  for desktop. Mobile requests isolated allocation and keeps its current draft in the composer.
 - **Draft id is not the chat's id.** `useArgosChat` keeps `sessionId` null until a message is sent,
   so `isNew` (agent picker, "For this new chat" subtitle) survives a trip to the Model screen. The
   Model screen therefore pops back with `sessionId: null` when it was opened for a draft, and
@@ -40,3 +40,6 @@ chips read. It is the same route the desktop uses, so both clients share one cod
 - `bun run format`, `bun run lint` at the repo root.
 - Device check still needed: pair a phone, pick a project, pick an ACP agent, confirm the model and
   mode chips appear before typing, and that the first message lands in the same session.
+
+## Review changes
+Add opt-in fresh draft allocation with a server acknowledgement. Guard asynchronous reads and scope option state by session ID. Preserve desktop draft reuse and allow sending without chips on older daemons.

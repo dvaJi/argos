@@ -40,3 +40,6 @@ For a new chat with an ACP agent **and a project folder**:
 - `apps/mobile` is outside the bun workspace; its own `bun test src` and `bun run typecheck` are the
   gates, plus the repo's root `format`/`lint`.
 - No device on the development machine: verified by unit tests and type checking only.
+
+## Review acceptance criteria
+Each mobile composer owns its draft. Agent and folder changes isolate picker state. Late requests are discarded, reconnect retries failed preparation, and a sent chat is shown as open.

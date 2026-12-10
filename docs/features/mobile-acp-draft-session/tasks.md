@@ -12,3 +12,7 @@
 - [ ] Device check: chips before the first message, and the first message joins the draft session.
 - [ ] Follow-up (separate spec): stop leaking a draft when a new ACP chat is abandoned before the
       first message, if the daemon's per-agent+folder reuse turns out not to be enough.
+
+- [x] Implement isolated mobile drafts and session-scoped picker state.
+- [x] Validate allocation and route compatibility with focused tests.
+- [ ] Verify the updated PR checks.

@@ -13,7 +13,7 @@ export type AcpDraft = { sessionId: string; agentId: string; projectDir: string 
 type DraftSession = { id?: string; agentId?: string; projectDir?: string | null };
 
 /**
- * Creates (or reuses) the draft session for this agent and folder. Resolves null when the
+ * Creates an isolated draft session for this agent and folder. Resolves null when the
  * daemon can't start the agent (not installed, waiting for a login): the chat then opens
  * without the agent's chips, exactly as before.
  */
@@ -23,12 +23,16 @@ export async function ensureAcpDraft(
   projectDir: string,
 ): Promise<AcpDraft | null> {
   try {
-    const { session } = await client.route<{ session: DraftSession | null }>("sessions.ensureAcpDraft", {
-      agentId,
-      projectDir,
-    });
+    const { session, isolated } = await client.route<{ session: DraftSession | null; isolated?: boolean }>(
+      "sessions.ensureAcpDraft",
+      {
+        agentId,
+        projectDir,
+        isolated: true,
+      },
+    );
     const sessionId = typeof session?.id === "string" ? session.id.trim() : "";
-    if (!sessionId) {
+    if (isolated !== true || !sessionId) {
       return null;
     }
     return { sessionId, agentId, projectDir };

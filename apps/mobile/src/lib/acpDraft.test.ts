@@ -8,7 +8,10 @@ describe("ACP draft session", () => {
     const client = {
       route: (name: string, input: unknown) => {
         calls.push({ name, input });
-        return Promise.resolve({ session: { id: " draft-1 ", agentId: "command-code", projectDir: "/code/app" } });
+        return Promise.resolve({
+          isolated: true,
+          session: { id: " draft-1 ", agentId: "command-code", projectDir: "/code/app" },
+        });
       },
     } as unknown as ArgosClient;
 
@@ -18,7 +21,7 @@ describe("ACP draft session", () => {
       projectDir: "/code/app",
     });
     expect(calls).toEqual([
-      { name: "sessions.ensureAcpDraft", input: { agentId: "command-code", projectDir: "/code/app" } },
+      { name: "sessions.ensureAcpDraft", input: { agentId: "command-code", projectDir: "/code/app", isolated: true } },
     ]);
   });
 
@@ -26,8 +29,13 @@ describe("ACP draft session", () => {
     const client = { route: () => Promise.resolve({ session: null }) } as unknown as ArgosClient;
     expect(await ensureAcpDraft(client, "command-code", "/code/app")).toBeNull();
 
-    const empty = { route: () => Promise.resolve({ session: { id: "  " } }) } as unknown as ArgosClient;
+    const empty = { route: () => Promise.resolve({ isolated: true, session: { id: "  " } }) } as unknown as ArgosClient;
     expect(await ensureAcpDraft(empty, "command-code", "/code/app")).toBeNull();
+  });
+
+  test("ignores an older daemon’s shared draft", async () => {
+    const client = { route: () => Promise.resolve({ session: { id: "shared" } }) } as unknown as ArgosClient;
+    expect(await ensureAcpDraft(client, "command-code", "/code/app")).toBeNull();
   });
 
   test("is null, not a throw, when the agent can't start", async () => {

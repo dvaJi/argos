@@ -174,9 +174,11 @@ export const sessionsEnsureAcpDraftRoute = defineRouteContract({
     agentId: EntityIdSchema,
     projectDir: zod.string().min(1),
     permissionMode: PermissionModeSchema.optional(),
+    isolated: zod.boolean().optional(),
   }),
   output: zod.object({
     session: SessionWithStateSchema,
+    isolated: zod.literal(true).optional(),
   }),
 });
 

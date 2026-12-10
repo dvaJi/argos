@@ -207,13 +207,11 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
   // message; the first turn then runs in that draft (see `ensureAcpDraft`). The draft is
   // stored with the key it was requested for, so a result for a replaced agent or folder is
   // simply not read (during render, not by resetting state from an effect).
-  const [draftFor, setDraftFor] = useState<{ key: string; draft: AcpDraft | null } | null>(null);
+  const [draftFor, setDraftFor] = useState<{ key: string; draft: AcpDraft } | null>(null);
   const draftAgent = options.agent;
   const draftProjectDir = options.projectDir;
   const draftKey =
-    !initialSessionId && draftAgent?.type === "acp" && draftProjectDir
-      ? `${draftAgent.id}\u0000${draftProjectDir}`
-      : null;
+    !sessionId && draftAgent?.type === "acp" && draftProjectDir ? `${draftAgent.id}\u0000${draftProjectDir}` : null;
   const draft = draftKey && draftFor?.key === draftKey ? draftFor.draft : null;
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<SessionInfo | null>(null);
@@ -222,15 +220,21 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
   const sessionIdRef = useRef(initialSessionId);
 
   useEffect(() => {
-    if (!draftKey || !draftAgent || !draftProjectDir || draftFor?.key === draftKey) {
+    if (status !== "online" || !draftKey || !draftAgent || !draftProjectDir || draft) {
       return;
     }
     const agentId = draftAgent.id;
     const projectDir = draftProjectDir;
+    let cancelled = false;
     void ensureAcpDraft(client, agentId, projectDir).then((next) => {
-      setDraftFor((current) => (current?.key === draftKey ? current : { key: draftKey, draft: next }));
+      if (!cancelled && next) {
+        setDraftFor({ key: draftKey, draft: next });
+      }
     });
-  }, [client, draftAgent, draftProjectDir, draftFor, draftKey]);
+    return () => {
+      cancelled = true;
+    };
+  }, [client, draftAgent, draftProjectDir, draft, draftKey, status]);
 
   const restore = useCallback(async () => {
     const current = sessionIdRef.current;

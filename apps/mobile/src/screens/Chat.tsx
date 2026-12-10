@@ -74,9 +74,10 @@ export function ChatScreen() {
   const agent = agents.find((candidate) => candidate.id === agentId) ?? null;
   // A model picked for this new chat (Model screen). ACP agents choose their own.
   const pickedModel = route.params.model ?? null;
+  const argosPick = pickedModel?.providerId === "acp" ? null : pickedModel;
   const options = useMemo<NewChatOptions>(
-    () => ({ agent, askBeforeChanges, projectDir, model: agent?.type === "acp" ? null : pickedModel }),
-    [agent, askBeforeChanges, projectDir, pickedModel],
+    () => ({ agent, askBeforeChanges, projectDir, model: agent?.type === "acp" ? null : argosPick }),
+    [agent, askBeforeChanges, projectDir, argosPick],
   );
 
   const {
@@ -296,20 +297,29 @@ export function ChatScreen() {
   const chatAgentType =
     (startedHere ? agent?.type : agents.find((candidate) => candidate.id === chatAgentId)?.type) ?? "argos";
   // A new ACP chat reads its agent through the draft session the hook started for it.
-  const chipsAreDraft = startedHere && chatAgentType === "acp";
+  const chipsAreDraft = startedHere && sessionId === null && chatAgentType === "acp";
   const agentKnown = startedHere || info !== null;
   // Only ACP agents (Claude Code, Codex…) receive images; Argos agents get the text alone.
   const canAttach = agentKnown && chatAgentType === "acp" && !busy;
-  const [acpModel, setAcpModel] = useState<AcpModelOption | null>(null);
+  const [acpModelFor, setAcpModel] = useState<{ sessionId: string; option: AcpModelOption | null } | null>(null);
+  const acpModel = acpModelFor?.sessionId === chatSessionId ? acpModelFor.option : null;
   useEffect(() => {
     // Read between turns: the agent session may only exist once the first turn ran, or already
     // run as a draft session for a new chat (no sessionId yet).
     if (!chatSessionId || chatAgentType !== "acp" || busy) {
       return;
     }
+    let cancelled = false;
     fetchAcpModelOption(client, chatSessionId)
-      .then(setAcpModel)
+      .then((option) => {
+        if (!cancelled) {
+          setAcpModel({ sessionId: chatSessionId, option });
+        }
+      })
       .catch((error_: unknown) => console.warn("[chat] fetchAcpModelOption failed", error_));
+    return () => {
+      cancelled = true;
+    };
   }, [client, chatSessionId, chatAgentType, busy]);
   // A pick made on the Model screen wins until the next read.
   const extras = useChatExtras(client, chatSessionId, agentKnown ? chatAgentType : null, busy);
@@ -395,8 +405,8 @@ export function ChatScreen() {
           onPress: () => void runAction(() => extras.changeMode(entry.value), "Couldn't change the mode."),
         }));
 
-  const acpPick = pickedModel?.providerId === "acp" ? pickedModel : null;
-  const argosPick = pickedModel?.providerId === "acp" ? null : pickedModel;
+  const acpPick =
+    pickedModel?.providerId === "acp" && route.params.acpModelSessionId === chatSessionId ? pickedModel : null;
   const argosModel = argosPick ?? info?.model ?? (isNew ? (agent?.defaultModel ?? null) : null);
   const modelChip = !agentKnown
     ? null

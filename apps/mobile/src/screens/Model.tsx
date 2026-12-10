@@ -77,13 +77,21 @@ export function ModelScreen() {
           await setSessionModel(client, sessionId, choice);
         }
         // A new chat's ACP session is only its draft: the chat stays new until the first message.
-        navigation.popTo("Chat", { sessionId: draft ? null : sessionId, model: choice }, { merge: true });
+        navigation.popTo(
+          "Chat",
+          {
+            sessionId: draft ? null : sessionId,
+            model: choice,
+            acpModelSessionId: agentType === "acp" ? sessionId : null,
+          },
+          { merge: true },
+        );
       } catch (error_) {
         setError(error_ instanceof Error ? error_.message : "Couldn't change the model.");
         setSaving(false);
       }
     },
-    [client, draft, sessionId, loaded, navigation],
+    [agentType, client, draft, sessionId, loaded, navigation],
   );
 
   const dataSource = useMemo(
