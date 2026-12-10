@@ -253,16 +253,23 @@ describe("Trigger sources", () => {
   });
 
   it("caps an oversized SSE event and records an error", async () => {
-    const server = Bun.serve({
-      port: 0,
-      fetch: () => new Response("a".repeat(1_100_000), { headers: { "content-type": "text/event-stream" } }),
-    });
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode("a".repeat(1_100_000)));
+            controller.close();
+          },
+        }),
+        { headers: { "content-type": "text/event-stream" } },
+      )) as typeof fetch;
     try {
       const harness = createHarness();
       harness.runtime.upsert({
         name: "Flood",
         type: "stream",
-        config: { url: `http://127.0.0.1:${server.port}/`, kind: "sse" },
+        config: { url: "http://127.0.0.1:1/", kind: "sse" },
         prompt: "Message",
         agentId: "argos",
         trust: "outside",
@@ -272,24 +279,28 @@ describe("Trigger sources", () => {
       expect(harness.runtime.list()[0].lastError).toContain("SSE event exceeded");
       harness.runtime.stop();
     } finally {
-      server.stop(true);
+      globalThis.fetch = originalFetch;
     }
   });
 
   it("consumes an SSE stream", async () => {
-    const server = Bun.serve({
-      port: 0,
-      fetch: () =>
-        new Response('data: {"value":"hello"}\n\n', {
-          headers: { "content-type": "text/event-stream" },
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('data: {"value":"hello"}\n\n'));
+            controller.close();
+          },
         }),
-    });
+        { headers: { "content-type": "text/event-stream" } },
+      )) as typeof fetch;
     try {
       const harness = createHarness();
       harness.runtime.upsert({
         name: "Feed",
         type: "stream",
-        config: { url: `http://127.0.0.1:${server.port}/`, kind: "sse", jsonPath: "value" },
+        config: { url: "http://127.0.0.1:1/", kind: "sse", jsonPath: "value" },
         prompt: "Message",
         agentId: "argos",
         trust: "outside",
@@ -300,7 +311,7 @@ describe("Trigger sources", () => {
       expect(harness.sendMessage.mock.calls[0][1].text).toContain('"hello"');
       harness.runtime.stop();
     } finally {
-      server.stop(true);
+      globalThis.fetch = originalFetch;
     }
   });
 
