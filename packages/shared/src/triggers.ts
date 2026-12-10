@@ -1,13 +1,77 @@
-export const TRIGGER_TYPES = ["webhook", "folder"] as const;
+export const TRIGGER_TYPES = ["webhook", "folder", "http", "command", "stream"] as const;
 export type TriggerType = (typeof TRIGGER_TYPES)[number];
 
 export type TriggerTrust = "owner" | "outside";
 
+/** A filter evaluated against the event before a run starts. Dotted paths, Pine-style operators. */
+export type TriggerWhen = Record<string, unknown>;
+
+export interface TriggerTypeInfo {
+  label: string;
+  description: string;
+  /** Only owner trust can start it (it runs code or holds credentials). */
+  ownerOnly?: boolean;
+}
+
+export const TRIGGER_TYPE_INFO: Record<TriggerType, TriggerTypeInfo> = {
+  webhook: {
+    label: "Webhook",
+    description: "POST to a URL. GitHub, CI, scripts, or any service that can send a request.",
+  },
+  folder: {
+    label: "Folder watch",
+    description: "Start when a new file lands in a folder.",
+  },
+  http: {
+    label: "HTTP poll",
+    description: "Watch a URL, JSON field, or page fragment and run when it changes.",
+  },
+  command: {
+    label: "Command poll",
+    description: "Run a command on an interval and start when its output changes.",
+    ownerOnly: true,
+  },
+  stream: {
+    label: "Event stream",
+    description: "Hold an SSE or WebSocket connection: smee.io, ntfy, CI streams.",
+  },
+};
+
 export interface TriggerConfig {
-  /** Folder triggers only. */
+  /** Folder watch: absolute folder path. */
   path?: string;
-  /** Folder triggers only; optional glob such as *.pdf. */
+  /** Folder watch: optional filename glob such as *.pdf. */
   pattern?: string;
+  /** HTTP poll / event stream: URL. */
+  url?: string;
+  /** HTTP poll: GET or POST. */
+  method?: "GET" | "POST";
+  /** HTTP poll: POST body. */
+  body?: string;
+  /** Poll interval ("5m", "30s"). */
+  every?: string;
+  /** Regex applied to the response, command output, or stream message. */
+  match?: string;
+  /** JSON dot path into the response or stream message ("data.price", "items.0.state"). */
+  jsonPath?: string;
+  /** Authorization bearer token. Use ${ARGOS_TRIGGER_NAME} to read it from the daemon environment. */
+  token?: string;
+  /** Header to send the token in. Default: Authorization. */
+  tokenHeader?: string;
+  /** Extra headers. Values are not redacted; use ${ARGOS_TRIGGER_*} references for secrets. */
+  headers?: Record<string, string>;
+  /** Command poll: command line. */
+  command?: string;
+  /** Command poll: working directory. Default: the daemon's trigger data directory. */
+  cwd?: string;
+  /** Command poll: per-run timeout ("30s"). */
+  timeout?: string;
+  /** Command poll: keep the command running and report each line instead of polling. */
+  follow?: boolean;
+  /** Event stream: sse or websocket. Default: derived from the URL scheme. */
+  kind?: "sse" | "websocket";
+  /** Event stream (SSE): only messages with this event name. */
+  event?: string;
 }
 
 export interface TriggerRecord {
@@ -24,7 +88,9 @@ export interface TriggerRecord {
   /** Absolute URL to call the webhook; null until the daemon's origin is known. */
   webhookUrl: string | null;
   secret: string | null;
+  when: TriggerWhen;
   lastRunAt: number | null;
+  lastEventAt: number | null;
   lastError: string | null;
   createdAt: number;
   updatedAt: number;
@@ -40,4 +106,5 @@ export interface TriggerUpsertInput {
   sessionId?: string | null;
   trust?: TriggerTrust;
   enabled?: boolean;
+  when?: TriggerWhen;
 }

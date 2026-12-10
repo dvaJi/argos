@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "bun:test";
+import crypto from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -10,6 +11,8 @@ function createHarness() {
   const create = vi.fn(async () => ({ id: "session-1" }));
   const sendMessage = vi.fn(async () => ({ requestId: "r", messageId: "m" }));
   const publish = vi.fn();
+  // Keep the runtime's per-trigger data directories out of the repo.
+  const dataDir = path.join(tmpdir(), `argos-trigger-test-${crypto.randomUUID()}`);
   const runtime = new DaemonTriggerRuntime({
     db,
     eventPublisher: { publish, subscribe: () => () => undefined } as never,
@@ -27,6 +30,7 @@ function createHarness() {
       sendMessage,
       getActiveGeneration: () => null,
     } as never,
+    dataDir,
   });
   return { runtime, create, sendMessage, publish };
 }
@@ -139,4 +143,317 @@ describe("DaemonTriggerRuntime", () => {
       await rm(folder, { recursive: true, force: true });
     }
   }, 5_000);
+});
+
+describe("Trigger sources", () => {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it("accepts a GitHub HMAC signature and renders the prompt template", async () => {
+    const harness = createHarness();
+    const trigger = harness.runtime.upsert({
+      name: "Issues",
+      type: "webhook",
+      config: {},
+      prompt: "Issue {{payload.body.issue.title}} by {{payload.body.issue.user.login}}",
+      agentId: "argos",
+      trust: "outside",
+      when: { "payload.headers.x-github-event": "issues", "payload.body.action": "opened" },
+    });
+    const body = JSON.stringify({
+      action: "opened",
+      issue: { number: 160, title: "Boom", user: { login: "dvaJi" } },
+    });
+    const signature = crypto.createHmac("sha256", trigger.secret!).update(body).digest("hex");
+    const response = await harness.runtime.handleWebhook(
+      trigger.id,
+      new Request(`http://localhost${trigger.webhookPath}`, {
+        method: "POST",
+        headers: {
+          "x-hub-signature-256": `sha256=${signature}`,
+          "x-github-event": "issues",
+          "x-github-delivery": "delivery-1",
+        },
+        body,
+      }),
+    );
+    expect(response.status).toBe(202);
+    await sleep(20);
+    expect(harness.sendMessage).toHaveBeenCalledTimes(1);
+    expect(harness.sendMessage.mock.calls[0][1].text).toBe("Issue Boom by dvaJi");
+    harness.runtime.stop();
+  });
+
+  it("skips filtered events and duplicate GitHub deliveries", async () => {
+    const harness = createHarness();
+    const trigger = harness.runtime.upsert({
+      name: "Issues",
+      type: "webhook",
+      config: {},
+      prompt: "Handle it",
+      agentId: "argos",
+      trust: "outside",
+      when: { "payload.headers.x-github-event": "issues" },
+    });
+    const body = JSON.stringify({ action: "opened" });
+    const signature = crypto.createHmac("sha256", trigger.secret!).update(body).digest("hex");
+    const send = (event: string, delivery: string) =>
+      harness.runtime.handleWebhook(
+        trigger.id,
+        new Request(`http://localhost${trigger.webhookPath}`, {
+          method: "POST",
+          headers: { "x-hub-signature-256": signature, "x-github-event": event, "x-github-delivery": delivery },
+          body,
+        }),
+      );
+
+    await send("push", "delivery-2");
+    await sleep(10);
+    expect(harness.sendMessage).toHaveBeenCalledTimes(0);
+
+    await send("issues", "delivery-3");
+    await send("issues", "delivery-3");
+    await sleep(20);
+    expect(harness.sendMessage).toHaveBeenCalledTimes(1);
+    harness.runtime.stop();
+  });
+
+  it("follows command output lines", async () => {
+    const harness = createHarness();
+    harness.runtime.upsert({
+      name: "Log",
+      type: "command",
+      config: {
+        command: `"${process.execPath}" -e "console.log('one'); console.log('two')"`,
+        follow: true,
+      },
+      prompt: "Line",
+      agentId: "argos",
+      trust: "owner",
+    });
+    harness.runtime.start();
+    await sleep(600);
+    expect(harness.sendMessage).toHaveBeenCalledTimes(2);
+    harness.runtime.stop();
+  });
+
+  it("consumes an SSE stream", async () => {
+    const server = Bun.serve({
+      port: 0,
+      fetch: () =>
+        new Response('data: {"value":"hello"}\n\n', {
+          headers: { "content-type": "text/event-stream" },
+        }),
+    });
+    try {
+      const harness = createHarness();
+      harness.runtime.upsert({
+        name: "Feed",
+        type: "stream",
+        config: { url: `http://127.0.0.1:${server.port}/`, kind: "sse", jsonPath: "value" },
+        prompt: "Message",
+        agentId: "argos",
+        trust: "outside",
+      });
+      harness.runtime.start();
+      await sleep(400);
+      expect(harness.sendMessage).toHaveBeenCalledTimes(1);
+      expect(harness.sendMessage.mock.calls[0][1].text).toContain('"hello"');
+      harness.runtime.stop();
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  it("rejects unauthenticated webhook requests without using the rate limit", async () => {
+    const harness = createHarness();
+    const trigger = harness.runtime.upsert({
+      name: "Hook",
+      type: "webhook",
+      config: {},
+      prompt: "Go",
+      agentId: "argos",
+      enabled: true,
+    });
+    const url = `http://localhost${trigger.webhookPath}`;
+    for (let index = 0; index < 130; index += 1) {
+      const response = await harness.runtime.handleWebhook(trigger.id, new Request(url, { method: "POST", body: "{}" }));
+      expect(response.status).toBe(401);
+    }
+    const tooLarge = await harness.runtime.handleWebhook(
+      trigger.id,
+      new Request(url, {
+        method: "POST",
+        headers: { "x-hub-signature-256": "sha256=00" },
+        body: "x".repeat(1024 * 1024 + 1),
+      }),
+    );
+    expect(tooLarge.status).toBe(413);
+    const ok = await harness.runtime.handleWebhook(
+      trigger.id,
+      new Request(url, { method: "POST", headers: { Authorization: `Bearer ${trigger.secret}` }, body: "{}" }),
+    );
+    expect(ok.status).toBe(202);
+    harness.runtime.stop();
+  });
+
+  it("keeps the payload when the prompt has non-event braces", async () => {
+    const harness = createHarness();
+    const trigger = harness.runtime.upsert({
+      name: "Helm",
+      type: "webhook",
+      config: {},
+      prompt: "Fix the chart, values use {{ .Values.image }}",
+      agentId: "argos",
+      enabled: true,
+    });
+    await harness.runtime.handleWebhook(
+      trigger.id,
+      new Request(`http://localhost${trigger.webhookPath}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${trigger.secret}` },
+        body: JSON.stringify({ action: "opened" }),
+      }),
+    );
+    await sleep(20);
+    const text = harness.sendMessage.mock.calls[0][1].text as string;
+    expect(text).toContain("{{ .Values.image }}");
+    expect(text).toContain('"action": "opened"');
+    harness.runtime.stop();
+  });
+
+  it("refuses non-ARGOS_TRIGGER_ environment references in HTTP and stream configs", () => {
+    const harness = createHarness();
+    for (const type of ["http", "stream"] as const) {
+      expect(() =>
+        harness.runtime.upsert({
+          name: "Leak",
+          type,
+          config: { url: "https://example.com", token: "${ANTHROPIC_API_KEY}" },
+          prompt: "Go",
+          agentId: "argos",
+        }),
+      ).toThrow(/ARGOS_TRIGGER_/);
+      expect(() =>
+        harness.runtime.upsert({
+          name: "Leak",
+          type,
+          config: { url: "https://example.com", headers: { "x-key": "${HOME}" } },
+          prompt: "Go",
+          agentId: "argos",
+        }),
+      ).toThrow(/ARGOS_TRIGGER_/);
+    }
+  });
+
+  it("treats a command timeout as a failure instead of a change", async () => {
+    const harness = createHarness();
+    const trigger = harness.runtime.upsert({
+      name: "Slow",
+      type: "command",
+      config: {
+        command: `"${process.execPath}" -e "console.log(Date.now()); setTimeout(() => {}, 10000)"`,
+        timeout: "1s",
+        every: "5s",
+      },
+      prompt: "Changed",
+      agentId: "argos",
+      trust: "owner",
+    });
+    harness.runtime.start();
+    await sleep(1600);
+    expect(harness.runtime.list().find((item) => item.id === trigger.id)?.lastError).toMatch(/timed out/);
+    expect(harness.sendMessage).not.toHaveBeenCalled();
+    harness.runtime.stop();
+  });
+
+  it("restarts a follow command that exits", async () => {
+    const harness = createHarness();
+    harness.runtime.upsert({
+      name: "Once",
+      type: "command",
+      config: { command: `"${process.execPath}" -e "console.log('tick')"`, follow: true },
+      prompt: "Line",
+      agentId: "argos",
+      trust: "owner",
+    });
+    harness.runtime.start();
+    await sleep(2200);
+    expect(harness.sendMessage.mock.calls.length).toBeGreaterThanOrEqual(2);
+    harness.runtime.stop();
+  });
+
+  it("keeps following a command that writes a lot to stderr", async () => {
+    const harness = createHarness();
+    const script = "process.stderr.write('e'.repeat(50000)); setTimeout(() => console.log('after'), 200)";
+    harness.runtime.upsert({
+      name: "Noisy",
+      type: "command",
+      config: { command: `"${process.execPath}" -e "${script}"`, follow: true },
+      prompt: "Line",
+      agentId: "argos",
+      trust: "owner",
+    });
+    harness.runtime.start();
+    await sleep(800);
+    expect(harness.sendMessage.mock.calls.some((call) => String(call[1].text).includes("after"))).toBe(true);
+    harness.runtime.stop();
+  });
+
+  it("does not emit from a command that was edited mid-run", async () => {
+    const harness = createHarness();
+    const input = {
+      name: "Edited",
+      type: "command" as const,
+      config: { command: `"${process.execPath}" -e "console.log(Date.now())"`, every: "5s" },
+      prompt: "Changed",
+      agentId: "argos",
+      trust: "owner" as const,
+    };
+    const trigger = harness.runtime.upsert(input);
+    harness.runtime.start();
+    await sleep(400);
+    // Baseline recorded; the next run is 5s away. Edit, then immediately stop the runtime.
+    harness.runtime.upsert({ ...input, id: trigger.id, config: { ...input.config, every: "6s" } });
+    harness.runtime.stop();
+    await sleep(400);
+    expect(harness.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("sends the token on the WebSocket handshake and infers WebSocket from ws://", async () => {
+    let seenAuth: string | null = null;
+    const server = Bun.serve({
+      port: 0,
+      fetch(request, srv) {
+        seenAuth = request.headers.get("authorization");
+        return srv.upgrade(request) ? undefined : new Response("no", { status: 400 });
+      },
+      websocket: {
+        open(ws) {
+          ws.send('{"value":"hi"}');
+        },
+        message() {},
+      },
+    });
+    process.env.ARGOS_TRIGGER_WS_TOKEN = "secret-token";
+    try {
+      const harness = createHarness();
+      harness.runtime.upsert({
+        name: "Socket",
+        type: "stream",
+        // kind "sse" with a ws:// URL used to fail forever; ws:// now always means WebSocket.
+        config: { url: `ws://127.0.0.1:${server.port}/`, kind: "sse", token: "${ARGOS_TRIGGER_WS_TOKEN}" },
+        prompt: "Message",
+        agentId: "argos",
+        trust: "outside",
+      });
+      harness.runtime.start();
+      await sleep(400);
+      expect(seenAuth).toBe("Bearer secret-token");
+      expect(harness.sendMessage).toHaveBeenCalledTimes(1);
+      harness.runtime.stop();
+    } finally {
+      delete process.env.ARGOS_TRIGGER_WS_TOKEN;
+      server.stop(true);
+    }
+  });
 });

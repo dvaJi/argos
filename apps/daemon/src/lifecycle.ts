@@ -78,6 +78,8 @@ export type DaemonOptions = {
   pair?: boolean;
   logLevel?: string;
   noUpdateCheck?: boolean;
+  /** Public origin (tunnel/reverse proxy) advertised in webhook trigger URLs. */
+  publicUrl?: string;
 };
 
 export function parseArgs(argv: Array<string>): DaemonOptions {
@@ -102,6 +104,8 @@ export function parseArgs(argv: Array<string>): DaemonOptions {
       opts.pair = true;
     } else if (arg === "--log-level" && args[i + 1]) {
       opts.logLevel = args[++i];
+    } else if (arg === "--public-url" && args[i + 1]) {
+      opts.publicUrl = args[++i];
     }
   }
 
@@ -119,6 +123,7 @@ export function mergeOptions(parsed: DaemonOptions, env: Record<string, string |
     pair: parsed.pair || false,
     logLevel: parsed.logLevel || env.ARGOS_LOG_LEVEL || "info",
     noUpdateCheck: parsed.noUpdateCheck || env.ARGOS_NO_UPDATE_CHECK === "1" || env.ARGOS_NO_UPDATE_CHECK === "true",
+    publicUrl: parsed.publicUrl || env.ARGOS_PUBLIC_URL || undefined,
   };
 }
 

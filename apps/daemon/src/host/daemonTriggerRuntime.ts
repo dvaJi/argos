@@ -1,13 +1,21 @@
-import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { existsSync, statSync } from "node:fs";
+import { randomBytes, randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { Database as BunDatabase } from "bun:sqlite";
 import type { IEventPublisher, ProviderExecutionPort, SessionRepository } from "@argos/backend-core";
 import type { CreateSessionInput } from "@argos/shared/types/agent-interface";
-import type { TriggerRecord, TriggerTrust, TriggerType, TriggerUpsertInput } from "@argos/shared/triggers";
+import type {
+  TriggerConfig,
+  TriggerRecord,
+  TriggerTrust,
+  TriggerType,
+  TriggerUpsertInput,
+  TriggerWhen,
+} from "@argos/shared/triggers";
 import { triggersUpdatedEvent } from "@argos/shared-contracts/events/triggers.events";
-import { watch } from "chokidar";
-import type { FSWatcher } from "chokidar";
+import { triggerDefinition, validateTriggerConfig } from "./triggers/registry";
+import type { TriggerEvent, TriggerSource, TriggerSourceContext, TriggerStateStore } from "./triggers/types";
+import { matchesWhen, renderTemplate } from "./triggers/util";
 
 interface TriggerRow {
   id: string;
@@ -20,8 +28,11 @@ interface TriggerRow {
   trust: TriggerTrust;
   enabled: number;
   secret: string | null;
+  when_json: string | null;
   last_run_at: number | null;
+  last_event_at: number | null;
   last_error: string | null;
+  state_json: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -31,16 +42,16 @@ type TriggerSessionPort = SessionRepository & {
   queuePendingInput?(sessionId: string, input: { text: string }): Promise<unknown>;
 };
 
+const DEDUPE_TTL_MS = 10 * 60_000;
+const DEDUPE_MAX = 200;
+
 export class DaemonTriggerRuntime {
-  private readonly watchers = new Map<string, FSWatcher>();
-  /** Absolute daemon origin, set once the server knows its bound port. */
+  private readonly running = new Map<string, { source: TriggerSource; controller: AbortController }>();
+  private readonly stateCache = new Map<string, Record<string, unknown>>();
   private origin: string | null = null;
-  /** Folder `add` events waiting to coalesce into one run per trigger. */
-  private readonly pendingFolderEvents = new Map<
-    string,
-    { files: Array<string>; timer: ReturnType<typeof setTimeout> }
-  >();
   private stopped = false;
+  private reconciling = false;
+  private reconcileQueued = false;
 
   constructor(
     private readonly deps: {
@@ -48,6 +59,7 @@ export class DaemonTriggerRuntime {
       eventPublisher: IEventPublisher;
       sessionRepository: TriggerSessionPort;
       providerExecutionPort: Pick<ProviderExecutionPort, "sendMessage" | "getActiveGeneration">;
+      dataDir?: string;
     },
   ) {
     this.ensureSchema();
@@ -66,38 +78,47 @@ export class DaemonTriggerRuntime {
         trust TEXT NOT NULL DEFAULT 'outside',
         enabled INTEGER NOT NULL DEFAULT 1,
         secret TEXT,
+        when_json TEXT NOT NULL DEFAULT '{}',
         last_run_at INTEGER,
+        last_event_at INTEGER,
         last_error TEXT,
+        state_json TEXT NOT NULL DEFAULT '{}',
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )
     `);
+    const columns = new Set(
+      (this.deps.db.prepare("PRAGMA table_info(argos_triggers)").all() as Array<{ name: string }>).map(
+        (column) => column.name,
+      ),
+    );
+    for (const [name, ddl] of [
+      ["when_json", "TEXT NOT NULL DEFAULT '{}'"],
+      ["last_event_at", "INTEGER"],
+      ["state_json", "TEXT NOT NULL DEFAULT '{}'"],
+    ] as Array<[string, string]>) {
+      if (!columns.has(name)) {
+        this.deps.db.exec(`ALTER TABLE argos_triggers ADD COLUMN ${name} ${ddl}`);
+      }
+    }
   }
 
   start(): void {
     this.stopped = false;
-    this.reconcileWatchers();
+    void this.reconcile();
   }
 
-  /** Called once the daemon server knows its bound host and port. */
   setOrigin(origin: string): void {
     this.origin = origin.replace(/\/+$/, "");
   }
 
   stop(): void {
     this.stopped = true;
-    for (const watcher of this.watchers.values()) {
-      void watcher.close();
+    for (const [id, running] of this.running) {
+      running.controller.abort();
+      void running.source.stop().catch((error: unknown) => console.warn("[trigger] Failed to stop:", error));
+      this.running.delete(id);
     }
-    this.watchers.clear();
-    this.clearFolderEvents();
-  }
-
-  private clearFolderEvents(): void {
-    for (const pending of this.pendingFolderEvents.values()) {
-      clearTimeout(pending.timer);
-    }
-    this.pendingFolderEvents.clear();
   }
 
   list(): Array<TriggerRecord> {
@@ -109,87 +130,88 @@ export class DaemonTriggerRuntime {
 
   upsert(input: TriggerUpsertInput): TriggerRecord {
     const now = Date.now();
-    const existing = input.id
-      ? (this.deps.db.prepare("SELECT * FROM argos_triggers WHERE id = ?").get(input.id) as TriggerRow | undefined)
-      : undefined;
-    if (input.type === "folder") {
-      const folder = input.config.path?.trim();
-      if (!folder) {
-        throw new Error("A folder trigger needs a path.");
-      }
-      if (!existsSync(folder) || !statSync(folder).isDirectory()) {
-        throw new Error(`Folder does not exist: ${folder}`);
-      }
+    const existing = input.id ? this.getRow(input.id) : undefined;
+    const definition = triggerDefinition(input.type);
+    const config = validateTriggerConfig(input.type, input.config ?? {});
+    const trust = input.trust ?? existing?.trust ?? "outside";
+    if (definition.ownerOnly && trust !== "owner") {
+      throw new Error(`${input.type} triggers run code on this machine and require owner trust.`);
     }
     const id = existing?.id ?? input.id ?? randomUUID();
-    const secret = existing?.secret ?? (input.type === "webhook" ? randomBytes(24).toString("hex") : null);
+    const secret =
+      input.type === "webhook"
+        ? existing?.type === "webhook" && existing.secret
+          ? existing.secret
+          : randomBytes(24).toString("hex")
+        : null;
+    const configJson = JSON.stringify(config);
+    const configChanged = existing ? existing.config_json !== configJson : true;
+    const when = input.when ?? parseJson<TriggerWhen>(existing?.when_json, {});
     const row: TriggerRow = {
       id,
       name: input.name.trim(),
       type: input.type,
-      config_json: JSON.stringify(input.config ?? {}),
+      config_json: configJson,
       prompt: input.prompt,
       agent_id: input.agentId,
       session_id: input.sessionId ?? null,
-      trust: input.trust ?? existing?.trust ?? "outside",
+      trust,
       enabled: input.enabled === false ? 0 : 1,
       secret,
+      when_json: JSON.stringify(when ?? {}),
       last_run_at: existing?.last_run_at ?? null,
+      last_event_at: existing?.last_event_at ?? null,
       last_error: existing?.last_error ?? null,
+      state_json: configChanged ? "{}" : (existing?.state_json ?? "{}"),
       created_at: existing?.created_at ?? now,
       updated_at: now,
     };
+    this.stopInstance(id);
+    this.stateCache.delete(id);
     this.deps.db
       .prepare(
         `INSERT INTO argos_triggers
-         (id, name, type, config_json, prompt, agent_id, session_id, trust, enabled, secret, last_run_at, last_error, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         (id, name, type, config_json, prompt, agent_id, session_id, trust, enabled, secret,
+          when_json, last_run_at, last_event_at, last_error, state_json, created_at, updated_at)
+         VALUES ($id, $name, $type, $config, $prompt, $agent, $session, $trust, $enabled, $secret,
+                 $when, $lastRun, $lastEvent, $lastError, $state, $created, $updated)
          ON CONFLICT(id) DO UPDATE SET
-           name = excluded.name, type = excluded.type, config_json = excluded.config_json, prompt = excluded.prompt,
-           agent_id = excluded.agent_id, session_id = excluded.session_id, trust = excluded.trust,
-           enabled = excluded.enabled, secret = excluded.secret, updated_at = excluded.updated_at`,
+           name = excluded.name, type = excluded.type, config_json = excluded.config_json,
+           prompt = excluded.prompt, agent_id = excluded.agent_id, session_id = excluded.session_id,
+           trust = excluded.trust, enabled = excluded.enabled, secret = excluded.secret,
+           when_json = excluded.when_json, state_json = excluded.state_json,
+           updated_at = excluded.updated_at`,
       )
-      .run(
-        row.id,
-        row.name,
-        row.type,
-        row.config_json,
-        row.prompt,
-        row.agent_id,
-        row.session_id,
-        row.trust,
-        row.enabled,
-        row.secret,
-        row.last_run_at,
-        row.last_error,
-        row.created_at,
-        row.updated_at,
-      );
-    const existingWatcher = this.watchers.get(row.id);
-    if (existingWatcher) {
-      void existingWatcher.close();
-      this.watchers.delete(row.id);
-    }
-    const pendingEvents = this.pendingFolderEvents.get(row.id);
-    if (pendingEvents) {
-      clearTimeout(pendingEvents.timer);
-      this.pendingFolderEvents.delete(row.id);
-    }
-    this.publish(row.id);
-    this.reconcileWatchers();
-    return this.toRecord(row);
+      .run({
+        id: row.id,
+        name: row.name,
+        type: row.type,
+        config: row.config_json,
+        prompt: row.prompt,
+        agent: row.agent_id,
+        session: row.session_id,
+        trust: row.trust,
+        enabled: row.enabled,
+        secret: row.secret,
+        when: row.when_json,
+        lastRun: row.last_run_at,
+        lastEvent: row.last_event_at,
+        lastError: row.last_error,
+        state: row.state_json,
+        created: row.created_at,
+        updated: row.updated_at,
+      });
+    this.publish(id);
+    void this.reconcile();
+    return this.toRecord(this.getRow(id)!);
   }
 
   remove(id: string): boolean {
+    this.stopInstance(id);
+    this.stateCache.delete(id);
     const result = this.deps.db.prepare("DELETE FROM argos_triggers WHERE id = ?").run(id);
     if (result.changes > 0) {
-      const pendingEvents = this.pendingFolderEvents.get(id);
-      if (pendingEvents) {
-        clearTimeout(pendingEvents.timer);
-        this.pendingFolderEvents.delete(id);
-      }
       this.publish(id);
-      this.reconcileWatchers();
     }
     return result.changes > 0;
   }
@@ -202,8 +224,11 @@ export class DaemonTriggerRuntime {
     this.deps.db
       .prepare("UPDATE argos_triggers SET enabled = ?, updated_at = ? WHERE id = ?")
       .run(enabled ? 1 : 0, Date.now(), id);
+    if (!enabled) {
+      this.stopInstance(id);
+    }
     this.publish(id);
-    this.reconcileWatchers();
+    void this.reconcile();
     return this.toRecord(this.getRow(id)!);
   }
 
@@ -212,42 +237,159 @@ export class DaemonTriggerRuntime {
     if (!row || !row.enabled || row.type !== "webhook") {
       return Response.json({ error: "not_found" }, { status: 404 });
     }
-    if (!this.verifySecret(request, row.secret)) {
-      return Response.json({ error: "unauthorized" }, { status: 401 });
+    if (!this.running.has(id)) {
+      await this.startTrigger(row);
     }
-    const text = await request.text();
-    if (text.length > 1024 * 1024) {
-      return Response.json({ error: "body_too_large" }, { status: 413 });
+    const source = this.running.get(id)?.source;
+    if (!source?.handleRequest) {
+      return Response.json({ error: "not_found" }, { status: 404 });
     }
-    let payload: unknown = text;
+    return source.handleRequest(request);
+  }
+
+  private async reconcile(): Promise<void> {
+    if (this.stopped) {
+      return;
+    }
+    if (this.reconciling) {
+      this.reconcileQueued = true;
+      return;
+    }
+    this.reconciling = true;
     try {
-      payload = JSON.parse(text);
-    } catch {
-      // Keep the raw text.
+      const rows = this.deps.db.prepare("SELECT * FROM argos_triggers WHERE enabled = 1").all() as Array<TriggerRow>;
+      const wanted = new Set(rows.map((row) => row.id));
+      for (const id of this.running.keys()) {
+        if (!wanted.has(id)) {
+          this.stopInstance(id);
+        }
+      }
+      for (const row of rows) {
+        if (!this.running.has(row.id)) {
+          await this.startTrigger(row);
+        }
+      }
+    } finally {
+      this.reconciling = false;
+      if (this.reconcileQueued) {
+        this.reconcileQueued = false;
+        void this.reconcile();
+      }
     }
-    void this.run(row, payload);
-    return Response.json({ accepted: true }, { status: 202 });
   }
 
-  private verifySecret(request: Request, secret: string | null): boolean {
-    if (!secret) {
-      return false;
+  private async startTrigger(staleRow: TriggerRow): Promise<void> {
+    if (this.running.has(staleRow.id) || this.stopped) {
+      return;
     }
-    const header = request.headers.get("authorization") ?? "";
-    const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
-    const a = Buffer.from(token);
-    const b = Buffer.from(secret);
-    return a.length === b.length && timingSafeEqual(a, b);
+    // Reconcile reads its rows up front; an edit or disable may have landed since.
+    const row = this.getRow(staleRow.id);
+    if (!row || !row.enabled) {
+      return;
+    }
+    let definition;
+    try {
+      definition = triggerDefinition(row.type);
+    } catch (error) {
+      this.setStatus(row.id, { lastError: error instanceof Error ? error.message : String(error) });
+      return;
+    }
+    if (definition.ownerOnly && row.trust !== "owner") {
+      this.setStatus(row.id, { lastError: `${row.type} triggers require owner trust.` });
+      return;
+    }
+    const config = parseJson<TriggerConfig>(row.config_json, {});
+    const dataDir = path.join(this.deps.dataDir ?? process.cwd(), "triggers", row.id);
+    mkdirSync(dataDir, { recursive: true });
+    const controller = new AbortController();
+    const context: TriggerSourceContext = {
+      triggerId: row.id,
+      triggerName: row.name,
+      type: row.type,
+      trust: row.trust,
+      config,
+      secret: row.secret,
+      dataDir,
+      signal: controller.signal,
+      emit: (event) => {
+        // A stopped or replaced instance must not start runs with its old config.
+        if (!controller.signal.aborted) {
+          void this.run(row, event);
+        }
+      },
+      setStatus: (patch) => {
+        if (!controller.signal.aborted) {
+          this.setStatus(row.id, patch);
+        }
+      },
+      log: (level, message) => {
+        if (level === "warn" || level === "error") {
+          console[level](`[trigger:${row.name}] ${message}`);
+        }
+      },
+      state: this.stateFor(row.id, controller.signal),
+    };
+    let entry: { source: TriggerSource; controller: AbortController } | undefined;
+    try {
+      const source = definition.create(config, context);
+      // Register before awaiting start so a concurrent edit, disable, or daemon stop can abort it.
+      entry = { source, controller };
+      this.running.set(row.id, entry);
+      await source.start();
+      if (controller.signal.aborted) {
+        await source.stop();
+        return;
+      }
+      this.setStatus(row.id, { lastError: null });
+    } catch (error) {
+      if (entry && this.running.get(row.id) === entry) {
+        this.running.delete(row.id);
+      }
+      if (!controller.signal.aborted) {
+        this.setStatus(row.id, { lastError: error instanceof Error ? error.message : String(error) });
+      }
+    }
   }
 
-  private async run(row: TriggerRow, payload: unknown): Promise<void> {
-    const text = [
-      row.prompt,
-      "",
-      `Trigger: ${row.name}`,
-      "Payload:",
-      typeof payload === "string" ? payload : JSON.stringify(payload, null, 2),
-    ].join("\n");
+  private stopInstance(id: string): void {
+    const running = this.running.get(id);
+    if (!running) {
+      return;
+    }
+    running.controller.abort();
+    void running.source.stop().catch((error: unknown) => console.warn("[trigger] Failed to stop:", error));
+    this.running.delete(id);
+  }
+
+  private async run(row: TriggerRow, event: TriggerEvent): Promise<void> {
+    const now = Date.now();
+    const context = {
+      payload: event.payload,
+      event: event.type,
+      source: row.name,
+      type: row.type,
+      ts: now,
+      time: new Date(now).toISOString(),
+    };
+    if (!matchesWhen(context, parseJson<TriggerWhen>(row.when_json, {}))) {
+      this.setStatus(row.id, { lastEventAt: now });
+      return;
+    }
+    if (event.dedupeKey && this.isDuplicate(row.id, event.dedupeKey)) {
+      this.setStatus(row.id, { lastEventAt: now });
+      return;
+    }
+    const rendered = renderTemplate(row.prompt, context);
+    const text = rendered.templated
+      ? rendered.text
+      : [
+          row.prompt,
+          "",
+          `Trigger: ${row.name} (${row.type})`,
+          `Event: ${event.type}`,
+          "Payload:",
+          JSON.stringify(event.payload, null, 2),
+        ].join("\n");
     try {
       let sessionId = row.session_id;
       if (sessionId) {
@@ -275,113 +417,84 @@ export class DaemonTriggerRuntime {
           },
         });
       }
-      this.setStatus(row.id, { last_run_at: Date.now(), last_error: null });
+      this.setStatus(row.id, { lastRunAt: Date.now(), lastEventAt: now, lastError: null });
     } catch (error) {
       this.setStatus(row.id, {
-        last_run_at: Date.now(),
-        last_error: error instanceof Error ? error.message : String(error),
+        lastRunAt: Date.now(),
+        lastError: error instanceof Error ? error.message : String(error),
       });
     }
   }
 
-  private setStatus(id: string, patch: { last_run_at: number; last_error: string | null }): void {
-    this.deps.db
-      .prepare("UPDATE argos_triggers SET last_run_at = ?, last_error = ?, updated_at = ? WHERE id = ?")
-      .run(patch.last_run_at, patch.last_error, Date.now(), id);
+  private isDuplicate(id: string, key: string): boolean {
+    const state = this.stateFor(id);
+    const now = Date.now();
+    const pruned: Record<string, number> = {};
+    for (const [entry, ts] of Object.entries(state.get<Record<string, number>>("dedupe") ?? {})) {
+      if (now - ts < DEDUPE_TTL_MS) {
+        pruned[entry] = ts;
+      }
+    }
+    const duplicate = pruned[key] !== undefined;
+    pruned[key] = now;
+    state.set("dedupe", Object.fromEntries(Object.entries(pruned).slice(-DEDUPE_MAX)));
+    return duplicate;
+  }
+
+  private setStatus(id: string, patch: { lastRunAt?: number; lastEventAt?: number; lastError?: string | null }): void {
+    const sets: Array<string> = [];
+    const values: Array<string | number | null> = [];
+    if (patch.lastRunAt !== undefined) {
+      sets.push("last_run_at = ?");
+      values.push(patch.lastRunAt);
+    }
+    if (patch.lastEventAt !== undefined) {
+      sets.push("last_event_at = ?");
+      values.push(patch.lastEventAt);
+    }
+    if ("lastError" in patch) {
+      sets.push("last_error = ?");
+      values.push(patch.lastError ?? null);
+    }
+    if (sets.length === 0) {
+      return;
+    }
+    sets.push("updated_at = ?");
+    values.push(Date.now(), id);
+    this.deps.db.prepare(`UPDATE argos_triggers SET ${sets.join(", ")} WHERE id = ?`).run(...values);
     this.publish(id);
   }
 
-  private reconcileWatchers(): void {
-    if (this.stopped) {
-      return;
+  private stateFor(id: string, signal?: AbortSignal): TriggerStateStore {
+    let cache = this.stateCache.get(id);
+    if (!cache) {
+      cache = parseJson<Record<string, unknown>>(this.getRow(id)?.state_json, {});
+      this.stateCache.set(id, cache);
     }
-    const rows = this.deps.db
-      .prepare("SELECT * FROM argos_triggers WHERE type = 'folder' AND enabled = 1")
-      .all() as Array<TriggerRow>;
-    const wanted = new Set(rows.map((row) => row.id));
-    for (const [id, watcher] of this.watchers) {
-      if (!wanted.has(id)) {
-        void watcher.close();
-        this.watchers.delete(id);
-      }
-    }
-    for (const row of rows) {
-      if (this.watchers.has(row.id)) {
-        continue;
-      }
-      const config = JSON.parse(row.config_json) as { path?: string; pattern?: string };
-      if (!config.path) {
-        continue;
-      }
-      const watcher = watch(config.path, {
-        ignoreInitial: true,
-        followSymlinks: false,
-        awaitWriteFinish: { stabilityThreshold: 250, pollInterval: 100 },
-      });
-      watcher.on("add", (filePath) => {
-        if (config.pattern && !matchesPattern(path.basename(filePath), config.pattern)) {
+    const state = cache;
+    const db = this.deps.db;
+    return {
+      get<T = unknown>(key: string) {
+        return state[key] as T | undefined;
+      },
+      set(key: string, value: unknown) {
+        // Writes from a stopped instance would overwrite the state of its replacement.
+        if (signal?.aborted) {
           return;
         }
-        this.queueFolderEvent(row, filePath);
-      });
-      watcher.on("error", (error) => {
-        this.setStatus(row.id, {
-          last_run_at: row.last_run_at ?? Date.now(),
-          last_error: error instanceof Error ? error.message : String(error),
-        });
-      });
-      this.watchers.set(row.id, watcher);
-    }
-  }
-
-  /**
-   * Folder events coalesce: a directory copy drops many files at once, and one
-   * run per file would create one session per file. The first `add` starts a
-   * short window; every file seen in it runs together in one prompt.
-   */
-  private queueFolderEvent(row: TriggerRow, filePath: string): void {
-    const FOLDER_COALESCE_MS = 1000;
-    const absolute = path.resolve(filePath);
-    const pending = this.pendingFolderEvents.get(row.id);
-    if (pending) {
-      if (!pending.files.includes(absolute)) {
-        pending.files.push(absolute);
-      }
-      return;
-    }
-    const next: { files: Array<string>; timer: ReturnType<typeof setTimeout> } = {
-      files: [absolute],
-      timer: setTimeout(() => {
-        this.pendingFolderEvents.delete(row.id);
-        if (this.stopped) {
-          return;
-        }
-        if (next.files.length === 1) {
-          void this.run(row, { kind: "file", path: next.files[0], name: path.basename(next.files[0]) });
-        } else {
-          void this.run(row, {
-            kind: "files",
-            paths: next.files,
-            names: next.files.map((file) => path.basename(file)),
-          });
-        }
-      }, FOLDER_COALESCE_MS),
+        state[key] = value;
+        db.prepare("UPDATE argos_triggers SET state_json = ? WHERE id = ?").run(JSON.stringify(state), id);
+      },
     };
-    this.pendingFolderEvents.set(row.id, next);
-  }
-
-  private getRow(id: string): TriggerRow | undefined {
-    return this.deps.db.prepare("SELECT * FROM argos_triggers WHERE id = ?").get(id) as TriggerRow | undefined;
   }
 
   private toRecord(row: TriggerRow): TriggerRecord {
-    const config = JSON.parse(row.config_json) as { path?: string; pattern?: string };
     const webhookPath = row.type === "webhook" ? `/api/v1/hooks/${row.id}` : null;
     return {
       id: row.id,
       name: row.name,
       type: row.type,
-      config,
+      config: parseJson<TriggerConfig>(row.config_json, {}),
       prompt: row.prompt,
       agentId: row.agent_id,
       sessionId: row.session_id,
@@ -390,11 +503,17 @@ export class DaemonTriggerRuntime {
       webhookPath,
       webhookUrl: webhookPath && this.origin ? `${this.origin}${webhookPath}` : null,
       secret: row.secret,
+      when: parseJson<TriggerWhen>(row.when_json, {}),
       lastRunAt: row.last_run_at,
+      lastEventAt: row.last_event_at,
       lastError: row.last_error,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
+  }
+
+  private getRow(id: string): TriggerRow | undefined {
+    return this.deps.db.prepare("SELECT * FROM argos_triggers WHERE id = ?").get(id) as TriggerRow | undefined;
   }
 
   private publish(id: string): void {
@@ -402,10 +521,13 @@ export class DaemonTriggerRuntime {
   }
 }
 
-function matchesPattern(name: string, pattern: string): boolean {
-  if (pattern.includes("*")) {
-    const suffix = pattern.slice(pattern.indexOf("*") + 1);
-    return name.endsWith(suffix);
+function parseJson<T>(value: string | null | undefined, fallback: T): T {
+  if (!value) {
+    return fallback;
   }
-  return name === pattern;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return fallback;
+  }
 }
