@@ -118,6 +118,14 @@ function isSessionError(error: unknown): error is SessionError {
 }
 
 // MCP client class
+function optionalString(value: unknown, key: string): string | undefined {
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
+  const field = (value as Record<string, unknown>)[key];
+  return typeof field === "string" && field.trim() ? field : undefined;
+}
+
 export class McpClient {
   private client: Client | null = null;
   private transport: Transport | null = null;
@@ -1528,6 +1536,41 @@ export class McpClient {
     }
   }
 
+  /**
+   * What the server reported about itself at initialization: its
+   * implementation info (name, title, version, website, raw `icons`) and the
+   * usage instructions it sent for the model. Undefined until connected.
+   */
+  getServerInfo():
+    | {
+        name?: string;
+        title?: string;
+        version?: string;
+        description?: string;
+        websiteUrl?: string;
+        icons?: unknown;
+        instructions?: string;
+      }
+    | undefined {
+    if (!this.client || !this.isConnected) {
+      return undefined;
+    }
+    const implementation = this.client.getServerVersion() as Record<string, unknown> | undefined;
+    const instructions = this.client.getInstructions();
+    if (!implementation && !instructions) {
+      return undefined;
+    }
+    return {
+      name: optionalString(implementation, "name"),
+      title: optionalString(implementation, "title"),
+      version: optionalString(implementation, "version"),
+      description: optionalString(implementation, "description"),
+      websiteUrl: optionalString(implementation, "websiteUrl"),
+      icons: implementation?.icons,
+      instructions: typeof instructions === "string" && instructions.trim() ? instructions : undefined,
+    };
+  }
+
   // List available tools
   async listTools(): Promise<Tool[]> {
     // Check cache
@@ -1605,9 +1648,11 @@ export class McpClient {
           // Ensure each element conforms to the Prompt interface
           const validPrompts = promptsArray.map((p) => ({
             name: typeof p === "object" && p !== null && "name" in p ? String(p.name) : "unknown",
+            title: optionalString(p, "title"),
             description: typeof p === "object" && p !== null && "description" in p ? String(p.description) : undefined,
             arguments: typeof p === "object" && p !== null && "arguments" in p ? p.arguments : undefined,
             files: typeof p === "object" && p !== null && "files" in p ? p.files : undefined,
+            icons: typeof p === "object" && p !== null && "icons" in p && Array.isArray(p.icons) ? p.icons : undefined,
           })) as PromptListEntry[];
           // Cache results
           this.cachedPrompts = validPrompts;
@@ -1705,6 +1750,10 @@ export class McpClient {
           const validResources = resourcesArray.map((r) => ({
             uri: typeof r === "object" && r !== null && "uri" in r ? String(r.uri) : "unknown",
             name: typeof r === "object" && r !== null && "name" in r ? String(r.name) : undefined,
+            title: optionalString(r, "title"),
+            description: optionalString(r, "description"),
+            mimeType: optionalString(r, "mimeType"),
+            icons: typeof r === "object" && r !== null && "icons" in r && Array.isArray(r.icons) ? r.icons : undefined,
           })) as ResourceListEntry[];
           // Cache results
           this.cachedResources = validResources;
@@ -1734,7 +1783,9 @@ export class McpClient {
    * support are treated as "no templates", mirroring the other optional
    * capability probes.
    */
-  async listResourceTemplates(): Promise<Array<{ uriTemplate: string; name?: string; description?: string; mimeType?: string }>> {
+  async listResourceTemplates(): Promise<
+    Array<{ uriTemplate: string; name?: string; title?: string; description?: string; mimeType?: string }>
+  > {
     try {
       if (!this.isConnected) {
         await this.connect();
@@ -1752,6 +1803,7 @@ export class McpClient {
         return {
           uriTemplate: typeof view.uriTemplate === "string" ? view.uriTemplate : "unknown",
           name: typeof view.name === "string" ? view.name : undefined,
+          title: typeof view.title === "string" ? view.title : undefined,
           description: typeof view.description === "string" ? view.description : undefined,
           mimeType: typeof view.mimeType === "string" ? view.mimeType : undefined,
         };
