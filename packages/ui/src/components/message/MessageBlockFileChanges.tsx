@@ -4,6 +4,7 @@ import { cn } from "#shadcn/lib/utils";
 import { Button } from "#shadcn/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/tooltip";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
+import { getActiveSession, sessionStore } from "#/stores/ui/session";
 import { setDiffsSelection, openDiffs } from "#/stores/ui/sidepanel";
 interface TurnFileChange {
   path: string;
@@ -282,7 +283,7 @@ interface MessageBlockFileChangesProps {
 export const MessageBlockFileChanges = function MessageBlockFileChanges({
   block,
   messageId,
-  // `threadId` is accepted for future per-project workspace routing.
+  threadId,
 }: MessageBlockFileChangesProps) {
   const files = block.file_changes?.files ?? [];
   const summaryStat = summarizeTurnDiffStats(files);
@@ -292,7 +293,12 @@ export const MessageBlockFileChanges = function MessageBlockFileChanges({
     // Workspace-relative path (the Diffs tab resolves it against the workspace);
     // null means "All changes". The card already lists the files, so the tab's
     // own file list starts hidden (toggleable there).
-    setDiffsSelection(path ?? null);
+    const session =
+      sessionStore.state.sessions.find((item) => item.id === threadId) ??
+      (threadId === sessionStore.state.activeSessionId ? getActiveSession() : undefined);
+    if (session?.projectDir) {
+      setDiffsSelection(path ?? null, session.projectDir);
+    }
     openDiffs({ fileListVisible: false });
   };
   const handleToggleAllDirectories = () => {

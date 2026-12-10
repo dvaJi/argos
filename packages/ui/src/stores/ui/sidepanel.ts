@@ -68,6 +68,7 @@ export const sidepanelStore = new Store({
   // full-workspace diff until a real selection exists (auto first-file or user click).
   diffsSelectedPath: null as string | null,
   diffsSelectionReady: false,
+  diffsSelectionWorkspace: null as string | null,
   // Whether the Diffs tab's file list is visible. Opening a diff from a chat
   // card hides it (the card already is the file list); the tab can toggle it back.
   diffsFileListVisible: true,
@@ -195,13 +196,13 @@ const openTerminal = () => {
 };
 
 /** Set the Diffs-tab selection (a file path, or null for "All changes") and mark it ready. */
-export const setDiffsSelection = (selectedPath: string | null) => {
-  sidepanelStore.setState((prev) => ({ ...prev, diffsSelectedPath: selectedPath, diffsSelectionReady: true }));
-};
-
-/** Clear the Diffs-tab selection (used when the workspace changes). */
-export const resetDiffsSelection = () => {
-  sidepanelStore.setState((prev) => ({ ...prev, diffsSelectedPath: null, diffsSelectionReady: false }));
+export const setDiffsSelection = (selectedPath: string | null, workspacePath: string) => {
+  sidepanelStore.setState((prev) => ({
+    ...prev,
+    diffsSelectedPath: selectedPath,
+    diffsSelectionReady: true,
+    diffsSelectionWorkspace: workspacePath,
+  }));
 };
 
 const closePanel = () => {

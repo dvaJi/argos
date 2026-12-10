@@ -315,7 +315,7 @@ export function ChatSidePanel({ sessionId, workspacePath }: ChatSidePanelProps) 
               onInsertFileReference={handleWorkspaceInsertFileReference}
             />
           ) : sidepanelStore.activeTab === "diffs" ? (
-            <DiffsPanel sessionId={sessionId} workspacePath={workspacePath} />
+            <DiffsPanel key={workspacePath} workspacePath={workspacePath} />
           ) : sidepanelStore.activeTab === "terminal" ? (
             <TerminalPanel workspacePath={workspacePath} />
           ) : (
