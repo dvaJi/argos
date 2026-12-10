@@ -20,7 +20,12 @@ import {
 } from "./routes/chat.routes";
 import { imageProcessRoute } from "./routes/image.routes";
 import { connectionDescribeEnvironmentRoute } from "./routes/connection.routes";
-import { daemonApplyUpdateRoute, daemonGetUpdateStatusRoute } from "./routes/daemon.routes";
+import {
+  daemonApplyUpdateRoute,
+  daemonCollectIssueReportRoute,
+  daemonGetUpdateStatusRoute,
+  daemonPrepareTriageRoute,
+} from "./routes/daemon.routes";
 import {
   databaseSecurityDiagnoseSchemaRoute,
   databaseSecurityRepairSchemaRoute,
@@ -558,6 +563,8 @@ export const ARGOS_ROUTE_CATALOG = {
   [connectionDescribeEnvironmentRoute.name]: connectionDescribeEnvironmentRoute,
   [daemonGetUpdateStatusRoute.name]: daemonGetUpdateStatusRoute,
   [daemonApplyUpdateRoute.name]: daemonApplyUpdateRoute,
+  [daemonCollectIssueReportRoute.name]: daemonCollectIssueReportRoute,
+  [daemonPrepareTriageRoute.name]: daemonPrepareTriageRoute,
   [windowGetCurrentStateRoute.name]: windowGetCurrentStateRoute,
   [windowMinimizeCurrentRoute.name]: windowMinimizeCurrentRoute,
   [windowToggleMaximizeCurrentRoute.name]: windowToggleMaximizeCurrentRoute,
