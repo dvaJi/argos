@@ -126,13 +126,16 @@ export const commandTrigger: TriggerTypeDefinition = {
           return;
         }
         const previous = context.state.get<string>("output") ?? "";
+        const previousValue = context.state.get<string>("value") ?? "";
         const hadBaseline = context.state.get<boolean>("baseline") === true;
         const previousCode = context.state.get<number>("code");
+        const watched = config.match ? extractMatch(result.output, config.match) : result.output;
         context.state.set("output", result.output);
         context.state.set("code", result.code);
+        context.state.set("value", watched ?? "");
         if (!hadBaseline) {
           context.state.set("baseline", true);
-        } else if (previous !== result.output || previousCode !== result.code) {
+        } else if (watched !== undefined && watched !== previousValue) {
           const diff = lineDiff(previous, result.output);
           context.emit({
             type: "changed",
@@ -140,10 +143,7 @@ export const commandTrigger: TriggerTypeDefinition = {
               command: config.command,
               code: result.code,
               previousCode,
-              value: truncate(
-                config.match ? (extractMatch(result.output, config.match) ?? result.output) : result.output,
-                20_000,
-              ),
+              value: truncate(watched, 20_000),
               added: diff.added,
               removed: diff.removed,
             },
@@ -254,11 +254,22 @@ export const commandTrigger: TriggerTypeDefinition = {
       restartMs = Math.min(restartMs * 2, FOLLOW_MAX_RESTART_MS);
     };
 
+    const startFollow = () => {
+      void follow().catch((error: unknown) => {
+        if (stopped) {
+          return;
+        }
+        setError(error instanceof Error ? error.message : String(error));
+        timer = setTimeout(startFollow, restartMs);
+        restartMs = Math.min(restartMs * 2, FOLLOW_MAX_RESTART_MS);
+      });
+    };
+
     return {
       async start() {
         stopped = false;
         if (config.follow) {
-          void follow();
+          startFollow();
           return;
         }
         void poll();

@@ -215,7 +215,7 @@ Caveats: smee forwards the body, not GitHub's headers, and it does not verify Gi
 {
   "payload.headers.x-github-event": "issues",
   "payload.body.action": "opened",
-  "payload.body.issue.labels": { "contains": "via-report" }
+  "payload.body.issue.labels": { "contains": { "name": "via-report" } }
 }
 ```
 

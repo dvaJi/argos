@@ -3,6 +3,7 @@ import type { TriggerSource, TriggerTypeDefinition } from "./types";
 import { assertConfigEnvRefs, buildAuthHeaders, readPath, truncate } from "./util";
 
 const MAX_MESSAGE = 200_000;
+const MAX_SSE_BUFFER = 1024 * 1024;
 const MIN_RETRY_MS = 1000;
 const MAX_RETRY_MS = 60_000;
 
@@ -166,6 +167,10 @@ export const streamTrigger: TriggerTypeDefinition = {
             break;
           }
           buffer += decoder.decode(chunk.value, { stream: true });
+          if (buffer.length > MAX_SSE_BUFFER) {
+            await reader.cancel();
+            throw new Error(`SSE event exceeded ${MAX_SSE_BUFFER} bytes.`);
+          }
           let boundary = buffer.search(/\r?\n\r?\n/);
           while (boundary !== -1) {
             const block = buffer.slice(0, boundary);

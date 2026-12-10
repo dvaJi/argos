@@ -150,12 +150,12 @@ export function renderTemplate(template: string, context: unknown): { text: stri
 }
 
 /** Only variables with this prefix may be read by trigger configs. */
-export const TRIGGER_ENV_PREFIX = "ARGOS_TRIGGER_";
+const TRIGGER_ENV_PREFIX = "ARGOS_TRIGGER_";
 
 const ENV_REF = /\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
 
 /** Throws when a value references a variable outside the ARGOS_TRIGGER_ prefix. */
-export function assertAllowedEnvRefs(value: string | undefined): void {
+function assertAllowedEnvRefs(value: string | undefined): void {
   if (!value) {
     return;
   }
@@ -225,10 +225,6 @@ export function lineDiff(
       .filter((line) => !after.has(line))
       .slice(0, maxLines),
   };
-}
-
-export function headerValue(headers: Headers, name: string): string {
-  return headers.get(name) ?? "";
 }
 
 /** A small environment for owner-authored commands: no provider keys, no tokens. */

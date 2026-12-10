@@ -8,7 +8,7 @@ export interface TriggerEvent {
   dedupeKey?: string;
 }
 
-export interface TriggerStatusPatch {
+interface TriggerStatusPatch {
   lastError?: string | null;
   lastEventAt?: number;
 }

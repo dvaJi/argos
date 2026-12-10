@@ -29,7 +29,3 @@ export function triggerDefinition(type: TriggerType): TriggerTypeDefinition {
 export function validateTriggerConfig(type: TriggerType, config: TriggerConfig): TriggerConfig {
   return triggerDefinition(type).validate(config ?? {});
 }
-
-export function listTriggerDefinitions(): Array<TriggerTypeDefinition> {
-  return [...DEFINITIONS];
-}

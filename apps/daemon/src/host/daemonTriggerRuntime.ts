@@ -340,7 +340,6 @@ export class DaemonTriggerRuntime {
         await source.stop();
         return;
       }
-      this.setStatus(row.id, { lastError: null });
     } catch (error) {
       if (entry && this.running.get(row.id) === entry) {
         this.running.delete(row.id);

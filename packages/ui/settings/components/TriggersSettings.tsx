@@ -83,6 +83,7 @@ export default function TriggersSettings() {
   const [agents, setAgents] = useState<Array<Agent>>([]);
   const [draft, setDraft] = useState<TriggerUpsertInput>(() => emptyDraft("webhook"));
   const [whenText, setWhenText] = useState("{}");
+  const [headersText, setHeadersText] = useState("{}");
   const [filter, setFilter] = useState<TriggerType | "all">("all");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -139,9 +140,11 @@ export default function TriggersSettings() {
     setSaving(true);
     try {
       const when = parseWhen(whenText);
-      await triggersClient.upsert({ ...draft, when });
+      const headers = parseHeaders(headersText);
+      await triggersClient.upsert({ ...draft, when, config: { ...draft.config, headers } });
       setDraft(emptyDraft(draft.type));
       setWhenText("{}");
+      setHeadersText("{}");
       setSelectedSession(null);
       await load();
       toast({ title: "Trigger saved" });
@@ -189,6 +192,7 @@ export default function TriggersSettings() {
     setDraft(emptyDraft(type));
     setSelectedSession(null);
     setWhenText("{}");
+    setHeadersText("{}");
   };
 
   return (
@@ -241,7 +245,13 @@ export default function TriggersSettings() {
                     <Icon icon={TYPE_ICONS[trigger.type]} className="h-4 w-4 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{trigger.name}</span>
                     <Switch checked={trigger.enabled} onCheckedChange={(value) => void toggle(trigger, value)} />
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => void remove(trigger.id)}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      aria-label="Delete trigger"
+                      onClick={() => void remove(trigger.id)}
+                    >
                       <Icon icon="lucide:trash-2" className="h-3.5 w-3.5 text-destructive" />
                     </Button>
                   </div>
@@ -364,6 +374,37 @@ export default function TriggersSettings() {
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Method</Label>
+                  <Select
+                    value={draft.config.method ?? "GET"}
+                    onValueChange={(value) => setConfig({ method: value as "GET" | "POST" })}
+                  >
+                    <SelectTrigger className="h-8! w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="GET">GET</SelectItem>
+                      <SelectItem value="POST">POST</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {draft.config.method === "POST" && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="trigger-http-body" className="text-xs text-muted-foreground">
+                      Body
+                    </Label>
+                    <textarea
+                      id="trigger-http-body"
+                      className="min-h-16 w-full rounded-md border bg-background p-3 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      placeholder='{"key":"value"}'
+                      value={draft.config.body ?? ""}
+                      onChange={(event) => setConfig({ body: event.target.value })}
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">JSON path (optional)</Label>
                   <Input
                     className="h-8!"
@@ -401,6 +442,18 @@ export default function TriggersSettings() {
                     onChange={(event) => setConfig({ tokenHeader: event.target.value })}
                   />
                 </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="trigger-headers" className="text-xs text-muted-foreground">
+                  Headers (JSON, optional)
+                </Label>
+                <textarea
+                  id="trigger-headers"
+                  className="min-h-16 w-full rounded-md border bg-background p-3 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  placeholder='{"X-Api-Key":"${API_KEY}"}'
+                  value={headersText}
+                  onChange={(event) => setHeadersText(event.target.value)}
+                />
               </div>
               <p className="text-xs text-muted-foreground">
                 The first poll is a baseline; only later changes start a run.
@@ -541,6 +594,32 @@ export default function TriggersSettings() {
                   />
                 </div>
               </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="trigger-stream-token-header" className="text-xs text-muted-foreground">
+                    Token header (optional)
+                  </Label>
+                  <Input
+                    id="trigger-stream-token-header"
+                    className="h-8!"
+                    placeholder="Authorization"
+                    value={draft.config.tokenHeader ?? ""}
+                    onChange={(event) => setConfig({ tokenHeader: event.target.value })}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="trigger-stream-headers" className="text-xs text-muted-foreground">
+                    Headers (JSON, optional)
+                  </Label>
+                  <textarea
+                    id="trigger-stream-headers"
+                    className="min-h-16 w-full rounded-md border bg-background p-3 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    placeholder='{"X-Api-Key":"${API_KEY}"}'
+                    value={headersText}
+                    onChange={(event) => setHeadersText(event.target.value)}
+                  />
+                </div>
+              </div>
               <p className="text-xs text-muted-foreground">
                 smee.io works here: paste the channel URL, keep SSE, and GitHub delivers without a tunnel.
               </p>
@@ -555,8 +634,11 @@ export default function TriggersSettings() {
           )}
 
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Prompt</Label>
+            <Label htmlFor="trigger-prompt" className="text-xs text-muted-foreground">
+              Prompt
+            </Label>
             <textarea
+              id="trigger-prompt"
               className="min-h-24 w-full rounded-md border bg-background p-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder="What should the agent do when this trigger fires?"
               value={draft.prompt}
@@ -638,8 +720,11 @@ export default function TriggersSettings() {
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Filter (JSON, optional)</Label>
+            <Label htmlFor="trigger-filter" className="text-xs text-muted-foreground">
+              Filter (JSON, optional)
+            </Label>
             <textarea
+              id="trigger-filter"
               className="min-h-16 w-full rounded-md border bg-background p-3 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder={'{ "payload.body.action": "opened" }'}
               value={whenText}
@@ -672,6 +757,24 @@ export default function TriggersSettings() {
       />
     </SettingsPageShell>
   );
+}
+
+function parseHeaders(text: string): Record<string, string> | undefined {
+  if (!text.trim() || text.trim() === "{}") {
+    return undefined;
+  }
+  const parsed: unknown = JSON.parse(text);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Headers must be a JSON object.");
+  }
+  const headers: Record<string, string> = {};
+  for (const [name, value] of Object.entries(parsed)) {
+    if (typeof value !== "string") {
+      throw new Error(`Header "${name}" must be a string.`);
+    }
+    headers[name] = value;
+  }
+  return headers;
 }
 
 function parseWhen(text: string): Record<string, unknown> {

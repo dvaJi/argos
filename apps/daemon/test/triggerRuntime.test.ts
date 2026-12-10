@@ -236,6 +236,46 @@ describe("Trigger sources", () => {
     harness.runtime.stop();
   });
 
+  it("records a follow command that cannot start", async () => {
+    const harness = createHarness();
+    harness.runtime.upsert({
+      name: "Missing",
+      type: "command",
+      config: { command: "argos-definitely-missing-binary", follow: true },
+      prompt: "Line",
+      agentId: "argos",
+      trust: "owner",
+    });
+    harness.runtime.start();
+    await sleep(1500);
+    expect(harness.runtime.list()[0].lastError).toBeTruthy();
+    harness.runtime.stop();
+  });
+
+  it("caps an oversized SSE event and records an error", async () => {
+    const server = Bun.serve({
+      port: 0,
+      fetch: () => new Response("a".repeat(1_100_000), { headers: { "content-type": "text/event-stream" } }),
+    });
+    try {
+      const harness = createHarness();
+      harness.runtime.upsert({
+        name: "Flood",
+        type: "stream",
+        config: { url: `http://127.0.0.1:${server.port}/`, kind: "sse" },
+        prompt: "Message",
+        agentId: "argos",
+        trust: "outside",
+      });
+      harness.runtime.start();
+      await sleep(500);
+      expect(harness.runtime.list()[0].lastError).toContain("SSE event exceeded");
+      harness.runtime.stop();
+    } finally {
+      server.stop(true);
+    }
+  });
+
   it("consumes an SSE stream", async () => {
     const server = Bun.serve({
       port: 0,
@@ -276,7 +316,10 @@ describe("Trigger sources", () => {
     });
     const url = `http://localhost${trigger.webhookPath}`;
     for (let index = 0; index < 130; index += 1) {
-      const response = await harness.runtime.handleWebhook(trigger.id, new Request(url, { method: "POST", body: "{}" }));
+      const response = await harness.runtime.handleWebhook(
+        trigger.id,
+        new Request(url, { method: "POST", body: "{}" }),
+      );
       expect(response.status).toBe(401);
     }
     const tooLarge = await harness.runtime.handleWebhook(
