@@ -155,6 +155,6 @@ export const summarizeActivityRun = (blocks: Array<DisplayAssistantMessageBlock>
     }
     return toolSegment(key, kindBlocks);
   });
-  const lastTool = blocks.findLast((block) => block.type === "tool_call");
+  const lastTool = blocks.findLast((block) => block.type === "tool_call" && isLive(block));
   return { segments, activeDetail: activeDetailFor(lastTool) };
 };

@@ -83,6 +83,14 @@ describe("summarizeActivityRun", () => {
     expect(summarizeActivityRun([tool("1", "bash", { command: "ls" })]).activeDetail).toBeNull();
   });
 
+  it("keeps the earlier running detail when a later call finishes first", () => {
+    const summary = summarizeActivityRun([
+      tool("1", "bash", { command: "bun test" }, "loading"),
+      tool("2", "read_file", { path: "a.ts" }),
+    ]);
+    expect(summary.activeDetail).toBe("bun test");
+  });
+
   it("names a single generic tool and counts several", () => {
     expect(line([tool("1", "browser_navigate")])).toEqual(["Called browser navigate"]);
     expect(line([tool("1", "browser_navigate"), tool("2", "browser_click")])).toEqual(["Used 2 tools"]);

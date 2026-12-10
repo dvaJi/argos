@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { MessageBlockAction } from "#/components/message/MessageBlockAction";
 import { Arrive } from "#/components/motion/Arrive";
 import { ENTER_TRANSITION } from "#/lib/motion";
@@ -131,23 +132,22 @@ const MessageList: FC<MessageListProps> = ({
         )}
         {/* In the flow, directly under the last message and lined up with its
             content, so it always sits at the bottom of the conversation. It
-            grows/shrinks its own height on enter/exit so the scroll position
-            never lurches. */}
+            fades as the turn starts or settles. */}
         <AnimatePresence initial={false}>
           {isGenerating && (
-            <motion.div
+            <m.div
               key="status"
               data-testid="chat-status-line"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
               transition={ENTER_TRANSITION}
               className="pl-11"
             >
               <div className="pt-4">
                 <LoadingState label={statusLabel} />
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </div>

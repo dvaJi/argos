@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import type { FC } from "react";
 import { Icon } from "@iconify/react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { SLOW_TRANSITION } from "#/lib/motion";
 import { summarizeToolCallPreview } from "@argos/shared/lib/toolCallSummary";
 import { selectSession } from "#/stores/ui/session";
@@ -797,7 +798,7 @@ const MessageBlockToolCallBase: FC<MessageBlockToolCallProps> = ({ block, defaul
     };
   }, []);
   return (
-    <div className="flex flex-col w-full">
+    <div className="relative flex flex-col w-full">
       <ToolCallTrigger
         statusVariant={statusVariant}
         kind={kind}
@@ -810,13 +811,14 @@ const MessageBlockToolCallBase: FC<MessageBlockToolCallProps> = ({ block, defaul
         onToggle={toggleExpanded}
       />
 
-      <AnimatePresence initial={false}>
+      <AnimatePresence initial={false} mode="popLayout">
         {isExpanded && (
-          <motion.div
+          <m.div
             key="details"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+            layout="position"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
             transition={SLOW_TRANSITION}
             className="overflow-hidden"
           >
@@ -876,7 +878,7 @@ const MessageBlockToolCallBase: FC<MessageBlockToolCallProps> = ({ block, defaul
                 </div>
               )}
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

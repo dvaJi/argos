@@ -1,6 +1,5 @@
-import { useState } from "react";
 import type { ReactNode } from "react";
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 import { ENTER_FROM, ENTER_TO, ENTER_TRANSITION } from "#/lib/motion";
 
 /* ─────────────────────────────────────────────────────────
@@ -24,15 +23,9 @@ export function Arrive({
   className?: string;
   children: ReactNode;
 }) {
-  const [animateOnMount] = useState(animate);
   return (
-    <motion.div
-      className={className}
-      initial={animateOnMount ? ENTER_FROM : false}
-      animate={SETTLED}
-      transition={ENTER_TRANSITION}
-    >
+    <m.div className={className} initial={animate ? ENTER_FROM : false} animate={SETTLED} transition={ENTER_TRANSITION}>
       {children}
-    </motion.div>
+    </m.div>
   );
 }

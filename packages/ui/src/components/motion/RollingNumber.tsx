@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { FAST_TRANSITION } from "#/lib/motion";
 
 /* ─────────────────────────────────────────────────────────
@@ -37,7 +38,7 @@ export function RollingNumber({ value, className }: { value: number; className?:
         return (
           <span key={place} aria-hidden="true" className="relative inline-flex overflow-hidden">
             <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-              <motion.span
+              <m.span
                 key={digit}
                 custom={direction}
                 variants={variants}
@@ -48,7 +49,7 @@ export function RollingNumber({ value, className }: { value: number; className?:
                 className="inline-block"
               >
                 {digit}
-              </motion.span>
+              </m.span>
             </AnimatePresence>
           </span>
         );
@@ -58,28 +59,27 @@ export function RollingNumber({ value, className }: { value: number; className?:
 }
 
 /**
- * "1 file" ⇄ "2 files": the noun's plural tail grows in or out instead of
- * snapping. Falls back to a crossfade for irregular plurals.
+ * "1 file" ⇄ "2 files": the noun’s plural tail fades in or out. Falls back to a crossfade for irregular plurals.
  */
 export function CountNoun({ value, one, many }: { value: number; one: string; many: string }) {
   const plural = value !== 1;
   if (many.startsWith(one)) {
     const tail = many.slice(one.length);
     return (
-      <span className="inline-flex">
+      <span className="relative inline-flex">
         {one}
-        <AnimatePresence initial={false}>
+        <AnimatePresence initial={false} mode="popLayout">
           {plural && (
-            <motion.span
+            <m.span
               key="tail"
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: "auto", opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               transition={FAST_TRANSITION}
               className="inline-block overflow-hidden whitespace-pre"
             >
               {tail}
-            </motion.span>
+            </m.span>
           )}
         </AnimatePresence>
       </span>
@@ -87,7 +87,7 @@ export function CountNoun({ value, one, many }: { value: number; one: string; ma
   }
   return (
     <AnimatePresence mode="popLayout" initial={false}>
-      <motion.span
+      <m.span
         key={plural ? "many" : "one"}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -96,7 +96,7 @@ export function CountNoun({ value, one, many }: { value: number; one: string; ma
         className="inline-block"
       >
         {plural ? many : one}
-      </motion.span>
+      </m.span>
     </AnimatePresence>
   );
 }

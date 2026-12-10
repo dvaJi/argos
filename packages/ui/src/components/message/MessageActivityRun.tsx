@@ -1,10 +1,12 @@
 import { useState } from "react";
 import type { FC } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
 import { CountNoun, RollingNumber } from "#/components/motion/RollingNumber";
 import { FAST_TRANSITION, SLOW_TRANSITION } from "#/lib/motion";
 import { isReasoningBlock } from "./activityKinds";
+import { buildBlockKey } from "./messageActivityGroups";
 import { summarizeActivityRun } from "./activityRunSummary";
 import type { SummarySegment } from "./activityRunSummary";
 import { MessageBlockThink } from "./MessageBlockThink";
@@ -90,7 +92,7 @@ export const MessageActivityRun: FC<MessageActivityRunProps> = ({ blocks, messag
     .join(", ");
 
   return (
-    <div className="flex w-full min-w-0 flex-col" data-testid="activity-run">
+    <div className="relative flex w-full min-w-0 flex-col" data-testid="activity-run">
       <button
         type="button"
         aria-expanded={isExpanded}
@@ -101,7 +103,7 @@ export const MessageActivityRun: FC<MessageActivityRunProps> = ({ blocks, messag
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-[0.45em]">
           <AnimatePresence initial={false}>
             {segments.map((segment, index) => (
-              <motion.span
+              <m.span
                 key={segment.key}
                 layout={isLive ? "position" : false}
                 initial={{ opacity: 0, x: -4, filter: "blur(2px)" }}
@@ -116,7 +118,7 @@ export const MessageActivityRun: FC<MessageActivityRunProps> = ({ blocks, messag
                   </span>
                 )}
                 <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span
+                  <m.span
                     key={segmentLabelKey(segment)}
                     initial={{ opacity: 0, filter: "blur(2px)" }}
                     animate={{ opacity: 1, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
@@ -125,15 +127,15 @@ export const MessageActivityRun: FC<MessageActivityRunProps> = ({ blocks, messag
                     className="inline-flex"
                   >
                     <SegmentText segment={segment} />
-                  </motion.span>
+                  </m.span>
                 </AnimatePresence>
-              </motion.span>
+              </m.span>
             ))}
           </AnimatePresence>
         </span>
         <AnimatePresence mode="popLayout" initial={false}>
           {activeDetail && (
-            <motion.span
+            <m.span
               key={activeDetail}
               layout={isLive ? "position" : false}
               initial={{ opacity: 0 }}
@@ -143,7 +145,7 @@ export const MessageActivityRun: FC<MessageActivityRunProps> = ({ blocks, messag
               className="min-w-0 truncate font-mono text-[11px] text-muted-foreground/70"
             >
               {activeDetail}
-            </motion.span>
+            </m.span>
           )}
         </AnimatePresence>
         <svg
@@ -162,13 +164,14 @@ export const MessageActivityRun: FC<MessageActivityRunProps> = ({ blocks, messag
         </svg>
       </button>
 
-      <AnimatePresence initial={false}>
+      <AnimatePresence initial={false} mode="popLayout">
         {isExpanded && (
-          <motion.div
+          <m.div
             key="details"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+            layout="position"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
             transition={SLOW_TRANSITION}
             className="overflow-hidden"
           >
@@ -178,14 +181,14 @@ export const MessageActivityRun: FC<MessageActivityRunProps> = ({ blocks, messag
             >
               {blocks.map((block, index) => (
                 <RunBlock
-                  key={block.id ?? block.tool_call?.id ?? `${block.type}:${index}`}
+                  key={buildBlockKey(block, messageId, index)}
                   block={block}
                   messageId={messageId}
                   threadId={threadId}
                 />
               ))}
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

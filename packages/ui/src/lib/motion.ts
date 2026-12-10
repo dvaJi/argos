@@ -18,9 +18,9 @@ import type { Transition } from "motion/react";
  * ───────────────────────────────────────────────────────── */
 
 /** Fast out, long gentle settle (the curve the old Presence primitive used). */
-export const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-export const DURATION = {
+const DURATION = {
   /** Label crossfades, digit rolls, small fades. */
   fast: 0.18,
   /** Default enter for new blocks and rows. */
@@ -30,7 +30,7 @@ export const DURATION = {
 } as const;
 
 /** Vertical travel for arriving content, in px. */
-export const ENTER_RISE_PX = 6;
+const ENTER_RISE_PX = 6;
 
 /** Hidden state for arriving content. */
 export const ENTER_FROM = { opacity: 0, y: ENTER_RISE_PX, filter: "blur(3px)" } as const;

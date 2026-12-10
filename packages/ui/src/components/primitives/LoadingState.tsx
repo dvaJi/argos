@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { FAST_TRANSITION } from "#/lib/motion";
 
 /* ─────────────────────────────────────────────────────────
@@ -83,7 +84,7 @@ export default function LoadingState({
   // answer"); the timer slides over to make room instead of jumping.
   const labelEl = (
     <AnimatePresence mode="popLayout" initial={false}>
-      <motion.span
+      <m.span
         key={resolvedLabel}
         initial={{ opacity: 0, filter: "blur(2px)" }}
         animate={{ opacity: 1, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
@@ -98,17 +99,13 @@ export default function LoadingState({
         }}
       >
         {resolvedLabel}
-      </motion.span>
+      </m.span>
     </AnimatePresence>
   );
   const elapsedEl = (
-    <motion.span
-      layout="position"
-      transition={FAST_TRANSITION}
-      className="font-mono text-[12px] text-primary tabular-nums"
-    >
+    <m.span layout="position" transition={FAST_TRANSITION} className="font-mono text-[12px] text-primary tabular-nums">
       {elapsed}
-    </motion.span>
+    </m.span>
   );
 
   return (

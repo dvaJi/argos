@@ -14,7 +14,7 @@ export const isReasoningBlock = (block: DisplayAssistantMessageBlock): boolean =
 /** What a tool call did, for summary lines ("Read 6 files · Ran 1 command"). */
 export type ToolKind = "command" | "search" | "read" | "write" | "tool";
 
-export const parseToolParams = (raw?: string): Record<string, unknown> => {
+const parseToolParams = (raw?: string): Record<string, unknown> => {
   if (!raw) {
     return {};
   }
@@ -28,7 +28,7 @@ export const parseToolParams = (raw?: string): Record<string, unknown> => {
   }
 };
 
-export const firstString = (params: Record<string, unknown>, keys: Array<string>): string => {
+const firstString = (params: Record<string, unknown>, keys: Array<string>): string => {
   for (const key of keys) {
     const value = params[key];
     if (typeof value === "string" && value.length > 0) {
@@ -38,7 +38,7 @@ export const firstString = (params: Record<string, unknown>, keys: Array<string>
   return "";
 };
 
-export const basename = (value: string): string => {
+const basename = (value: string): string => {
   const normalized = value.replaceAll("\\", "/").replace(/\/+$/, "");
   const index = normalized.lastIndexOf("/");
   return index >= 0 ? normalized.slice(index + 1) : normalized;

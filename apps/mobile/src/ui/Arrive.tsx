@@ -11,12 +11,12 @@ import { motion } from "./theme";
  * later renders (every streamed token) leave the native animation alone.
  */
 export function Arrive({ animate, children }: { animate: boolean; children: ReactNode }) {
-  const [animateOnMount] = useState(animate);
+  const [initialStyle] = useState(() => (animate ? ARRIVING : SETTLED));
   const ref = useRef<ViewRef>(null);
 
   useEffect(() => {
     const view = ref.current;
-    if (!animateOnMount || !view) {
+    if (initialStyle === SETTLED || !view) {
       return;
     }
     // No stop on unmount: the native view goes with it, and stopping a UIKit animator
@@ -27,10 +27,10 @@ export function Arrive({ animate, children }: { animate: boolean; children: Reac
         view.setTranslation(0, 0, 0);
       })
       .startAnimation();
-  }, [animateOnMount]);
+  }, [initialStyle]);
 
   return (
-    <View ref={ref} style={animateOnMount ? ARRIVING : SETTLED}>
+    <View ref={ref} style={initialStyle}>
       {children}
     </View>
   );

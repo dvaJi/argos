@@ -59,7 +59,7 @@ const isInvisibleAction = (
   return !block.extra?.needContinue && !showContinueMarkers;
 };
 
-const buildBlockKey = (block: DisplayAssistantMessageBlock, messageId: string, index: number): string => {
+export const buildBlockKey = (block: DisplayAssistantMessageBlock, messageId: string, index: number): string => {
   const stableId = block.id ?? block.tool_call?.id;
   if (!stableId) {
     return `${messageId}:${index}`;
