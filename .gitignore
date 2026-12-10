@@ -31,3 +31,7 @@ test-results/
 
 *.local.json
 apps/desktop/build/*.json
+
+# Storybook
+packages/ui/storybook-static/
+packages/ui/storybook-screenshots/

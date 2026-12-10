@@ -1,0 +1,4 @@
+interface:
+  display_name: "Argos Storybook"
+  short_description: "Keep @argos/ui stories and fixtures up to date"
+  default_prompt: "Use $argos-storybook to check which UI components need new or updated stories, and write ideal + edge-case fixtures."
