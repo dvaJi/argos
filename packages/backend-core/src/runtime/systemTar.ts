@@ -13,11 +13,12 @@ import path from "node:path";
 export function systemTarCommand(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
+  exists = existsSync,
 ): string {
   if (platform !== "win32") {
     return "tar";
   }
   const systemRoot = env.SystemRoot ?? env.SYSTEMROOT ?? env.windir ?? String.raw`C:\Windows`;
   const systemTar = path.win32.join(systemRoot, "System32", "tar.exe");
-  return existsSync(systemTar) ? systemTar : "tar";
+  return exists(systemTar) ? systemTar : "tar";
 }
