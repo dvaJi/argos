@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.12.0 (2026-12-09)
+
+### Chat and agents
+- Chat groups consecutive tool calls and reasoning into a live activity summary. Streaming replies enter smoothly, and scrolling follows the reply until you take over. Mobile also animates new reply content and tool details.
+- Fork an ACP chat from an assistant reply to carry the agent's context into the new chat when the agent supports forking. New ACP chats open in the selected project folder, and mobile shows ACP options before the first message.
+- Pi Codemode can discover tools provided by Argos and MCP servers. Usage from Pi extensions is counted once, including when reopening a session.
+- File changes opened from a chat card now select the matching file in the Diffs tab.
+
+### Toolchains, MCP, and support
+- Argos can manage Python, Bun, and Git on the daemon host and includes a sandboxed Repomix MCP server.
+- MCP servers can display icons, titles, and tool hints. Streamable HTTP connections support newer stateless MCP servers.
+- Report issues from inside Argos and use agent-assisted triage.
+- Windows self-updates and archive-based ACP agent installs use the system archive extractor, even when Git Bash comes first on PATH.
+
+### Downloads
+**Argos Desktop (recommended):** pick the installer for your platform.
+- **Windows:** `argos-0.12.0-windows-x64.exe` / `argos-0.12.0-windows-arm64.exe`
+- **macOS (Apple Silicon):** `argos-0.12.0-mac-arm64.dmg` (unsigned build)
+- **Linux:** `argos-0.12.0-linux-x86_64.AppImage` / `argos-0.12.0-linux-x64.tar.gz`
+
+**Argos Server (advanced/headless):** use the matching `argos-daemon-<os>-<arch>` binary and its SHA-256 checksum for a remote host. Desktop and Server pair using protocol version 1. Keep both on the same release. [Remote-machine setup and pairing](https://github.com/dvaJi/argos/blob/master/docs/guides/remote-machines.md)
+
 ## v0.11.0 (2026-12-07)
 
 ### Remote machines stay saved
