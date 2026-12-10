@@ -65,7 +65,7 @@ const McpResourceViewer: FC<McpResourceViewerProps> = ({ serverName, open, onOpe
   const [resourceContent, setResourceContent] = useState("");
   const [resourceLoading, setResourceLoading] = useState(false);
   const [resourceTemplates, setResourceTemplates] = useState<
-    Array<{ uriTemplate: string; name?: string; description?: string; mimeType?: string }>
+    Array<{ uriTemplate: string; name?: string; title?: string; description?: string; mimeType?: string }>
   >([]);
   const serverResources = serverName
     ? mcpStore.resources.filter((resource) => resource.client.name === serverName)
@@ -166,7 +166,7 @@ const McpResourceViewer: FC<McpResourceViewerProps> = ({ serverName, open, onOpe
               <SelectContent>
                 {serverResources.map((resource) => (
                   <SelectItem key={resource.uri} value={resource.uri}>
-                    {resource.name || resource.uri}
+                    {resource.title || resource.name || resource.uri}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -202,7 +202,9 @@ const McpResourceViewer: FC<McpResourceViewerProps> = ({ serverName, open, onOpe
                         <div className="flex items-center gap-2">
                           <Icon icon="lucide:braces" className="size-3.5 shrink-0 text-muted-foreground" />
                           <div className="min-w-0">
-                            <div className="truncate text-xs font-medium">{template.name ?? template.uriTemplate}</div>
+                            <div className="truncate text-xs font-medium">
+                              {template.title ?? template.name ?? template.uriTemplate}
+                            </div>
                             {template.description && (
                               <div className="truncate text-[11px] text-muted-foreground">{template.description}</div>
                             )}
@@ -233,7 +235,9 @@ const McpResourceViewer: FC<McpResourceViewerProps> = ({ serverName, open, onOpe
                         <div className="flex items-start space-x-2 w-full">
                           <Icon icon={getResourceIcon(resource.uri)} className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                           <div className="flex-1 min-w-0">
-                            <div className="font-medium text-sm truncate">{resource.name || resource.uri}</div>
+                            <div className="font-medium text-sm truncate">
+                              {resource.title || resource.name || resource.uri}
+                            </div>
                             <div className="text-xs text-muted-foreground truncate mt-1">{resource.uri}</div>
                             <div className="flex items-center mt-2 space-x-1">
                               <Badge variant="outline" className="text-xs">
@@ -272,7 +276,7 @@ const McpResourceViewer: FC<McpResourceViewerProps> = ({ serverName, open, onOpe
                         <div className="flex items-center space-x-2 mb-2">
                           <Icon icon={getResourceIcon(selectedResourceObj.uri)} className="h-5 w-5 text-primary" />
                           <h2 className="text-lg font-semibold">
-                            {selectedResourceObj.name || selectedResourceObj.uri}
+                            {selectedResourceObj.title || selectedResourceObj.name || selectedResourceObj.uri}
                           </h2>
                         </div>
                         <div className="flex items-center mt-2 space-x-2">

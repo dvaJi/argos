@@ -152,7 +152,7 @@ const McpPromptPanel: FC<McpPromptPanelProps> = ({ serverName, open, onOpenChang
               <SelectContent>
                 {serverPrompts.map((prompt) => (
                   <SelectItem key={prompt.name} value={prompt.name}>
-                    {prompt.name}
+                    {prompt.title ?? prompt.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -188,7 +188,10 @@ const McpPromptPanel: FC<McpPromptPanelProps> = ({ serverName, open, onOpenChang
                       <div>
                         <div className="flex items-center space-x-2 mb-2">
                           <Icon icon="lucide:message-square-text" className="h-5 w-5 text-primary" />
-                          <h2 className="text-lg font-semibold">{selectedPromptObj.name}</h2>
+                          <h2 className="text-lg font-semibold">{selectedPromptObj.title ?? selectedPromptObj.name}</h2>
+                          {selectedPromptObj.title && (
+                            <code className="text-xs text-muted-foreground">{selectedPromptObj.name}</code>
+                          )}
                         </div>
                         <p className="text-sm text-secondary-foreground">
                           {selectedPromptObj.description || "No description"}
@@ -267,7 +270,10 @@ function PromptListPane({ loading, prompts, selectedPrompt, onSelect }: PromptLi
               <div className="flex items-start space-x-2 w-full">
                 <Icon icon="lucide:message-square-text" className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium text-sm truncate">{prompt.name}</div>
+                  <div className="font-medium text-sm truncate">{prompt.title ?? prompt.name}</div>
+                  {prompt.title && (
+                    <div className="truncate font-mono text-[11px] text-muted-foreground">{prompt.name}</div>
+                  )}
                 </div>
               </div>
             </Button>

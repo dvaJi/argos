@@ -17,6 +17,16 @@ export interface MCPToolDefinition {
     icons: string;
     description: string;
   };
+  /** Display-only metadata; never sent to the model (that is `function`). */
+  title?: string;
+  annotations?: {
+    title?: string;
+    readOnlyHint?: boolean;
+    destructiveHint?: boolean;
+    idempotentHint?: boolean;
+    openWorldHint?: boolean;
+  };
+  icon?: { default?: string; light?: string; dark?: string };
 }
 
 export interface MCPToolCall {

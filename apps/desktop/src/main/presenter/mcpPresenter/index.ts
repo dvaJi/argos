@@ -13,7 +13,13 @@ import type {
   McpSamplingRequestPayload,
   McpSamplingDecision,
 } from "@argos/shared/presenter";
-import { McpRouterManager, ServerManager, ToolManager, formatToolCallContent } from "@argos/mcp-runtime";
+import {
+  McpRouterManager,
+  ServerManager,
+  ToolManager,
+  formatToolCallContent,
+  summarizeMcpClient,
+} from "@argos/mcp-runtime";
 import type { McpPluginRuntimePort } from "@argos/mcp-runtime";
 import { createDesktopMcpPorts } from "./desktopMcpPorts";
 import { eventBus, SendTarget } from "#/eventbus";
@@ -272,82 +278,7 @@ export class McpPresenter implements IMCPPresenter {
     const clients = (await this.toolManager.getRunningClients()).filter(
       (client) => enabled || this.isPluginOwnedServerConfig(servers[client.serverName]),
     );
-    const clientsList: Array<McpClient> = [];
-    for (const client of clients) {
-      const results: Array<MCPToolDefinition> = [];
-      const tools = await client.listTools();
-      for (const tool of tools) {
-        const properties = tool.inputSchema.properties || {};
-        const toolProperties = { ...properties };
-        for (const key in toolProperties) {
-          if (!toolProperties[key].description) {
-            toolProperties[key].description = "Params of " + key;
-          }
-        }
-        results.push({
-          type: "function",
-          function: {
-            name: tool.name,
-            description: tool.description,
-            parameters: {
-              type: "object",
-              properties: toolProperties,
-              required: Array.isArray(tool.inputSchema.required) ? tool.inputSchema.required : [],
-            },
-          },
-          server: {
-            name: client.serverName,
-            icons: client.serverConfig["icons"] as string,
-            description: client.serverConfig["description"] as string,
-          },
-        });
-      }
-
-      // Create client basic info object
-      const clientObj: McpClient = {
-        name: client.serverName,
-        icon: client.serverConfig["icons"] as string,
-        isRunning: client.isServerRunning(),
-        tools: results,
-      };
-
-      // Check and add prompts (if supported)
-      if (typeof client.listPrompts === "function") {
-        try {
-          const prompts = await client.listPrompts();
-          if (prompts && prompts.length > 0) {
-            clientObj.prompts = prompts.map((prompt) => ({
-              id: prompt.name,
-              name: prompt.name,
-              content: prompt.description || "",
-              description: prompt.description || "",
-              arguments: prompt.arguments || [],
-              client: {
-                name: client.serverName,
-                icon: client.serverConfig["icons"] as string,
-              },
-            }));
-          }
-        } catch (error) {
-          log.error(`Failed to get prompt templates for client ${client.serverName}:`, error);
-        }
-      }
-
-      // Check and add resources (if supported)
-      if (typeof client.listResources === "function") {
-        try {
-          const resources = await client.listResources();
-          if (resources && resources.length > 0) {
-            clientObj.resources = resources;
-          }
-        } catch (error) {
-          log.error(`Failed to get resources for client ${client.serverName}:`, error);
-        }
-      }
-
-      clientsList.push(clientObj);
-    }
-    return clientsList;
+    return await Promise.all(clients.map((client) => summarizeMcpClient(client)));
   }
 
   getEnabledMcpServers(): Promise<Array<string>> {
