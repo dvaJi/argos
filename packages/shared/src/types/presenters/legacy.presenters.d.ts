@@ -57,13 +57,43 @@ export interface DirectoryMetaData {
   dirModified: Date;
 }
 
+/** Server-provided icons resolved by the host into validated `data:` URIs, per theme. */
+export interface McpIconSet {
+  default?: string;
+  light?: string;
+  dark?: string;
+}
+
+/** Tool behaviour hints from the server. Untrusted: only ever used to make handling stricter. */
+export interface McpToolAnnotations {
+  title?: string;
+  readOnlyHint?: boolean;
+  destructiveHint?: boolean;
+  idempotentHint?: boolean;
+  openWorldHint?: boolean;
+}
+
+/** What the server reported about itself during initialization. */
+export interface McpServerInfo {
+  name?: string;
+  title?: string;
+  version?: string;
+  description?: string;
+  websiteUrl?: string;
+  /** Usage instructions the server sent for the model. */
+  instructions?: string;
+  icon?: McpIconSet;
+}
+
 export interface McpClient {
   name: string;
+  /** User-configured emoji from the server config. */
   icon: string;
   isRunning: boolean;
   tools: Array<MCPToolDefinition>;
   prompts?: Array<PromptListEntry>;
   resources?: Array<ResourceListEntry>;
+  serverInfo?: McpServerInfo;
 }
 
 export interface Resource {
@@ -111,7 +141,11 @@ export interface SystemPrompt {
 }
 export interface PromptListEntry {
   name: string;
+  title?: string;
   description?: string;
+  /** Raw spec `icons` from the server; the host resolves them into `icon`. */
+  icons?: Array<{ src: string; mimeType?: string; sizes?: Array<string>; theme?: "light" | "dark" }>;
+  icon?: McpIconSet;
   arguments?: Array<{
     name: string;
     description?: string;
@@ -136,8 +170,11 @@ export interface ToolCallResult {
 // Interface for tool lists
 export interface Tool {
   name: string;
+  title?: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  outputSchema?: Record<string, unknown>;
+  icons?: Array<{ src: string; mimeType?: string; sizes?: Array<string>; theme?: "light" | "dark" }>;
   annotations?: {
     title?: string; // A human-readable title for the tool.
     readOnlyHint?: boolean; // default false
@@ -150,6 +187,11 @@ export interface Tool {
 export interface ResourceListEntry {
   uri: string;
   name?: string;
+  title?: string;
+  description?: string;
+  mimeType?: string;
+  icons?: Array<{ src: string; mimeType?: string; sizes?: Array<string>; theme?: "light" | "dark" }>;
+  icon?: McpIconSet;
   client: {
     name: string;
     icon: string;
@@ -1741,6 +1783,11 @@ export interface MCPToolDefinition {
     icons: string;
     description: string;
   };
+  /** Display-only metadata; never sent to the model (that is `function`). */
+  originalName?: string;
+  title?: string;
+  annotations?: McpToolAnnotations;
+  icon?: McpIconSet;
 }
 
 export interface MCPToolCall {

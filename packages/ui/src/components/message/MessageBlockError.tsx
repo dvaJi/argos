@@ -2,45 +2,36 @@ import { useState } from "react";
 import type { FC } from "react";
 import { Icon } from "@iconify/react";
 import type { DisplayAssistantMessageBlock } from "#/components/chat/messageListItems";
+import { openIssueReport } from "#/stores/ui/issueReport";
 
 interface MessageBlockErrorProps {
   block: DisplayAssistantMessageBlock;
+  messageId?: string;
+  threadId?: string;
 }
 
-export const MessageBlockError: FC<MessageBlockErrorProps> = ({ block }) => {
+const STATUS_EXPLANATIONS: Record<string, string> = {
+  "400": "Bad request (400)",
+  "401": "Unauthorized (401)",
+  "403": "Forbidden (403)",
+  "404": "Not found (404)",
+  "429": "Rate limited (429)",
+  "500": "Server error (500)",
+  "502": "Bad gateway (502)",
+  "503": "Service unavailable (503)",
+  "504": "Gateway timeout (504)",
+};
+
+/** Matches a whole status code, so "5000 tokens" is not read as a 500. */
+function explainStatus(content: string): string {
+  const match = /(?<![\w.])(40[0134]|429|50[0234])(?![\w.])/.exec(content);
+  return match ? (STATUS_EXPLANATIONS[match[1] ?? ""] ?? "") : "";
+}
+
+export const MessageBlockError: FC<MessageBlockErrorProps> = ({ block, messageId, threadId }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const errorExplanation = (() => {
-    const content = block.content || "";
-    if (content.includes("400")) {
-      return "Bad request (400)";
-    }
-    if (content.includes("401")) {
-      return "Unauthorized (401)";
-    }
-    if (content.includes("403")) {
-      return "Forbidden (403)";
-    }
-    if (content.includes("404")) {
-      return "Not found (404)";
-    }
-    if (content.includes("429")) {
-      return "Rate limited (429)";
-    }
-    if (content.includes("500")) {
-      return "Server error (500)";
-    }
-    if (content.includes("502")) {
-      return "Bad gateway (502)";
-    }
-    if (content.includes("503")) {
-      return "Service unavailable (503)";
-    }
-    if (content.includes("504")) {
-      return "Gateway timeout (504)";
-    }
-    return "";
-  })();
+  const errorExplanation = explainStatus(block.content || "");
 
   if (block.status === "cancel") {
     return (
@@ -70,6 +61,14 @@ export const MessageBlockError: FC<MessageBlockErrorProps> = ({ block }) => {
         </div>
       )}
       {errorExplanation && <div className="mt-2 text-red-400 font-medium">Cause of error: {errorExplanation}</div>}
+      <button
+        type="button"
+        className="mt-2 inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 -ml-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        onClick={() => openIssueReport({ sessionId: threadId, messageId, errorText: block.content || undefined })}
+      >
+        <Icon icon="lucide:bug" className="size-3.5" />
+        Report issue
+      </button>
     </div>
   );
 };

@@ -3,6 +3,8 @@ import { resolveModel } from "./agents";
 import type { AgentSummary, ModelRef } from "./agents";
 import { ArgosError } from "./argos";
 import type { ArgosClient } from "./argos";
+import { ensureAcpDraft } from "./acpDraft";
+import type { AcpDraft } from "./acpDraft";
 import {
   applySnapshot,
   attachmentNote,
@@ -85,8 +87,9 @@ function markInteraction(messages: Array<ChatMessage>, messageId: string, toolCa
 }
 
 /**
- * Sends one user turn, creating the chat session first when there is none. The session is created
- * without a message so the stream subscription is in place before the first turn starts.
+ * Sends one user turn, creating the chat session first when there is none. A new ACP chat that
+ * already has a draft session (see `ensureAcpDraft`) runs its first turn there, so the agent and
+ * its config options were already started for the chips; the daemon activates the draft.
  */
 /** A file sent with a message; images carry a data: URL in `content` (what ACP agents read). */
 export type OutgoingFile = { name: string; path: string; mimeType: string; size: number; content: string };
@@ -97,8 +100,9 @@ async function startTurn(
   text: string,
   options: NewChatOptions,
   files: Array<OutgoingFile> = [],
+  draftSessionId: string | null = null,
 ): Promise<{ sessionId: string; messageId: string | null }> {
-  let activeSessionId = sessionId;
+  let activeSessionId = sessionId ?? draftSessionId;
   if (!activeSessionId) {
     const model = options.model ?? (await resolveModel(client, options.agent));
     const isArgosAgent = options.agent?.type !== "acp";
@@ -199,11 +203,38 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(initialSessionId);
+  // A new ACP chat gets a draft session so its model and mode chips work before the first
+  // message; the first turn then runs in that draft (see `ensureAcpDraft`). The draft is
+  // stored with the key it was requested for, so a result for a replaced agent or folder is
+  // simply not read (during render, not by resetting state from an effect).
+  const [draftFor, setDraftFor] = useState<{ key: string; draft: AcpDraft } | null>(null);
+  const draftAgent = options.agent;
+  const draftProjectDir = options.projectDir;
+  const draftKey =
+    !sessionId && draftAgent?.type === "acp" && draftProjectDir ? `${draftAgent.id}\u0000${draftProjectDir}` : null;
+  const draft = draftKey && draftFor?.key === draftKey ? draftFor.draft : null;
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<SessionInfo | null>(null);
   const [sending, setSending] = useState(false);
   const status = useSyncExternalStore(client.subscribeStatus, client.getStatus);
   const sessionIdRef = useRef(initialSessionId);
+
+  useEffect(() => {
+    if (status !== "online" || !draftKey || !draftAgent || !draftProjectDir || draft) {
+      return;
+    }
+    const agentId = draftAgent.id;
+    const projectDir = draftProjectDir;
+    let cancelled = false;
+    void ensureAcpDraft(client, agentId, projectDir).then((next) => {
+      if (!cancelled && next) {
+        setDraftFor({ key: draftKey, draft: next });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, draftAgent, draftProjectDir, draft, draftKey, status]);
 
   const restore = useCallback(async () => {
     const current = sessionIdRef.current;
@@ -309,7 +340,7 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
         },
       ]);
       try {
-        const turn = await startTurn(client, sessionIdRef.current, trimmed, options, files);
+        const turn = await startTurn(client, sessionIdRef.current, trimmed, options, files, draft?.sessionId ?? null);
         if (sessionIdRef.current !== turn.sessionId) {
           sessionIdRef.current = turn.sessionId;
           setSessionId(turn.sessionId);
@@ -323,7 +354,7 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
       }
       setSending(false);
     },
-    [busy, client, options, setMessages],
+    [busy, client, draft, options, setMessages],
   );
 
   const stop = useCallback(async () => {
@@ -440,6 +471,8 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
 
   return {
     sessionId,
+    // What the chips read: the open chat, or the draft of a new ACP chat (null for a new Argos chat).
+    chatSessionId: sessionId ?? draft?.sessionId ?? null,
     info,
     messages,
     status,

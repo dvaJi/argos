@@ -22,6 +22,7 @@ import type {
   MCPTextContent,
   IConfigPresenter,
   Resource,
+  Tool,
 } from "@argos/shared/presenter";
 import type { AgentToolAccessContext } from "@argos/shared/types/presenters/tool.presenter";
 import { CUA_PLUGIN_ID } from "@argos/shared/types/plugin";
@@ -33,6 +34,7 @@ import {
   type PluginToolCatalogTool,
 } from "@argos/backend-core";
 import { ServerManager } from "./serverManager";
+import { declaresDestructive, permissionTypeForTool } from "./toolPermissions";
 import { McpClient } from "./mcpClient";
 import { jsonrepair } from "jsonrepair";
 
@@ -41,6 +43,22 @@ type PluginOwnedServerConfig = {
   source?: unknown;
   sourceId?: unknown;
 };
+
+/** Display-only tool metadata (title, behaviour hints) kept beside the model-facing `function`. */
+export function toolDisplayMetadata(tool: Tool): Pick<MCPToolDefinition, "title" | "annotations"> {
+  const title = tool.title?.trim() || tool.annotations?.title?.trim() || undefined;
+  const hints = tool.annotations;
+  const annotations = hints
+    ? {
+        title: hints.title,
+        readOnlyHint: hints.readOnlyHint,
+        destructiveHint: hints.destructiveHint,
+        idempotentHint: hints.idempotentHint,
+        openWorldHint: hints.openWorldHint,
+      }
+    : undefined;
+  return { title, annotations };
+}
 
 export class ToolManager {
   private configPresenter: IConfigPresenter;
@@ -56,6 +74,8 @@ export class ToolManager {
   private catalogToolTargets: Map<string, { serverName: string; tool: PluginToolCatalogTool }> | null = null;
   // Session-scoped permission cache: conversationId -> Set of "serverName:permissionType"
   private sessionPermissions = new Map<string, Set<string>>();
+  /** `server::tool` keys of tools whose annotations declare them destructive. */
+  private destructiveTools = new Set<string>();
 
   constructor(configPresenter: IConfigPresenter, serverManager: ServerManager, ports: McpHostPorts) {
     this.configPresenter = configPresenter;
@@ -437,10 +457,13 @@ export class ToolManager {
               icons: client.serverConfig.icons as string,
               description: client.serverConfig.descriptions as string,
             },
+            originalName,
+            ...toolDisplayMetadata(tool),
           });
 
           // Populate the target map
           targetMap.set(finalName, { client: client, originalName: originalName });
+          this.rememberToolHints(client.serverName, originalName, tool.annotations);
         }
       } catch (error: unknown) {
         // Log error but continue building results from other clients
@@ -463,51 +486,18 @@ export class ToolManager {
     return await this.filterToolDefinitions(results, enabledTools, accessContext);
   }
 
-  // New method to determine permission type
-  private determinePermissionType(toolName: string): "read" | "write" | "all" {
-    const lowerToolName = toolName.toLowerCase();
-
-    // Read operations
-    if (
-      lowerToolName.includes("read") ||
-      lowerToolName.includes("list") ||
-      lowerToolName.includes("get") ||
-      lowerToolName.includes("show") ||
-      lowerToolName.includes("view") ||
-      lowerToolName.includes("fetch") ||
-      lowerToolName.includes("search") ||
-      lowerToolName.includes("find") ||
-      lowerToolName.includes("query") ||
-      lowerToolName.includes("tree")
-    ) {
-      return "read";
+  private rememberToolHints(serverName: string, toolName: string, annotations: Tool["annotations"]): void {
+    const key = `${serverName}::${toolName}`;
+    if (declaresDestructive(annotations)) {
+      this.destructiveTools.add(key);
+    } else {
+      this.destructiveTools.delete(key);
     }
+  }
 
-    // Write operations
-    if (
-      lowerToolName.includes("write") ||
-      lowerToolName.includes("create") ||
-      lowerToolName.includes("update") ||
-      lowerToolName.includes("delete") ||
-      lowerToolName.includes("modify") ||
-      lowerToolName.includes("edit") ||
-      lowerToolName.includes("remove") ||
-      lowerToolName.includes("add") ||
-      lowerToolName.includes("insert") ||
-      lowerToolName.includes("save") ||
-      lowerToolName.includes("execute") ||
-      lowerToolName.includes("run") ||
-      lowerToolName.includes("call") ||
-      lowerToolName.includes("move") ||
-      lowerToolName.includes("copy") ||
-      lowerToolName.includes("mkdir") ||
-      lowerToolName.includes("rmdir")
-    ) {
-      return "write";
-    }
-
-    // Default to write for safety (unknown operations require higher permissions)
-    return "write";
+  private determinePermissionType(toolName: string, serverName?: string): "read" | "write" | "all" {
+    const destructive = Boolean(serverName && this.destructiveTools.has(`${serverName}::${toolName}`));
+    return permissionTypeForTool(toolName, destructive);
   }
 
   private async resolveAcpSessionContext(conversationId?: string): Promise<{
@@ -556,7 +546,7 @@ export class ToolManager {
       `conversationId: ${conversationId}`,
     );
 
-    const permissionType = this.determinePermissionType(originalToolName);
+    const permissionType = this.determinePermissionType(originalToolName, serverName);
     console.log(`[ToolManager] Tool '${originalToolName}' requires '${permissionType}' permission`);
 
     // 1. First check session-level in-memory permission (auto-executed for current session)
@@ -659,7 +649,7 @@ export class ToolManager {
       return null; // Already has permission
     }
 
-    const permissionType = this.determinePermissionType(originalName);
+    const permissionType = this.determinePermissionType(originalName, toolServerName);
     return {
       needsPermission: true,
       toolName: originalName,
@@ -838,7 +828,7 @@ export class ToolManager {
       if (!hasPermission) {
         console.warn(`Permission required for tool '${originalName}' on server '${toolServerName}'.`);
 
-        const permissionType = this.determinePermissionType(originalName);
+        const permissionType = this.determinePermissionType(originalName, toolServerName);
 
         // Return permission request instead of error
         return {
