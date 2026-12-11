@@ -21,6 +21,17 @@ type NormalizedContent =
 
 const DATA_URL_PATTERN = /^data:([^;,]+);base64,(.*)$/s;
 
+function parseDataUrl(value: string): { mimeType: string; data: string } | null {
+  const match = DATA_URL_PATTERN.exec(value);
+  if (!match) {
+    return null;
+  }
+  return {
+    mimeType: match[1],
+    data: match[2],
+  };
+}
+
 export class AcpMessageFormatter {
   format(messages: Array<ChatMessage>, options: FormatOptions = {}): FormatResult {
     const blocks: Array<schema.ContentBlock> = [];
@@ -102,7 +113,7 @@ export class AcpMessageFormatter {
         if (!url) {
           return;
         }
-        const image = this.parseDataUrl(url);
+        const image = parseDataUrl(url);
         if (image) {
           normalized.push({ type: "image", data: image.data, mimeType: image.mimeType, uri: url });
         } else {
@@ -195,17 +206,6 @@ export class AcpMessageFormatter {
     }
   }
 
-  private parseDataUrl(value: string): { mimeType: string; data: string } | null {
-    const match = DATA_URL_PATTERN.exec(value);
-    if (!match) {
-      return null;
-    }
-    return {
-      mimeType: match[1],
-      data: match[2],
-    };
-  }
-
   /**
    * Map a single-turn user input (text + files) into ACP `ContentBlock`s,
    * gated by the agent's `promptCapabilities`. Files whose type the agent
@@ -227,22 +227,24 @@ export class AcpMessageFormatter {
       const isAudio = typeof mimeType === "string" && mimeType.startsWith("audio/");
 
       if (isImage) {
-        const data = typeof file.content === "string" ? file.content : "";
+        const content = typeof file.content === "string" ? file.content : "";
+        const parsed = parseDataUrl(content);
         normalized.push({
           type: "image",
-          data,
-          mimeType,
+          data: parsed?.data ?? content,
+          mimeType: parsed?.mimeType ?? mimeType,
           name: file.name,
           ...(file.path && { uri: file.path }),
         });
         return;
       }
       if (isAudio) {
-        const data = typeof file.content === "string" ? file.content : "";
+        const content = typeof file.content === "string" ? file.content : "";
+        const parsed = parseDataUrl(content);
         normalized.push({
           type: "audio",
-          data,
-          mimeType,
+          data: parsed?.data ?? content,
+          mimeType: parsed?.mimeType ?? mimeType,
         });
         return;
       }
