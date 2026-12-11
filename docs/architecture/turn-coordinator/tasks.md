@@ -31,3 +31,6 @@
   shutdown has begun. If the new turn still fails to start, `prepareRetry`'s rollback puts
   the deleted rows back, unless the failed turn already wrote its user message. See
   `apps/daemon/test/turnStartFailures.test.ts`.
+- [x] 10. Third review round (PR #165): messages sort by timestamp, then insert order
+  (`rowid`), in both `listMessages` and the retry delete. A restored retry keeps a user message
+  ahead of a reply with the same timestamp, and retry deletes from the row the client saw.

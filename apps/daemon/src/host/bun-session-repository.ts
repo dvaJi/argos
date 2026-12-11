@@ -1951,7 +1951,9 @@ export class BunSessionRepository implements SessionRepository {
 
   async listMessages(sessionId: string): Promise<Array<ChatMessageRecord>> {
     const rows = this.db
-      .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC")
+      // rowid breaks timestamp ties (a user message and its reply often share
+      // a millisecond) by insert order, explicitly rather than by scan order.
+      .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC, rowid ASC")
       .all(sessionId) as Array<any>;
     return rows.map((row, index) => this.toChatMessageRecord(row, index + 1));
   }
@@ -2468,11 +2470,12 @@ export class BunSessionRepository implements SessionRepository {
 
   /** Deletes the rows from `orderSeq` on and returns them as raw rows. */
   private deleteMessagesFromOrderSeq(sessionId: string, orderSeq: number): Array<Record<string, any>> {
+    // Same order as listMessages, so `orderSeq` points at the same row, and
+    // the returned rows are in insert order for a restore.
     const messages = this.db
-      .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC")
+      .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC, rowid ASC")
       .all(sessionId) as Array<any>;
-    const sorted = messages.sort((a, b) => a.created_at - b.created_at || String(a.id).localeCompare(String(b.id)));
-    const removed = sorted.slice(Math.max(orderSeq - 1, 0));
+    const removed = messages.slice(Math.max(orderSeq - 1, 0));
     for (const row of removed) {
       this.db.prepare("DELETE FROM daemon_messages WHERE id = ?").run(row.id);
     }

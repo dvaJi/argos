@@ -179,6 +179,21 @@ describe("prepareRetry rollback", () => {
     expect(rows()).toEqual(before);
   });
 
+  it("keeps a user message ahead of a reply with the same timestamp after a restore", async () => {
+    const { repo, rows, add } = newRepo();
+    // Insert order differs from id order on purpose: "z" sorts after "b".
+    add("z-user", "user", JSON.stringify({ text: "third" }), 40);
+    add("b-reply", "assistant", "[]", 40);
+
+    const prepared = await repo.prepareRetry("s1", "b-reply");
+    expect(prepared.input.text).toBe("third");
+    expect(rows()).toHaveLength(4);
+    await prepared.rollback();
+
+    const ids = (await repo.listMessages("s1")).map((message) => message.id);
+    expect(ids).toEqual(["u1", "a1", "u2", "a2", "z-user", "b-reply"]);
+  });
+
   it("keeps the new attempt when the failed turn already wrote its user message", async () => {
     const { repo, rows, add } = newRepo();
 
