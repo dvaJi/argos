@@ -1,8 +1,10 @@
+import { Database } from "bun:sqlite";
 import { describe, expect, it, vi } from "bun:test";
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
+import { BunSessionRepository } from "../src/host/bun-session-repository";
 import { createTurnRouter } from "../src/host/providerDrivers";
 import { SessionBusyError } from "../src/host/sessionBusy";
-import { TurnCoordinator } from "../src/host/turnCoordinator";
+import { DaemonShuttingDownError, TurnCoordinator } from "../src/host/turnCoordinator";
 
 type RouterDriver = Awaited<ReturnType<Parameters<typeof createTurnRouter>[0]["driverFor"]>>;
 
@@ -91,5 +93,99 @@ describe("retry under the session lock", () => {
 
     await expect(router.sendPrepared("s1", prepare)).rejects.toBeInstanceOf(SessionBusyError);
     expect(prepare).not.toHaveBeenCalled();
+  });
+});
+
+describe("retry that cannot start", () => {
+  const setup = (sendMessage: (sessionId: string, content: unknown) => Promise<unknown>) => {
+    const coordinator = new TurnCoordinator({
+      sessionRepository: { setSessionStatus: async () => undefined },
+      eventPublisher: { publish: vi.fn() },
+    });
+    const port = {
+      sendMessage,
+      cancelGeneration: async () => undefined,
+      steerActiveTurn: async () => undefined,
+      respondToolInteraction: async () => ({ handledInline: true }),
+    };
+    const router = createTurnRouter({
+      driverFor: async () => unsafeCoerce<RouterDriver>({ port, capabilities: { compact: true } }),
+      coordinator,
+    });
+    return { coordinator, router };
+  };
+
+  it("refuses before rewriting anything once shutdown has begun", async () => {
+    const { coordinator, router } = setup(async () => ({ requestId: "r", messageId: "m" }));
+    coordinator.beginShutdown();
+    const prepare = vi.fn(async () => ({ text: "retried" }));
+
+    await expect(router.sendPrepared("s1", prepare)).rejects.toBeInstanceOf(DaemonShuttingDownError);
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
+  it("rolls the rewrite back when the send fails to start", async () => {
+    const { coordinator, router } = setup(async (sessionId) => {
+      coordinator.begin(sessionId); // throws: shutdown began during the rewrite
+      return { requestId: "r", messageId: "m" };
+    });
+    const rollback = vi.fn(async () => undefined);
+
+    await expect(
+      router.sendPrepared(
+        "s1",
+        async () => {
+          coordinator.beginShutdown();
+          return { text: "retried" };
+        },
+        rollback,
+      ),
+    ).rejects.toBeInstanceOf(DaemonShuttingDownError);
+    expect(rollback).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("prepareRetry rollback", () => {
+  const newRepo = () => {
+    const db = new Database(":memory:");
+    const repo = new BunSessionRepository(unsafeCoerce<ConstructorParameters<typeof BunSessionRepository>[0]>(db));
+    db.run(
+      `INSERT INTO daemon_sessions (id, agent_id, title, status, generation_status, created_at, updated_at)
+       VALUES ('s1', 'argos', 'Test', 'idle', 'idle', 1, 1)`,
+    );
+    const add = (id: string, role: string, content: string, createdAt: number, status = "sent") =>
+      db.run(
+        `INSERT INTO daemon_messages (id, session_id, role, content, created_at, updated_at, metadata, status, is_context_edge, trace_count)
+         VALUES (?, 's1', ?, ?, ?, ?, '{"k":1}', ?, 0, 2)`,
+        [id, role, content, createdAt, createdAt, status],
+      );
+    add("u1", "user", JSON.stringify({ text: "first" }), 10);
+    add("a1", "assistant", "[]", 11);
+    add("u2", "user", JSON.stringify({ text: "second" }), 20);
+    add("a2", "assistant", '[{"type":"content","content":"partial"}]', 21, "error");
+    const rows = () => db.prepare("SELECT * FROM daemon_messages WHERE session_id = 's1' ORDER BY created_at").all();
+    return { db, repo, rows, add };
+  };
+
+  it("restores the deleted rows exactly when nothing was written after the rewrite", async () => {
+    const { repo, rows } = newRepo();
+    const before = rows();
+
+    const prepared = await repo.prepareRetry("s1", "a2");
+    expect(prepared.input.text).toBe("second");
+    expect(rows()).toHaveLength(2);
+
+    await prepared.rollback();
+    expect(rows()).toEqual(before);
+  });
+
+  it("keeps the new attempt when the failed turn already wrote its user message", async () => {
+    const { repo, rows, add } = newRepo();
+
+    const prepared = await repo.prepareRetry("s1", "u2");
+    add("u3", "user", JSON.stringify({ text: "second" }), 30);
+    await prepared.rollback();
+
+    expect(rows().map((row) => (row as { id: string }).id)).toEqual(["u1", "a1", "u3"]);
   });
 });

@@ -77,13 +77,17 @@ import { createProviderDriverRegistry, createTurnRouter } from "./host/providerD
 
 type McpInMemoryServerLookup = InMemoryMcpServerFactory;
 
+/** Longest the boot drain waits for MCP startup before sending saved inputs. */
+const BOOT_DRAIN_MCP_WAIT_MS = 60_000;
+
 type DaemonProviderExecutionPort = {
   /** True while a turn is reserved, including while it is still starting. */
   isTurnBusy(sessionId: string): boolean;
-  /** Busy check, `prepare` and send under one session lock (retry). */
+  /** Busy check, `prepare` and send under one session lock (retry); `rollback` runs if the send fails. */
   sendPrepared(
     sessionId: string,
     prepare: () => Promise<Parameters<ProviderExecutionPort["sendMessage"]>[1]>,
+    rollback?: () => Promise<void>,
   ): ReturnType<ProviderExecutionPort["sendMessage"]>;
 } & Required<
   Pick<
@@ -771,12 +775,6 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   };
   turnCoordinator.setSettledHandler(drainPendingInputs);
 
-  // Boot drain: inputs queued before a restart would otherwise wait for a turn
-  // that never comes. Sessions whose turn was just interrupted are skipped, the
-  // same rule as a failed turn: the user's next send drains them.
-  // See docs/issues/restart-recovery.
-  drainQueuedAtBoot(sessionRepository, recoveredSessions, drainPendingInputs);
-
   const sessionAuthRepo = new SessionAuthRepository(db);
 
   const knowledgeRuntime = new DaemonKnowledgeRuntime({
@@ -813,7 +811,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   });
   const pluginRuntimeRegistry = new PluginRuntimeRegistry(mcpRuntime.serverManager);
   mcpPorts.services.pluginRuntime = pluginRuntimeRegistry;
-  void toolchainWarmup
+  // Settles (never rejects) once MCP startup has finished, either way; the
+  // boot drain waits for it so saved inputs run with their tools.
+  const mcpStartup = toolchainWarmup
     .then(() => mcpRuntime.startEnabledServers())
     .then(({ started, failed }) => {
       logger.info(`[daemon] MCP startup complete: ${started.length} started, ${failed.length} failed`);
@@ -1143,6 +1143,23 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   });
   await pluginPresenter.initialize();
   await remoteControlRuntime.initialize();
+
+  // Boot drain: inputs queued before a restart would otherwise wait for a turn
+  // that never comes. It runs once MCP and plugin servers are up, since a Pi
+  // turn builds its tool list from the servers running when it starts.
+  // Sessions whose turn was just interrupted are skipped, the same rule as a
+  // failed turn: the user's next send drains them. See docs/issues/restart-recovery.
+  // MCP startup has no overall timeout, so one hung server must not hold the
+  // queue forever: after BOOT_DRAIN_MCP_WAIT_MS the drain runs anyway.
+  const mcpWaitTimedOut = new Promise<"timeout">((resolve) => {
+    setTimeout(() => resolve("timeout"), BOOT_DRAIN_MCP_WAIT_MS).unref?.();
+  });
+  void Promise.race([mcpStartup.then(() => "ready" as const), mcpWaitTimedOut]).then((outcome) => {
+    if (outcome === "timeout") {
+      logger.warn("[daemon] MCP startup still running; draining queued inputs anyway");
+    }
+    drainQueuedAtBoot(sessionRepository, recoveredSessions, drainPendingInputs);
+  });
   const providerImportService = new ProviderImportService(configPresenter as any, {
     sqliteReader: (dbPath) => {
       const { Database } = require("bun:sqlite");

@@ -3323,13 +3323,32 @@ export function createDaemonDispatcher(
       // while a turn is still running.
       const port = runtime.providerExecutionPort as typeof runtime.providerExecutionPort & {
         isTurnBusy?(sessionId: string): boolean;
-        sendPrepared?(sessionId: string, prepare: () => Promise<SendMessageInput>): Promise<unknown>;
+        sendPrepared?(
+          sessionId: string,
+          prepare: () => Promise<SendMessageInput>,
+          rollback?: () => Promise<void>,
+        ): Promise<unknown>;
       };
-      const prepare = (): Promise<SendMessageInput> =>
-        (runtime as any).sessionRepository.prepareRetryMessage(input.sessionId, input.messageId);
-      if (port.sendPrepared) {
+      const repo = (runtime as any).sessionRepository;
+      const prepare = (): Promise<SendMessageInput> => repo.prepareRetryMessage(input.sessionId, input.messageId);
+      if (port.sendPrepared && typeof repo.prepareRetry === "function") {
         // The check, the rewrite and the send share one session lock, so no
-        // other send can slip in between them.
+        // other send can slip in between them. If the turn fails to start,
+        // the rewrite is rolled back instead of leaving the history deleted.
+        let rollback: (() => Promise<void>) | undefined;
+        await port.sendPrepared(
+          input.sessionId,
+          async () => {
+            const prepared = (await repo.prepareRetry(input.sessionId, input.messageId)) as {
+              input: SendMessageInput;
+              rollback: () => Promise<void>;
+            };
+            rollback = prepared.rollback;
+            return prepared.input;
+          },
+          async () => rollback?.(),
+        );
+      } else if (port.sendPrepared) {
         await port.sendPrepared(input.sessionId, prepare);
       } else {
         if (port.isTurnBusy?.(input.sessionId) || port.getActiveGeneration?.(input.sessionId)) {

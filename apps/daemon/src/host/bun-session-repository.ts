@@ -1869,6 +1869,19 @@ export class BunSessionRepository implements SessionRepository {
   }
 
   async prepareRetryMessage(sessionId: string, messageId: string): Promise<SendMessageInput> {
+    return (await this.prepareRetry(sessionId, messageId)).input;
+  }
+
+  /**
+   * Retry rewrite plus a `rollback` that puts the deleted rows back, byte for
+   * byte. Call it when the new turn failed to start: it only restores while
+   * nothing was written after the rewrite, so a turn that got as far as its
+   * user message keeps that attempt instead of duplicating history.
+   */
+  async prepareRetry(
+    sessionId: string,
+    messageId: string,
+  ): Promise<{ input: SendMessageInput; rollback: () => Promise<void> }> {
     const target = await this.requireMessage(sessionId, messageId);
     const sourceUserMessage =
       target.role === "user" ? target : await this.getLastUserMessageBeforeOrAt(sessionId, target.orderSeq);
@@ -1879,9 +1892,29 @@ export class BunSessionRepository implements SessionRepository {
     if (!retryInput.text.trim()) {
       throw new Error("Cannot retry an empty user message.");
     }
-    this.deleteMessagesFromOrderSeq(sessionId, sourceUserMessage.orderSeq);
+    const removed = this.deleteMessagesFromOrderSeq(sessionId, sourceUserMessage.orderSeq);
     this.emitSessionUpdated([sessionId], "updated");
-    return retryInput;
+    const keptCount = sourceUserMessage.orderSeq - 1;
+    const rollback = async (): Promise<void> => {
+      const { count } = this.db
+        .prepare("SELECT COUNT(*) AS count FROM daemon_messages WHERE session_id = ?")
+        .get(sessionId) as { count: number };
+      if (count !== keptCount || removed.length === 0) {
+        return;
+      }
+      this.db.transaction(() => {
+        for (const row of removed) {
+          const columns = Object.keys(row);
+          this.db
+            .prepare(
+              `INSERT OR IGNORE INTO daemon_messages (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
+            )
+            .run(...columns.map((column) => row[column]));
+        }
+      })();
+      this.emitSessionUpdated([sessionId], "updated");
+    };
+    return { input: retryInput, rollback };
   }
 
   async forkSession(sourceSessionId: string, targetMessageId: string, newTitle?: string): Promise<SessionWithState> {
@@ -2433,14 +2466,16 @@ export class BunSessionRepository implements SessionRepository {
     );
   }
 
-  private deleteMessagesFromOrderSeq(sessionId: string, orderSeq: number): void {
+  /** Deletes the rows from `orderSeq` on and returns them as raw rows. */
+  private deleteMessagesFromOrderSeq(sessionId: string, orderSeq: number): Array<Record<string, any>> {
     const messages = this.db
       .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC")
       .all(sessionId) as Array<any>;
     const sorted = messages.sort((a, b) => a.created_at - b.created_at || String(a.id).localeCompare(String(b.id)));
-    const ids = sorted.slice(Math.max(orderSeq - 1, 0)).map((row) => row.id);
-    for (const id of ids) {
-      this.db.prepare("DELETE FROM daemon_messages WHERE id = ?").run(id);
+    const removed = sorted.slice(Math.max(orderSeq - 1, 0));
+    for (const row of removed) {
+      this.db.prepare("DELETE FROM daemon_messages WHERE id = ?").run(row.id);
     }
+    return removed;
   }
 }

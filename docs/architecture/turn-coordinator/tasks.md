@@ -27,3 +27,7 @@
     status write cannot leave the session busy.
   - Retry runs its busy check, transcript rewrite and send under one session lock
     (`turnRouter.sendPrepared`). See `apps/daemon/test/turnStartFailures.test.ts`.
+- [x] 9. Second review round (PR #165): retry refuses before rewriting the transcript once
+  shutdown has begun. If the new turn still fails to start, `prepareRetry`'s rollback puts
+  the deleted rows back, unless the failed turn already wrote its user message. See
+  `apps/daemon/test/turnStartFailures.test.ts`.

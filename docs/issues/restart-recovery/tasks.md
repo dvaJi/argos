@@ -11,6 +11,8 @@
       (`parentControl.test.ts`, desktop `sidecarManager.test.ts`).
 - [x] 9. Orphan sweep after a crash, including a real kill of a leftover process (`orphanSweep.test.ts`).
 - [x] 10. Mobile shows recovered prompts as expired (`chatModel.test.ts`).
+- [x] 13. Review fix (PR #165): the boot drain waits for MCP and plugin servers (capped at 60s),
+      so saved inputs run with their tools.
 - [ ] 11. Manual check: queue a message during a long turn, `systemctl restart argos-daemon`,
       and confirm the message is still queued; queue on an idle session before a restart and
       confirm it runs after boot.

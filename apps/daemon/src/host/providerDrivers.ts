@@ -1,5 +1,6 @@
 import type { ProviderExecutionPort } from "@argos/backend-core";
 import type { TurnCoordinator } from "./turnCoordinator";
+import { DaemonShuttingDownError } from "./turnCoordinator";
 import { SessionBusyError } from "./sessionBusy";
 
 /** What a provider's turn driver supports; replaces `providerId === "acp"` checks. */
@@ -48,7 +49,7 @@ type TurnPort = Required<
  */
 export function createTurnRouter(options: {
   driverFor(sessionId: string): Promise<ProviderDriver<TurnPort>>;
-  coordinator: Pick<TurnCoordinator, "withSessionLock" | "isBusy">;
+  coordinator: Pick<TurnCoordinator, "withSessionLock" | "isBusy" | "isShuttingDown">;
 }) {
   const { driverFor, coordinator } = options;
   const locked = <T>(sessionId: string, fn: (port: TurnPort) => Promise<T>) =>
@@ -59,14 +60,35 @@ export function createTurnRouter(options: {
     /**
      * Busy check, `prepare` (e.g. a retry rewriting the transcript) and the send,
      * all under one session lock: no other send can start between the check and
-     * the rewrite, or write rows the rewrite would delete.
+     * the rewrite, or write rows the rewrite would delete. A daemon that is
+     * shutting down refuses before the rewrite; if the send still fails to
+     * start, `rollback` undoes the rewrite so the history is not lost.
      */
-    sendPrepared: (sessionId: string, prepare: () => Promise<Parameters<TurnPort["sendMessage"]>[1]>) =>
+    sendPrepared: (
+      sessionId: string,
+      prepare: () => Promise<Parameters<TurnPort["sendMessage"]>[1]>,
+      rollback?: () => Promise<void>,
+    ) =>
       locked(sessionId, async (port) => {
+        if (coordinator.isShuttingDown) {
+          throw new DaemonShuttingDownError();
+        }
         if (coordinator.isBusy(sessionId)) {
           throw new SessionBusyError(sessionId);
         }
-        return port.sendMessage(sessionId, await prepare());
+        const input = await prepare();
+        try {
+          return await port.sendMessage(sessionId, input);
+        } catch (error) {
+          if (rollback) {
+            try {
+              await rollback();
+            } catch (rollbackError) {
+              throw new AggregateError([error, rollbackError], "Retry failed to start and its history restore failed");
+            }
+          }
+          throw error;
+        }
       }),
     steerActiveTurn: (sessionId: string, content: Parameters<TurnPort["steerActiveTurn"]>[1]) =>
       locked(sessionId, (port) => port.steerActiveTurn(sessionId, content)),

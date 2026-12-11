@@ -35,9 +35,11 @@ went wrong in several ways:
 - **Boot reconciliation, before anything drains.** Claimed rows whose user message exists
   are deleted; the rest return to the queue. Then interrupted turns are recovered
   (`generating` and `blocked`), and recovered prompt blocks get `extra.needsUserAction = false`.
-- **Boot drain.** Once the queue sender and settle handler are wired, every session with
+- **Boot drain.** Once MCP startup and plugin setup have finished, every session with
   queued inputs is drained, except sessions whose turn was just interrupted. That keeps the
-  rule that a failed turn does not drain: the user's next send drains it.
+  rule that a failed turn does not drain: the user's next send drains it. Waiting matters
+  because a Pi turn builds its tool list from the servers running when it starts. MCP startup
+  has no overall timeout, so the drain waits at most 60s (`BOOT_DRAIN_MCP_WAIT_MS`).
 - **Crash-safe receipts.** A command receipt is written as pending before the command runs.
   `chat.sendMessage` and `sessions.queuePendingInput` tag their send with the command id. A
   retry that finds a pending receipt from a dead daemon returns the result recovered from
