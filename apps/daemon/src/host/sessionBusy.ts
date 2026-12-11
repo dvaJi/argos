@@ -14,7 +14,7 @@ export class SessionBusyError extends Error {
   }
 }
 
-export function isSessionBusyError(error: unknown): error is SessionBusyError {
+function isSessionBusyError(error: unknown): error is SessionBusyError {
   return error instanceof SessionBusyError || (error as { code?: unknown } | null)?.code === "SESSION_BUSY";
 }
 

@@ -4,7 +4,7 @@ import { DaemonShuttingDownError } from "./turnCoordinator";
 import { SessionBusyError } from "./sessionBusy";
 
 /** What a provider's turn driver supports; replaces `providerId === "acp"` checks. */
-export interface ProviderDriverCapabilities {
+interface ProviderDriverCapabilities {
   /** Manual context compaction (`compactSession`). */
   compact: boolean;
 }

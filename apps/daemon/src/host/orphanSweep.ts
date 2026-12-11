@@ -26,7 +26,7 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 
 export const DAEMON_PROCESS_FILE = "daemon-process.json";
-export const HEARTBEAT_INTERVAL_MS = 30_000;
+const HEARTBEAT_INTERVAL_MS = 30_000;
 /** Slack for clock granularity (ps reports whole seconds) and a heartbeat in flight. */
 const START_TOLERANCE_MS = 2000;
 

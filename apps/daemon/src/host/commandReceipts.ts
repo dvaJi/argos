@@ -25,7 +25,7 @@ export const COMMAND_RECEIPTS_INDEX = `CREATE INDEX IF NOT EXISTS idx_daemon_com
 const PENDING_RESULT = '{"__commandPending":true}';
 
 /** Receipts older than this are pruned at boot; retries happen within seconds. */
-export const COMMAND_RECEIPT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const COMMAND_RECEIPT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export class CommandIdConflictError extends Error {
   readonly code = "COMMAND_ID_CONFLICT";
