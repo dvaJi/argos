@@ -68,7 +68,7 @@ import {
   resolveWebRoot,
   watchParentControl,
 } from "./lifecycle";
-import { sendOrQueue } from "./host/sessionBusy";
+import { createOrchestrationSessionActions } from "./host/orchestrationSessionActions";
 import { TurnCoordinator } from "./host/turnCoordinator";
 import { CommandReceiptStore } from "./host/commandReceipts";
 import { drainQueuedAtBoot, recoverAtBoot } from "./host/bootRecovery";
@@ -600,7 +600,20 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
           } as any;
         }
         if (orchestrationRuntime.handles((request as any).function?.name)) {
-          return orchestrationRuntime.call(request as any);
+          // Tools are only listed for orchestrators; check again at call time so
+          // a session whose agent lost orchestration cannot keep using them.
+          const callerSessionId = (request as any).conversationId as string | undefined;
+          const caller = callerSessionId ? await sessionRepository.get(callerSessionId) : null;
+          if (callerSessionId && !caller) {
+            throw new Error("Argos orchestration tools require an existing session.");
+          }
+          if (caller) {
+            const callerConfig = await configPresenter.resolveArgosAgentConfig(caller.agentId);
+            if (callerConfig?.orchestrationEnabled !== true) {
+              throw new Error("Argos orchestration tools are disabled for this agent.");
+            }
+          }
+          return orchestrationRuntime.call(request as any, { ...(options?.signal && { signal: options.signal }) });
         }
         if (memoryRuntime.handlesTool((request as any).function?.name)) {
           const sessionId = (request as any).conversationId as string | undefined;
@@ -754,16 +767,35 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     },
   };
 
-  orchestrationRuntime.setSessionActions({
-    // Busy sessions queue the message instead of failing the tool call.
-    send: (sessionId, text) =>
-      sendOrQueue({ providerExecutionPort, sessionRepository }, sessionId, {
-        text,
-        provenance: { trust: "owner", runKind: "delegation" },
-      }),
-    steer: (sessionId, text) => providerExecutionPort.steerActiveTurn(sessionId, text),
-    stop: (sessionId) => providerExecutionPort.cancelGeneration(sessionId),
-  });
+  const workspacePresenter = new DaemonWorkspacePresenter(
+    eventPublisher,
+    "http://127.0.0.1:0",
+    pathJoin(paths.getDataDir(), "worktrees"),
+  );
+
+  // Idempotent sends: a client retry with the same commandId gets the first
+  // result instead of a second turn (docs/issues/command-receipts).
+  const commandReceipts = new CommandReceiptStore(db);
+  try {
+    commandReceipts.prune();
+  } catch (error) {
+    logger.warn("[daemon] Pruning command receipts failed:", error);
+  }
+
+  // Orchestrator session tools: create (optionally in a worktree), send with a
+  // dispatch mode and commandId, steer, stop, wait. See docs/issues/orchestrator-tools.
+  orchestrationRuntime.setSessionActions(
+    createOrchestrationSessionActions({
+      db,
+      sessionRepository: sessionRepository as any,
+      providerExecutionPort,
+      configPresenter,
+      workspace: () => workspacePresenter,
+      commandReceipts,
+      subscribe: (eventName, handler) => eventPublisher.subscribe(eventName, handler),
+      isBusy: (sessionId) => turnCoordinator.isBusy(sessionId),
+    }),
+  );
 
   // Pending-input drain: after a turn settles, send the next pending input
   // (steer items first, then queue order). See docs/issues/daemon-pending-input-drain.
@@ -1167,22 +1199,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     },
   });
 
-  const workspacePresenter = new DaemonWorkspacePresenter(
-    eventPublisher,
-    "http://127.0.0.1:0",
-    pathJoin(paths.getDataDir(), "worktrees"),
-  );
-
   const terminalRuntime = new DaemonTerminalRuntime(eventPublisher);
-
-  // Idempotent sends: a client retry with the same commandId gets the first
-  // result instead of a second turn (docs/issues/command-receipts).
-  const commandReceipts = new CommandReceiptStore(db);
-  try {
-    commandReceipts.prune();
-  } catch (error) {
-    logger.warn("[daemon] Pruning command receipts failed:", error);
-  }
 
   const dispatcher =
     options?.dispatcher ??
