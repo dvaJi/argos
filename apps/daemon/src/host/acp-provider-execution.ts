@@ -40,6 +40,7 @@ import { describeErrorDetails, withErrorBlock } from "../diagnostics/errorDetail
 import type { TurnSnapshotService } from "./turnSnapshotService";
 import { SessionBusyError } from "./sessionBusy";
 import { TurnCoordinator } from "./turnCoordinator";
+import { deliveryMetadata } from "./deliveryTags";
 import type { TurnHandle } from "./turnCoordinator";
 
 const ACP_PROVIDER_ID = "acp";
@@ -343,6 +344,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
           size: file.size,
         })),
       }),
+      deliveryMetadata(content),
     );
 
     const assistantMessageId = await this.sessionRepository.addMessage(sessionId, "assistant", JSON.stringify([]));

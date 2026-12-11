@@ -1107,8 +1107,14 @@ export function createDaemonDispatcher(
     sessionId: string,
     route: string,
     execute: () => Promise<T>,
+    recover?: (commandId: string) => Promise<T | null>,
   ): Promise<T> =>
-    commandId && commandReceipts ? commandReceipts.run({ commandId, sessionId, route }, execute) : execute();
+    commandId && commandReceipts
+      ? commandReceipts.run({ commandId, sessionId, route }, execute, recover && (() => recover(commandId)))
+      : execute();
+  /** Tags a send with its command id, so a crash-interrupted command can be found (`recover`). */
+  const withCommandTag = <C extends object>(content: C, commandId: string | undefined): C =>
+    commandId ? { ...content, delivery: { commandId } } : content;
   const settingsHandler = new SettingsRouteHandler(createSettingsRouteAdapter(configPresenter));
   const runtime: {
     sessionRepository: DaemonSessionRepositoryPort;
@@ -3174,19 +3180,58 @@ export function createDaemonDispatcher(
     if (route === sessionsQueuePendingInputRoute.name) {
       const input = sessionsQueuePendingInputRoute.input.parse(rawInput);
       const repo = (runtime as any).sessionRepository;
-      return withCommandReceipt(input.commandId, input.sessionId, route, async () => {
-        const item = await repo.queuePendingInput(input.sessionId, input.content);
-        // Clients decide "queue" from their own view of the turn, which lags the
-        // daemon (mobile only learns a turn ended after a restore round-trip). If
-        // the turn already settled, its drain ran before this insert and nothing
-        // would ever send the item. The drain no-ops while a turn is running.
-        void repo
-          .resumePendingQueue?.(input.sessionId)
-          ?.catch((error: unknown) =>
-            console.warn(`[pending-inputs] Drain after queue failed for session ${input.sessionId}:`, error),
+      return withCommandReceipt(
+        input.commandId,
+        input.sessionId,
+        route,
+        async () => {
+          const item = await repo.queuePendingInput(
+            input.sessionId,
+            withCommandTag(
+              typeof input.content === "string" ? { text: input.content } : input.content,
+              input.commandId,
+            ),
           );
-        return sessionsQueuePendingInputRoute.output.parse({ item });
-      });
+          // Clients decide "queue" from their own view of the turn, which lags the
+          // daemon (mobile only learns a turn ended after a restore round-trip). If
+          // the turn already settled, its drain ran before this insert and nothing
+          // would ever send the item. The drain no-ops while a turn is running.
+          void repo
+            .resumePendingQueue?.(input.sessionId)
+            ?.catch((error: unknown) =>
+              console.warn(`[pending-inputs] Drain after queue failed for session ${input.sessionId}:`, error),
+            );
+          return sessionsQueuePendingInputRoute.output.parse({ item });
+        },
+        // A crash hid the outcome: the item is still queued, or it was already
+        // delivered (its user message carries the command and item ids).
+        async (commandId) => {
+          const queued = repo.findPendingInputByCommandId?.(input.sessionId, commandId) ?? null;
+          if (queued) {
+            return sessionsQueuePendingInputRoute.output.parse({ item: queued });
+          }
+          const sent = repo.findUserMessageByTag?.(input.sessionId, "commandId", commandId) ?? null;
+          const itemId = sent?.metadata?.pendingInputId;
+          if (!sent || typeof itemId !== "string") {
+            return null;
+          }
+          const payload = typeof input.content === "string" ? { text: input.content, files: [] } : input.content;
+          return sessionsQueuePendingInputRoute.output.parse({
+            item: {
+              id: itemId,
+              sessionId: input.sessionId,
+              mode: "queue",
+              state: "consumed",
+              payload,
+              queueOrder: null,
+              claimedAt: sent.createdAt,
+              consumedAt: sent.createdAt,
+              createdAt: sent.createdAt,
+              updatedAt: sent.createdAt,
+            },
+          });
+        },
+      );
     }
 
     if (route === sessionsUpdateQueuedInputRoute.name) {
@@ -4013,41 +4058,73 @@ export function createDaemonDispatcher(
         throw new Error("Chat requires LLM provider runtime. Use testConnection to verify provider setup.");
       }
       const providerExecutionPort = runtime.providerExecutionPort;
-      return withCommandReceipt(input.commandId, input.sessionId, route, async () => {
-        try {
-          // A client's view of the turn lags the daemon (e.g. a queued turn just
-          // started): queue the message for after the running turn instead of
-          // failing it, so it is never dropped.
-          const content = typeof input.content === "string" ? { text: input.content } : input.content;
-          const result = await sendOrQueue(
-            {
-              providerExecutionPort,
-              sessionRepository: (runtime as any).sessionRepository,
-            },
-            input.sessionId,
-            content,
-          );
-          if (result.mode === "queued") {
-            console.log(`[chat] sendMessage ⏸ session busy, queued pendingInput=${result.pendingInputId}`);
+      const repo = (runtime as any).sessionRepository;
+      return withCommandReceipt(
+        input.commandId,
+        input.sessionId,
+        route,
+        async () => {
+          try {
+            // A client's view of the turn lags the daemon (e.g. a queued turn just
+            // started): queue the message for after the running turn instead of
+            // failing it, so it is never dropped.
+            const content = withCommandTag(
+              typeof input.content === "string" ? { text: input.content } : input.content,
+              input.commandId,
+            );
+            const result = await sendOrQueue(
+              {
+                providerExecutionPort,
+                sessionRepository: (runtime as any).sessionRepository,
+              },
+              input.sessionId,
+              content,
+            );
+            if (result.mode === "queued") {
+              console.log(`[chat] sendMessage ⏸ session busy, queued pendingInput=${result.pendingInputId}`);
+              return chatSendMessageRoute.output.parse({
+                accepted: true,
+                requestId: null,
+                messageId: null,
+                queued: true,
+                pendingInputId: result.pendingInputId,
+              });
+            }
+            console.log(`[chat] sendMessage ✓ requestId=${result.requestId} messageId=${result.messageId}`);
+            return chatSendMessageRoute.output.parse({
+              accepted: true,
+              requestId: result.requestId ?? null,
+              messageId: result.messageId ?? null,
+            });
+          } catch (error) {
+            console.error(`[chat] sendMessage ✗`, error);
+            throw error;
+          }
+        },
+        // A crash hid the outcome: the send started (its user message carries
+        // the command id) or was queued (the queued input does).
+        async (commandId) => {
+          const sent = repo.findUserMessageByTag?.(input.sessionId, "commandId", commandId) ?? null;
+          if (sent) {
+            return chatSendMessageRoute.output.parse({
+              accepted: true,
+              requestId: null,
+              messageId: repo.findAssistantMessageAfter?.(input.sessionId, sent.createdAt) ?? null,
+            });
+          }
+          const queued = repo.findPendingInputByCommandId?.(input.sessionId, commandId) ?? null;
+          if (queued) {
             return chatSendMessageRoute.output.parse({
               accepted: true,
               requestId: null,
               messageId: null,
               queued: true,
-              pendingInputId: result.pendingInputId,
+              pendingInputId: queued.id,
             });
           }
-          console.log(`[chat] sendMessage ✓ requestId=${result.requestId} messageId=${result.messageId}`);
-          return chatSendMessageRoute.output.parse({
-            accepted: true,
-            requestId: result.requestId ?? null,
-            messageId: result.messageId ?? null,
-          });
-        } catch (error) {
-          console.error(`[chat] sendMessage ✗`, error);
-          throw error;
-        }
-      });
+          return null;
+        },
+      );
     }
 
     if (route === chatStopStreamRoute.name) {

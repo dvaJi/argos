@@ -132,7 +132,16 @@ function toInteraction(block: ServerBlock): Interaction | null {
   }
   const status = block.status ?? "pending";
   const state: InteractionState =
-    status === "granted" ? "granted" : status === "denied" ? "denied" : status === "pending" ? "pending" : "answered";
+    status === "granted"
+      ? "granted"
+      : status === "denied"
+        ? "denied"
+        : status === "pending"
+          ? "pending"
+          : // `error`: the run that asked died (e.g. the daemon restarted), so nobody answered it.
+            status === "error"
+            ? "expired"
+            : "answered";
   return {
     kind,
     toolCallId,

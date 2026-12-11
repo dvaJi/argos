@@ -69,6 +69,16 @@ export interface TurnCoordinatorDeps {
   eventPublisher: Pick<IEventPublisher, "publish">;
 }
 
+/** Thrown by `begin` once shutdown has started. */
+export class DaemonShuttingDownError extends Error {
+  readonly code = "DAEMON_SHUTTING_DOWN";
+
+  constructor() {
+    super("The daemon is shutting down; try again once it restarts.");
+    this.name = "DaemonShuttingDownError";
+  }
+}
+
 /**
  * Owns the turn lifecycle shared by the Pi and ACP ports: the busy
  * reservation, status writes, drain-on-settle, and STOP/steer drain
@@ -80,6 +90,7 @@ export class TurnCoordinator {
   private readonly turns = new Map<string, TurnRecord>();
   private readonly lock = new KeyedLock();
   private settledHandler: SettledHandler | null = null;
+  private shuttingDown = false;
 
   constructor(private readonly deps: TurnCoordinatorDeps) {}
 
@@ -93,8 +104,25 @@ export class TurnCoordinator {
     this.settledHandler = handler;
   }
 
+  /**
+   * Called first on daemon shutdown. Stopping providers can make a running turn
+   * settle; its drain would delete the next queued input and try to deliver it
+   * to a dying daemon, losing it. From here on nothing drains and no turn starts,
+   * so queued inputs stay in the table for the next boot.
+   */
+  beginShutdown(): void {
+    this.shuttingDown = true;
+  }
+
+  get isShuttingDown(): boolean {
+    return this.shuttingDown;
+  }
+
   /** Reserves a turn. Synchronous so two concurrent senders cannot both pass. */
   begin(sessionId: string): TurnHandle {
+    if (this.shuttingDown) {
+      throw new DaemonShuttingDownError();
+    }
     if (this.turns.has(sessionId)) {
       throw new SessionBusyError(sessionId);
     }
@@ -178,7 +206,7 @@ export class TurnCoordinator {
     }
     // Only a successful turn drains: a failed one leaves queued work for the
     // user to resume, and STOP/steer suppress it explicitly.
-    if (record.suppressDrain || !outcome.ok) {
+    if (record.suppressDrain || !outcome.ok || this.shuttingDown) {
       return;
     }
     await this.settledHandler?.(handle.sessionId);

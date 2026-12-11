@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 type MockChildProcess = EventEmitter & {
   stdout: EventEmitter;
   stderr: EventEmitter;
+  stdin?: { write: ReturnType<typeof vi.fn> };
   killed: boolean;
   kill: ReturnType<typeof vi.fn>;
 };
@@ -37,6 +38,7 @@ describe("startSidecar", () => {
     const child = new EventEmitter() as MockChildProcess;
     child.stdout = new EventEmitter();
     child.stderr = new EventEmitter();
+    child.stdin = { write: vi.fn() };
     child.killed = false;
     child.kill = vi.fn(() => {
       child.killed = true;
@@ -88,7 +90,20 @@ describe("startSidecar", () => {
     await stopPromise;
 
     expect(onStatusChange).toHaveBeenCalledWith("stopped");
-    expect(child.kill).toHaveBeenCalledWith("SIGTERM");
+    // Graceful stop is requested over stdin; on Windows kill() would terminate
+    // the daemon outright, so SIGTERM is only sent elsewhere.
+    expect(child.stdin.write).toHaveBeenCalledWith("shutdown\n");
+    if (process.platform === "win32") {
+      expect(child.kill).not.toHaveBeenCalled();
+    } else {
+      expect(child.kill).toHaveBeenCalledWith("SIGTERM");
+    }
+    expect(spawnMock.mock.calls[0][2]).toEqual(
+      expect.objectContaining({
+        stdio: ["pipe", "pipe", "pipe"],
+        env: expect.objectContaining({ ARGOS_PARENT_CONTROL: "stdin" }),
+      }),
+    );
     expect(sidecar.isRunning()).toBe(false);
   });
 

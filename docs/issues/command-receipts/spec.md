@@ -35,8 +35,11 @@ result instead of running it again.
 - Steer, stop, retry and `respondToolInteraction`: no client retries them, and
   `respondToolInteraction` is already idempotent.
 - Desktop: unchanged in this phase; the client SDK does not send `commandId` yet.
-- A crash between writing the message rows and writing the receipt can still duplicate on
-  retry. Phase 4 (durable effects) writes both in one transaction.
+- (Fixed in docs/issues/restart-recovery.) A crash between writing the message rows and
+  writing the receipt no longer duplicates. The receipt is written as pending first, and the
+  send carries its command id into the user message or the queued input. A retry that finds
+  a pending receipt from a dead daemon returns the result recovered from that tag, and runs
+  the command only if no tag exists.
 
 ## Deferred: sequenced delta streaming (phase 3b)
 

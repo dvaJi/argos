@@ -174,3 +174,37 @@ export function setupGracefulShutdown(
   process.on("SIGTERM", () => void shutdown("SIGTERM"));
   return shutdown;
 }
+
+/** Env flag a parent process (the desktop app) sets to control the daemon over stdin. */
+export const PARENT_CONTROL_ENV = "ARGOS_PARENT_CONTROL";
+
+/**
+ * Lets the parent process stop the daemon gracefully. On Windows a parent's
+ * `kill()` terminates the process outright, so no signal handler (and none of
+ * the shutdown below: provider disposal, the turn shutdown gate) would run.
+ * The parent writes `shutdown` instead. If the parent dies, its end of the
+ * pipe closes, and the daemon shuts down rather than outliving it.
+ */
+export function watchParentControl(
+  shutdown: (reason: string) => Promise<void>,
+  input: NodeJS.ReadableStream = process.stdin,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (env[PARENT_CONTROL_ENV] !== "stdin") {
+    return false;
+  }
+  let buffered = "";
+  input.setEncoding?.("utf8");
+  input.on("data", (chunk: string | Buffer) => {
+    buffered += chunk.toString();
+    const lines = buffered.split(/\r?\n/);
+    buffered = lines.pop() ?? "";
+    if (lines.some((line) => line.trim() === "shutdown")) {
+      void shutdown("parent requested shutdown");
+    }
+  });
+  input.on("end", () => void shutdown("parent process exited"));
+  input.on("error", () => void shutdown("parent control pipe failed"));
+  input.resume?.();
+  return true;
+}

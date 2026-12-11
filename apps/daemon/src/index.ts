@@ -60,10 +60,19 @@ import { resolveDaemonVersion } from "./version";
 import { loadOrCreateEnvironmentId } from "./host/environment-identity";
 import type { ProviderExecutionPort } from "@argos/backend-core";
 import type { InMemoryMcpServerFactory } from "@argos/acp-runtime";
-import { parseArgs, mergeOptions, ensureDirectories, setupGracefulShutdown, resolveWebRoot } from "./lifecycle";
+import {
+  parseArgs,
+  mergeOptions,
+  ensureDirectories,
+  setupGracefulShutdown,
+  resolveWebRoot,
+  watchParentControl,
+} from "./lifecycle";
 import { sendOrQueue } from "./host/sessionBusy";
 import { TurnCoordinator } from "./host/turnCoordinator";
 import { CommandReceiptStore } from "./host/commandReceipts";
+import { drainQueuedAtBoot, recoverAtBoot } from "./host/bootRecovery";
+import { startProcessTracking } from "./host/orphanSweep";
 import { createProviderDriverRegistry, createTurnRouter } from "./host/providerDrivers";
 
 type McpInMemoryServerLookup = InMemoryMcpServerFactory;
@@ -485,7 +494,23 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   // Recover turns orphaned by a daemon crash/restart: sessions still marked
   // `generating` move to `error` and their in-flight assistant message gets an
   // error block instead of rendering empty. See docs/issues/daemon-recover-interrupted-turns.
-  const recoveredSessions = await sessionRepository.recoverInterruptedTurns();
+  // A crashed predecessor's agent processes (Pi workers, ACP agents, MCP
+  // servers) are stopped before anything new spawns (docs/issues/restart-recovery).
+  const processTracking = await startProcessTracking(paths.getDataDir(), {
+    log: (message) => logger.warn(message),
+  });
+  if (processTracking.swept.length > 0) {
+    logger.info(`[daemon] Stopped ${processTracking.swept.length} process(es) left by a crashed daemon`);
+  }
+
+  // Inputs a crash left mid-delivery are reconciled first (docs/issues/restart-recovery).
+  const bootRecovery = await recoverAtBoot(sessionRepository);
+  const recoveredSessions = bootRecovery.interrupted;
+  if (bootRecovery.reconciled.delivered + bootRecovery.reconciled.restored > 0) {
+    logger.info(
+      `[daemon] Reconciled pending inputs left mid-delivery: ${bootRecovery.reconciled.delivered} delivered, ${bootRecovery.reconciled.restored} restored`,
+    );
+  }
   if (recoveredSessions.length > 0) {
     logger.info(`[daemon] Recovered ${recoveredSessions.length} interrupted turn(s)`);
     for (const sessionId of recoveredSessions) {
@@ -739,6 +764,12 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     });
   };
   turnCoordinator.setSettledHandler(drainPendingInputs);
+
+  // Boot drain: inputs queued before a restart would otherwise wait for a turn
+  // that never comes. Sessions whose turn was just interrupted are skipped, the
+  // same rule as a failed turn: the user's next send drains them.
+  // See docs/issues/restart-recovery.
+  drainQueuedAtBoot(sessionRepository, recoveredSessions, drainPendingInputs);
 
   const sessionAuthRepo = new SessionAuthRepository(db);
 
@@ -1467,6 +1498,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   }
 
   const shutdown = setupGracefulShutdown(eventPublisher, { stop: () => (server as any).stop() }, async () => {
+    // First: stopping providers below can settle running turns, and their drains
+    // would lose the next queued input to the dying daemon.
+    turnCoordinator.beginShutdown();
     try {
       scheduledTasks.stop();
     } catch {
@@ -1524,14 +1558,22 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     } catch {
       logger.warn("[daemon] Failed to close database cleanly");
     }
+    // Last: a clean exit leaves no record, so the next boot sweeps nothing.
+    processTracking.stop();
   });
   // `daemon.applyUpdate` restarts through the same graceful path; the
   // supervisor (systemd) then launches the replaced binary.
   registerRestartHandler((exitCode) => void shutdown("self-update restart", exitCode));
+  // The desktop app stops its sidecar daemon through stdin, which also works on
+  // Windows where killing the process skips every shutdown step above.
+  if (watchParentControl(shutdown)) {
+    logger.info("[daemon] Parent process controls shutdown over stdin");
+  }
 
   return {
     port: serverPort,
     close: async () => {
+      turnCoordinator.beginShutdown();
       scheduledTasks.stop();
       triggerRuntime.stop();
       pushNotifier.stop();
@@ -1544,6 +1586,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       await acpProviderExecutionPort.dispose().catch(() => undefined);
       await mcpRuntime.stopAllServers().catch(() => undefined);
       (server as any).stop();
+      processTracking.stop();
     },
     eventPublisher,
   };

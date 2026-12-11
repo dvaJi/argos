@@ -27,6 +27,11 @@ const permissionBlock = (status: string) => ({
 });
 
 describe("assistant blocks", () => {
+  test("a prompt the daemon recovered after a restart shows as expired, not answered", () => {
+    const [part] = blocksToParts([permissionBlock("error")], true);
+    expect(part).toMatchObject({ kind: "interaction", interaction: { state: "expired" } });
+  });
+
   test("text, tools and prompts keep server order; text blocks merge", () => {
     const parts = blocksToParts(
       [

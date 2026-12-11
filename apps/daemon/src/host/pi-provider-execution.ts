@@ -14,6 +14,7 @@ import type {
 } from "@argos/shared/types/agent-interface";
 import type { MCPToolCall, MCPToolDefinition, MCPToolResponse } from "@argos/shared/types/core/mcp";
 import { SessionBusyError } from "./sessionBusy";
+import { deliveryMetadata } from "./deliveryTags";
 import { TurnCoordinator } from "./turnCoordinator";
 import type { LLM_PROVIDER, MODEL_META } from "@argos/shared/presenter";
 import type { BunSessionRepository } from "./bun-session-repository";
@@ -266,6 +267,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
         sessionId,
         "user",
         JSON.stringify({ text, files: (typeof content === "string" ? undefined : content.files) ?? [] }),
+        deliveryMetadata(content),
       );
       messageId = await this.sessionRepository.addMessage(sessionId, "assistant", JSON.stringify([]));
 
@@ -372,7 +374,12 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     if (!text) {
       return;
     }
-    await this.sessionRepository.addMessage(sessionId, "user", JSON.stringify({ text, files: [] }));
+    await this.sessionRepository.addMessage(
+      sessionId,
+      "user",
+      JSON.stringify({ text, files: [] }),
+      deliveryMetadata(content),
+    );
     this.send(worker.process, { type: "steer", id: randomUUID(), text });
   }
 

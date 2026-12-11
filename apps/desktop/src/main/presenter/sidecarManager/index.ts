@@ -6,6 +6,9 @@ import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
+/** How long the daemon gets to shut down gracefully (dispose agents, close the DB) before it is killed. */
+const SIDECAR_GRACEFUL_STOP_MS = 8000;
+
 export type SidecarOptions = {
   dataDir: string;
   host?: string;
@@ -331,7 +334,18 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
       stopHealthWatch();
 
       if (child && !child.killed) {
-        child.kill("SIGTERM");
+        const exited = new Promise<void>((resolve) => child!.once("exit", () => resolve()));
+        // Ask first: on Windows kill() terminates the daemon outright, skipping its
+        // graceful shutdown (agent processes and MCP servers would be orphaned and
+        // queued messages could be lost). SIGTERM stays as a fallback elsewhere.
+        try {
+          child.stdin?.write("shutdown\n");
+        } catch (error) {
+          console.warn("[sidecar] Could not ask the daemon to shut down:", error);
+        }
+        if (process.platform !== "win32") {
+          child.kill("SIGTERM");
+        }
 
         await new Promise<void>((resolve) => {
           const timeout = setTimeout(() => {
@@ -339,9 +353,9 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
               child.kill("SIGKILL");
             }
             resolve();
-          }, 5000);
+          }, SIDECAR_GRACEFUL_STOP_MS);
 
-          child!.once("exit", () => {
+          void exited.then(() => {
             clearTimeout(timeout);
             resolve();
           });
@@ -479,13 +493,16 @@ export async function startSidecar(options: SidecarOptions): Promise<SidecarHand
     });
 
     child = spawn(cmd, args, {
-      stdio: ["ignore", "pipe", "pipe"],
+      // stdin carries the parent-control channel (graceful shutdown; the daemon
+      // also shuts down when this end closes because the app died).
+      stdio: ["pipe", "pipe", "pipe"],
       detached: false,
       shell: false,
       windowsHide: true,
       env: {
         ...process.env,
         ARGOS_DESKTOP_BOOTSTRAP: desktopBootstrapSecret,
+        ARGOS_PARENT_CONTROL: "stdin",
       },
     });
 
