@@ -2,11 +2,12 @@ import { Database } from "bun:sqlite";
 import { describe, expect, it, vi } from "bun:test";
 import { ArgosOrchestrationRuntime } from "../src/host/argosOrchestrationRuntime";
 
-const call = (runtime: ArgosOrchestrationRuntime, name: string, args: Record<string, unknown>) =>
+const call = (runtime: ArgosOrchestrationRuntime, name: string, args: Record<string, unknown>, caller?: string) =>
   runtime.call({
     id: "call-1",
     type: "function",
     function: { name, arguments: JSON.stringify(args) },
+    ...(caller && { conversationId: caller }),
   });
 
 describe("ArgosOrchestrationRuntime provisioning", () => {
@@ -142,7 +143,22 @@ describe("ArgosOrchestrationRuntime sessions", () => {
       steer: vi.fn(),
       stop: vi.fn(),
     });
-    const response: any = await call(runtime, "argos_session_send_message", { sessionId: "s1", text: "next" });
+    const response: any = await call(
+      runtime,
+      "argos_session_send_message",
+      { sessionId: "s1", text: "next" },
+      "orchestrator-session",
+    );
     expect(response.toolResult).toEqual({ mode: "queued", pendingInputId: "p1" });
+  });
+
+  it("refuses session-driving tools without a calling session", async () => {
+    const runtime = setup();
+    const send = vi.fn(async () => ({ mode: "started" }));
+    runtime.setSessionActions({ send, steer: vi.fn(), stop: vi.fn() });
+    await expect(call(runtime, "argos_session_send_message", { sessionId: "s1", text: "x" })).rejects.toThrow(
+      /only be called from an Argos session/,
+    );
+    expect(send).not.toHaveBeenCalled();
   });
 });

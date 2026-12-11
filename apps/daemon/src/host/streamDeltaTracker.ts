@@ -29,6 +29,7 @@ interface StreamState {
   diff: StreamDiffState | null;
   latest: StreamSnapshotPayload;
   recent: Array<StreamDeltaPayload>;
+  touchedAt: number;
   endTimer?: ReturnType<typeof setTimeout>;
 }
 
@@ -36,9 +37,20 @@ interface StreamState {
 const RESUME_WINDOW = 128;
 /** How long a finished stream stays resumable. */
 const ENDED_STREAM_TTL_MS = 30_000;
+/**
+ * Streams that never end (a snapshot for an already saved message, a provider
+ * that skips completed/failed) are dropped after this long without an update,
+ * and at most MAX_STREAMS are kept, so the tracker cannot grow without bound.
+ */
+const IDLE_STREAM_TTL_MS = 10 * 60 * 1000;
+const MAX_STREAMS = 64;
+const SWEEP_EVERY_MS = 60_000;
 
 export class StreamDeltaTracker {
   private readonly streams = new Map<string, StreamState>();
+  private lastSweepAt = 0;
+
+  constructor(private readonly now: () => number = Date.now) {}
 
   /**
    * Records a snapshot. With `wantDelta`, returns its delta (a reset when the
@@ -46,12 +58,17 @@ export class StreamDeltaTracker {
    * the snapshot, skipping the diff work no client needs.
    */
   update(snapshot: StreamSnapshotPayload, wantDelta: boolean): StreamDeltaPayload | null {
+    const now = this.now();
     let state = this.streams.get(snapshot.messageId);
     if (!state) {
-      state = { seq: 0, diff: null, latest: snapshot, recent: [] };
+      this.evictIdle(now);
+      state = { seq: 0, diff: null, latest: snapshot, recent: [], touchedAt: now };
       this.streams.set(snapshot.messageId, state);
+    } else if (now - this.lastSweepAt >= SWEEP_EVERY_MS) {
+      this.evictIdle(now);
     }
     state.latest = snapshot;
+    state.touchedAt = now;
     if (!wantDelta) {
       state.diff = null;
       return null;
@@ -109,6 +126,30 @@ export class StreamDeltaTracker {
 
   get size(): number {
     return this.streams.size;
+  }
+
+  /** Drops idle streams, then the least recently updated ones past the cap (room for one more). */
+  private evictIdle(now: number): void {
+    this.lastSweepAt = now;
+    for (const [messageId, state] of this.streams) {
+      if (now - state.touchedAt >= IDLE_STREAM_TTL_MS) {
+        this.forget(messageId, state);
+      }
+    }
+    if (this.streams.size < MAX_STREAMS) {
+      return;
+    }
+    const oldestFirst = [...this.streams].sort(([, a], [, b]) => a.touchedAt - b.touchedAt);
+    for (const [messageId, state] of oldestFirst.slice(0, this.streams.size - MAX_STREAMS + 1)) {
+      this.forget(messageId, state);
+    }
+  }
+
+  private forget(messageId: string, state: StreamState): void {
+    if (state.endTimer) {
+      clearTimeout(state.endTimer);
+    }
+    this.streams.delete(messageId);
   }
 
   private header(snapshot: StreamSnapshotPayload) {

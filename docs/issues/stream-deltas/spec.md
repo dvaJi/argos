@@ -36,6 +36,9 @@ missed events also had no way to catch up except reloading.
   `afterSeq` from the last 128 kept for that message. When they are no longer all kept, it
   returns one `reset` at a new seq. When the stream is unknown, it returns nothing.
   - A finished stream stays resumable for 30s.
+  - Streams that never end (for example a snapshot for an already saved message) are
+    dropped after 10 idle minutes. At most 64 streams are kept, so the tracker's memory
+    is bounded.
   - A stream published while no socket wanted deltas is not diffed. The next delta is a
     `reset`.
 - **Clients rebuild snapshots, so app code is unchanged:**

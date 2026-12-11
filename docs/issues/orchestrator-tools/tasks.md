@@ -8,5 +8,7 @@
 - [x] 6. `argos_tasks_update` and `argos_task_get`, linked to sessions.
 - [x] 7. Permission-escalation, remote-only MCP and own-agent checks.
 - [x] 8. Call-time `orchestrationEnabled` check in `index.ts`.
+- [x] 10. Review fixes: refuse session-driving tools with no calling session; worktrees
+      only from known projects.
 - [ ] 9. Manual check: ask the orchestrator to create a worktree session for a task, wait
       for it, and mark the task done.

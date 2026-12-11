@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from "bun:test";
 import { applyStreamDelta, diffStreamBlocks } from "@argos/shared-contracts";
 import type { StreamDiffState } from "@argos/shared-contracts";
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { chatStreamResumeRoute } from "@argos/shared-contracts/routes";
+import { createDaemonDispatcher } from "../src/dispatch/daemonDispatcher";
 import { BunEventPublisher } from "../src/host/bun-event-publisher";
+import { DaemonConfigPresenter } from "../src/host/daemonConfigPresenter";
 import { StreamDeltaTracker } from "../src/host/streamDeltaTracker";
 
 /** Sequenced stream deltas (docs/issues/stream-deltas). */
@@ -123,6 +129,23 @@ describe("StreamDeltaTracker", () => {
     expect(tracker.resume("unknown", 0)).toEqual([]);
   });
 
+  it("drops streams that never end: idle ones, and the oldest past the cap", () => {
+    let now = 0;
+    const tracker = new StreamDeltaTracker(() => now);
+    tracker.update(snapshot([text("a")], "orphan"), true);
+    now = 11 * 60 * 1000;
+    tracker.update(snapshot([text("a")], "fresh-0"), true);
+    expect(tracker.resume("orphan", 0)).toEqual([]);
+
+    for (let index = 1; index < 100; index += 1) {
+      now += 1;
+      tracker.update(snapshot([text("a")], `fresh-${index}`), true);
+    }
+    expect(tracker.size).toBe(64);
+    expect(tracker.resume("fresh-0", 0)).toEqual([]);
+    expect(tracker.resume("fresh-99", 0)).toHaveLength(1);
+  });
+
   it("forgets a finished stream after a grace period", () => {
     vi.useFakeTimers();
     try {
@@ -187,5 +210,46 @@ describe("BunEventPublisher stream fan-out", () => {
     expect(handled).toHaveLength(2);
 
     expect(publisher.resumeStream("m1", 1).map((item) => item.seq)).toEqual([2]);
+  });
+});
+
+describe("chat.stream.resume route", () => {
+  it("answers from the real publisher through the dispatcher", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "argos-stream-resume-"));
+    try {
+      const publisher = new BunEventPublisher();
+      const args: Array<unknown> = new Array(24).fill(undefined);
+      args[0] = new DaemonConfigPresenter(path.join(root, "config"), path.join(root, "data"));
+      args[1] = publisher;
+      args[2] = {};
+      args[3] = {};
+      // The dispatcher takes ~24 wide collaborators; this route only touches the publisher.
+      const dispatcher = createDaemonDispatcher(...unsafeCoerce<Parameters<typeof createDaemonDispatcher>>(args));
+      publisher.addClient(
+        unsafeCoerce({ data: { subscriptions: new Set(["chat.stream.delta"]) }, send: () => undefined }),
+      );
+      for (const content of ["a", "ab", "abc"]) {
+        publisher.publish("chat.stream.updated", {
+          kind: "snapshot",
+          requestId: "r1",
+          sessionId: "s1",
+          messageId: "m1",
+          updatedAt: 1,
+          blocks: [text(content)],
+        });
+      }
+
+      const output = unsafeCoerce<{ events: Array<{ seq: number }> }>(
+        await dispatcher(chatStreamResumeRoute.name, { messageId: "m1", afterSeq: 1 }),
+      );
+      expect(output.events.map((event) => event.seq)).toEqual([2, 3]);
+      expect(
+        unsafeCoerce<{ events: Array<unknown> }>(
+          await dispatcher(chatStreamResumeRoute.name, { messageId: "unknown", afterSeq: 0 }),
+        ).events,
+      ).toEqual([]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });

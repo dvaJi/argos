@@ -174,4 +174,15 @@ describe("opt-in auto-continue of interrupted turns", () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith("broken", expect.anything());
   });
+
+  it("never continues a restricted session (untrusted outside events)", async () => {
+    const { repo, seedSession } = newRepo();
+    seedSession("outside", "error");
+    await seedUser(repo, "outside");
+    await repo.setRestricted("outside", true);
+    const send = vi.fn(async () => undefined);
+
+    expect(await autoContinueAtBoot(repo, ["outside"], send)).toEqual([]);
+    expect(send).not.toHaveBeenCalled();
+  });
 });

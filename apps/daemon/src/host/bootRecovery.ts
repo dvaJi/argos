@@ -56,7 +56,7 @@ const AUTO_CONTINUE_PROMPT =
 
 /** Sends each interrupted session one continue message; returns the continued ids. */
 export async function autoContinueAtBoot(
-  repo: { lastUserCommandId(sessionId: string): string | null },
+  repo: { lastUserCommandId(sessionId: string): string | null; getRestricted(sessionId: string): Promise<boolean> },
   interrupted: Array<string>,
   send: (sessionId: string, input: SendMessageInput) => Promise<unknown>,
 ): Promise<Array<string>> {
@@ -64,6 +64,12 @@ export async function autoContinueAtBoot(
   for (const sessionId of interrupted) {
     if (repo.lastUserCommandId(sessionId)?.startsWith(AUTO_CONTINUE_TAG)) {
       console.warn(`[boot] Not auto-continuing ${sessionId}: its interrupted turn was already an auto-continue.`);
+      continue;
+    }
+    // Restricted sessions run untrusted outside events; resuming their work
+    // unattended, as the owner, is exactly what restriction is there to stop.
+    if (await repo.getRestricted(sessionId)) {
+      console.warn(`[boot] Not auto-continuing ${sessionId}: the session is restricted (outside events).`);
       continue;
     }
     try {

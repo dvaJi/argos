@@ -61,7 +61,12 @@ could not do a full delegation loop:
     and no `command`, `args`, `env`, `cwd`, `inheritEnv` or `customNpmRegistry`. Upserting
     over an existing local server is rejected;
   - at call time, `index.ts` checks that the calling session's agent has
-    `orchestrationEnabled`.
+    `orchestrationEnabled`;
+  - the tools that drive sessions (create, send, steer, stop, wait) refuse calls with no
+    calling session, since the depth and self checks key off the caller;
+  - a worktree may only branch from a `projectDir` that is already a registered
+    workspace, some session's project, or an orchestration project's path. Creating a
+    worktree registers a workspace, which widens what the workspace routes allow.
 - `argos_session_get` adds `pendingInputs` and `delegation`.
 - `argos_session_messages_list` orders by `created_at, rowid`.
 

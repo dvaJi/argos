@@ -33,6 +33,13 @@ export interface OrchestrationCallContext {
 /** Deepest delegation chain: orchestrator → child → grandchild → great-grandchild. */
 export const MAX_DELEGATION_DEPTH = 3;
 const TASK_STATUSES = ["todo", "in_progress", "blocked", "done", "cancelled"];
+const SESSION_DRIVING_TOOLS = new Set([
+  "argos_session_create",
+  "argos_session_send_message",
+  "argos_session_steer",
+  "argos_session_stop",
+  "argos_session_wait",
+]);
 const SESSION_SELECT =
   "SELECT id, agent_id AS agentId, title, project_dir AS projectDir, generation_status AS generationStatus, (status = 'active') AS selected, updated_at AS updatedAt FROM daemon_sessions";
 const TASK_SELECT =
@@ -329,6 +336,11 @@ export class ArgosOrchestrationRuntime {
   async call(request: MCPToolCall, context: OrchestrationCallContext = {}): Promise<MCPToolResponse> {
     const args = JSON.parse(request.function.arguments || "{}") as Record<string, unknown>;
     const callerSessionId = typeof request.conversationId === "string" ? request.conversationId : null;
+    // The depth limit and self/ancestor checks key off the caller; without one
+    // they could not hold, so the tools that drive sessions refuse instead.
+    if (!callerSessionId && SESSION_DRIVING_TOOLS.has(request.function.name)) {
+      throw new Error(`${request.function.name} can only be called from an Argos session.`);
+    }
     const now = Date.now();
     let result: unknown;
     switch (request.function.name) {

@@ -350,6 +350,8 @@ describe("orchestration session actions", () => {
     const db = new Database(":memory:");
     const repo = new BunSessionRepository(unsafeCoerce<ConstructorParameters<typeof BunSessionRepository>[0]>(db));
     db.exec(COMMAND_RECEIPTS_DDL);
+    // Creates the orchestration tables (projects, links) the actions read.
+    new ArgosOrchestrationRuntime(db, async () => []);
     const sendMessage = vi.fn(overrides.sendMessage ?? (async () => ({ requestId: "r", messageId: "m" })));
     const createGitWorktree = vi.fn(async () => ({ worktreePath: "/wt/feature", branch: "argos/feature" }));
     const actions = createOrchestrationSessionActions({
@@ -366,7 +368,11 @@ describe("orchestration session actions", () => {
         resolveArgosAgentConfig: async () => ({ defaultModelPreset: { providerId: "openai", modelId: "gpt" } }),
         getDefaultModel: () => undefined,
       },
-      workspace: () => ({ registerWorkspace: vi.fn(async () => undefined), createGitWorktree }),
+      workspace: () => ({
+        isPathAllowed: () => false,
+        registerWorkspace: vi.fn(async () => undefined),
+        createGitWorktree,
+      }),
       commandReceipts: new CommandReceiptStore(unsafeCoerce<ConstructorParameters<typeof CommandReceiptStore>[0]>(db)),
       subscribe: () => () => undefined,
       isBusy: () => false,
@@ -375,7 +381,10 @@ describe("orchestration session actions", () => {
   };
 
   it("creates sessions with the agent's model, in a worktree when asked", async () => {
-    const { repo, actions, createGitWorktree } = actionsFor();
+    const { repo, actions, createGitWorktree, db } = actionsFor();
+    db.run(
+      "INSERT INTO argos_orchestration_projects (id, name, path, created_at, updated_at) VALUES ('p', 'P', '/repo', 1, 1)",
+    );
     const created = await actions.create({
       agentId: "worker",
       projectDir: "/repo",
@@ -393,6 +402,14 @@ describe("orchestration session actions", () => {
     expect(session).toEqual(
       expect.objectContaining({ agentId: "worker", providerId: "openai", modelId: "gpt", title: "Feature" }),
     );
+  });
+
+  it("only branches worktrees from a project the user already works in", async () => {
+    const { actions, createGitWorktree } = actionsFor();
+    await expect(
+      actions.create({ agentId: "worker", projectDir: "/somewhere/else", worktree: { baseBranch: "main" } }),
+    ).rejects.toThrow(/not a known project/);
+    expect(createGitWorktree).not.toHaveBeenCalled();
   });
 
   it("uses the ACP convention for ACP agents and rejects unknown agents", async () => {

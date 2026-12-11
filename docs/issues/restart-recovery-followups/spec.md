@@ -31,6 +31,7 @@ Phase 4 (docs/issues/restart-recovery) deferred four items:
     was itself an auto-continue, it is not continued again, so a turn that crashes the
     daemon cannot loop;
   - a failed send is logged and does not stop the other sessions;
+  - restricted sessions (which run untrusted outside events) are never auto-continued;
   - there is no Settings UI for it yet; it is set in the daemon settings file.
 
 ## Decisions (not built)

@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { SendMessageInput } from "@argos/shared/types/agent-interface";
 import type { OrchestrationSendMode, OrchestrationWorktreeInput } from "./argosOrchestrationRuntime";
 import type { CommandReceiptStore } from "./commandReceipts";
@@ -38,6 +39,7 @@ export interface OrchestrationSessionDeps {
   };
   /** Resolved lazily: the workspace presenter is built after the actions are wired. */
   workspace(): {
+    isPathAllowed(path: string): boolean;
     registerWorkspace(path: string): Promise<void>;
     createGitWorktree(input: {
       workspacePath: string;
@@ -52,6 +54,11 @@ export interface OrchestrationSessionDeps {
 }
 
 const ORCHESTRATION_PROVENANCE = { trust: "owner", runKind: "delegation" } as const;
+
+function normalizeDir(dir: string): string {
+  const resolved = path.resolve(dir).replace(/[\\/]+$/, "");
+  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+}
 
 export function createOrchestrationSessionActions(deps: OrchestrationSessionDeps) {
   const resolveProviderModel = async (agentId: string): Promise<{ providerId: string; modelId: string }> => {
@@ -100,6 +107,21 @@ export function createOrchestrationSessionActions(deps: OrchestrationSessionDeps
     return await sendOrQueue(deps, sessionId, input);
   };
 
+  /**
+   * Worktrees widen what the workspace routes allow, so the model may only
+   * branch from a repository the user already works in: a session's project
+   * or an orchestration project's path.
+   */
+  const isKnownProjectDir = (projectDir: string): boolean => {
+    const target = normalizeDir(projectDir);
+    const rows = deps.db
+      .prepare(
+        "SELECT DISTINCT project_dir AS dir FROM daemon_sessions WHERE project_dir IS NOT NULL UNION SELECT path AS dir FROM argos_orchestration_projects WHERE path IS NOT NULL",
+      )
+      .all() as Array<{ dir: string }>;
+    return rows.some((row) => normalizeDir(row.dir) === target);
+  };
+
   /** A send interrupted by a crash: find what it already did from its delivery tag. */
   const recoverSend = (sessionId: string, commandId: string): SendOrQueueResult | null => {
     if (deps.sessionRepository.findUserMessageByTag?.(sessionId, "commandId", commandId)) {
@@ -124,6 +146,11 @@ export function createOrchestrationSessionActions(deps: OrchestrationSessionDeps
           throw new Error("A worktree needs projectDir: the git repository to branch from.");
         }
         const workspace = deps.workspace();
+        if (!workspace.isPathAllowed(projectDir) && !isKnownProjectDir(projectDir)) {
+          throw new Error(
+            `${projectDir} is not a known project: open it in Argos first, or use the path of an existing session or orchestration project.`,
+          );
+        }
         await workspace.registerWorkspace(projectDir);
         const created = await workspace.createGitWorktree({
           workspacePath: projectDir,
