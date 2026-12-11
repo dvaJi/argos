@@ -111,7 +111,7 @@ describe("AcpMessageFormatter", () => {
           {
             name: "clipboard.png",
             path: "/tmp/clipboard.png",
-            mimeType: "image/png",
+            mimeType: "image/jpeg",
             content: "data:image/png;base64,abc123",
           },
           {
@@ -130,5 +130,24 @@ describe("AcpMessageFormatter", () => {
       { type: "image", data: "abc123", mimeType: "image/png", uri: "/tmp/clipboard.png" },
       { type: "image", data: "rawBase64", mimeType: "image/png", uri: "/tmp/raw.png" },
     ]);
+  });
+
+  it("strips data URL prefixes from prompt input audio", () => {
+    const blocks = AcpMessageFormatter.mapInput(
+      {
+        text: "",
+        files: [
+          {
+            name: "clip.wav",
+            path: "/tmp/clip.wav",
+            mimeType: "audio/mpeg",
+            content: "data:audio/wav;base64,def456",
+          },
+        ],
+      },
+      { image: true, audio: true },
+    );
+
+    expect(blocks).toEqual([{ type: "audio", data: "def456", mimeType: "audio/wav" }]);
   });
 });
