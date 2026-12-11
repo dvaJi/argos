@@ -102,4 +102,52 @@ describe("AcpMessageFormatter", () => {
       },
     ]);
   });
+
+  it("strips data URL prefixes from prompt input images", () => {
+    const blocks = AcpMessageFormatter.mapInput(
+      {
+        text: "look at this",
+        files: [
+          {
+            name: "clipboard.png",
+            path: "/tmp/clipboard.png",
+            mimeType: "image/jpeg",
+            content: "data:image/png;base64,abc123",
+          },
+          {
+            name: "raw.png",
+            path: "/tmp/raw.png",
+            mimeType: "image/png",
+            content: "rawBase64",
+          },
+        ],
+      },
+      { image: true },
+    );
+
+    expect(blocks).toEqual([
+      { type: "text", text: "look at this" },
+      { type: "image", data: "abc123", mimeType: "image/png", uri: "/tmp/clipboard.png" },
+      { type: "image", data: "rawBase64", mimeType: "image/png", uri: "/tmp/raw.png" },
+    ]);
+  });
+
+  it("strips data URL prefixes from prompt input audio", () => {
+    const blocks = AcpMessageFormatter.mapInput(
+      {
+        text: "",
+        files: [
+          {
+            name: "clip.wav",
+            path: "/tmp/clip.wav",
+            mimeType: "audio/mpeg",
+            content: "data:audio/wav;base64,def456",
+          },
+        ],
+      },
+      { image: true, audio: true },
+    );
+
+    expect(blocks).toEqual([{ type: "audio", data: "def456", mimeType: "audio/wav" }]);
+  });
 });
