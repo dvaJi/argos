@@ -1,0 +1,122 @@
+import type { StreamDeltaOp, StreamDiffState } from "@argos/shared-contracts";
+import { diffStreamBlocks } from "@argos/shared-contracts";
+
+/**
+ * Per-message delta state for `chat.stream.delta` (docs/issues/stream-deltas):
+ * the diff base, the sequence number and the last deltas for resume.
+ */
+
+export interface StreamSnapshotPayload {
+  requestId: string;
+  sessionId: string;
+  messageId: string;
+  updatedAt: number;
+  blocks: ReadonlyArray<unknown>;
+}
+
+export interface StreamDeltaPayload {
+  requestId: string;
+  sessionId: string;
+  messageId: string;
+  updatedAt: number;
+  seq: number;
+  ops: Array<StreamDeltaOp>;
+}
+
+interface StreamState {
+  seq: number;
+  /** Null when snapshots were published with no delta client: the next delta is a reset. */
+  diff: StreamDiffState | null;
+  latest: StreamSnapshotPayload;
+  recent: Array<StreamDeltaPayload>;
+  endTimer?: ReturnType<typeof setTimeout>;
+}
+
+/** Deltas kept per message for resume; older gaps get a reset. */
+const RESUME_WINDOW = 128;
+/** How long a finished stream stays resumable. */
+const ENDED_STREAM_TTL_MS = 30_000;
+
+export class StreamDeltaTracker {
+  private readonly streams = new Map<string, StreamState>();
+
+  /**
+   * Records a snapshot. With `wantDelta`, returns its delta (a reset when the
+   * stream is new or was tracked without diffing); otherwise only remembers
+   * the snapshot, skipping the diff work no client needs.
+   */
+  update(snapshot: StreamSnapshotPayload, wantDelta: boolean): StreamDeltaPayload | null {
+    let state = this.streams.get(snapshot.messageId);
+    if (!state) {
+      state = { seq: 0, diff: null, latest: snapshot, recent: [] };
+      this.streams.set(snapshot.messageId, state);
+    }
+    state.latest = snapshot;
+    if (!wantDelta) {
+      state.diff = null;
+      return null;
+    }
+    const { ops, state: diff } = diffStreamBlocks(state.diff, snapshot.blocks);
+    state.diff = diff;
+    if (ops.length === 0) {
+      return null;
+    }
+    state.seq += 1;
+    const delta: StreamDeltaPayload = {
+      requestId: snapshot.requestId,
+      sessionId: snapshot.sessionId,
+      messageId: snapshot.messageId,
+      updatedAt: snapshot.updatedAt,
+      seq: state.seq,
+      ops,
+    };
+    state.recent.push(delta);
+    if (state.recent.length > RESUME_WINDOW) {
+      state.recent.shift();
+    }
+    return delta;
+  }
+
+  /** Deltas after `afterSeq`, or one reset when they are no longer all kept. */
+  resume(messageId: string, afterSeq: number): Array<StreamDeltaPayload> {
+    const state = this.streams.get(messageId);
+    if (!state) {
+      return [];
+    }
+    const first = state.recent[0];
+    if (state.diff && afterSeq <= state.seq && first && first.seq <= afterSeq + 1) {
+      return state.recent.filter((delta) => delta.seq > afterSeq);
+    }
+    // A reset of the latest snapshot. It takes a new seq, so a client whose
+    // own seq is ahead of what it holds cannot mistake it for an old delta.
+    const { ops, state: diff } = diffStreamBlocks(null, state.latest.blocks);
+    state.diff = diff;
+    state.seq += 1;
+    const reset: StreamDeltaPayload = { ...this.header(state.latest), seq: state.seq, ops };
+    state.recent = [reset];
+    return [reset];
+  }
+
+  /** The stream finished; keep it resumable briefly, then forget it. */
+  end(messageId: string): void {
+    const state = this.streams.get(messageId);
+    if (!state || state.endTimer) {
+      return;
+    }
+    state.endTimer = setTimeout(() => this.streams.delete(messageId), ENDED_STREAM_TTL_MS);
+    state.endTimer.unref?.();
+  }
+
+  get size(): number {
+    return this.streams.size;
+  }
+
+  private header(snapshot: StreamSnapshotPayload) {
+    return {
+      requestId: snapshot.requestId,
+      sessionId: snapshot.sessionId,
+      messageId: snapshot.messageId,
+      updatedAt: snapshot.updatedAt,
+    };
+  }
+}

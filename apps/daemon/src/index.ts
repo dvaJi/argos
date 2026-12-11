@@ -1436,7 +1436,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
             eventTransport: { ready: true, protocol: "argos-v1" },
             // Optional capabilities clients can rely on. `commandReceipts`: a
             // retried send with the same commandId never starts a second turn.
-            features: ["commandReceipts"],
+            features: ["commandReceipts", "streamDeltas"],
           }),
         );
       },

@@ -10,6 +10,12 @@ import { getArgosEventContract, hasArgosEventContract } from "@argos/shared-cont
 import type { ArgosEventName, ArgosEventPayload } from "@argos/shared-contracts/events";
 import type { ArgosBridge } from "@argos/shared-contracts/bridge";
 import { RECONNECT_EXHAUSTED_ERROR } from "@argos/shared-contracts/connection";
+import type { StreamDelta } from "./streamDeltaReassembler";
+import { StreamDeltaReassembler } from "./streamDeltaReassembler";
+
+const STREAM_UPDATED = "chat.stream.updated";
+/** Subscribed alongside STREAM_UPDATED: the daemon then sends deltas instead of snapshots. */
+const STREAM_DELTA = "chat.stream.delta";
 
 type EventListener<T = unknown> = (payload: T) => void;
 
@@ -98,6 +104,11 @@ export class WebSocketBridge implements ArgosBridge {
   private lastError: string | null = null;
   private welcome: EventTransportWelcome | null = null;
   private welcomeWaiters = new Set<WelcomeWaiter>();
+  /** Turns `chat.stream.delta` back into `chat.stream.updated` snapshots (docs/issues/stream-deltas). */
+  private readonly streamDeltas = new StreamDeltaReassembler(
+    async (messageId, afterSeq) => (await this.invoke("chat.stream.resume", { messageId, afterSeq })).events,
+    (snapshot) => this.deliver(STREAM_UPDATED, snapshot),
+  );
 
   constructor(url: string, token?: string) {
     this.url = url;
@@ -188,6 +199,7 @@ export class WebSocketBridge implements ArgosBridge {
         }
         console.info("[WebSocketBridge] connected:", this.url);
         this.emitConnectionState({ connected: true, lastError: null });
+        this.streamDeltas.clear();
         this.flushPendingMessages();
         this.resubscribeAll();
         resolve();
@@ -426,6 +438,17 @@ export class WebSocketBridge implements ArgosBridge {
     const contract = getArgosEventContract(eventName as ArgosEventName);
     const validatedPayload = contract.payload.parse(payload);
 
+    if (eventName === STREAM_DELTA && !this.eventListeners.has(STREAM_DELTA)) {
+      this.streamDeltas.handle(validatedPayload as StreamDelta);
+      return;
+    }
+    this.deliver(eventName, validatedPayload);
+    if (eventName === "chat.stream.completed" || eventName === "chat.stream.failed") {
+      this.streamDeltas.end((validatedPayload as { messageId: string }).messageId);
+    }
+  }
+
+  private deliver(eventName: string, validatedPayload: unknown): void {
     const listeners = this.eventListeners.get(eventName);
     if (listeners) {
       for (const listener of listeners) {
@@ -450,6 +473,11 @@ export class WebSocketBridge implements ArgosBridge {
   }
 
   private sendSubscribe(events: Array<string>): void {
+    // Wanting stream snapshots opts into deltas, as a separate (additive)
+    // subscribe; the bridge rebuilds the snapshots for listeners.
+    if (events.includes(STREAM_UPDATED) && !events.includes(STREAM_DELTA)) {
+      this.sendRaw(JSON.stringify({ v: 1, type: "subscribe", events: [STREAM_DELTA] }));
+    }
     const message = JSON.stringify({
       v: 1,
       type: "subscribe",

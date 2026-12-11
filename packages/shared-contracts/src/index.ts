@@ -11,3 +11,4 @@ export * from "./auth";
 export * from "./desktop-only";
 export * from "@argos/shared/scheduledTasks";
 export * from "@argos/shared/guidedOnboarding";
+export * from "./streamDeltas";

@@ -232,6 +232,7 @@ import {
   sessionsDeactivateRoute,
   chatSendMessageRoute,
   chatStopStreamRoute,
+  chatStreamResumeRoute,
   deviceGetAppVersionRoute,
   deviceGetInfoRoute,
   mcpGetClientsRoute,
@@ -4153,6 +4154,16 @@ export function createDaemonDispatcher(
           return null;
         },
       );
+    }
+
+    if (route === chatStreamResumeRoute.name) {
+      const input = chatStreamResumeRoute.input.parse(rawInput);
+      const publisher = eventPublisher as IEventPublisher & {
+        resumeStream?(messageId: string, afterSeq: number): Array<unknown>;
+      };
+      return chatStreamResumeRoute.output.parse({
+        events: publisher.resumeStream?.(input.messageId, input.afterSeq) ?? [],
+      });
     }
 
     if (route === chatStopStreamRoute.name) {
