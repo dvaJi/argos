@@ -293,7 +293,10 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       await this.turns.markRunning(handle);
     } catch (error) {
       // Failed before the prompt was sent: free the reservation and the worker.
-      this.turns.abandon(handle);
+      // `release`, not `abandon`: if `markRunning` moved the turn to running
+      // before its status write failed, it must still be settled, or the
+      // session would stay busy until a restart.
+      await this.turns.release(handle);
       const stuck = this.workers.get(sessionId);
       if (stuck?.turn && stuck.turn === activeTurn) {
         stuck.turn = undefined;

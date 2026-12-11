@@ -25,6 +25,7 @@ import {
 import type {
   ChatMessagePageResult,
   PendingSessionInputRecord,
+  SendMessageInput,
   SessionWithState,
 } from "@argos/shared/types/agent-interface";
 import type { IConfigPresenter } from "@argos/shared/presenter";
@@ -3322,12 +3323,20 @@ export function createDaemonDispatcher(
       // while a turn is still running.
       const port = runtime.providerExecutionPort as typeof runtime.providerExecutionPort & {
         isTurnBusy?(sessionId: string): boolean;
+        sendPrepared?(sessionId: string, prepare: () => Promise<SendMessageInput>): Promise<unknown>;
       };
-      if (port.isTurnBusy?.(input.sessionId) || port.getActiveGeneration?.(input.sessionId)) {
-        throw new SessionBusyError(input.sessionId);
+      const prepare = (): Promise<SendMessageInput> =>
+        (runtime as any).sessionRepository.prepareRetryMessage(input.sessionId, input.messageId);
+      if (port.sendPrepared) {
+        // The check, the rewrite and the send share one session lock, so no
+        // other send can slip in between them.
+        await port.sendPrepared(input.sessionId, prepare);
+      } else {
+        if (port.isTurnBusy?.(input.sessionId) || port.getActiveGeneration?.(input.sessionId)) {
+          throw new SessionBusyError(input.sessionId);
+        }
+        await runtime.providerExecutionPort.sendMessage(input.sessionId, await prepare());
       }
-      const retryInput = await (runtime as any).sessionRepository.prepareRetryMessage(input.sessionId, input.messageId);
-      await runtime.providerExecutionPort.sendMessage(input.sessionId, retryInput);
       return sessionsRetryMessageRoute.output.parse({ retried: true });
     }
 

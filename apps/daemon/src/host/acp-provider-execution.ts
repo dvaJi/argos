@@ -306,8 +306,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     try {
       return await this.startTurn(sessionId, session, content, handle);
     } catch (error) {
-      // Failed before the turn ran: drop the reservation (no-op once running).
-      this.turns.abandon(handle);
+      // Failed before the turn ran: free the reservation. `release` also settles
+      // a turn that `markRunning` moved to running before its status write failed.
+      await this.turns.release(handle);
       throw error;
     }
   }

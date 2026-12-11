@@ -80,6 +80,11 @@ type McpInMemoryServerLookup = InMemoryMcpServerFactory;
 type DaemonProviderExecutionPort = {
   /** True while a turn is reserved, including while it is still starting. */
   isTurnBusy(sessionId: string): boolean;
+  /** Busy check, `prepare` and send under one session lock (retry). */
+  sendPrepared(
+    sessionId: string,
+    prepare: () => Promise<Parameters<ProviderExecutionPort["sendMessage"]>[1]>,
+  ): ReturnType<ProviderExecutionPort["sendMessage"]>;
 } & Required<
   Pick<
     ProviderExecutionPort,
@@ -660,6 +665,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     respondToolInteraction: turnRouter.respondToolInteraction,
     cancelGeneration: turnRouter.cancelGeneration,
     isTurnBusy: turnRouter.isTurnBusy,
+    sendPrepared: turnRouter.sendPrepared,
     async compactSession(sessionId, instructions) {
       const driver = await drivers.driverFor(sessionId);
       if (!driver.capabilities.compact) {

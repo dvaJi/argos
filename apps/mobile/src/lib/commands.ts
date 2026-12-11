@@ -35,6 +35,14 @@ type CommandClient = {
   getInfo(): { features: Array<string> };
 };
 
+/**
+ * Read on every attempt, not once: a reconnect during the retries may reach a server
+ * with different capabilities (an update, another daemon behind the same address).
+ */
+function serverHasReceipts(client: CommandClient): boolean {
+  return new Set(client.getInfo().features).has("commandReceipts");
+}
+
 /** Runs a turn-affecting route with a command id, retrying lost requests when that is safe. */
 export async function routeCommand<T>(
   client: CommandClient,
@@ -47,7 +55,7 @@ export async function routeCommand<T>(
     try {
       return await client.route<T>(name, { ...input, commandId });
     } catch (error) {
-      if (!shouldRetryCommand(error, attempt, client.getInfo().features.includes("commandReceipts"))) {
+      if (!shouldRetryCommand(error, attempt, serverHasReceipts(client))) {
         throw error;
       }
       await sleep(COMMAND_RETRY_DELAYS_MS[attempt - 1]);

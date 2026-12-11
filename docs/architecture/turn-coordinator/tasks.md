@@ -22,3 +22,8 @@
 - [x] 6. `isTurnBusy` on the composite port. It sees a starting turn, which `getActiveGeneration`
   does not. The retry route and `sendOrQueue` use it.
 - [x] 7. Validate: daemon `bun test` (all pass), `bun run format`, `bun run check`
+- [x] 8. Review fixes (PR #165):
+  - A start that fails after `markRunning` calls `release`, not `abandon`, so a failed
+    status write cannot leave the session busy.
+  - Retry runs its busy check, transcript rewrite and send under one session lock
+    (`turnRouter.sendPrepared`). See `apps/daemon/test/turnStartFailures.test.ts`.

@@ -1,5 +1,6 @@
 import type { ProviderExecutionPort } from "@argos/backend-core";
 import type { TurnCoordinator } from "./turnCoordinator";
+import { SessionBusyError } from "./sessionBusy";
 
 /** What a provider's turn driver supports; replaces `providerId === "acp"` checks. */
 export interface ProviderDriverCapabilities {
@@ -55,6 +56,18 @@ export function createTurnRouter(options: {
   return {
     sendMessage: (sessionId: string, content: Parameters<TurnPort["sendMessage"]>[1]) =>
       locked(sessionId, (port) => port.sendMessage(sessionId, content)),
+    /**
+     * Busy check, `prepare` (e.g. a retry rewriting the transcript) and the send,
+     * all under one session lock: no other send can start between the check and
+     * the rewrite, or write rows the rewrite would delete.
+     */
+    sendPrepared: (sessionId: string, prepare: () => Promise<Parameters<TurnPort["sendMessage"]>[1]>) =>
+      locked(sessionId, async (port) => {
+        if (coordinator.isBusy(sessionId)) {
+          throw new SessionBusyError(sessionId);
+        }
+        return port.sendMessage(sessionId, await prepare());
+      }),
     steerActiveTurn: (sessionId: string, content: Parameters<TurnPort["steerActiveTurn"]>[1]) =>
       locked(sessionId, (port) => port.steerActiveTurn(sessionId, content)),
     respondToolInteraction: (...args: Parameters<TurnPort["respondToolInteraction"]>) =>
