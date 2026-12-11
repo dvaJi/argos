@@ -71,7 +71,7 @@ export interface SkillMetadata {
 
 - [ ] **Step 2: Run typecheck**
 
-Run: `pnpm run typecheck:node`
+Run: `bun run typecheck:node`
 Expected: PASS (no new errors)
 
 - [ ] **Step 3: Commit**
@@ -209,7 +209,7 @@ async discoverSkills(): Promise<SkillMetadata[]> {
 
 - [ ] **Step 4: Run typecheck**
 
-Run: `pnpm run typecheck:node`
+Run: `bun run typecheck:node`
 Expected: PASS
 
 - [ ] **Step 5: Commit**
@@ -305,7 +305,7 @@ export default function SkillsSourceTabs({ skills, activeTab, onTabChange }: Ski
 
 - [ ] **Step 2: Run typecheck**
 
-Run: `pnpm run typecheck:web`
+Run: `bun run typecheck:web`
 Expected: PASS
 
 - [ ] **Step 3: Commit**
@@ -414,7 +414,7 @@ Modify `SkillsSettings.tsx` to pass `onClick` prop:
 
 - [ ] **Step 3: Run typecheck**
 
-Run: `pnpm run typecheck:web`
+Run: `bun run typecheck:web`
 Expected: PASS
 
 - [ ] **Step 4: Commit**
@@ -476,7 +476,7 @@ export function groupSkillsBySource(skills: SkillMetadata[]): SkillSourceGroup[]
 
 - [ ] **Step 2: Run typecheck**
 
-Run: `pnpm run typecheck:web`
+Run: `bun run typecheck:web`
 Expected: PASS
 
 - [ ] **Step 3: Commit**
@@ -564,12 +564,12 @@ Update the empty state:
 
 - [ ] **Step 4: Run typecheck**
 
-Run: `pnpm run typecheck:web`
+Run: `bun run typecheck:web`
 Expected: PASS
 
 - [ ] **Step 5: Run lint**
 
-Run: `pnpm run lint`
+Run: `bun run lint`
 Expected: PASS
 
 - [ ] **Step 6: Commit**
@@ -587,17 +587,17 @@ git commit -m "feat(skills): integrate source tabs into SkillsSettings"
 
 - [ ] **Step 1: Run typecheck**
 
-Run: `pnpm run typecheck`
+Run: `bun run typecheck`
 Expected: PASS
 
 - [ ] **Step 2: Run lint**
 
-Run: `pnpm run lint`
+Run: `bun run lint`
 Expected: PASS
 
 - [ ] **Step 3: Run tests**
 
-Run: `pnpm test`
+Run: `bun run test`
 Expected: PASS
 
 - [ ] **Step 4: Manual verification**

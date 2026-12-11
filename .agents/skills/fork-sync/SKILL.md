@@ -60,10 +60,10 @@ self-evolution: the skill gets smarter each run.
 6. **Port tests** where meaningful; adapt to the fork's test setup (see
    `learnings.md` for the vitest-4 mock rules and global mocks).
 7. **Verify gate (mandatory):**
-   - `pnpm run typecheck`
-   - `pnpm test` — must stay **0 failures**
-   - `pnpm run lint` then `pnpm run format`
-   - `pnpm run build` if `src/main`/preload changed
+   - `bun run typecheck`
+   - `bun run test` — must stay **0 failures**
+   - `bun run lint` then `bun run format`
+   - `bun run build` if `src/main`/preload changed
 8. **Commit + PR, native style:**
    - Commit: `feat(<scope>): <what>` or `fix(<scope>): <what>` — **no origin ref**.
      Body explains the *what* and *why* in plain Argos terms.
@@ -75,7 +75,7 @@ self-evolution: the skill gets smarter each run.
    - PR: `gh pr create --repo dvaJi/argos --base master --head feature/<slug>`
      (`--repo` is required: two remotes confuse gh's default). PR body describes the
      change and gate results — no origin mention.
-   - Never commit `routeTree.gen.ts` (generated); `pnpm-lock.yaml` is tracked, commit
+   - Never commit `routeTree.gen.ts` (generated); `bun.lock` is tracked, commit
      it when deps change.
 9. **Evolve the skill (mandatory, before finishing):**
    - `sync-state.md`: mark the source commit `done` (add the PR#).

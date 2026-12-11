@@ -56,7 +56,7 @@ Legend: `fork file` ← `source file` · role
 
 ## Conventions / tooling
 
-- `pnpm-lock.yaml` is **tracked** (commit it when deps change).
+- `bun.lock` is **tracked** (commit it when deps change).
 - `apps/desktop/src/renderer/src/routeTree.gen.ts` is **generated** — never commit.
 - `gh pr create` needs `--repo dvaJi/argos` (two remotes confuse gh's default).
 - Base branch: `master` (no `dev`/`main`).

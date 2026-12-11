@@ -30,10 +30,9 @@ Then update:
 Recommended checks:
 
 ```bash
-pnpm run format
-pnpm run i18n
-pnpm run lint
-pnpm run typecheck
+bun run format
+bun run lint
+bun run typecheck
 ```
 
 Commit and push:
@@ -70,7 +69,7 @@ If a PR from `release/vX.Y.Z` to `master` already exists, let it update in place
 ## 5. Publish after PR approval
 
 ```bash
-pnpm run release:ff -- release/vX.Y.Z --tag vX.Y.Z
+bun run release:ff -- release/vX.Y.Z --tag vX.Y.Z
 git tag vX.Y.Z release/vX.Y.Z
 git push origin vX.Y.Z
 ```

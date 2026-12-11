@@ -41,7 +41,7 @@ mistakes.
   skill for `Bun.file`/`Bun.write` rules); desktop main/renderer tests are
   vitest with `test/main` + `test/renderer` mirrors. The vitest-4 notes below
   still apply to those suites.
-- **CLI tooling note**: `pnpm` in earlier notes → the repo now uses **Bun**
+- **CLI tooling note**: `bun` in earlier notes → the repo now uses **Bun**
   (`bun install`, `bun run ...`); gate is `bun run typecheck` + `bun test` /
   `bun run test:main` / `bun run test:renderer` + `bun run lint` + `bun run format`.
 
@@ -204,8 +204,8 @@ mistakes.
   means deny all. Normalize and merge those states carefully in config, presenter,
   and UI code so a cleared allowlist does not silently become an open one.
 - **Direct toolchain validation bypasses the engine guard**: under the current Node
-  26 setup, `pnpm run typecheck`/`pnpm test` can fail before running project code.
-  Direct `pnpm --dir apps/desktop exec tsgo` and `vitest` runs still validate the
+  26 setup, `bun run typecheck`/`bun run test` can fail before running project code.
+  Direct `bun --dir apps/desktop exec tsgo` and `vitest` runs still validate the
   changed files cleanly.
 - **Accessibility labels can include extra text**: the settings-panel checkboxes may
   pick up descriptive text in their accessible name, so tests should use flexible

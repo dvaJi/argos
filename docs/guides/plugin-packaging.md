@@ -35,7 +35,7 @@ All plugins share a common set of commands powered by `scripts/plugin.mjs`, whic
 Dry-run: validates the manifest and file references without producing a `.dcplugin`.
 
 ```bash
-pnpm run plugin:validate -- --name <plugin> --platform <platform> --arch <arch>
+bun run plugin:validate -- --name <plugin> --platform <platform> --arch <arch>
 ```
 
 ### Package
@@ -43,7 +43,7 @@ pnpm run plugin:validate -- --name <plugin> --platform <platform> --arch <arch>
 Build (if the plugin has a native build step) and package into a `.dcplugin` under `dist/plugins/`.
 
 ```bash
-pnpm run plugin:package -- --name <plugin> --platform <platform> --arch <arch>
+bun run plugin:package -- --name <plugin> --platform <platform> --arch <arch>
 ```
 
 ### Bundle
@@ -51,7 +51,7 @@ pnpm run plugin:package -- --name <plugin> --platform <platform> --arch <arch>
 Package into `build/bundled-plugins/` for embedding into the Electron app.
 
 ```bash
-pnpm run plugin:bundle -- --name <plugin> --platform <platform> --arch <arch>
+bun run plugin:bundle -- --name <plugin> --platform <platform> --arch <arch>
 ```
 
 ### Verify
@@ -59,7 +59,7 @@ pnpm run plugin:bundle -- --name <plugin> --platform <platform> --arch <arch>
 Verify expected bundled official plugin artifacts from plugin metadata.
 
 ```bash
-pnpm run plugin:verify -- --name <plugin> --platform <platform> --arch <arch> --plugin-root <plugins-dir>
+bun run plugin:verify -- --name <plugin> --platform <platform> --arch <arch> --plugin-root <plugins-dir>
 ```
 
 When `--name` is omitted, the script verifies all official plugins supported by the target platform.
@@ -69,7 +69,7 @@ When `--name` is omitted, the script verifies all official plugins supported by 
 Remove all bundled plugin artifacts:
 
 ```bash
-pnpm run plugin:bundle:clean
+bun run plugin:bundle:clean
 ```
 
 ## Plugins with Native Build Steps
@@ -81,9 +81,9 @@ step before packaging. The dispatcher script automatically detects and runs
 CUA native build commands (macOS-only, requires Swift toolchain):
 
 ```bash
-pnpm run plugin:cua:build              # host architecture
-pnpm run plugin:cua:build:mac:arm64    # explicit ARM64
-pnpm run plugin:cua:build:mac:x64      # explicit x64
+bun run plugin:cua:build              # host architecture
+bun run plugin:cua:build:mac:arm64    # explicit ARM64
+bun run plugin:cua:build:mac:x64      # explicit x64
 ```
 
 ## CUA Plugin Artifacts
@@ -152,6 +152,6 @@ app.asar.unpacked/plugins/argos-plugin-cua-<version>-darwin-arm64.dcplugin
 1. Create `plugins/<name>/plugin.json` with required fields (`id`, `name`, `version`, `publisher`,
    `source`, `engines.platforms`, skills, settings contributions).
 2. If the plugin needs a native build step, create `scripts/build-<name>-plugin-runtime.mjs`.
-3. Test locally: `pnpm run plugin:validate -- --name <name> --platform <platform> --arch <arch>`
+3. Test locally: `bun run plugin:validate -- --name <name> --platform <platform> --arch <arch>`
 4. Add bundling commands to the CI workflows for the relevant platforms.
 5. Add verification steps to CI to confirm the `.dcplugin` is embedded in the built app.

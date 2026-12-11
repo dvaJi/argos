@@ -25,9 +25,9 @@ bun run dev:inspect
 bun run start
 bun run build
 bun run typecheck
-pnpm run format
-pnpm run lint
-pnpm test
+bun run format
+bun run lint
+bun run test
 ```
 
 ## Build the Correct Mental Model First
@@ -148,8 +148,8 @@ Look at these first:
 After making changes, run at minimum:
 
 ```bash
-pnpm run format
-pnpm run lint
+bun run format
+bun run lint
 bun run typecheck
 ```
 
@@ -162,7 +162,7 @@ node scripts/agent-cleanup-guard.mjs
 If you changed the renderer-main boundary, additionally run:
 
 ```bash
-pnpm run lint:architecture
+bun run lint:architecture
 ```
 
 ## Historical Materials

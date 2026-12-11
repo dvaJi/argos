@@ -128,7 +128,7 @@ bun run installRuntime
 pip install setuptools
 ```
 
-> **Windows:** Enable Developer Mode (or run as Administrator) so `pnpm` can create symlinks and hardlinks.
+> **Windows:** Enable Developer Mode (or run as Administrator) so `bun` can create symlinks and hardlinks.
 
 ### Start Development
 

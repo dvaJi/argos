@@ -18,9 +18,8 @@ factory (`apps/daemon/src/host/daemonMcpPorts.ts → getInMemoryServer`) never l
 
 DuckDB cannot be opened by two processes at once, so the daemon cannot simply read the desktop's
 knowledge DB files while a desktop process is alive. There is no daemon → desktop RPC channel.
-Therefore the whole knowledge subsystem must move to the daemon, matching the direction recorded in
-`docs/archives/desktop-daemon-bun-decoupling/ownership-register.md`
-("Daemon can adopt the same boundary when a daemon knowledge port is available").
+Therefore the whole knowledge subsystem must move to the daemon, matching the daemon boundary recorded in Git history: the daemon can adopt the same
+boundary when a daemon knowledge port is available.
 
 ## User stories
 

@@ -109,7 +109,7 @@ Pine ships a `manual` tool: BM25 search over its own docs, returning the matched
 
 Argos equivalent:
 
-- Index `docs/**/*.md`, `README.md`, `AGENTS.md`, and the bundled guides. Exclude `docs/archives/**` and release notes by default.
+- Index `docs/**/*.md`, `README.md`, `AGENTS.md`, and the bundled guides. Exclude release notes by default.
 - Build an FTS5 table at daemon start (or lazily on first search) with fields: path, title, heading, body, anchor.
 - Tool: `argos_manual_search({ query, limit? })` returns ranked sections with path, heading, and a short snippet.
 - Optional `argos_manual_read({ path, anchor? })` returns the section, capped.

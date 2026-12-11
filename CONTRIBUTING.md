@@ -125,7 +125,7 @@ Argos is a Turborepo monorepo. The desktop app is an Electron **shell** that loa
 - `docs/`: Design docs, guides, and the SDD spec/plan/task records.
 - `apps/desktop/test/`: Vitest suites (`test/main`, `test/renderer`) mirroring source.
 
-See `AGENTS.md` for the path-alias table (`#/`, `#api`, `@argos/shared`, ...) and the renderer-main route/client pattern.
+See `packages/ui/api/` for typed clients and each package's `vite-plugins/path-alias.ts` for alias resolution.
 
 ## Architecture Overview
 
