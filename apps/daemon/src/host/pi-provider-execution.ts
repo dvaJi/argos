@@ -469,7 +469,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
         block.status = value === undefined ? "denied" : "success";
       }
     }
-    this.publishSnapshot(sessionId, turn);
+    this.publishPromptChange(sessionId, turn);
     return { resumed: true, handledInline: true };
   }
 
@@ -488,7 +488,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       if (block) {
         block.status = "denied";
         block.content = `${block.content ?? ""}\nThis request expired before it was answered.`.trim();
-        this.publishSnapshot(sessionId, turn);
+        this.publishPromptChange(sessionId, turn);
         return;
       }
     }
@@ -1207,6 +1207,17 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       blockId,
       kind: event.type === "permissionRequest" ? "permission" : "ui",
     });
+    this.publishPromptChange(sessionId, turn);
+  }
+
+  /**
+   * A prompt appearing or being answered: save it now instead of on the 1s
+   * throttle, so a reload, a second client or argos_session_wait sees the
+   * prompt's real state right away.
+   */
+  private publishPromptChange(sessionId: string, turn: ActiveTurn): void {
+    this.lastSnapshotPersistAt.set(sessionId, Date.now());
+    this.persistSnapshotBlocks(turn);
     this.publishSnapshot(sessionId, turn);
   }
 

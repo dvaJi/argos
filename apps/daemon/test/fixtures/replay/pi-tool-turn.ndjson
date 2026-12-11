@@ -1,0 +1,5 @@
+{"type":"toolStart","toolCallId":"tool-1","toolName":"bash","input":{"command":"ls"}}
+{"type":"bashUpdate","toolCallId":"tool-1","delta":"a.txt\n"}
+{"type":"toolEnd","toolCallId":"tool-1","toolName":"bash","result":"a.txt","isError":false}
+{"type":"delta","kind":"text","text":"Found a.txt."}
+{"type":"settled"}

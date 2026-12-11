@@ -1,0 +1,4 @@
+{"type":"delta","kind":"text","text":"Working"}
+{"type":"__pause"}
+{"type":"delta","kind":"text","text":" done"}
+{"type":"settled"}

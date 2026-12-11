@@ -1,0 +1,4 @@
+{"type":"delta","kind":"text","text":"Need to run a command."}
+{"type":"permissionRequest","id":"worker-req-1","toolCallId":"perm-1","toolName":"bash","input":{"command":"rm a.txt"}}
+{"type":"__pause"}
+{"type":"settled"}

@@ -113,8 +113,10 @@ export function waitForSession(
       cleanups.push(
         deps.subscribe(eventName, (payload) => {
           if ((payload as { sessionId?: unknown } | null)?.sessionId === sessionId) {
-            // Let the publisher finish its write (e.g. the turn removal) first.
-            queueMicrotask(() => evaluate(false));
+            // The settle publishes its status before it drops the turn's busy
+            // reservation (after an await); a macrotask lets that finish first,
+            // otherwise the wait would sit until the next poll.
+            setTimeout(() => evaluate(false), 0);
           }
         }),
       );
