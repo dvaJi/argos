@@ -1,6 +1,8 @@
 import type { StackNavigationProp } from "nitro-ui-navigation";
+import type { Artifact } from "../lib/artifacts";
 import type { ModelChoice } from "../lib/models";
 import type { GitChange } from "../lib/workspace";
+import type { WorkspaceSectionId } from "../workspace/types";
 
 export type Routes = {
   Chats: undefined;
@@ -28,6 +30,18 @@ export type Routes = {
   Terminal: { cwd: string; name?: string };
   Automations: undefined;
   Notifications: undefined;
+  /**
+   * Full-screen workspace: artifacts now, with Changes/Files/Browser/Terminal as
+   * future sections. `sessionId` scopes artifacts; `root` scopes the folder tools.
+   */
+  Workspace: {
+    sessionId?: string | null;
+    root?: string | null;
+    section?: WorkspaceSectionId;
+    artifactId?: string | null;
+    /** Seed shown before the chat history loads (opened from a chat card). */
+    initialArtifact?: Artifact | null;
+  };
   /** `sessionId: null` picks for a new chat (Argos agents only). */
   Model: {
     sessionId: string | null;

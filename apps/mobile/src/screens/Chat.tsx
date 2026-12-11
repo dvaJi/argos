@@ -168,6 +168,9 @@ export function ChatScreen() {
     }
   }, [last?.id, loadOlder]);
 
+  // The chat's project: scopes the Workspace sections and the header shortcut.
+  const chatProject = info?.projectDir ?? route.params.projectDir ?? (isNew ? projectDir : null);
+
   // Retry, edit and fork work on stored messages, between turns.
   const canAct = sessionId !== null && !busy;
   const renderers = useMemo<ListRenderers<Rows>>(
@@ -178,6 +181,15 @@ export function ChatScreen() {
           expanded={item.data.expanded}
           onToggleGroup={(index) => toggleGroup(item.data.message.id, index)}
           onRespond={(interaction, response) => void respond(item.data.message.id, interaction, response)}
+          onOpenArtifact={(artifact) =>
+            navigation.push("Workspace", {
+              sessionId,
+              root: chatProject,
+              section: "artifacts",
+              artifactId: artifact.identifier || null,
+              initialArtifact: artifact,
+            })
+          }
           onActions={
             canAct && isStored(item.data.message)
               ? () => setSheet({ kind: "message", message: item.data.message })
@@ -187,7 +199,7 @@ export function ChatScreen() {
       ),
       older: ({ item }) => <OlderRow loading={item.data.loading} onPress={() => void showOlder()} />,
     }),
-    [respond, showOlder, toggleGroup, canAct],
+    [respond, showOlder, toggleGroup, canAct, navigation, sessionId, chatProject],
   );
 
   const text = draft.trim();
@@ -281,7 +293,6 @@ export function ChatScreen() {
               : "Message";
 
   // Header: the chat's title, then its project and agent.
-  const chatProject = info?.projectDir ?? route.params.projectDir ?? (isNew ? projectDir : null);
   const chatAgentId = info?.agentId ?? null;
   const agentName = chatAgentId
     ? (agents.find((candidate) => candidate.id === chatAgentId)?.name ?? chatAgentId)

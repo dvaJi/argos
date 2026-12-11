@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "webview"],
+  "apple": {
+    "moduleName": "WebView"
+  },
+  "android": {
+    "namespace": ["app", "webview"],
+    "cxxLibName": "WebView"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

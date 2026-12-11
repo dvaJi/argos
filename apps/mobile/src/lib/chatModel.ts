@@ -2,6 +2,8 @@
 // restored history go through the same conversion, so a pending permission prompt
 // reappears after a relaunch exactly as it looked live.
 
+import { parseArtifactContent } from "./artifacts";
+import type { Artifact, ArtifactMetadata } from "./artifacts";
 import { parseElicitation } from "./elicitation";
 import type { Elicitation } from "./elicitation";
 
@@ -12,6 +14,7 @@ export type ServerBlock = {
   action_type?: string;
   tool_call?: { id?: string; name?: string; params?: string };
   extra?: Record<string, unknown>;
+  artifact?: ArtifactMetadata;
 };
 
 export type InteractionKind = "permission" | "question" | "elicitation";
@@ -55,6 +58,7 @@ export type MessagePart =
   /** Consecutive tool calls, shown as one collapsible row. */
   | { kind: "tools"; tools: Array<ToolCall> }
   | { kind: "interaction"; interaction: Interaction }
+  | { kind: "artifact"; artifact: Artifact }
   | { kind: "error"; text: string };
 
 export type ChatMessage = {
@@ -92,8 +96,21 @@ export function blocksToParts(blocks: Array<ServerBlock>, streaming: boolean): A
   };
 
   for (const block of blocks) {
-    if (block.type === "content" && block.content) {
-      push({ kind: "markdown", text: block.content });
+    if (block.type === "content" && (block.content || block.artifact)) {
+      // Plain text keeps its exact whitespace: adjacent content blocks are one paragraph.
+      if (!block.artifact && !block.content?.includes("<antArtifact")) {
+        push({ kind: "markdown", text: block.content ?? "" });
+      } else {
+        for (const part of parseArtifactContent(block.content ?? "", block.status, block.artifact)) {
+          if (part.kind === "text") {
+            push({ kind: "markdown", text: part.text });
+          } else {
+            push({ kind: "artifact", artifact: part.artifact });
+          }
+        }
+      }
+    } else if (block.type === "artifact-thinking" && streaming && block.status === "loading") {
+      push({ kind: "activity", text: "Generating artifact…" });
     } else if (block.type === "tool_call") {
       const name = block.tool_call?.name?.trim() || "tool";
       push({
@@ -209,6 +226,11 @@ export function partKeys(parts: ReadonlyArray<MessagePart>): Array<string> {
     }
     if (part.kind === "interaction") {
       return `interaction:${part.interaction.toolCallId}`;
+    }
+    if (part.kind === "artifact") {
+      const nth = seen.get("artifact") ?? 0;
+      seen.set("artifact", nth + 1);
+      return `artifact:${part.artifact.identifier || nth}`;
     }
     const nth = seen.get(part.kind) ?? 0;
     seen.set(part.kind, nth + 1);
