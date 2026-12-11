@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
-import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
-import type { ListRenderers } from "nitro-ui-renderer";
+import { Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import { useServer } from "../lib/server";
 import { fileName, MAX_FILE_CHARS, readText } from "../lib/workspace";
-import { Markdown } from "../ui/Markdown";
+import { CodeList } from "../ui/CodeList";
+import { MarkdownBlocks } from "../ui/MarkdownBlocks";
 import { Pill, ScreenHeader } from "../ui/ScreenHeader";
 import { colors, space, typography } from "../ui/theme";
 import type { Routes, ScreenNavigation } from "./routes";
-
-type Rows = { line: { number: number; text: string } };
 
 type Loaded =
   | { state: "loading" }
@@ -42,39 +40,6 @@ export function FileViewScreen() {
   }, [client, root, path]);
 
   const text = loaded.state === "ready" ? loaded.text : null;
-  const lines = useMemo(() => (text === null ? [] : text.split("\n")), [text]);
-
-  const dataSource = useMemo(
-    () => createListDataSource<Rows>({ isContentEqualByType: { line: (a, b) => a.data.text === b.data.text } }),
-    [],
-  );
-  useEffect(() => () => dataSource.release(), [dataSource]);
-  useEffect(() => {
-    dataSource.replaceData(
-      lines.map((line, index) => ({
-        key: String(index),
-        type: "line" as const,
-        data: { number: index + 1, text: line },
-      })),
-    );
-  }, [dataSource, lines]);
-
-  const gutter = String(lines.length).length;
-  const renderers = useMemo<ListRenderers<Rows>>(
-    () => ({
-      line: ({ item }) => (
-        <View layout={{ flexDirection: "row", paddingHorizontal: space.md, gap: space.md }}>
-          <Text {...typography.code} color={colors.textFaint}>
-            {String(item.data.number).padStart(gutter, " ")}
-          </Text>
-          <Text {...typography.code} color={colors.codeText} layout={{ flex: 1 }}>
-            {item.data.text || " "}
-          </Text>
-        </View>
-      ),
-    }),
-    [gutter],
-  );
 
   const message =
     loaded.state === "loading"
@@ -108,73 +73,10 @@ export function FileViewScreen() {
           {message}
         </Text>
       ) : rendered ? (
-        <MarkdownBody text={text ?? ""} bottom={insets.bottom} />
+        <MarkdownBlocks text={text ?? ""} bottom={insets.bottom + space.lg} />
       ) : (
-        <List
-          dataSource={dataSource}
-          renderers={renderers}
-          contentPadding={{ top: space.sm, bottom: insets.bottom + space.lg }}
-          layout={{ flex: 1 }}
-        />
+        <CodeList text={text ?? ""} bottom={insets.bottom + space.lg} />
       )}
     </View>
   );
-}
-
-/** Rendered Markdown in a list of blocks (split at blank lines), so long documents stay smooth. */
-function MarkdownBody({ text, bottom }: { text: string; bottom: number }) {
-  const blocks = useMemo(() => splitBlocks(text), [text]);
-  const dataSource = useMemo(
-    () =>
-      createListDataSource<{ block: { text: string } }>({
-        isContentEqualByType: { block: (a, b) => a.data.text === b.data.text },
-      }),
-    [],
-  );
-  useEffect(() => () => dataSource.release(), [dataSource]);
-  useEffect(() => {
-    dataSource.replaceData(
-      blocks.map((block, index) => ({ key: String(index), type: "block", data: { text: block } })),
-    );
-  }, [dataSource, blocks]);
-  const renderers = useMemo<ListRenderers<{ block: { text: string } }>>(
-    () => ({
-      block: ({ item }) => (
-        <View layout={{ paddingHorizontal: space.lg, paddingBottom: space.md }}>
-          <Markdown text={item.data.text} />
-        </View>
-      ),
-    }),
-    [],
-  );
-  return (
-    <List
-      dataSource={dataSource}
-      renderers={renderers}
-      contentPadding={{ top: space.sm, bottom: bottom + space.lg }}
-      layout={{ flex: 1 }}
-    />
-  );
-}
-
-/** Markdown split at blank lines outside code fences. */
-export function splitBlocks(text: string): Array<string> {
-  const blocks: Array<string> = [];
-  let current: Array<string> = [];
-  let fenced = false;
-  for (const line of text.split("\n")) {
-    if (/^\s*(```|~~~)/.test(line)) {
-      fenced = !fenced;
-    }
-    if (!fenced && line.trim() === "" && current.length > 0) {
-      blocks.push(current.join("\n"));
-      current = [];
-    } else if (fenced || line.trim() !== "") {
-      current.push(line);
-    }
-  }
-  if (current.length > 0) {
-    blocks.push(current.join("\n"));
-  }
-  return blocks;
 }

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "nitro-ui-renderer";
 import type { ViewRef } from "nitro-ui-renderer";
+import type { Artifact } from "../lib/artifacts";
 import { partKeys, runningTool, toolSummary } from "../lib/chatModel";
 import type { ChatMessage, Interaction, MessagePart, ToolCall, ToolCategory } from "../lib/chatModel";
 import type { InteractionResponse } from "../lib/useArgosChat";
+import { ArtifactCard } from "./ArtifactCard";
 import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
 import { Arrive } from "./Arrive";
@@ -42,6 +44,7 @@ export function MessageRow({
   expanded,
   onToggleGroup,
   onRespond,
+  onOpenArtifact,
   onActions,
 }: {
   message: ChatMessage;
@@ -49,6 +52,8 @@ export function MessageRow({
   expanded: ReadonlyArray<string>;
   onToggleGroup: (groupKey: string) => void;
   onRespond: (interaction: Interaction, response: InteractionResponse) => void;
+  /** Opens an artifact in the full-screen Workspace. */
+  onOpenArtifact: (artifact: Artifact) => void;
   /** Opens this message's actions (retry, edit, fork); absent while a turn runs. */
   onActions?: () => void;
 }) {
@@ -118,6 +123,8 @@ export function MessageRow({
             onRespond={(response) => onRespond(part.interaction, response)}
           />
         );
+      case "artifact":
+        return <ArtifactCard artifact={part.artifact} onPress={() => onOpenArtifact(part.artifact)} />;
       case "error":
         return (
           <Text {...typography.callout} color={colors.danger}>

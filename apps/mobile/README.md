@@ -68,6 +68,12 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
 16. **Notifications**: Connection → *Set up notifications* turns on push alerts through
     the ntfy app (needs you, finished, failed, scheduled tasks). Tapping one opens the
     chat. See `docs/features/mobile-push-ntfy`.
+17. **Workspace (Artifacts)**: replies with `<antArtifact>` blocks show a card instead of
+    raw markup; tap it for the full-screen Workspace at that artifact. The Artifacts
+    section lists the chat's artifacts (newest first), with Preview/Source, Copy and
+    *All artifacts*. Code and Markdown render natively; HTML, SVG, Mermaid and React render
+    in a native WebView (Android). Changes, Files, Browser and Terminal are designed as
+    later sections of the same screen. See `docs/features/mobile-workspace-viewer`.
 
 ## How it talks to Argos
 
@@ -91,6 +97,7 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
 | Automations | `scheduledTasks.list` / `toggle` / `fireNow`, `triggers.list` / `toggle` |
 | Photos | `chat.sendMessage` with `content: { text, files: [{ name, path: "", mimeType, content: "data:image/jpeg;base64,…" }] }` (ACP agents only) |
 | Notifications | `push.getSettings` / `setSettings` / `sendTest`; the daemon posts to ntfy with `click: argos://chat/<id>` |
+| Workspace | `sessions.restore` (newest 100) → artifacts parsed from `<antArtifact>` tags; live from `chat.stream.updated`, refreshed on `chat.stream.completed` / `failed` |
 | Liveness | event-socket heartbeat (`device.getAppVersion` every 20 s, replaced after 45 s of silence); `GET /health` for the Connection screen |
 
 One event socket per paired server lives in `ServerProvider`; screens only subscribe.
@@ -149,6 +156,14 @@ An app-local Nitro module (Kotlin, Android only) for what NitroUI doesn't cover:
 URL in another app, copy text, the system photo picker (scaled and EXIF-rotated on the
 phone), and `argos://` links (`DeviceLinks` catches the launch intent and `onNewIntent`).
 
+## WebView module (`Modules/WebView`)
+
+An app-local Nitro view (Kotlin, Android only) wrapping `android.webkit.WebView` for
+artifact previews. It loads inline HTML or a URL, with file/content access off, mixed
+content blocked, no popups, and http(s) links either opened in the system browser
+(`external`) or kept in the view (`internal`, for a future Browser section). JavaScript is
+opt-in per preview and off for SVG.
+
 ## Known prototype limits
 
 - **Input text color is patched.** NitroUI's Android `TextInput` hard-codes black
@@ -157,6 +172,15 @@ phone), and `argos://` links (`DeviceLinks` catches the launch intent and `onNew
   `bun install`. iOS needs no patch: its inputs use the system text color, which follows the forced dark appearance. Drop the patch once NitroUI exposes a text color.
 - **Inline markdown styling is Android-only** (see Rich text above). Code blocks wrap
   instead of scrolling horizontally.
+- **Artifact previews are Android-only.** iOS shows Source for HTML, SVG, Mermaid and React
+  until a WKWebView implementation exists. Mermaid and React previews load pinned runtimes
+  from a CDN, so they need internet; Source works offline. HTML and SVG previews work
+  offline.
+- The Artifacts catalog covers the newest 100 messages of a chat (the same restore window
+  as the chat); older artifacts are not listed.
+- Artifact HTML is untrusted: it runs in a WebView with no file access and no navigation,
+  links open in the system browser, and non-http(s) schemes are blocked. SVG previews
+  disable JavaScript and scrub script content.
 - **Typed pairing only.** There's no camera/QR or deep-link API in NitroUI yet; QR
   pairing needs a native module (`bun run nitro-ui module …`).
 - ACP prompts (permissions and input requests) are only published live, not stored, so

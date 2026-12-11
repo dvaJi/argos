@@ -369,3 +369,25 @@ function mergeSpans(spans: Array<Span>): Array<Span> {
 export function spansToText(spans: Array<Span>): string {
   return spans.map((span) => span.text).join("");
 }
+
+/** Markdown split at blank lines outside code fences, for list virtualization. */
+export function splitBlocks(text: string): Array<string> {
+  const blocks: Array<string> = [];
+  let current: Array<string> = [];
+  let fenced = false;
+  for (const line of text.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced;
+    }
+    if (!fenced && line.trim() === "" && current.length > 0) {
+      blocks.push(current.join("\n"));
+      current = [];
+    } else if (fenced || line.trim() !== "") {
+      current.push(line);
+    }
+  }
+  if (current.length > 0) {
+    blocks.push(current.join("\n"));
+  }
+  return blocks;
+}

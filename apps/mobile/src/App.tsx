@@ -21,6 +21,7 @@ import { Onboarding } from "./screens/Onboarding";
 import { ProjectScreen } from "./screens/Project";
 import { ProjectsScreen } from "./screens/Projects";
 import { SearchScreen } from "./screens/Search";
+import { WorkspaceScreen } from "./screens/Workspace";
 import type { Routes } from "./screens/routes";
 import { colors } from "./ui/theme";
 
@@ -88,6 +89,7 @@ export function App() {
           <Stack.Screen name="Terminal" component={TerminalScreen} />
           <Stack.Screen name="Automations" component={AutomationsScreen} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
+          <Stack.Screen name="Workspace" component={WorkspaceScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </ServerProvider>

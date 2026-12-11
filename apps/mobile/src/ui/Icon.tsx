@@ -27,6 +27,11 @@ import zap from "../assets/icons/zap.svg";
 import undo from "../assets/icons/undo.svg";
 import more from "../assets/icons/more.svg";
 import home from "../assets/icons/home.svg";
+import code from "../assets/icons/code.svg";
+import markdown from "../assets/icons/markdown.svg";
+import html from "../assets/icons/html.svg";
+import mermaid from "../assets/icons/mermaid.svg";
+import react from "../assets/icons/react.svg";
 
 // Line icons (24×24, 2px strokes), tinted at render time. Bundled SVGs become Android
 // VectorDrawables, so every shape carries its own stroke attributes.
@@ -58,6 +63,11 @@ export const ICONS = {
   undo,
   more,
   home,
+  code,
+  markdown,
+  html,
+  mermaid,
+  react,
 };
 export type IconName = keyof typeof ICONS;
 

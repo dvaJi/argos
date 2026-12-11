@@ -10,7 +10,8 @@
     "nitro-ui-renderer": "0.4.0",
     "react": "19.3.0",
     "app-richtext": "workspace:*",
-    "app-device": "workspace:*"
+    "app-device": "workspace:*",
+    "app-webview": "workspace:*"
   },
   "workspaces": [
     "Modules/*"

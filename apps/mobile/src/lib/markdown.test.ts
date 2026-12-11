@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseInline, parseMarkdown } from "./markdown";
+import { parseInline, parseMarkdown, splitBlocks } from "./markdown";
 
 describe("inline markdown", () => {
   test("emphasis, code, strikethrough and links become styled runs", () => {
@@ -96,6 +96,12 @@ describe("block markdown", () => {
       },
       { type: "paragraph", spans: [{ text: "after" }] },
     ]);
+  });
+
+  test("splitting for virtualized lists keeps fences together", () => {
+    expect(splitBlocks("first\n\nsecond")).toEqual(["first", "second"]);
+    expect(splitBlocks("a\n```\n\n```\n\nb")).toEqual(["a\n```\n\n```", "b"]);
+    expect(splitBlocks("\n\none\n\n")).toEqual(["one"]);
   });
 
   test("block quotes parse their own blocks", () => {

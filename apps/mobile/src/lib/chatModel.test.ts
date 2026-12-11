@@ -281,6 +281,55 @@ describe("photo attachments", () => {
   });
 });
 
+describe("artifacts", () => {
+  test("content blocks split into text and artifact parts", () => {
+    const parts = blocksToParts(
+      [
+        {
+          type: "content",
+          content: 'Before <antArtifact identifier="a" type="text/html" title="Page"><h1>Hi</h1></antArtifact> after',
+        },
+      ],
+      false,
+    );
+
+    expect(parts.map((part) => part.kind)).toEqual(["markdown", "artifact", "markdown"]);
+    expect(parts[1]).toMatchObject({
+      artifact: { identifier: "a", title: "Page", type: "text/html", content: "<h1>Hi</h1>", loading: false },
+    });
+  });
+
+  test("a streaming artifact stays loading; artifact-thinking shows a line", () => {
+    const parts = blocksToParts(
+      [
+        { type: "artifact-thinking", status: "loading" },
+        { type: "content", content: '<antArtifact identifier="a" type="text/markdown" title="Doc"># half' },
+      ],
+      true,
+    );
+
+    expect(parts[0]).toEqual({ kind: "activity", text: "Generating artifact…" });
+    expect(parts[1]).toMatchObject({ kind: "artifact", artifact: { loading: true, content: "# half" } });
+  });
+
+  test("restored messages keep artifacts and stable keys", () => {
+    const stored = parseStoredMessage({
+      id: "m1",
+      role: "assistant",
+      status: "sent",
+      content: JSON.stringify([
+        {
+          type: "content",
+          content: '<antArtifact identifier="x" type="text/html" title="X">x</antArtifact>',
+        },
+      ]),
+    });
+
+    expect(stored.parts[0]).toMatchObject({ kind: "artifact", artifact: { identifier: "x" } });
+    expect(partKeys(stored.parts)).toEqual(["artifact:x"]);
+  });
+});
+
 describe("isRunningStatus", () => {
   test("treats generating and blocked sessions as running", () => {
     expect(isRunningStatus("generating")).toBe(true);
