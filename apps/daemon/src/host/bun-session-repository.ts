@@ -173,6 +173,12 @@ function normalizeInput(input: string | SendMessageInput): SendMessageInput {
   return {
     text: typeof input?.text === "string" ? input.text : "",
     files: Array.isArray(input?.files) ? input.files.filter(Boolean) : [],
+    // Keep provenance on queued inputs: an untrusted trigger event must stay
+    // untrusted when the queue drains it later.
+    ...(input?.provenance && { provenance: input.provenance }),
+    // Keep the command id on queued inputs: the drained send carries it into
+    // the user message, where a retried command finds it (command receipts).
+    ...(input?.delivery && { delivery: input.delivery }),
   };
 }
 
@@ -830,9 +836,12 @@ export class BunSessionRepository implements SessionRepository {
   }
 
   /**
-   * Consumes one specific pending input: deletes the row, runs `deliver`, and
-   * restores the row if delivery fails. Deleting first prevents the settle-hook
-   * drain from double-sending the same row while delivery is in flight.
+   * Consumes one specific pending input. The row is claimed (hidden from the
+   * queue and from the drain, so the settle hook cannot send it twice), then
+   * delivered with its id as a delivery tag on the user message, and deleted
+   * once delivered. A crash mid-delivery leaves a claimed row that boot
+   * reconciles through that tag (`reconcileClaimedInputs`): nothing is lost
+   * and nothing is sent twice.
    */
   async consumePendingInput(
     sessionId: string,
@@ -843,42 +852,115 @@ export class BunSessionRepository implements SessionRepository {
     if (!row || row.session_id !== sessionId) {
       throw new Error(`Pending input not found: ${itemId}`);
     }
-    this.db.prepare("DELETE FROM daemon_pending_inputs WHERE id = ?").run(itemId);
+    if (row.state === "claimed") {
+      throw new Error(`Pending input ${itemId} is already being delivered`);
+    }
+    this.db
+      .prepare("UPDATE daemon_pending_inputs SET state = 'claimed', claimed_at = ?, updated_at = ? WHERE id = ?")
+      .run(Date.now(), Date.now(), itemId);
     if (row.mode === "queue") {
       this.resequenceQueue(sessionId);
     }
     this.emitPendingInputsUpdated(sessionId);
+    const payload = this.parsePayload(row);
     try {
-      await deliver(this.parsePayload(row));
+      await deliver({ ...payload, delivery: { ...payload.delivery, pendingInputId: itemId } });
     } catch (error) {
       console.warn(`[pending-inputs] Failed to deliver pending input ${itemId}:`, error);
-      this.reinsertPendingRow(row);
+      // The send may have failed after writing the user message (e.g. the
+      // provider failed to start): it was delivered, so restoring it would
+      // send it a second time.
+      if (this.findUserMessageByTag(sessionId, "pendingInputId", itemId)) {
+        this.deletePendingRow(itemId);
+      } else {
+        this.restoreClaimedRow(row);
+      }
       this.emitPendingInputsUpdated(sessionId);
       throw error;
     }
+    this.deletePendingRow(itemId);
   }
 
-  private reinsertPendingRow(row: PendingInputRow): void {
+  /**
+   * Boot: settles inputs a crash left claimed. One whose user message exists
+   * was delivered and is deleted; any other goes back to the front of its lane.
+   * Must run before the boot drain, which skips claimed rows.
+   */
+  reconcileClaimedInputs(): { delivered: number; restored: number } {
+    const rows = this.db
+      .prepare("SELECT * FROM daemon_pending_inputs WHERE state = 'claimed'")
+      .all() as Array<PendingInputRow>;
+    let delivered = 0;
+    for (const row of rows) {
+      if (this.findUserMessageByTag(row.session_id, "pendingInputId", row.id)) {
+        this.deletePendingRow(row.id);
+        delivered += 1;
+      } else {
+        this.restoreClaimedRow(row);
+      }
+    }
+    return { delivered, restored: rows.length - delivered };
+  }
+
+  /** The latest user message in a session carrying a delivery tag. */
+  findUserMessageByTag(
+    sessionId: string,
+    tag: "pendingInputId" | "commandId",
+    value: string,
+  ): { id: string; createdAt: number; metadata: Record<string, unknown> } | null {
+    // CASE short-circuits, so a legacy non-JSON metadata value cannot fail the query.
+    const row = this.db
+      .prepare(
+        `SELECT id, created_at, metadata FROM daemon_messages
+         WHERE session_id = ? AND role = 'user'
+           AND (CASE WHEN json_valid(metadata) THEN json_extract(metadata, ?) END) = ?
+         ORDER BY created_at DESC LIMIT 1`,
+      )
+      .get(sessionId, `$.${tag}`, value) as { id: string; created_at: number; metadata: string } | null | undefined;
+    if (!row) {
+      return null;
+    }
+    return { id: row.id, createdAt: row.created_at, metadata: this.parseMetadata(row.metadata) };
+  }
+
+  /** The first assistant message written at or after a time (the reply to a user message). */
+  findAssistantMessageAfter(sessionId: string, createdAt: number): string | null {
+    const row = this.db
+      .prepare(
+        `SELECT id FROM daemon_messages WHERE session_id = ? AND role = 'assistant' AND created_at >= ?
+         ORDER BY created_at ASC, id ASC LIMIT 1`,
+      )
+      .get(sessionId, createdAt) as { id: string } | null | undefined;
+    return row?.id ?? null;
+  }
+
+  /** A queued input that a command (by its command id) put in the queue. */
+  findPendingInputByCommandId(sessionId: string, commandId: string): PendingSessionInputRecord | null {
+    const row = this.db
+      .prepare(
+        `SELECT * FROM daemon_pending_inputs
+         WHERE session_id = ?
+           AND (CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.delivery.commandId') END) = ?
+         LIMIT 1`,
+      )
+      .get(sessionId, commandId) as PendingInputRow | null | undefined;
+    return row ? this.toPendingRecord(row) : null;
+  }
+
+  private deletePendingRow(itemId: string): void {
+    this.db.prepare("DELETE FROM daemon_pending_inputs WHERE id = ?").run(itemId);
+  }
+
+  /** Back to `pending`, at the front of its lane (it was next when claimed). */
+  private restoreClaimedRow(row: PendingInputRow): void {
     this.db
       .prepare(
-        `
-        INSERT INTO daemon_pending_inputs (
-          id, session_id, mode, state, payload_json, queue_order, claimed_at, consumed_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `,
+        "UPDATE daemon_pending_inputs SET state = 'pending', claimed_at = NULL, queue_order = ?, updated_at = ? WHERE id = ?",
       )
-      .run(
-        row.id,
-        row.session_id,
-        row.mode,
-        row.state,
-        row.payload_json,
-        row.queue_order,
-        row.claimed_at,
-        row.consumed_at,
-        row.created_at,
-        Date.now(),
-      );
+      .run(row.mode === "queue" ? -1 : row.queue_order, Date.now(), row.id);
+    if (row.mode === "queue") {
+      this.resequenceQueue(row.session_id);
+    }
   }
 
   private async insertSession(input: {
@@ -1021,8 +1103,9 @@ export class BunSessionRepository implements SessionRepository {
     return rows.length > 0 ? Math.max(...rows.map((row) => row.queue_order ?? 0)) + 1 : 0;
   }
 
+  /** Renumbers the visible queue (a claimed row is mid-delivery and keeps its slot). */
   private resequenceQueue(sessionId: string): void {
-    this.resequenceQueueRows(this.getActiveQueueRows(sessionId));
+    this.resequenceQueueRows(this.getActiveQueueRows(sessionId).filter((row) => row.state !== "claimed"));
   }
 
   private resequenceQueueRows(rows: Array<PendingInputRow>): void {
@@ -1060,11 +1143,9 @@ export class BunSessionRepository implements SessionRepository {
 
   private parsePayload(row: PendingInputRow): SendMessageInput {
     try {
-      const parsed = JSON.parse(row.payload_json) as SendMessageInput;
-      return {
-        text: typeof parsed?.text === "string" ? parsed.text : "",
-        files: Array.isArray(parsed?.files) ? parsed.files.filter(Boolean) : [],
-      };
+      // Same normalization as on write: provenance (an untrusted trigger event
+      // stays untrusted when drained) and delivery tags survive the round trip.
+      return normalizeInput(JSON.parse(row.payload_json) as SendMessageInput);
     } catch {
       return { text: "", files: [] };
     }
@@ -1241,7 +1322,9 @@ export class BunSessionRepository implements SessionRepository {
    */
   async recoverInterruptedTurns(): Promise<Array<string>> {
     const rows = this.db
-      .prepare("SELECT id FROM daemon_sessions WHERE generation_status = 'generating'")
+      // Every running status: `blocked` (waiting on the user) is as dead as
+      // `generating` once the process that asked is gone.
+      .prepare("SELECT id FROM daemon_sessions WHERE generation_status IN ('generating', 'blocked')")
       .all() as Array<{ id: string }>;
     if (rows.length === 0) {
       return [];
@@ -1274,6 +1357,10 @@ export class BunSessionRepository implements SessionRepository {
           for (const block of blocks) {
             if (block.status === "loading" || block.status === "pending") {
               block.status = "error";
+              // A prompt from the dead process can never be answered.
+              if (block.type === "action") {
+                block.extra = { ...(block.extra as Record<string, unknown> | undefined), needsUserAction: false };
+              }
             }
             if (
               block.type === "content" ||
@@ -1316,6 +1403,14 @@ export class BunSessionRepository implements SessionRepository {
       }
     }
     return recovered;
+  }
+
+  /** Sessions with inputs waiting in the pending queue (boot drain). */
+  listSessionsWithPendingInputs(): Array<string> {
+    const rows = this.db
+      .prepare("SELECT DISTINCT session_id FROM daemon_pending_inputs WHERE state != 'claimed'")
+      .all() as Array<{ session_id: string }>;
+    return rows.map((row) => row.session_id);
   }
 
   /** Clears the "finished but unseen" flag when the user opens a session. */
@@ -1774,6 +1869,19 @@ export class BunSessionRepository implements SessionRepository {
   }
 
   async prepareRetryMessage(sessionId: string, messageId: string): Promise<SendMessageInput> {
+    return (await this.prepareRetry(sessionId, messageId)).input;
+  }
+
+  /**
+   * Retry rewrite plus a `rollback` that puts the deleted rows back, byte for
+   * byte. Call it when the new turn failed to start: it only restores while
+   * nothing was written after the rewrite, so a turn that got as far as its
+   * user message keeps that attempt instead of duplicating history.
+   */
+  async prepareRetry(
+    sessionId: string,
+    messageId: string,
+  ): Promise<{ input: SendMessageInput; rollback: () => Promise<void> }> {
     const target = await this.requireMessage(sessionId, messageId);
     const sourceUserMessage =
       target.role === "user" ? target : await this.getLastUserMessageBeforeOrAt(sessionId, target.orderSeq);
@@ -1784,9 +1892,29 @@ export class BunSessionRepository implements SessionRepository {
     if (!retryInput.text.trim()) {
       throw new Error("Cannot retry an empty user message.");
     }
-    this.deleteMessagesFromOrderSeq(sessionId, sourceUserMessage.orderSeq);
+    const removed = this.deleteMessagesFromOrderSeq(sessionId, sourceUserMessage.orderSeq);
     this.emitSessionUpdated([sessionId], "updated");
-    return retryInput;
+    const keptCount = sourceUserMessage.orderSeq - 1;
+    const rollback = async (): Promise<void> => {
+      const { count } = this.db
+        .prepare("SELECT COUNT(*) AS count FROM daemon_messages WHERE session_id = ?")
+        .get(sessionId) as { count: number };
+      if (count !== keptCount || removed.length === 0) {
+        return;
+      }
+      this.db.transaction(() => {
+        for (const row of removed) {
+          const columns = Object.keys(row);
+          this.db
+            .prepare(
+              `INSERT OR IGNORE INTO daemon_messages (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
+            )
+            .run(...columns.map((column) => row[column]));
+        }
+      })();
+      this.emitSessionUpdated([sessionId], "updated");
+    };
+    return { input: retryInput, rollback };
   }
 
   async forkSession(sourceSessionId: string, targetMessageId: string, newTitle?: string): Promise<SessionWithState> {
@@ -1823,7 +1951,9 @@ export class BunSessionRepository implements SessionRepository {
 
   async listMessages(sessionId: string): Promise<Array<ChatMessageRecord>> {
     const rows = this.db
-      .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC")
+      // rowid breaks timestamp ties (a user message and its reply often share
+      // a millisecond) by insert order, explicitly rather than by scan order.
+      .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC, rowid ASC")
       .all(sessionId) as Array<any>;
     return rows.map((row, index) => this.toChatMessageRecord(row, index + 1));
   }
@@ -2338,14 +2468,17 @@ export class BunSessionRepository implements SessionRepository {
     );
   }
 
-  private deleteMessagesFromOrderSeq(sessionId: string, orderSeq: number): void {
+  /** Deletes the rows from `orderSeq` on and returns them as raw rows. */
+  private deleteMessagesFromOrderSeq(sessionId: string, orderSeq: number): Array<Record<string, any>> {
+    // Same order as listMessages, so `orderSeq` points at the same row, and
+    // the returned rows are in insert order for a restore.
     const messages = this.db
-      .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC")
+      .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC, rowid ASC")
       .all(sessionId) as Array<any>;
-    const sorted = messages.sort((a, b) => a.created_at - b.created_at || String(a.id).localeCompare(String(b.id)));
-    const ids = sorted.slice(Math.max(orderSeq - 1, 0)).map((row) => row.id);
-    for (const id of ids) {
-      this.db.prepare("DELETE FROM daemon_messages WHERE id = ?").run(id);
+    const removed = messages.slice(Math.max(orderSeq - 1, 0));
+    for (const row of removed) {
+      this.db.prepare("DELETE FROM daemon_messages WHERE id = ?").run(row.id);
     }
+    return removed;
   }
 }

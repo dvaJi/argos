@@ -76,10 +76,17 @@ export class ArgosOrchestrationRuntime {
         },
         ["title"],
       ),
-      tool("argos_sessions_list", "List Argos sessions, optionally for one agent.", { agentId: { type: "string" } }),
-      tool("argos_session_get", "Get an Argos session's current metadata.", { sessionId: { type: "string" } }, [
-        "sessionId",
-      ]),
+      tool(
+        "argos_sessions_list",
+        "List Argos sessions, optionally for one agent. generationStatus is idle | generating | done | error.",
+        { agentId: { type: "string" } },
+      ),
+      tool(
+        "argos_session_get",
+        "Get an Argos session's current metadata, including generationStatus.",
+        { sessionId: { type: "string" } },
+        ["sessionId"],
+      ),
       tool(
         "argos_session_messages_list",
         "Read messages from an Argos session.",
@@ -88,7 +95,7 @@ export class ArgosOrchestrationRuntime {
       ),
       tool(
         "argos_session_send_message",
-        "Send a message to an existing Argos session and continue its agent run.",
+        "Send a message to an existing Argos session. Starts a run when the session is idle; when it is busy the message is queued and sent after the current run finishes. Returns { mode: 'started' | 'queued' }.",
         { sessionId: { type: "string" }, text: { type: "string" } },
         ["sessionId", "text"],
       ),
@@ -311,19 +318,19 @@ export class ArgosOrchestrationRuntime {
           typeof args.agentId === "string"
             ? this.db
                 .prepare(
-                  "SELECT id, agent_id AS agentId, title, project_dir AS projectDir, status, updated_at AS updatedAt FROM daemon_sessions WHERE agent_id=? ORDER BY updated_at DESC LIMIT 100",
+                  "SELECT id, agent_id AS agentId, title, project_dir AS projectDir, generation_status AS generationStatus, (status = 'active') AS selected, updated_at AS updatedAt FROM daemon_sessions WHERE agent_id=? ORDER BY updated_at DESC LIMIT 100",
                 )
                 .all(args.agentId)
             : this.db
                 .prepare(
-                  "SELECT id, agent_id AS agentId, title, project_dir AS projectDir, status, updated_at AS updatedAt FROM daemon_sessions ORDER BY updated_at DESC LIMIT 100",
+                  "SELECT id, agent_id AS agentId, title, project_dir AS projectDir, generation_status AS generationStatus, (status = 'active') AS selected, updated_at AS updatedAt FROM daemon_sessions ORDER BY updated_at DESC LIMIT 100",
                 )
                 .all();
         break;
       case "argos_session_get":
         result = this.db
           .prepare(
-            "SELECT id, agent_id AS agentId, title, project_dir AS projectDir, status, provider_id AS providerId, model_id AS modelId, updated_at AS updatedAt FROM daemon_sessions WHERE id=?",
+            "SELECT id, agent_id AS agentId, title, project_dir AS projectDir, generation_status AS generationStatus, (status = 'active') AS selected, provider_id AS providerId, model_id AS modelId, updated_at AS updatedAt FROM daemon_sessions WHERE id=?",
           )
           .get(String(args.sessionId));
         break;

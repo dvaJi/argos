@@ -23,6 +23,8 @@ export type ConnectionInfo = {
   lastRequestError: string | null;
   /** From the socket's welcome message. */
   serverVersion: string | null;
+  /** Optional server capabilities from the welcome message (e.g. `commandReceipts`). */
+  features: Array<string>;
 };
 
 export const INITIAL_CONNECTION: ConnectionInfo = {
@@ -36,6 +38,7 @@ export const INITIAL_CONNECTION: ConnectionInfo = {
   lastRequestFailedAt: null,
   lastRequestError: null,
   serverVersion: null,
+  features: [],
 };
 
 export type ConnectionTone = "ok" | "degraded" | "down";

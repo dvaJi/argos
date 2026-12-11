@@ -132,7 +132,16 @@ function toInteraction(block: ServerBlock): Interaction | null {
   }
   const status = block.status ?? "pending";
   const state: InteractionState =
-    status === "granted" ? "granted" : status === "denied" ? "denied" : status === "pending" ? "pending" : "answered";
+    status === "granted"
+      ? "granted"
+      : status === "denied"
+        ? "denied"
+        : status === "pending"
+          ? "pending"
+          : // `error`: the run that asked died (e.g. the daemon restarted), so nobody answered it.
+            status === "error"
+            ? "expired"
+            : "answered";
   return {
     kind,
     toolCallId,
@@ -407,4 +416,13 @@ export function attachmentNote(text: string, photos: number): string {
     ? `${text}
 ${note}`
     : note;
+}
+
+/**
+ * Whether a daemon session status means a turn is open: working, or waiting on the user.
+ * The daemon sets it as a turn starts (also one it starts from the queue, before any output
+ * streams), so the composer uses it to queue instead of sending to a busy session.
+ */
+export function isRunningStatus(status: unknown): boolean {
+  return status === "generating" || status === "blocked";
 }

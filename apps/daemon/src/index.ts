@@ -60,11 +60,36 @@ import { resolveDaemonVersion } from "./version";
 import { loadOrCreateEnvironmentId } from "./host/environment-identity";
 import type { ProviderExecutionPort } from "@argos/backend-core";
 import type { InMemoryMcpServerFactory } from "@argos/acp-runtime";
-import { parseArgs, mergeOptions, ensureDirectories, setupGracefulShutdown, resolveWebRoot } from "./lifecycle";
+import {
+  parseArgs,
+  mergeOptions,
+  ensureDirectories,
+  setupGracefulShutdown,
+  resolveWebRoot,
+  watchParentControl,
+} from "./lifecycle";
+import { sendOrQueue } from "./host/sessionBusy";
+import { TurnCoordinator } from "./host/turnCoordinator";
+import { CommandReceiptStore } from "./host/commandReceipts";
+import { drainQueuedAtBoot, recoverAtBoot } from "./host/bootRecovery";
+import { startProcessTracking } from "./host/orphanSweep";
+import { createProviderDriverRegistry, createTurnRouter } from "./host/providerDrivers";
 
 type McpInMemoryServerLookup = InMemoryMcpServerFactory;
 
-type DaemonProviderExecutionPort = Required<
+/** Longest the boot drain waits for MCP startup before sending saved inputs. */
+const BOOT_DRAIN_MCP_WAIT_MS = 60_000;
+
+type DaemonProviderExecutionPort = {
+  /** True while a turn is reserved, including while it is still starting. */
+  isTurnBusy(sessionId: string): boolean;
+  /** Busy check, `prepare` and send under one session lock (retry); `rollback` runs if the send fails. */
+  sendPrepared(
+    sessionId: string,
+    prepare: () => Promise<Parameters<ProviderExecutionPort["sendMessage"]>[1]>,
+    rollback?: () => Promise<void>,
+  ): ReturnType<ProviderExecutionPort["sendMessage"]>;
+} & Required<
   Pick<
     ProviderExecutionPort,
     | "sendMessage"
@@ -478,7 +503,23 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   // Recover turns orphaned by a daemon crash/restart: sessions still marked
   // `generating` move to `error` and their in-flight assistant message gets an
   // error block instead of rendering empty. See docs/issues/daemon-recover-interrupted-turns.
-  const recoveredSessions = await sessionRepository.recoverInterruptedTurns();
+  // A crashed predecessor's agent processes (Pi workers, ACP agents, MCP
+  // servers) are stopped before anything new spawns (docs/issues/restart-recovery).
+  const processTracking = await startProcessTracking(paths.getDataDir(), {
+    log: (message) => logger.warn(message),
+  });
+  if (processTracking.swept.length > 0) {
+    logger.info(`[daemon] Stopped ${processTracking.swept.length} process(es) left by a crashed daemon`);
+  }
+
+  // Inputs a crash left mid-delivery are reconciled first (docs/issues/restart-recovery).
+  const bootRecovery = await recoverAtBoot(sessionRepository);
+  const recoveredSessions = bootRecovery.interrupted;
+  if (bootRecovery.reconciled.delivered + bootRecovery.reconciled.restored > 0) {
+    logger.info(
+      `[daemon] Reconciled pending inputs left mid-delivery: ${bootRecovery.reconciled.delivered} delivered, ${bootRecovery.reconciled.restored} restored`,
+    );
+  }
   if (recoveredSessions.length > 0) {
     logger.info(`[daemon] Recovered ${recoveredSessions.length} interrupted turn(s)`);
     for (const sessionId of recoveredSessions) {
@@ -505,6 +546,10 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   const planRuntime = new DaemonPlanRuntime({ sessionRepository });
   const manualRuntime = new DaemonManualRuntime();
   const turnSnapshots = new TurnSnapshotService({ db, dataDir: paths.getDataDir() });
+
+  // One turn lifecycle for both providers: busy reservation, status writes,
+  // drain-on-settle and the per-session lock (docs/architecture/turn-coordinator).
+  const turnCoordinator = new TurnCoordinator({ sessionRepository, eventPublisher });
 
   const piProviderExecutionPort = new PiProviderExecutionPort(
     configPresenter,
@@ -574,6 +619,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     },
     agentWorkspaceDir,
     turnSnapshots,
+    turnCoordinator,
   );
   // Bound once the MCP ports exist (below); the ACP runtime is created lazily on first use.
   const acpProviderExecutionPort = new AcpProviderExecutionPort(
@@ -588,10 +634,29 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       getInMemoryServer: (name, args, env, shared) => getInMemoryMcpServer?.(name, args, env, shared) ?? null,
     },
     turnSnapshots,
+    turnCoordinator,
   );
 
-  // Route execution by session provider: ACP-backed sessions go to the ACP port,
-  // everything else to the HTTP/LLM port.
+  // Turn drivers by provider: ACP-backed sessions run on the ACP port,
+  // everything else on Pi. Capabilities replace provider-id checks.
+  const drivers = createProviderDriverRegistry<
+    Required<
+      Pick<ProviderExecutionPort, "sendMessage" | "steerActiveTurn" | "respondToolInteraction" | "cancelGeneration">
+    >,
+    "acp" | "pi"
+  >({
+    getSession: (sessionId) => sessionRepository.get(sessionId),
+    drivers: {
+      acp: { port: acpProviderExecutionPort, capabilities: { compact: false } },
+      pi: { port: piProviderExecutionPort, capabilities: { compact: true } },
+    },
+    fallback: "pi",
+  });
+  // Turn-affecting calls for one session run one at a time, so e.g. STOP
+  // during a starting send cancels that turn instead of finding none. The
+  // settled handler (queue drain) stays fire-and-forget, so a drained send
+  // waiting for this lock can never deadlock a settling turn.
+  const turnRouter = createTurnRouter({ driverFor: drivers.driverFor, coordinator: turnCoordinator });
   const providerExecutionPort: DaemonProviderExecutionPort = {
     getActiveGeneration(sessionId) {
       return (
@@ -599,33 +664,15 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
         piProviderExecutionPort.getActiveGeneration(sessionId)
       );
     },
-    async sendMessage(sessionId, content) {
-      const session = await sessionRepository.get(sessionId);
-      return (session as any)?.providerId === "acp"
-        ? acpProviderExecutionPort.sendMessage(sessionId, content)
-        : piProviderExecutionPort.sendMessage(sessionId, content);
-    },
-    async steerActiveTurn(sessionId, content) {
-      const session = await sessionRepository.get(sessionId);
-      return (session as any)?.providerId === "acp"
-        ? acpProviderExecutionPort.steerActiveTurn(sessionId, content)
-        : piProviderExecutionPort.steerActiveTurn(sessionId, content);
-    },
-    async respondToolInteraction(sessionId, messageId, toolCallId, response) {
-      const session = await sessionRepository.get(sessionId);
-      return (session as any)?.providerId === "acp"
-        ? acpProviderExecutionPort.respondToolInteraction(sessionId, messageId, toolCallId, response)
-        : piProviderExecutionPort.respondToolInteraction(sessionId, messageId, toolCallId, response);
-    },
-    async cancelGeneration(sessionId) {
-      const session = await sessionRepository.get(sessionId);
-      return (session as any)?.providerId === "acp"
-        ? acpProviderExecutionPort.cancelGeneration(sessionId)
-        : piProviderExecutionPort.cancelGeneration(sessionId);
-    },
+    sendMessage: turnRouter.sendMessage,
+    steerActiveTurn: turnRouter.steerActiveTurn,
+    respondToolInteraction: turnRouter.respondToolInteraction,
+    cancelGeneration: turnRouter.cancelGeneration,
+    isTurnBusy: turnRouter.isTurnBusy,
+    sendPrepared: turnRouter.sendPrepared,
     async compactSession(sessionId, instructions) {
-      const session = await sessionRepository.get(sessionId);
-      if ((session as any)?.providerId === "acp") {
+      const driver = await drivers.driverFor(sessionId);
+      if (!driver.capabilities.compact) {
         return;
       }
       return piProviderExecutionPort.compactSession(sessionId, instructions);
@@ -708,7 +755,12 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   };
 
   orchestrationRuntime.setSessionActions({
-    send: (sessionId, text) => providerExecutionPort.sendMessage(sessionId, text),
+    // Busy sessions queue the message instead of failing the tool call.
+    send: (sessionId, text) =>
+      sendOrQueue({ providerExecutionPort, sessionRepository }, sessionId, {
+        text,
+        provenance: { trust: "owner", runKind: "delegation" },
+      }),
     steer: (sessionId, text) => providerExecutionPort.steerActiveTurn(sessionId, text),
     stop: (sessionId) => providerExecutionPort.cancelGeneration(sessionId),
   });
@@ -721,8 +773,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       logger.warn(`[pending-inputs] Drain failed for session ${sessionId}:`, error);
     });
   };
-  piProviderExecutionPort.setTurnSettledHandler(drainPendingInputs);
-  acpProviderExecutionPort.setTurnSettledHandler(drainPendingInputs);
+  turnCoordinator.setSettledHandler(drainPendingInputs);
 
   const sessionAuthRepo = new SessionAuthRepository(db);
 
@@ -760,7 +811,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   });
   const pluginRuntimeRegistry = new PluginRuntimeRegistry(mcpRuntime.serverManager);
   mcpPorts.services.pluginRuntime = pluginRuntimeRegistry;
-  void toolchainWarmup
+  // Settles (never rejects) once MCP startup has finished, either way; the
+  // boot drain waits for it so saved inputs run with their tools.
+  const mcpStartup = toolchainWarmup
     .then(() => mcpRuntime.startEnabledServers())
     .then(({ started, failed }) => {
       logger.info(`[daemon] MCP startup complete: ${started.length} started, ${failed.length} failed`);
@@ -1090,6 +1143,23 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   });
   await pluginPresenter.initialize();
   await remoteControlRuntime.initialize();
+
+  // Boot drain: inputs queued before a restart would otherwise wait for a turn
+  // that never comes. It runs once MCP and plugin servers are up, since a Pi
+  // turn builds its tool list from the servers running when it starts.
+  // Sessions whose turn was just interrupted are skipped, the same rule as a
+  // failed turn: the user's next send drains them. See docs/issues/restart-recovery.
+  // MCP startup has no overall timeout, so one hung server must not hold the
+  // queue forever: after BOOT_DRAIN_MCP_WAIT_MS the drain runs anyway.
+  const mcpWaitTimedOut = new Promise<"timeout">((resolve) => {
+    setTimeout(() => resolve("timeout"), BOOT_DRAIN_MCP_WAIT_MS).unref?.();
+  });
+  void Promise.race([mcpStartup.then(() => "ready" as const), mcpWaitTimedOut]).then((outcome) => {
+    if (outcome === "timeout") {
+      logger.warn("[daemon] MCP startup still running; draining queued inputs anyway");
+    }
+    drainQueuedAtBoot(sessionRepository, recoveredSessions, drainPendingInputs);
+  });
   const providerImportService = new ProviderImportService(configPresenter as any, {
     sqliteReader: (dbPath) => {
       const { Database } = require("bun:sqlite");
@@ -1104,6 +1174,15 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   );
 
   const terminalRuntime = new DaemonTerminalRuntime(eventPublisher);
+
+  // Idempotent sends: a client retry with the same commandId gets the first
+  // result instead of a second turn (docs/issues/command-receipts).
+  const commandReceipts = new CommandReceiptStore(db);
+  try {
+    commandReceipts.prune();
+  } catch (error) {
+    logger.warn("[daemon] Pruning command receipts failed:", error);
+  }
 
   const dispatcher =
     options?.dispatcher ??
@@ -1131,6 +1210,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       triggerRuntime,
       turnSnapshots,
       pushNotifier,
+      commandReceipts,
     );
   setRouteDispatcher(dispatcher);
 
@@ -1328,6 +1408,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
             serverVersion: resolveDaemonVersion(),
             protocolVersion: 1,
             eventTransport: { ready: true, protocol: "argos-v1" },
+            // Optional capabilities clients can rely on. `commandReceipts`: a
+            // retried send with the same commandId never starts a second turn.
+            features: ["commandReceipts"],
           }),
         );
       },
@@ -1438,6 +1521,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   }
 
   const shutdown = setupGracefulShutdown(eventPublisher, { stop: () => (server as any).stop() }, async () => {
+    // First: stopping providers below can settle running turns, and their drains
+    // would lose the next queued input to the dying daemon.
+    turnCoordinator.beginShutdown();
     try {
       scheduledTasks.stop();
     } catch {
@@ -1471,6 +1557,18 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       logger.warn("[daemon] Failed to shut down Pi workers cleanly");
     }
     try {
+      await acpProviderExecutionPort.dispose();
+      logger.info("[daemon] ACP agent processes stopped");
+    } catch {
+      logger.warn("[daemon] Failed to shut down ACP agent processes cleanly");
+    }
+    try {
+      await mcpRuntime.stopAllServers();
+      logger.info("[daemon] MCP servers stopped");
+    } catch {
+      logger.warn("[daemon] Failed to stop MCP servers cleanly");
+    }
+    try {
       memoryRuntime.presenter.stopBackgroundMaintenance();
       await memoryRuntime.presenter.dispose();
       logger.info("[daemon] Memory runtime stopped");
@@ -1483,14 +1581,22 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     } catch {
       logger.warn("[daemon] Failed to close database cleanly");
     }
+    // Last: a clean exit leaves no record, so the next boot sweeps nothing.
+    processTracking.stop();
   });
   // `daemon.applyUpdate` restarts through the same graceful path; the
   // supervisor (systemd) then launches the replaced binary.
   registerRestartHandler((exitCode) => void shutdown("self-update restart", exitCode));
+  // The desktop app stops its sidecar daemon through stdin, which also works on
+  // Windows where killing the process skips every shutdown step above.
+  if (watchParentControl(shutdown)) {
+    logger.info("[daemon] Parent process controls shutdown over stdin");
+  }
 
   return {
     port: serverPort,
     close: async () => {
+      turnCoordinator.beginShutdown();
       scheduledTasks.stop();
       triggerRuntime.stop();
       pushNotifier.stop();
@@ -1500,7 +1606,10 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       await pluginPresenter.shutdown();
       terminalRuntime.shutdown();
       await piProviderExecutionPort.dispose();
+      await acpProviderExecutionPort.dispose().catch(() => undefined);
+      await mcpRuntime.stopAllServers().catch(() => undefined);
       (server as any).stop();
+      processTracking.stop();
     },
     eventPublisher,
   };

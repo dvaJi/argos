@@ -76,6 +76,10 @@ export class DaemonMcpRuntime {
     await this.serverManager.stopServer(serverName);
   }
 
+  async stopAllServers() {
+    await this.serverManager.stopAllServers();
+  }
+
   isServerRunning(serverName: string) {
     return this.serverManager.isServerRunning(serverName);
   }
