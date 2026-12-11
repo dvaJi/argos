@@ -1,3 +1,4 @@
+import { Database } from "bun:sqlite";
 import { describe, expect, it, vi } from "bun:test";
 import { ArgosOrchestrationRuntime } from "../src/host/argosOrchestrationRuntime";
 
@@ -99,5 +100,49 @@ describe("ArgosOrchestrationRuntime provisioning", () => {
     // required string args are validated before String() coercion
     await expect(call(runtime, "argos_agents_create", { description: "no name" })).rejects.toThrow(/name/);
     await expect(call(runtime, "argos_agents_update", { updates: { foo: 1 } })).rejects.toThrow(/agentId/);
+  });
+});
+
+describe("ArgosOrchestrationRuntime sessions", () => {
+  const setup = () => {
+    const db = new Database(":memory:");
+    db.exec(
+      "CREATE TABLE daemon_sessions (id TEXT PRIMARY KEY, agent_id TEXT, title TEXT, project_dir TEXT, status TEXT, generation_status TEXT, provider_id TEXT, model_id TEXT, updated_at INTEGER)",
+    );
+    db.prepare("INSERT INTO daemon_sessions VALUES (?,?,?,?,?,?,?,?,?)").run(
+      "s1",
+      "agent-1",
+      "Busy",
+      null,
+      "active",
+      "generating",
+      "acp",
+      "claude",
+      1,
+    );
+    return new ArgosOrchestrationRuntime(db, async () => []);
+  };
+
+  it("reports generation status, not the UI selection marker", async () => {
+    const runtime = setup();
+    const parse = (response: any) => response.toolResult;
+
+    const listed = parse(await call(runtime, "argos_sessions_list", {}));
+    expect(listed[0]).toEqual(expect.objectContaining({ id: "s1", generationStatus: "generating", selected: 1 }));
+    expect(listed[0]).not.toHaveProperty("status");
+
+    const got = parse(await call(runtime, "argos_session_get", { sessionId: "s1" }));
+    expect(got).toEqual(expect.objectContaining({ generationStatus: "generating", providerId: "acp" }));
+  });
+
+  it("returns the send result so the orchestrator can tell a queued message from a started run", async () => {
+    const runtime = setup();
+    runtime.setSessionActions({
+      send: vi.fn(async () => ({ mode: "queued", pendingInputId: "p1" })),
+      steer: vi.fn(),
+      stop: vi.fn(),
+    });
+    const response: any = await call(runtime, "argos_session_send_message", { sessionId: "s1", text: "next" });
+    expect(response.toolResult).toEqual({ mode: "queued", pendingInputId: "p1" });
   });
 });

@@ -55,6 +55,8 @@ import { collectIssueReport } from "../diagnostics/issueReport";
 import { prepareTriageSession } from "../diagnostics/triage";
 import type { IssueReportSessionPort } from "../diagnostics/issueReport";
 import { readUsageLimits } from "../host/localUsageLimits";
+import { SessionBusyError, sendOrQueue } from "../host/sessionBusy";
+import type { CommandReceiptStore } from "../host/commandReceipts";
 import type {
   IEventPublisher,
   ProviderExecutionPort,
@@ -1094,7 +1096,19 @@ export function createDaemonDispatcher(
     clearUndo(sessionId: string, userMessageId: string): void;
   },
   pushNotifier?: Pick<DaemonPushNotifier, "getSettings" | "setSettings" | "sendTest">,
+  commandReceipts?: Pick<CommandReceiptStore, "run">,
 ): RouteDispatcher {
+  /**
+   * Idempotent turn-affecting routes: with a client `commandId`, a retry
+   * returns the first result instead of running again (command receipts).
+   */
+  const withCommandReceipt = <T>(
+    commandId: string | undefined,
+    sessionId: string,
+    route: string,
+    execute: () => Promise<T>,
+  ): Promise<T> =>
+    commandId && commandReceipts ? commandReceipts.run({ commandId, sessionId, route }, execute) : execute();
   const settingsHandler = new SettingsRouteHandler(createSettingsRouteAdapter(configPresenter));
   const runtime: {
     sessionRepository: DaemonSessionRepositoryPort;
@@ -3159,8 +3173,20 @@ export function createDaemonDispatcher(
 
     if (route === sessionsQueuePendingInputRoute.name) {
       const input = sessionsQueuePendingInputRoute.input.parse(rawInput);
-      const item = await (runtime as any).sessionRepository.queuePendingInput(input.sessionId, input.content);
-      return sessionsQueuePendingInputRoute.output.parse({ item });
+      const repo = (runtime as any).sessionRepository;
+      return withCommandReceipt(input.commandId, input.sessionId, route, async () => {
+        const item = await repo.queuePendingInput(input.sessionId, input.content);
+        // Clients decide "queue" from their own view of the turn, which lags the
+        // daemon (mobile only learns a turn ended after a restore round-trip). If
+        // the turn already settled, its drain ran before this insert and nothing
+        // would ever send the item. The drain no-ops while a turn is running.
+        void repo
+          .resumePendingQueue?.(input.sessionId)
+          ?.catch((error: unknown) =>
+            console.warn(`[pending-inputs] Drain after queue failed for session ${input.sessionId}:`, error),
+          );
+        return sessionsQueuePendingInputRoute.output.parse({ item });
+      });
     }
 
     if (route === sessionsUpdateQueuedInputRoute.name) {
@@ -3247,6 +3273,14 @@ export function createDaemonDispatcher(
 
     if (route === sessionsRetryMessageRoute.name) {
       const input = sessionsRetryMessageRoute.input.parse(rawInput);
+      // prepareRetryMessage rewrites the transcript; refuse before touching it
+      // while a turn is still running.
+      const port = runtime.providerExecutionPort as typeof runtime.providerExecutionPort & {
+        isTurnBusy?(sessionId: string): boolean;
+      };
+      if (port.isTurnBusy?.(input.sessionId) || port.getActiveGeneration?.(input.sessionId)) {
+        throw new SessionBusyError(input.sessionId);
+      }
       const retryInput = await (runtime as any).sessionRepository.prepareRetryMessage(input.sessionId, input.messageId);
       await runtime.providerExecutionPort.sendMessage(input.sessionId, retryInput);
       return sessionsRetryMessageRoute.output.parse({ retried: true });
@@ -3978,18 +4012,42 @@ export function createDaemonDispatcher(
       if (!runtime.providerExecutionPort) {
         throw new Error("Chat requires LLM provider runtime. Use testConnection to verify provider setup.");
       }
-      try {
-        const result = await runtime.providerExecutionPort.sendMessage(input.sessionId, input.content);
-        console.log(`[chat] sendMessage ✓ requestId=${result.requestId} messageId=${result.messageId}`);
-        return chatSendMessageRoute.output.parse({
-          accepted: true,
-          requestId: result.requestId ?? null,
-          messageId: result.messageId ?? null,
-        });
-      } catch (error) {
-        console.error(`[chat] sendMessage ✗`, error);
-        throw error;
-      }
+      const providerExecutionPort = runtime.providerExecutionPort;
+      return withCommandReceipt(input.commandId, input.sessionId, route, async () => {
+        try {
+          // A client's view of the turn lags the daemon (e.g. a queued turn just
+          // started): queue the message for after the running turn instead of
+          // failing it, so it is never dropped.
+          const content = typeof input.content === "string" ? { text: input.content } : input.content;
+          const result = await sendOrQueue(
+            {
+              providerExecutionPort,
+              sessionRepository: (runtime as any).sessionRepository,
+            },
+            input.sessionId,
+            content,
+          );
+          if (result.mode === "queued") {
+            console.log(`[chat] sendMessage ⏸ session busy, queued pendingInput=${result.pendingInputId}`);
+            return chatSendMessageRoute.output.parse({
+              accepted: true,
+              requestId: null,
+              messageId: null,
+              queued: true,
+              pendingInputId: result.pendingInputId,
+            });
+          }
+          console.log(`[chat] sendMessage ✓ requestId=${result.requestId} messageId=${result.messageId}`);
+          return chatSendMessageRoute.output.parse({
+            accepted: true,
+            requestId: result.requestId ?? null,
+            messageId: result.messageId ?? null,
+          });
+        } catch (error) {
+          console.error(`[chat] sendMessage ✗`, error);
+          throw error;
+        }
+      });
     }
 
     if (route === chatStopStreamRoute.name) {

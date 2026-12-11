@@ -319,6 +319,9 @@ export class ArgosClient {
           nextRetryAt: null,
           lastError: null,
           serverVersion: typeof message.serverVersion === "string" ? message.serverVersion : this.info.serverVersion,
+          features: Array.isArray(message.features)
+            ? message.features.filter((feature: unknown): feature is string => typeof feature === "string")
+            : [],
         });
         this.setStatus("online");
         this.startHeartbeat(socket);

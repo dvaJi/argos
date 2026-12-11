@@ -173,6 +173,9 @@ function normalizeInput(input: string | SendMessageInput): SendMessageInput {
   return {
     text: typeof input?.text === "string" ? input.text : "",
     files: Array.isArray(input?.files) ? input.files.filter(Boolean) : [],
+    // Keep provenance on queued inputs: an untrusted trigger event must stay
+    // untrusted when the queue drains it later.
+    ...(input?.provenance && { provenance: input.provenance }),
   };
 }
 

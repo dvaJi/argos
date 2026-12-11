@@ -408,3 +408,12 @@ export function attachmentNote(text: string, photos: number): string {
 ${note}`
     : note;
 }
+
+/**
+ * Whether a daemon session status means a turn is open: working, or waiting on the user.
+ * The daemon sets it as a turn starts (also one it starts from the queue, before any output
+ * streams), so the composer uses it to queue instead of sending to a busy session.
+ */
+export function isRunningStatus(status: unknown): boolean {
+  return status === "generating" || status === "blocked";
+}

@@ -348,6 +348,11 @@ export class ServerManager {
     }
   }
 
+  /** Stops every registered server (daemon shutdown); stdio servers would otherwise outlive the daemon. */
+  async stopAllServers(): Promise<void> {
+    await Promise.allSettled(Array.from(this.clients.keys()).map((name) => this.stopServer(name)));
+  }
+
   isServerRunning(name: string): boolean {
     const client = this.clients.get(name);
     if (!client) {

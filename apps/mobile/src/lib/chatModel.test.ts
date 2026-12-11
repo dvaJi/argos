@@ -3,6 +3,7 @@ import {
   applySnapshot,
   attachmentNote,
   blocksToParts,
+  isRunningStatus,
   mergeHistory,
   parseStoredMessage,
   pendingInteractions,
@@ -272,5 +273,18 @@ describe("photo attachments", () => {
     expect(message.text).toBe("What's this?\n[1 photo]");
     expect(attachmentNote("", 2)).toBe("[2 photos]");
     expect(attachmentNote("hi", 0)).toBe("hi");
+  });
+});
+
+describe("isRunningStatus", () => {
+  test("treats generating and blocked sessions as running", () => {
+    expect(isRunningStatus("generating")).toBe(true);
+    expect(isRunningStatus("blocked")).toBe(true);
+  });
+
+  test("treats settled or unknown statuses as idle", () => {
+    for (const status of ["idle", "done", "error", undefined, null, "working"]) {
+      expect(isRunningStatus(status)).toBe(false);
+    }
   });
 });

@@ -5,7 +5,6 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import type { IEventPublisher, ProviderExecutionPort } from "@argos/backend-core";
-import { sessionsStatusChangedEvent } from "@argos/shared-contracts";
 import type {
   AssistantMessageBlock,
   MessageStartResult,
@@ -14,6 +13,8 @@ import type {
   ToolInteractionResult,
 } from "@argos/shared/types/agent-interface";
 import type { MCPToolCall, MCPToolDefinition, MCPToolResponse } from "@argos/shared/types/core/mcp";
+import { SessionBusyError } from "./sessionBusy";
+import { TurnCoordinator } from "./turnCoordinator";
 import type { LLM_PROVIDER, MODEL_META } from "@argos/shared/presenter";
 import type { BunSessionRepository } from "./bun-session-repository";
 import { usageDateKey } from "./bun-session-repository";
@@ -202,16 +203,15 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   private readonly inflightMcpCalls = new Map<string, Set<AbortController>>();
   private readonly controlWaiters = new Map<string, { resolve: () => void; reject: (error: Error) => void }>();
   private readonly utilityPort: LlmUtilityExecution;
-  /** Invoked after a turn completes successfully (used to drain pending inputs). */
-  private turnSettledHandler: ((sessionId: string) => void | Promise<void>) | null = null;
-  /** Sessions whose next settle must NOT drain the pending queue (user pressed STOP). */
-  private drainSuppressedSessions = new Set<string>();
+  /** Turn lifecycle (busy reservation, status, drain), shared with the ACP port in the daemon. */
+  private readonly turns: TurnCoordinator;
   /** Last partial-snapshot persist per session (see SNAPSHOT_PERSIST_MIN_INTERVAL_MS). */
   private readonly lastSnapshotPersistAt = new Map<string, number>();
   private readonly snapshotPersistTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
+  /** Invoked after a turn completes successfully (used to drain pending inputs). */
   setTurnSettledHandler(handler: (sessionId: string) => void | Promise<void>): void {
-    this.turnSettledHandler = handler;
+    this.turns.setSettledHandler(handler);
   }
 
   constructor(
@@ -226,8 +226,10 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     /** Argos-owned scratch workspace used when a session has no project dir. */
     private readonly agentWorkspaceDir: string,
     private readonly turnSnapshots?: TurnSnapshotService,
+    turnCoordinator?: TurnCoordinator,
   ) {
     this.utilityPort = new LlmUtilityExecution(configPresenter);
+    this.turns = turnCoordinator ?? new TurnCoordinator({ sessionRepository, eventPublisher });
   }
 
   async sendMessage(sessionId: string, content: string | SendMessageInput): Promise<MessageStartResult> {
@@ -240,42 +242,62 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       throw new Error("Message text is required.");
     }
 
-    const requestId = randomUUID();
-    const userMessageId = await this.sessionRepository.addMessage(
-      sessionId,
-      "user",
-      JSON.stringify({ text, files: (typeof content === "string" ? undefined : content.files) ?? [] }),
-    );
-    const messageId = await this.sessionRepository.addMessage(sessionId, "assistant", JSON.stringify([]));
-    const worker = await this.getWorker(sessionId);
-    if (worker.turn) {
-      throw new Error(`Session ${sessionId} already has an active Pi turn.`);
+    // Reject a busy session before writing any rows: otherwise the user and
+    // assistant messages would be left behind as orphans. The coordinator's
+    // reservation is synchronous, so it covers every await until the prompt
+    // is sent.
+    if (this.workers.get(sessionId)?.turn) {
+      throw new SessionBusyError(sessionId);
     }
-    // A fresh user-initiated turn clears any stale cancel suppression so later
-    // settles drain the queue normally again.
-    this.drainSuppressedSessions.delete(sessionId);
+    const handle = this.turns.begin(sessionId);
 
+    const requestId = randomUUID();
+    let worker: PiWorkerHandle;
+    let userMessageId: string;
+    let messageId: string;
     let activeTurn!: ActiveTurn;
-    const completed = new Promise<void>((resolve, reject) => {
-      activeTurn = {
-        commandId: requestId,
-        requestId,
-        messageId,
-        userMessageId,
-        blocks: [],
-        resolve,
-        reject,
-        startedAt: Date.now(),
-        prompt: text,
-      };
-      worker.turn = activeTurn;
-    });
-    if (this.turnSnapshots && userMessageId) {
-      await this.turnSnapshots
-        .beginTurn({ sessionId, userMessageId, workspace: worker.cwd, userText: text })
-        .catch((error) => console.warn(`[undo:${sessionId.slice(0, 8)}] snapshot start failed`, error));
+    let completed: Promise<void>;
+    try {
+      worker = await this.getWorker(sessionId);
+      if (worker.turn) {
+        throw new SessionBusyError(sessionId);
+      }
+      userMessageId = await this.sessionRepository.addMessage(
+        sessionId,
+        "user",
+        JSON.stringify({ text, files: (typeof content === "string" ? undefined : content.files) ?? [] }),
+      );
+      messageId = await this.sessionRepository.addMessage(sessionId, "assistant", JSON.stringify([]));
+
+      completed = new Promise<void>((resolve, reject) => {
+        activeTurn = {
+          commandId: requestId,
+          requestId,
+          messageId,
+          userMessageId,
+          blocks: [],
+          resolve,
+          reject,
+          startedAt: Date.now(),
+          prompt: text,
+        };
+        worker.turn = activeTurn;
+      });
+      if (this.turnSnapshots && userMessageId) {
+        await this.turnSnapshots
+          .beginTurn({ sessionId, userMessageId, workspace: worker.cwd, userText: text })
+          .catch((error) => console.warn(`[undo:${sessionId.slice(0, 8)}] snapshot start failed`, error));
+      }
+      await this.turns.markRunning(handle);
+    } catch (error) {
+      // Failed before the prompt was sent: free the reservation and the worker.
+      this.turns.abandon(handle);
+      const stuck = this.workers.get(sessionId);
+      if (stuck?.turn && stuck.turn === activeTurn) {
+        stuck.turn = undefined;
+      }
+      throw error;
     }
-    await this.markGenerating(sessionId);
     // The plan-mode note lives in the system prompt; once the user leaves plan
     // mode the model must also be told so, or it keeps planning (from Pine).
     const leftPlanMode = this.planModeTold.get(sessionId) === true && !worker.planMode;
@@ -291,14 +313,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     void (async () => {
       try {
         await completed;
-        await this.markDone(sessionId);
-        // Drain the pending-input lane (steer first, then queue) — the next
-        // drained turn re-triggers this hook when it settles. A user cancel
-        // suppresses the drain once: STOP must not auto-send queued work.
-        if (this.drainSuppressedSessions.delete(sessionId)) {
-          return;
-        }
-        await this.turnSettledHandler?.(sessionId);
+        // Writes done/idle, then drains the pending-input lane (steer first,
+        // then queue) unless STOP suppressed it for this turn.
+        await this.turns.settle(handle, { ok: true });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         const errorDetails = describeErrorDetails(error);
@@ -327,45 +344,21 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
           failedAt: Date.now(),
           error: message,
         });
-        await this.markError(sessionId).catch((error: unknown) => console.error("[background]", error));
+        await this.turns
+          .settle(handle, { ok: false, reason: "generation-failed" })
+          .catch((error: unknown) => console.error("[background]", error));
+      } finally {
+        // Backstop: never leave the session reserved if a path skipped settle.
+        await this.turns.release(handle);
       }
     })();
 
     return { requestId, messageId, userMessageId };
   }
 
-  private async markGenerating(sessionId: string): Promise<void> {
-    await this.sessionRepository.setSessionStatus(sessionId, "generating");
-    this.eventPublisher.publish(sessionsStatusChangedEvent.name, {
-      sessionId,
-      status: "generating",
-      reason: "generation-started",
-      version: 1,
-    });
-  }
-
-  private async markDone(sessionId: string): Promise<void> {
-    // `done` marks "finished but unseen" results; if the user is already
-    // viewing this session, stay idle instead.
-    const isActive = await this.sessionRepository.isActiveSession?.(sessionId);
-    const completionStatus = isActive ? "idle" : "done";
-    await this.sessionRepository.setSessionStatus(sessionId, completionStatus);
-    this.eventPublisher.publish(sessionsStatusChangedEvent.name, {
-      sessionId,
-      status: completionStatus,
-      reason: "generation-completed",
-      version: 1,
-    });
-  }
-
+  /** A mid-turn failure that should show in the session state (the turn keeps running). */
   private async markError(sessionId: string): Promise<void> {
-    await this.sessionRepository.setSessionStatus(sessionId, "error");
-    this.eventPublisher.publish(sessionsStatusChangedEvent.name, {
-      sessionId,
-      status: "error",
-      reason: "generation-failed",
-      version: 1,
-    });
+    await this.turns.reportStatus(sessionId, "error", "generation-failed");
   }
 
   getActiveGeneration(sessionId: string): { eventId: string; runId: string } | null {
@@ -411,8 +404,8 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       return;
     }
     // STOP must not auto-send queued work: suppress the pending-input drain
-    // that the settle hook would otherwise fire for this session.
-    this.drainSuppressedSessions.add(sessionId);
+    // that this turn's settle would otherwise fire.
+    this.turns.suppressDrain(sessionId);
     this.clearInteractionsForWorker(sessionId, worker, "Stopped before this request was answered.");
     this.send(worker.process, { type: "abort", id: worker.turn.commandId });
   }

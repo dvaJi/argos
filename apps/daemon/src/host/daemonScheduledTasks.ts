@@ -1,7 +1,8 @@
 import type { IEventPublisher, ProviderExecutionPort, SessionRepository } from "@argos/backend-core";
 import { ScheduledTasksService } from "@argos/backend-core";
 import type { ScheduledTasksUpsertInput } from "@argos/backend-core";
-import type { CreateSessionInput } from "@argos/shared/types/agent-interface";
+import type { CreateSessionInput, SendMessageInput } from "@argos/shared/types/agent-interface";
+import { sendOrQueue } from "./sessionBusy";
 import type { DaemonConfigPresenter } from "./daemonConfigPresenter";
 
 type ScheduledTaskSessionCreator = {
@@ -52,8 +53,11 @@ export class DaemonScheduledTasks {
   constructor(deps: {
     configPresenter: DaemonConfigPresenter;
     eventPublisher: IEventPublisher;
-    sessionRepository: SessionRepository;
-    providerExecutionPort: Pick<ProviderExecutionPort, "sendMessage">;
+    sessionRepository: SessionRepository & {
+      queuePendingInput?(sessionId: string, input: SendMessageInput): Promise<unknown>;
+      resumePendingQueue?(sessionId: string): Promise<void>;
+    };
+    providerExecutionPort: Pick<ProviderExecutionPort, "sendMessage" | "getActiveGeneration">;
   }) {
     const sessionCreator: ScheduledTaskSessionCreator = {
       async createSessionForTask(input) {
@@ -75,7 +79,8 @@ export class DaemonScheduledTasks {
         return { sessionId: session.id };
       },
       async sendToExistingSession(input) {
-        await deps.providerExecutionPort.sendMessage(input.sessionId, {
+        // A run still in progress must not swallow the scheduled message.
+        await sendOrQueue(deps, input.sessionId, {
           text: input.message,
           provenance: { trust: "owner", runKind: "schedule" },
         });

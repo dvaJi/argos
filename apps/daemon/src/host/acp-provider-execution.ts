@@ -33,12 +33,14 @@ import type { ToolchainService } from "./toolchains/service";
 import { DaemonAcpAuthRuntime } from "./acpAuthRuntime";
 import { resolvePtyTerminalCtor } from "../terminal/daemonTerminalRuntime";
 import { isAuthRequiredError } from "@argos/acp-runtime/protocol/acpCapabilities";
-import { sessionsStatusChangedEvent } from "@argos/shared-contracts";
 import { methods as acpMethods, PROTOCOL_VERSION } from "@agentclientprotocol/sdk/unstable";
 import type { AcpConfigState, AcpAgentDiagnostics, AcpDebugRequest, AcpDebugRunResult } from "@argos/shared/presenter";
 import { summarizeFileChangesFromBlocks } from "./acpFileChanges";
 import { describeErrorDetails, withErrorBlock } from "../diagnostics/errorDetails";
 import type { TurnSnapshotService } from "./turnSnapshotService";
+import { SessionBusyError } from "./sessionBusy";
+import { TurnCoordinator } from "./turnCoordinator";
+import type { TurnHandle } from "./turnCoordinator";
 
 const ACP_PROVIDER_ID = "acp";
 
@@ -75,9 +77,27 @@ type PendingAcpElicitation = {
  * daemon restarts). Agent runtimes (`npx`/`uvx`/`node`) resolve through the
  * managed toolchain service, falling through to `$PATH` when unconfigured.
  */
+/** Partial-output persistence cadence while a turn streams (matches the Pi port). */
+const SNAPSHOT_PERSIST_MIN_INTERVAL_MS = 1000;
+
+interface AcpTurnState {
+  sessionId: string;
+  requestId: string;
+  messageId: string;
+  /** The turn's user message, for closing its undo snapshot. */
+  userMessageId: string | null;
+  /** Display name used in user-facing prompts ("Claude Code requests permission…"). */
+  agentName: string;
+  blocks: Array<Record<string, unknown>>;
+  lastPersistAt: number;
+  persistTimer: ReturnType<typeof setTimeout> | null;
+}
+
 export class AcpProviderExecutionPort implements ProviderExecutionPort {
   private runtimePromise: Promise<AcpRuntime> | null = null;
   private authRuntimePromise: Promise<DaemonAcpAuthRuntime> | null = null;
+  /** Streaming state of each running turn, keyed by assistant message id. */
+  private readonly turnStates = new Map<string, AcpTurnState>();
   private activeTurns = new Map<
     string,
     {
@@ -98,14 +118,12 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
    */
   private readonly turnAnchors = new Map<string, Map<string, string>>();
   private readonly contentMapper = new AcpContentMapper();
-  private readonly turnUserMessageIds = new Map<string, string>();
-  /** Invoked after a turn completes successfully (used to drain pending inputs). */
-  private turnSettledHandler: ((sessionId: string) => void | Promise<void>) | null = null;
-  /** Sessions whose next settle must NOT drain the pending queue (user pressed STOP). */
-  private drainSuppressedSessions = new Set<string>();
+  /** Turn lifecycle (busy reservation, status, drain), shared with the Pi port in the daemon. */
+  private readonly turns: TurnCoordinator;
 
+  /** Invoked after a turn completes successfully (used to drain pending inputs). */
   setTurnSettledHandler(handler: (sessionId: string) => void | Promise<void>): void {
-    this.turnSettledHandler = handler;
+    this.turns.setSettledHandler(handler);
   }
 
   constructor(
@@ -130,7 +148,10 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       };
     },
     private readonly turnSnapshots?: TurnSnapshotService,
-  ) {}
+    turnCoordinator?: TurnCoordinator,
+  ) {
+    this.turns = turnCoordinator ?? new TurnCoordinator({ sessionRepository, eventPublisher });
+  }
 
   private async getRuntime(): Promise<AcpRuntime> {
     if (!this.runtimePromise) {
@@ -275,10 +296,27 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     if (!session) {
       throw new Error(`Session not found: ${sessionId}`);
     }
-    // A fresh user-initiated turn clears any stale cancel suppression so later
-    // settles drain the queue normally again.
-    this.drainSuppressedSessions.delete(sessionId);
+    // Single-flight: reject before writing any rows. The coordinator's
+    // reservation is synchronous, so it also covers the awaits in startTurn.
+    if (this.activeTurns.has(sessionId)) {
+      throw new SessionBusyError(sessionId);
+    }
+    const handle = this.turns.begin(sessionId);
+    try {
+      return await this.startTurn(sessionId, session, content, handle);
+    } catch (error) {
+      // Failed before the turn ran: drop the reservation (no-op once running).
+      this.turns.abandon(handle);
+      throw error;
+    }
+  }
 
+  private async startTurn(
+    sessionId: string,
+    session: NonNullable<Awaited<ReturnType<BunSessionRepository["get"]>>>,
+    content: string | SendMessageInput,
+    handle: TurnHandle,
+  ): Promise<MessageStartResult> {
     const agentId = session.modelId || "";
     const agents = (await this.configPresenter.getAcpAgents()) as Array<{ id: string; name: string }>;
     const agent = agents.find((entry) => entry.id === agentId);
@@ -308,7 +346,6 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     );
 
     const assistantMessageId = await this.sessionRepository.addMessage(sessionId, "assistant", JSON.stringify([]));
-    this.turnUserMessageIds.set(sessionId, userMessageId);
 
     if (session.isDraft) {
       const title = text.slice(0, 80) || "New Chat";
@@ -339,13 +376,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
 
     // Persist + publish "generating" BEFORE launching the turn so a fast turn
     // cannot finish first and have its final "idle" overwritten by this write.
-    await this.sessionRepository.setSessionStatus?.(sessionId, "generating");
-    this.eventPublisher.publish(sessionsStatusChangedEvent.name, {
-      sessionId,
-      status: "generating",
-      reason: "generation-started",
-      version: 1,
-    });
+    await this.turns.markRunning(handle);
 
     void this.runTurn(
       runtime,
@@ -357,24 +388,35 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       assistantMessageId,
       workdir,
       session.projectDir ?? null,
-    ).finally(() => {
-      const current = this.activeTurns.get(sessionId);
-      if (current && current.runId === requestId) {
-        this.activeTurns.delete(sessionId);
-        this.turnUserMessageIds.delete(sessionId);
-      }
+      { handle, userMessageId },
+    ).finally(async () => {
+      this.clearActiveTurn(sessionId, requestId);
+      // Backstop: an exit path that skipped settle must not leave the session busy.
+      await this.turns.release(handle);
       doneResolve();
     });
 
-    await this.sessionRepository.setSessionStatus?.(sessionId, "generating");
-    this.eventPublisher.publish(sessionsStatusChangedEvent.name, {
-      sessionId,
-      status: "generating",
-      reason: "generation-started",
-      version: 1,
-    });
-
     return { requestId, messageId: assistantMessageId };
+  }
+
+  /** Unregisters a turn unless a newer one (steer) already replaced it. */
+  private clearActiveTurn(sessionId: string, requestId: string): void {
+    const current = this.activeTurns.get(sessionId);
+    if (current && current.runId === requestId) {
+      this.activeTurns.delete(sessionId);
+    }
+  }
+
+  /** Kills ACP agent processes on daemon shutdown; no-op when the runtime never started. */
+  async dispose(): Promise<void> {
+    for (const turnState of this.turnStates.values()) {
+      this.releaseTurnState(turnState);
+    }
+    if (!this.runtimePromise) {
+      return;
+    }
+    const runtime = await this.runtimePromise.catch(() => null);
+    await runtime?.processManager.shutdown();
   }
 
   getActiveGeneration(sessionId: string): { eventId: string; runId: string } | null {
@@ -632,8 +674,23 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     assistantMessageId: string,
     workdir?: string,
     projectDir?: string | null,
+    turn?: { handle: TurnHandle; userMessageId: string | null },
   ): Promise<void> {
-    const blocks: Array<Record<string, unknown>> = [];
+    // Direct callers (tests) run without a reservation: adopt or create one so
+    // the turn still settles and drains through the coordinator.
+    const handle = turn?.handle ?? this.turns.current(sessionId) ?? this.turns.begin(sessionId);
+    const turnState: AcpTurnState = {
+      sessionId,
+      requestId,
+      messageId: assistantMessageId,
+      userMessageId: turn?.userMessageId ?? null,
+      agentName: agent.name || agent.id,
+      blocks: [],
+      lastPersistAt: 0,
+      persistTimer: null,
+    };
+    this.turnStates.set(assistantMessageId, turnState);
+    const blocks = turnState.blocks;
     let planRevision = 0;
     let reasoningStartTime: number | undefined;
     let lastUsage: {
@@ -726,16 +783,12 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
           reasoningStartTime = undefined;
         }
 
-        this.eventPublisher.publish("chat.stream.updated", {
-          kind: "snapshot",
-          requestId,
-          sessionId,
-          messageId: assistantMessageId,
-          updatedAt: now,
-          blocks,
-        });
+        this.publishTurnSnapshot(turnState);
       }
 
+      // Stop partial persistence before the final write so a trailing flush
+      // can never overwrite the finalized content.
+      this.releaseTurnState(turnState);
       const replyBlocks = blocks.map((b) => (b.type === "content" ? { ...b, status: "success" } : b));
       const fileChanges = summarizeFileChangesFromBlocks(replyBlocks as Array<Record<string, unknown>>, workdir);
       if (fileChanges.files.length > 0) {
@@ -754,10 +807,11 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
           lastReasoning.reasoning_time = { start: reasoningStartTime, end: Date.now() };
         }
       }
-      const turnUserMessageId = this.turnUserMessageIds.get(sessionId);
-      if (this.turnSnapshots && turnUserMessageId) {
+      // Per-turn id: after a steer detach, a late settle must close its own
+      // undo snapshot, not the steer turn's.
+      if (this.turnSnapshots && turnState.userMessageId) {
         await this.turnSnapshots
-          .endTurn({ sessionId, userMessageId: turnUserMessageId })
+          .endTurn({ sessionId, userMessageId: turnState.userMessageId })
           .catch((error) => console.warn(`[undo:${sessionId.slice(0, 8)}] snapshot end failed`, error));
       }
       await this.sessionRepository.finalizeAssistantMessage(
@@ -806,35 +860,23 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
         messageId: assistantMessageId,
         completedAt: Date.now(),
       });
-      // `done` marks "finished but unseen" results; it transitions to `idle`
-      // when the user opens the session (see markSessionViewed on activate).
-      // If the user is already viewing this session, stay idle instead.
-      const isActive = await this.sessionRepository.isActiveSession?.(sessionId);
-      const completionStatus = isActive ? "idle" : "done";
-      await this.sessionRepository.setSessionStatus?.(sessionId, completionStatus);
-      this.eventPublisher.publish(sessionsStatusChangedEvent.name, {
-        sessionId,
-        status: completionStatus,
-        reason: "generation-completed",
-        version: 1,
-      });
-      // Drain the pending-input lane (steer first, then queue) — the next
-      // drained turn re-triggers this hook when it settles. A user cancel
-      // suppresses the drain once: STOP must not auto-send queued work.
-      if (this.drainSuppressedSessions.delete(sessionId)) {
-        return;
-      }
-      await this.turnSettledHandler?.(sessionId);
+      // Unregister the turn before settling: settle drains the pending queue,
+      // and the drain's sendMessage would otherwise hit the single-flight
+      // guard. Settle writes done/idle and skips the drain after STOP/steer;
+      // it is a no-op for a turn that a steer already detached.
+      this.clearActiveTurn(sessionId, requestId);
+      await this.turns.settle(handle, { ok: true });
     } catch (error) {
+      this.releaseTurnState(turnState);
       const errorMsg = error instanceof Error ? error.message : String(error);
       if (isAuthRequiredError(error)) {
         // Surface an actionable auth state instead of a raw JSON-RPC string.
         const agentId = agent?.id ?? "";
-        const handle = runtime.processManager.listProcesses().find((candidate) => candidate.agentId === agentId);
+        const processHandle = runtime.processManager.listProcesses().find((candidate) => candidate.agentId === agentId);
         this.eventPublisher.publish("acp.auth.required", {
           sessionId,
           agentId,
-          workdir: handle?.workdir ?? null,
+          workdir: processHandle?.workdir ?? null,
           message: errorMsg,
         });
         const friendly = `This agent requires sign-in. Open "Sign in" to authenticate (${agent?.name ?? agentId}).`;
@@ -850,13 +892,8 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
           failedAt: Date.now(),
           error: friendly,
         });
-        await this.sessionRepository.setSessionStatus?.(sessionId, "error");
-        this.eventPublisher.publish(sessionsStatusChangedEvent.name, {
-          sessionId,
-          status: "error",
-          reason: "auth-required",
-          version: 1,
-        });
+        this.clearActiveTurn(sessionId, requestId);
+        await this.turns.settle(handle, { ok: false, reason: "auth-required" });
         return;
       }
       const errorDetails = describeErrorDetails(error);
@@ -877,13 +914,12 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
         failedAt: Date.now(),
         error: errorMsg,
       });
-      await this.sessionRepository.setSessionStatus?.(sessionId, "error");
-      this.eventPublisher.publish(sessionsStatusChangedEvent.name, {
-        sessionId,
-        status: "error",
-        reason: "generation-failed",
-        version: 1,
-      });
+      this.clearActiveTurn(sessionId, requestId);
+      await this.turns.settle(handle, { ok: false, reason: "generation-failed" });
+    } finally {
+      // Backstop: if persisting the result threw before settle ran, the turn
+      // must still be released or the session would stay busy forever.
+      await this.turns.release(handle);
     }
   }
 
@@ -913,28 +949,36 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     const toolCallId = params.toolCall.toolCallId;
     const toolName = params.toolCall.title?.trim() || toolCallId;
     const toolArgs = params.toolCall.rawInput ? JSON.stringify(params.toolCall.rawInput) : "";
-    const now = Date.now();
-    this.eventPublisher.publish("chat.stream.updated", {
-      kind: "snapshot",
-      requestId,
-      sessionId,
-      messageId,
-      updatedAt: now,
-      blocks: [
-        {
-          type: "action",
-          action_type: "tool_call_permission",
-          content: `OpenCode requests permission to run ${toolName}.`,
-          status: "pending",
-          timestamp: now,
-          tool_call: { id: toolCallId, name: toolName, params: toolArgs },
-          extra: { needsUserAction: true, permissionRequestId: toolCallId, providerId: ACP_PROVIDER_ID },
-        },
-      ],
+    const turnState = this.turnStates.get(messageId);
+    const agentName = turnState?.agentName ?? "The agent";
+    const block = this.addActionBlock(sessionId, requestId, messageId, {
+      id: toolCallId,
+      type: "action",
+      action_type: "tool_call_permission",
+      content: `${agentName} requests permission to run ${toolName}.`,
+      status: "pending",
+      timestamp: Date.now(),
+      tool_call: { id: toolCallId, name: toolName, params: toolArgs },
+      extra: { needsUserAction: true, permissionRequestId: toolCallId, providerId: ACP_PROVIDER_ID },
     });
 
     return await new Promise<schema.RequestPermissionResponse>((resolve) => {
-      this.pendingPermissions.set(toolCallId, { sessionId, toolCallId, options: params.options, resolve });
+      this.pendingPermissions.set(toolCallId, {
+        sessionId,
+        toolCallId,
+        options: params.options,
+        resolve: (response) => {
+          const granted =
+            response.outcome.outcome === "selected" &&
+            params.options.some(
+              (option) =>
+                option.optionId === (response.outcome as { optionId?: string }).optionId &&
+                option.kind.startsWith("allow"),
+            );
+          this.settleActionBlock(messageId, block, granted ? "granted" : "denied");
+          resolve(response);
+        },
+      });
     });
   }
 
@@ -961,40 +1005,37 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     }
     const toolCallId = (params as { toolCallId?: string | null }).toolCallId ?? null;
     const elicitationRequestId = crypto.randomUUID();
-    const now = Date.now();
-    this.eventPublisher.publish("chat.stream.updated", {
-      kind: "snapshot",
-      requestId,
-      sessionId,
-      messageId,
-      updatedAt: now,
-      blocks: [
-        {
-          type: "action",
-          action_type: "elicitation_request",
-          content: params.message,
-          status: "pending",
-          timestamp: now,
-          extra: {
-            needsUserAction: true,
-            elicitationRequestId,
-            providerId: ACP_PROVIDER_ID,
-            elicitationPayload: JSON.stringify({
-              mode: "form",
-              message: params.message,
-              title: requestedSchema.title ?? null,
-              description: requestedSchema.description ?? null,
-              properties: requestedSchema.properties ?? {},
-              required: requestedSchema.required ?? [],
-              toolCallId,
-            }),
-          },
-        },
-      ],
+    const block = this.addActionBlock(sessionId, requestId, messageId, {
+      id: elicitationRequestId,
+      type: "action",
+      action_type: "elicitation_request",
+      content: params.message,
+      status: "pending",
+      timestamp: Date.now(),
+      extra: {
+        needsUserAction: true,
+        elicitationRequestId,
+        providerId: ACP_PROVIDER_ID,
+        elicitationPayload: JSON.stringify({
+          mode: "form",
+          message: params.message,
+          title: requestedSchema.title ?? null,
+          description: requestedSchema.description ?? null,
+          properties: requestedSchema.properties ?? {},
+          required: requestedSchema.required ?? [],
+          toolCallId,
+        }),
+      },
     });
 
     return await new Promise<schema.CreateElicitationResponse>((resolve) => {
-      this.pendingElicitations.set(elicitationRequestId, { sessionId, resolve });
+      this.pendingElicitations.set(elicitationRequestId, {
+        sessionId,
+        resolve: (response) => {
+          this.settleActionBlock(messageId, block, response.action === "accept" ? "success" : "denied");
+          resolve(response);
+        },
+      });
     });
   }
 
@@ -1015,42 +1056,143 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     const rawAgentElicitationId = (params as { elicitationId?: unknown }).elicitationId;
     const agentElicitationId = typeof rawAgentElicitationId === "string" ? rawAgentElicitationId : null;
     const toolCallId = (params as { toolCallId?: string | null }).toolCallId ?? null;
-    this.eventPublisher.publish("chat.stream.updated", {
-      kind: "snapshot",
-      requestId,
-      sessionId,
-      messageId,
-      updatedAt: now,
-      blocks: [
-        {
-          type: "action",
-          action_type: "elicitation_request",
-          content: params.message,
-          status: "pending",
-          timestamp: now,
-          extra: {
-            needsUserAction: true,
-            elicitationRequestId,
-            providerId: ACP_PROVIDER_ID,
-            elicitationPayload: JSON.stringify({
-              mode: "url",
-              message: params.message,
-              url,
-              elicitationId: agentElicitationId,
-              toolCallId,
-            }),
-          },
-        },
-      ],
+    const block = this.addActionBlock(sessionId, requestId, messageId, {
+      id: elicitationRequestId,
+      type: "action",
+      action_type: "elicitation_request",
+      content: params.message,
+      status: "pending",
+      timestamp: now,
+      extra: {
+        needsUserAction: true,
+        elicitationRequestId,
+        providerId: ACP_PROVIDER_ID,
+        elicitationPayload: JSON.stringify({
+          mode: "url",
+          message: params.message,
+          url,
+          elicitationId: agentElicitationId,
+          toolCallId,
+        }),
+      },
     });
 
     return await new Promise<schema.CreateElicitationResponse>((resolve) => {
       this.pendingElicitations.set(elicitationRequestId, {
         sessionId,
         agentElicitationId,
-        resolve,
+        resolve: (response) => {
+          this.settleActionBlock(messageId, block, response.action === "accept" ? "success" : "denied");
+          resolve(response);
+        },
       });
     });
+  }
+
+  /**
+   * Appends a user-action block to the running turn and publishes the merged
+   * snapshot. Clients replace a message's blocks with each snapshot, so
+   * publishing the action block alone would wipe the streamed content.
+   */
+  private addActionBlock(
+    sessionId: string,
+    requestId: string,
+    messageId: string,
+    block: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const turnState = this.turnStates.get(messageId);
+    if (turnState) {
+      turnState.blocks.push(block);
+      this.publishTurnSnapshot(turnState, { persistNow: true });
+      return block;
+    }
+    // No live turn state (should not happen): fall back to a standalone snapshot.
+    this.eventPublisher.publish("chat.stream.updated", {
+      kind: "snapshot",
+      requestId,
+      sessionId,
+      messageId,
+      updatedAt: Date.now(),
+      blocks: [block],
+    });
+    return block;
+  }
+
+  /** Marks a user-action block as answered so later snapshots stop prompting. */
+  private settleActionBlock(
+    messageId: string,
+    block: Record<string, unknown>,
+    status: "granted" | "denied" | "success",
+  ): void {
+    block.status = status;
+    const extra = block.extra as Record<string, unknown> | undefined;
+    if (extra) {
+      extra.needsUserAction = false;
+    }
+    const turnState = this.turnStates.get(messageId);
+    if (turnState?.blocks.includes(block)) {
+      this.publishTurnSnapshot(turnState, { persistNow: true });
+    }
+  }
+
+  /**
+   * Publishes the turn's blocks and persists them at most once per second
+   * (leading edge + one trailing flush), so a crash keeps partial output.
+   * Mirrors the Pi port's persistSnapshotBlocksThrottled.
+   */
+  private publishTurnSnapshot(turnState: AcpTurnState, options?: { persistNow?: boolean }): void {
+    const now = Date.now();
+    this.eventPublisher.publish("chat.stream.updated", {
+      kind: "snapshot",
+      requestId: turnState.requestId,
+      sessionId: turnState.sessionId,
+      messageId: turnState.messageId,
+      updatedAt: now,
+      blocks: turnState.blocks,
+    });
+    if (options?.persistNow || now - turnState.lastPersistAt >= SNAPSHOT_PERSIST_MIN_INTERVAL_MS) {
+      this.persistTurnBlocks(turnState);
+      return;
+    }
+    if (turnState.persistTimer) {
+      return;
+    }
+    turnState.persistTimer = setTimeout(
+      () => {
+        turnState.persistTimer = null;
+        // Skip once the turn settled: the final write already happened.
+        if (this.turnStates.get(turnState.messageId) === turnState) {
+          this.persistTurnBlocks(turnState);
+        }
+      },
+      SNAPSHOT_PERSIST_MIN_INTERVAL_MS - (now - turnState.lastPersistAt),
+    );
+  }
+
+  private persistTurnBlocks(turnState: AcpTurnState): void {
+    if (turnState.persistTimer) {
+      clearTimeout(turnState.persistTimer);
+      turnState.persistTimer = null;
+    }
+    turnState.lastPersistAt = Date.now();
+    // Best-effort: a failed partial write must never break the live stream.
+    try {
+      void this.sessionRepository
+        .updateAssistantContent?.(turnState.messageId, turnState.blocks)
+        ?.catch((error: unknown) => console.error("[acp] partial persist failed", error));
+    } catch (error) {
+      console.error("[acp] partial persist failed", error);
+    }
+  }
+
+  private releaseTurnState(turnState: AcpTurnState): void {
+    if (turnState.persistTimer) {
+      clearTimeout(turnState.persistTimer);
+      turnState.persistTimer = null;
+    }
+    if (this.turnStates.get(turnState.messageId) === turnState) {
+      this.turnStates.delete(turnState.messageId);
+    }
   }
 
   /** Resolve a pending URL-mode elicitation as accepted (agent reported completion). */
@@ -1080,7 +1222,22 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
   }
 
   async steerActiveTurn(sessionId: string, content: string | SendMessageInput): Promise<void> {
+    const interrupted = this.activeTurns.get(sessionId);
+    const interruptedTurn = this.turns.current(sessionId);
+    // The interrupted turn's settle must not drain the queue: the steer input
+    // is the next turn, and a drained item would take its slot.
+    this.turns.suppressDrain(sessionId);
     await this.interruptActiveTurn(sessionId);
+    // The aborted turn had 4s to settle. If it still hasn't, detach it so the
+    // steer turn can start. Its late settle is then ignored by the
+    // coordinator (no status write, no drain) and its local cleanup is
+    // runId-guarded.
+    if (interrupted && this.activeTurns.get(sessionId) === interrupted) {
+      this.activeTurns.delete(sessionId);
+    }
+    if (interruptedTurn && this.turns.isCurrent(interruptedTurn)) {
+      this.turns.detach(interruptedTurn);
+    }
     await this.sendMessage(sessionId, content);
   }
 
@@ -1610,8 +1767,8 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       active.controller.abort();
     }
     // STOP must not auto-send queued work: suppress the pending-input drain
-    // that the settle hook would otherwise fire for this session.
-    this.drainSuppressedSessions.add(sessionId);
+    // that this turn's settle would otherwise fire.
+    this.turns.suppressDrain(sessionId);
     for (const [toolCallId, pending] of this.pendingPermissions) {
       if (pending.sessionId !== sessionId) {
         continue;

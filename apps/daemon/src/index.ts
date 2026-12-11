@@ -61,10 +61,17 @@ import { loadOrCreateEnvironmentId } from "./host/environment-identity";
 import type { ProviderExecutionPort } from "@argos/backend-core";
 import type { InMemoryMcpServerFactory } from "@argos/acp-runtime";
 import { parseArgs, mergeOptions, ensureDirectories, setupGracefulShutdown, resolveWebRoot } from "./lifecycle";
+import { sendOrQueue } from "./host/sessionBusy";
+import { TurnCoordinator } from "./host/turnCoordinator";
+import { CommandReceiptStore } from "./host/commandReceipts";
+import { createProviderDriverRegistry, createTurnRouter } from "./host/providerDrivers";
 
 type McpInMemoryServerLookup = InMemoryMcpServerFactory;
 
-type DaemonProviderExecutionPort = Required<
+type DaemonProviderExecutionPort = {
+  /** True while a turn is reserved, including while it is still starting. */
+  isTurnBusy(sessionId: string): boolean;
+} & Required<
   Pick<
     ProviderExecutionPort,
     | "sendMessage"
@@ -506,6 +513,10 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   const manualRuntime = new DaemonManualRuntime();
   const turnSnapshots = new TurnSnapshotService({ db, dataDir: paths.getDataDir() });
 
+  // One turn lifecycle for both providers: busy reservation, status writes,
+  // drain-on-settle and the per-session lock (docs/architecture/turn-coordinator).
+  const turnCoordinator = new TurnCoordinator({ sessionRepository, eventPublisher });
+
   const piProviderExecutionPort = new PiProviderExecutionPort(
     configPresenter,
     sessionRepository,
@@ -574,6 +585,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     },
     agentWorkspaceDir,
     turnSnapshots,
+    turnCoordinator,
   );
   // Bound once the MCP ports exist (below); the ACP runtime is created lazily on first use.
   const acpProviderExecutionPort = new AcpProviderExecutionPort(
@@ -588,10 +600,29 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       getInMemoryServer: (name, args, env, shared) => getInMemoryMcpServer?.(name, args, env, shared) ?? null,
     },
     turnSnapshots,
+    turnCoordinator,
   );
 
-  // Route execution by session provider: ACP-backed sessions go to the ACP port,
-  // everything else to the HTTP/LLM port.
+  // Turn drivers by provider: ACP-backed sessions run on the ACP port,
+  // everything else on Pi. Capabilities replace provider-id checks.
+  const drivers = createProviderDriverRegistry<
+    Required<
+      Pick<ProviderExecutionPort, "sendMessage" | "steerActiveTurn" | "respondToolInteraction" | "cancelGeneration">
+    >,
+    "acp" | "pi"
+  >({
+    getSession: (sessionId) => sessionRepository.get(sessionId),
+    drivers: {
+      acp: { port: acpProviderExecutionPort, capabilities: { compact: false } },
+      pi: { port: piProviderExecutionPort, capabilities: { compact: true } },
+    },
+    fallback: "pi",
+  });
+  // Turn-affecting calls for one session run one at a time, so e.g. STOP
+  // during a starting send cancels that turn instead of finding none. The
+  // settled handler (queue drain) stays fire-and-forget, so a drained send
+  // waiting for this lock can never deadlock a settling turn.
+  const turnRouter = createTurnRouter({ driverFor: drivers.driverFor, coordinator: turnCoordinator });
   const providerExecutionPort: DaemonProviderExecutionPort = {
     getActiveGeneration(sessionId) {
       return (
@@ -599,33 +630,14 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
         piProviderExecutionPort.getActiveGeneration(sessionId)
       );
     },
-    async sendMessage(sessionId, content) {
-      const session = await sessionRepository.get(sessionId);
-      return (session as any)?.providerId === "acp"
-        ? acpProviderExecutionPort.sendMessage(sessionId, content)
-        : piProviderExecutionPort.sendMessage(sessionId, content);
-    },
-    async steerActiveTurn(sessionId, content) {
-      const session = await sessionRepository.get(sessionId);
-      return (session as any)?.providerId === "acp"
-        ? acpProviderExecutionPort.steerActiveTurn(sessionId, content)
-        : piProviderExecutionPort.steerActiveTurn(sessionId, content);
-    },
-    async respondToolInteraction(sessionId, messageId, toolCallId, response) {
-      const session = await sessionRepository.get(sessionId);
-      return (session as any)?.providerId === "acp"
-        ? acpProviderExecutionPort.respondToolInteraction(sessionId, messageId, toolCallId, response)
-        : piProviderExecutionPort.respondToolInteraction(sessionId, messageId, toolCallId, response);
-    },
-    async cancelGeneration(sessionId) {
-      const session = await sessionRepository.get(sessionId);
-      return (session as any)?.providerId === "acp"
-        ? acpProviderExecutionPort.cancelGeneration(sessionId)
-        : piProviderExecutionPort.cancelGeneration(sessionId);
-    },
+    sendMessage: turnRouter.sendMessage,
+    steerActiveTurn: turnRouter.steerActiveTurn,
+    respondToolInteraction: turnRouter.respondToolInteraction,
+    cancelGeneration: turnRouter.cancelGeneration,
+    isTurnBusy: turnRouter.isTurnBusy,
     async compactSession(sessionId, instructions) {
-      const session = await sessionRepository.get(sessionId);
-      if ((session as any)?.providerId === "acp") {
+      const driver = await drivers.driverFor(sessionId);
+      if (!driver.capabilities.compact) {
         return;
       }
       return piProviderExecutionPort.compactSession(sessionId, instructions);
@@ -708,7 +720,12 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   };
 
   orchestrationRuntime.setSessionActions({
-    send: (sessionId, text) => providerExecutionPort.sendMessage(sessionId, text),
+    // Busy sessions queue the message instead of failing the tool call.
+    send: (sessionId, text) =>
+      sendOrQueue({ providerExecutionPort, sessionRepository }, sessionId, {
+        text,
+        provenance: { trust: "owner", runKind: "delegation" },
+      }),
     steer: (sessionId, text) => providerExecutionPort.steerActiveTurn(sessionId, text),
     stop: (sessionId) => providerExecutionPort.cancelGeneration(sessionId),
   });
@@ -721,8 +738,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       logger.warn(`[pending-inputs] Drain failed for session ${sessionId}:`, error);
     });
   };
-  piProviderExecutionPort.setTurnSettledHandler(drainPendingInputs);
-  acpProviderExecutionPort.setTurnSettledHandler(drainPendingInputs);
+  turnCoordinator.setSettledHandler(drainPendingInputs);
 
   const sessionAuthRepo = new SessionAuthRepository(db);
 
@@ -1105,6 +1121,15 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
 
   const terminalRuntime = new DaemonTerminalRuntime(eventPublisher);
 
+  // Idempotent sends: a client retry with the same commandId gets the first
+  // result instead of a second turn (docs/issues/command-receipts).
+  const commandReceipts = new CommandReceiptStore(db);
+  try {
+    commandReceipts.prune();
+  } catch (error) {
+    logger.warn("[daemon] Pruning command receipts failed:", error);
+  }
+
   const dispatcher =
     options?.dispatcher ??
     createDaemonDispatcher(
@@ -1131,6 +1156,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       triggerRuntime,
       turnSnapshots,
       pushNotifier,
+      commandReceipts,
     );
   setRouteDispatcher(dispatcher);
 
@@ -1328,6 +1354,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
             serverVersion: resolveDaemonVersion(),
             protocolVersion: 1,
             eventTransport: { ready: true, protocol: "argos-v1" },
+            // Optional capabilities clients can rely on. `commandReceipts`: a
+            // retried send with the same commandId never starts a second turn.
+            features: ["commandReceipts"],
           }),
         );
       },
@@ -1471,6 +1500,18 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       logger.warn("[daemon] Failed to shut down Pi workers cleanly");
     }
     try {
+      await acpProviderExecutionPort.dispose();
+      logger.info("[daemon] ACP agent processes stopped");
+    } catch {
+      logger.warn("[daemon] Failed to shut down ACP agent processes cleanly");
+    }
+    try {
+      await mcpRuntime.stopAllServers();
+      logger.info("[daemon] MCP servers stopped");
+    } catch {
+      logger.warn("[daemon] Failed to stop MCP servers cleanly");
+    }
+    try {
       memoryRuntime.presenter.stopBackgroundMaintenance();
       await memoryRuntime.presenter.dispose();
       logger.info("[daemon] Memory runtime stopped");
@@ -1500,6 +1541,8 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       await pluginPresenter.shutdown();
       terminalRuntime.shutdown();
       await piProviderExecutionPort.dispose();
+      await acpProviderExecutionPort.dispose().catch(() => undefined);
+      await mcpRuntime.stopAllServers().catch(() => undefined);
       (server as any).stop();
     },
     eventPublisher,
