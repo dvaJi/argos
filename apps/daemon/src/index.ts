@@ -71,7 +71,7 @@ import {
 import { createOrchestrationSessionActions } from "./host/orchestrationSessionActions";
 import { TurnCoordinator } from "./host/turnCoordinator";
 import { CommandReceiptStore } from "./host/commandReceipts";
-import { drainQueuedAtBoot, recoverAtBoot } from "./host/bootRecovery";
+import { AUTO_CONTINUE_SETTING, autoContinueAtBoot, drainQueuedAtBoot, recoverAtBoot } from "./host/bootRecovery";
 import { startProcessTracking } from "./host/orphanSweep";
 import { createProviderDriverRegistry, createTurnRouter } from "./host/providerDrivers";
 
@@ -1191,6 +1191,15 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       logger.warn("[daemon] MCP startup still running; draining queued inputs anyway");
     }
     drainQueuedAtBoot(sessionRepository, recoveredSessions, drainPendingInputs);
+    if (configPresenter.getSetting<boolean>(AUTO_CONTINUE_SETTING) === true && recoveredSessions.length > 0) {
+      void autoContinueAtBoot(sessionRepository, recoveredSessions, (sessionId, input) =>
+        providerExecutionPort.sendMessage(sessionId, input),
+      ).then((continued) => {
+        if (continued.length > 0) {
+          logger.info(`[daemon] Auto-continued ${continued.length} interrupted turn(s)`);
+        }
+      });
+    }
   });
   const providerImportService = new ProviderImportService(configPresenter as any, {
     sqliteReader: (dbPath) => {
