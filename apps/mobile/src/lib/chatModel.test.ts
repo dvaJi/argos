@@ -3,6 +3,7 @@ import {
   applySnapshot,
   attachmentNote,
   blocksToParts,
+  isRunningStatus,
   mergeHistory,
   parseStoredMessage,
   pendingInteractions,
@@ -26,6 +27,11 @@ const permissionBlock = (status: string) => ({
 });
 
 describe("assistant blocks", () => {
+  test("a prompt the daemon recovered after a restart shows as expired, not answered", () => {
+    const [part] = blocksToParts([permissionBlock("error")], true);
+    expect(part).toMatchObject({ kind: "interaction", interaction: { state: "expired" } });
+  });
+
   test("text, tools and prompts keep server order; text blocks merge", () => {
     const parts = blocksToParts(
       [
@@ -321,5 +327,18 @@ describe("artifacts", () => {
 
     expect(stored.parts[0]).toMatchObject({ kind: "artifact", artifact: { identifier: "x" } });
     expect(partKeys(stored.parts)).toEqual(["artifact:x"]);
+  });
+});
+
+describe("isRunningStatus", () => {
+  test("treats generating and blocked sessions as running", () => {
+    expect(isRunningStatus("generating")).toBe(true);
+    expect(isRunningStatus("blocked")).toBe(true);
+  });
+
+  test("treats settled or unknown statuses as idle", () => {
+    for (const status of ["idle", "done", "error", undefined, null, "working"]) {
+      expect(isRunningStatus(status)).toBe(false);
+    }
   });
 });

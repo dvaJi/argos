@@ -1,4 +1,5 @@
 import { logger } from "../logging";
+import { COMMAND_RECEIPTS_DDL, COMMAND_RECEIPTS_INDEX } from "./commandReceipts";
 
 type BunDatabase = {
   exec(sql: string): void;
@@ -13,6 +14,7 @@ type BunDatabase = {
 };
 
 export const CORE_TABLES = [
+  COMMAND_RECEIPTS_DDL,
   `CREATE TABLE IF NOT EXISTS schema_versions (
     version INTEGER PRIMARY KEY,
     applied_at INTEGER NOT NULL
@@ -237,6 +239,7 @@ export const CORE_TABLES = [
 ];
 
 export const INDEXES = [
+  COMMAND_RECEIPTS_INDEX,
   `CREATE INDEX IF NOT EXISTS idx_argos_messages_session ON argos_messages(session_id)`,
   `CREATE INDEX IF NOT EXISTS idx_argos_messages_role ON argos_messages(role)`,
   `CREATE INDEX IF NOT EXISTS idx_argos_user_messages_session ON argos_user_messages(session_id)`,

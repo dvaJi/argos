@@ -1,5 +1,6 @@
 import zod from "zod";
 import {
+  CommandIdSchema,
   EntityIdSchema,
   SendMessageInputSchema,
   ToolInteractionResponseSchema,
@@ -12,11 +13,16 @@ export const chatSendMessageRoute = defineRouteContract({
   input: zod.object({
     sessionId: EntityIdSchema,
     content: zod.union([zod.string(), SendMessageInputSchema]),
+    /** Client-generated id: a retry with the same id returns the first result (command receipts). */
+    commandId: CommandIdSchema.optional(),
   }),
   output: zod.object({
     accepted: zod.boolean(),
     requestId: EntityIdSchema.nullable(),
     messageId: EntityIdSchema.nullable(),
+    /** True when the session was busy and the message joined its pending queue instead. */
+    queued: zod.boolean().optional(),
+    pendingInputId: EntityIdSchema.nullable().optional(),
   }),
 });
 

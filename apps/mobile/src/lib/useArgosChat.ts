@@ -4,11 +4,13 @@ import type { AgentSummary, ModelRef } from "./agents";
 import { ArgosError } from "./argos";
 import type { ArgosClient } from "./argos";
 import { ensureAcpDraft } from "./acpDraft";
+import { routeCommand } from "./commands";
 import type { AcpDraft } from "./acpDraft";
 import {
   applySnapshot,
   attachmentNote,
   blocksToParts,
+  isRunningStatus,
   mergeHistory,
   parseStoredMessage,
   pendingInteractions,
@@ -101,7 +103,7 @@ async function startTurn(
   options: NewChatOptions,
   files: Array<OutgoingFile> = [],
   draftSessionId: string | null = null,
-): Promise<{ sessionId: string; messageId: string | null }> {
+): Promise<{ sessionId: string; messageId: string | null; queued: boolean }> {
   let activeSessionId = sessionId ?? draftSessionId;
   if (!activeSessionId) {
     const model = options.model ?? (await resolveModel(client, options.agent));
@@ -116,14 +118,19 @@ async function startTurn(
     });
     activeSessionId = session.id;
   }
-  const result = await client.route<{ accepted: boolean; messageId: string | null }>("chat.sendMessage", {
-    sessionId: activeSessionId,
-    content: files.length > 0 ? { text, files } : text,
-  });
+  // Idempotent: a send whose response was lost is retried without starting a second turn.
+  const result = await routeCommand<{ accepted: boolean; messageId: string | null; queued?: boolean }>(
+    client,
+    "chat.sendMessage",
+    {
+      sessionId: activeSessionId,
+      content: files.length > 0 ? { text, files } : text,
+    },
+  );
   if (!result.accepted) {
     throw new ArgosError("not_accepted", "Argos is busy with another reply. Try again shortly.");
   }
-  return { sessionId: activeSessionId, messageId: result.messageId };
+  return { sessionId: activeSessionId, messageId: result.messageId, queued: result.queued === true };
 }
 
 type StoredPage = { messages: Array<StoredMessage>; nextCursor: PageCursor | null; hasMore: boolean };
@@ -162,7 +169,7 @@ type StoredSession = {
 async function fetchHistory(
   client: ArgosClient,
   sessionId: string,
-): Promise<(HistoryPage & { info: SessionInfo }) | null> {
+): Promise<(HistoryPage & { info: SessionInfo; running: boolean }) | null> {
   const result = await client.route<StoredPage & { session: StoredSession | null }>("sessions.restore", {
     sessionId,
     limit: RESTORE_LIMIT,
@@ -171,8 +178,10 @@ async function fetchHistory(
   if (!session) {
     return null;
   }
+  const running = isRunningStatus(session.status);
   return {
-    ...toPage(result, session.status === "generating" || session.status === "blocked"),
+    ...toPage(result, running),
+    running,
     info: {
       title: session.title?.trim() || null,
       agentId: session.agentId ?? null,
@@ -216,6 +225,11 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<SessionInfo | null>(null);
   const [sending, setSending] = useState(false);
+  // The daemon's own view of the turn (`sessions.status.changed`, resynced on restore). It
+  // flips to generating the moment a turn starts, including one the daemon starts from the
+  // queue before any output streams, so the composer queues instead of sending. The
+  // desktop decides the same way. Keyed by session so a switch never reads a stale flag.
+  const [runState, setRunState] = useState<{ sessionId: string; running: boolean } | null>(null);
   const status = useSyncExternalStore(client.subscribeStatus, client.getStatus);
   const sessionIdRef = useRef(initialSessionId);
 
@@ -247,6 +261,7 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
         return;
       }
       setInfo(history.info);
+      setRunState({ sessionId: current, running: history.running });
       const merged = mergeHistory(messagesRef.current, history.messages);
       if (!merged.kept) {
         cursorRef.current = history.cursor;
@@ -294,7 +309,9 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
       if (!payload || payload.sessionId !== sessionIdRef.current) {
         return;
       }
-      if (name === "chat.stream.updated") {
+      if (name === "sessions.status.changed") {
+        setRunState({ sessionId: payload.sessionId, running: isRunningStatus(payload.status) });
+      } else if (name === "chat.stream.updated") {
         const parts = blocksToParts((payload.blocks ?? []) as Array<ServerBlock>, true);
         setMessages((current) =>
           upsertAssistant(current, payload.messageId, (message) => {
@@ -317,8 +334,12 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
   }, [client, restore, setMessages]);
 
   // A turn is still open while it streams or while it waits on one of the user's prompts.
+  const serverRunning = runState !== null && runState.sessionId === sessionId && runState.running;
   const busy =
-    sending || messages.some((message) => message.state === "streaming") || pendingInteractions(messages).length > 0;
+    sending ||
+    serverRunning ||
+    messages.some((message) => message.state === "streaming") ||
+    pendingInteractions(messages).length > 0;
 
   const send = useCallback(
     async (text: string, files: Array<OutgoingFile> = []) => {
@@ -328,10 +349,11 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
       }
       setError(null);
       setSending(true);
+      const localId = `local-${Date.now()}`;
       setMessages((current) => [
         ...current,
         {
-          id: `local-${Date.now()}`,
+          id: localId,
           role: "user",
           text: attachmentNote(trimmed, files.length),
           parts: [],
@@ -346,7 +368,11 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
           setSessionId(turn.sessionId);
         }
         const { messageId } = turn;
-        if (messageId) {
+        if (turn.queued) {
+          // The server was still busy (our view lagged): it queued the message, which now
+          // shows in the queue list, so drop the optimistic bubble to avoid showing it twice.
+          setMessages((current) => current.filter((message) => message.id !== localId));
+        } else if (messageId) {
           setMessages((current) => upsertAssistant(current, messageId, (message) => message));
         }
       } catch (error_) {

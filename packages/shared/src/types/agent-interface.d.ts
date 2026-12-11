@@ -300,10 +300,20 @@ export interface SendMessageProvenance {
   traceId?: string;
 }
 
+/**
+ * Daemon-internal tags saved on the user message's metadata, so a send whose
+ * outcome a crash hid can be found again (restart recovery, command receipts).
+ */
+export interface SendMessageDelivery {
+  pendingInputId?: string;
+  commandId?: string;
+}
+
 export interface SendMessageInput {
   text: string;
   files?: Array<MessageFile>;
   provenance?: SendMessageProvenance;
+  delivery?: SendMessageDelivery;
 }
 
 export type PendingSessionInputMode = "queue" | "steer";

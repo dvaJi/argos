@@ -21,6 +21,8 @@ export type JsonValue =
     };
 
 export const EntityIdSchema = zod.string().min(1);
+/** Client-generated idempotency key for a turn-affecting command (command receipts). */
+export const CommandIdSchema = zod.string().min(8).max(128);
 export const TimestampMsSchema = zod.number().int().nonnegative();
 
 export const ToolCallImagePreviewSchema = zod.object({

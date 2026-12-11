@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { Database as BunDatabase } from "bun:sqlite";
 import type { IEventPublisher, ProviderExecutionPort, SessionRepository } from "@argos/backend-core";
-import type { CreateSessionInput } from "@argos/shared/types/agent-interface";
+import type { CreateSessionInput, SendMessageInput } from "@argos/shared/types/agent-interface";
 import type {
   TriggerConfig,
   TriggerRecord,
@@ -16,6 +16,7 @@ import { triggersUpdatedEvent } from "@argos/shared-contracts/events/triggers.ev
 import { triggerDefinition, validateTriggerConfig } from "./triggers/registry";
 import type { TriggerEvent, TriggerSource, TriggerSourceContext, TriggerStateStore } from "./triggers/types";
 import { matchesWhen, renderTemplate } from "./triggers/util";
+import { sendOrQueue } from "./sessionBusy";
 
 interface TriggerRow {
   id: string;
@@ -39,7 +40,8 @@ interface TriggerRow {
 
 type TriggerSessionPort = SessionRepository & {
   setRestricted?(sessionId: string, enabled: boolean): Promise<void>;
-  queuePendingInput?(sessionId: string, input: { text: string }): Promise<unknown>;
+  queuePendingInput?(sessionId: string, input: SendMessageInput): Promise<unknown>;
+  resumePendingQueue?(sessionId: string): Promise<void>;
 };
 
 const DEDUPE_TTL_MS = 10 * 60_000;
@@ -404,18 +406,14 @@ export class DaemonTriggerRuntime {
         const session = await this.deps.sessionRepository.create(input, -1);
         sessionId = session.id;
       }
-      const active = this.deps.providerExecutionPort.getActiveGeneration?.(sessionId);
-      if (active && this.deps.sessionRepository.queuePendingInput) {
-        await this.deps.sessionRepository.queuePendingInput(sessionId, { text });
-      } else {
-        await this.deps.providerExecutionPort.sendMessage(sessionId, {
-          text,
-          provenance: {
-            trust: row.trust === "outside" ? "untrusted" : "owner",
-            runKind: "event",
-          },
-        });
-      }
+      // Queued inputs keep their provenance so an outside event stays untrusted.
+      await sendOrQueue(this.deps, sessionId, {
+        text,
+        provenance: {
+          trust: row.trust === "outside" ? "untrusted" : "owner",
+          runKind: "event",
+        },
+      });
       this.setStatus(row.id, { lastRunAt: Date.now(), lastEventAt: now, lastError: null });
     } catch (error) {
       this.setStatus(row.id, {

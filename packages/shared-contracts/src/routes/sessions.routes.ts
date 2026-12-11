@@ -15,6 +15,7 @@ import {
   MessagePageCursorSchema,
   ChatMessageRecordSchema,
   ChatMessagePageResultSchema,
+  CommandIdSchema,
   EntityIdSchema,
   MessageFileSchema,
   PermissionModeSchema,
@@ -199,6 +200,8 @@ export const sessionsQueuePendingInputRoute = defineRouteContract({
   input: zod.object({
     sessionId: EntityIdSchema,
     content: PendingInputPayloadSchema,
+    /** Client-generated id: a retry with the same id returns the first result (command receipts). */
+    commandId: CommandIdSchema.optional(),
   }),
   output: zod.object({
     item: PendingSessionInputRecordSchema,

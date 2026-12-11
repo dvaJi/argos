@@ -1,6 +1,7 @@
 // Messages queued while the agent works. The server runs them in order once the turn ends;
 // "send now" steers one into the running turn instead.
 import type { ArgosClient } from "./argos";
+import { routeCommand } from "./commands";
 
 export type PendingInput = {
   id: string;
@@ -27,7 +28,8 @@ export async function listPendingInputs(client: ArgosClient, sessionId: string):
 }
 
 export async function queueMessage(client: ArgosClient, sessionId: string, text: string): Promise<void> {
-  await client.route("sessions.queuePendingInput", { sessionId, content: { text: text.trim() } });
+  // Idempotent: a lost response is retried without queuing the message twice.
+  await routeCommand(client, "sessions.queuePendingInput", { sessionId, content: { text: text.trim() } });
 }
 
 export async function steerQueued(client: ArgosClient, sessionId: string, itemId: string): Promise<void> {
