@@ -50,13 +50,20 @@ type TurnPort = Required<
 export function createTurnRouter(options: {
   driverFor(sessionId: string): Promise<ProviderDriver<TurnPort>>;
   coordinator: Pick<TurnCoordinator, "withSessionLock" | "isBusy" | "isShuttingDown">;
+  /** A turn started and its user message is stored. Runs under the session lock, so it must not block. */
+  onTurnStarted?(sessionId: string): void;
 }) {
   const { driverFor, coordinator } = options;
+  const start = async (port: TurnPort, sessionId: string, content: Parameters<TurnPort["sendMessage"]>[1]) => {
+    const result = await port.sendMessage(sessionId, content);
+    options.onTurnStarted?.(sessionId);
+    return result;
+  };
   const locked = <T>(sessionId: string, fn: (port: TurnPort) => Promise<T>) =>
     coordinator.withSessionLock(sessionId, async () => fn((await driverFor(sessionId)).port));
   return {
     sendMessage: (sessionId: string, content: Parameters<TurnPort["sendMessage"]>[1]) =>
-      locked(sessionId, (port) => port.sendMessage(sessionId, content)),
+      locked(sessionId, (port) => start(port, sessionId, content)),
     /**
      * Busy check, `prepare` (e.g. a retry rewriting the transcript) and the send,
      * all under one session lock: no other send can start between the check and
@@ -78,7 +85,7 @@ export function createTurnRouter(options: {
         }
         const input = await prepare();
         try {
-          return await port.sendMessage(sessionId, input);
+          return await start(port, sessionId, input);
         } catch (error) {
           if (rollback) {
             try {

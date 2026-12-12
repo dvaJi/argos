@@ -39,6 +39,7 @@ import { summarizeFileChangesFromBlocks } from "./acpFileChanges";
 import { describeErrorDetails, withErrorBlock } from "../diagnostics/errorDetails";
 import type { TurnSnapshotService } from "./turnSnapshotService";
 import { SessionBusyError } from "./sessionBusy";
+import { provisionalTitle } from "./sessionTitle";
 import { TurnCoordinator } from "./turnCoordinator";
 import { deliveryMetadata } from "./deliveryTags";
 import type { TurnHandle } from "./turnCoordinator";
@@ -140,6 +141,8 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
        * after this port). Served to ACP agents over MCP-over-ACP.
        */
       getInMemoryServer?: InMemoryMcpServerFactory;
+      /** The agent named its own session (`session_info_update`). */
+      onAgentTitle?: (sessionId: string, title: string) => void;
       db: {
         prepare(sql: string): {
           get(...p: Array<unknown>): unknown;
@@ -351,8 +354,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     const assistantMessageId = await this.sessionRepository.addMessage(sessionId, "assistant", JSON.stringify([]));
 
     if (session.isDraft) {
-      const title = text.slice(0, 80) || "New Chat";
-      await this.sessionRepository.activateDraftSession(sessionId, title);
+      await this.sessionRepository.activateDraftSession(sessionId, provisionalTitle(text));
     }
 
     const runtime = await this.getRuntime();
@@ -729,6 +731,9 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
             sessionId,
             mapped.cursors.filter((cursor) => cursor.forkable),
           );
+        }
+        if (mapped.sessionInfo?.title) {
+          this.deps.onAgentTitle?.(sessionId, mapped.sessionInfo.title);
         }
         if (mapped.usage) {
           lastUsage = mapped.usage;

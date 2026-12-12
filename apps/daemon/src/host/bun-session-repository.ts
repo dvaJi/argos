@@ -1,3 +1,4 @@
+import { PLACEHOLDER_TITLE, provisionalTitle } from "./sessionTitle";
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { SessionRepository, SessionListFilters } from "@argos/backend-core";
 import type { IEventPublisher } from "@argos/backend-core";
@@ -577,7 +578,7 @@ export class BunSessionRepository implements SessionRepository {
   async create(input: CreateSessionInput, webContentsId: number): Promise<SessionWithState> {
     const session = await this.insertSession({
       agentId: input.agentId || "argos",
-      title: input.message?.slice(0, 80) || "New Chat",
+      title: provisionalTitle(input.message),
       projectDir: input.projectDir || null,
       permissionMode: input.permissionMode || "default",
       isPinned: false,
@@ -622,7 +623,7 @@ export class BunSessionRepository implements SessionRepository {
 
     const session = await this.insertSession({
       agentId,
-      title: "New Chat",
+      title: PLACEHOLDER_TITLE,
       projectDir,
       permissionMode,
       isPinned: false,
@@ -1006,7 +1007,7 @@ export class BunSessionRepository implements SessionRepository {
     const session = {
       id,
       agent_id: input.agentId || "argos",
-      title: input.title || "New Chat",
+      title: input.title || PLACEHOLDER_TITLE,
       project_dir: input.projectDir || null,
       permission_mode: input.permissionMode || "default",
       is_pinned: input.isPinned ? 1 : 0,
@@ -1467,6 +1468,21 @@ export class BunSessionRepository implements SessionRepository {
       .prepare("UPDATE daemon_sessions SET title = ?, updated_at = ? WHERE id = ?")
       .run(title, Date.now(), sessionId);
     this.emitSessionUpdated([sessionId], "updated");
+  }
+
+  /**
+   * Renames only while the title is still `expected`, so a generated title
+   * never overwrites one that was chosen meanwhile. False when it changed.
+   */
+  renameIfTitle(sessionId: string, expected: string, title: string): boolean {
+    const { changes } = this.db
+      .prepare("UPDATE daemon_sessions SET title = ?, updated_at = ? WHERE id = ? AND title = ?")
+      .run(title, Date.now(), sessionId, expected);
+    if (changes === 0) {
+      return false;
+    }
+    this.emitSessionUpdated([sessionId], "updated");
+    return true;
   }
 
   async activateDraftSession(sessionId: string, title?: string): Promise<void> {
@@ -1968,6 +1984,16 @@ export class BunSessionRepository implements SessionRepository {
       .prepare("SELECT * FROM daemon_messages WHERE session_id = ? ORDER BY created_at ASC, rowid ASC")
       .all(sessionId) as Array<any>;
     return rows.map((row, index) => this.toChatMessageRecord(row, index + 1));
+  }
+
+  /** The session's oldest user messages, without loading the whole transcript. */
+  listFirstUserInputs(sessionId: string, limit: number): Array<SendMessageInput> {
+    const rows = this.db
+      .prepare(
+        "SELECT content FROM daemon_messages WHERE session_id = ? AND role = 'user' ORDER BY created_at ASC, rowid ASC LIMIT ?",
+      )
+      .all(sessionId, limit) as Array<{ content: string }>;
+    return rows.map((row) => extractUserMessageInput(row.content));
   }
 
   async getMessage(messageId: string): Promise<ChatMessageRecord | null> {

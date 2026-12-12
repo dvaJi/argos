@@ -88,6 +88,7 @@ export interface ProviderExecutionPort {
     }>;
     temperature?: number;
     maxTokens?: number;
+    abortSignal?: AbortSignal;
   }): Promise<string>;
   transcribeAudio?(
     providerId: string,

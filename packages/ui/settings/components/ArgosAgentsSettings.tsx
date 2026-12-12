@@ -1534,7 +1534,7 @@ const ModelsTab = ({
         editor={editor}
         field="assistantModel"
         label="Search assistant"
-        description="Runs web and knowledge searches."
+        description="Runs web and knowledge searches, and names new chats."
         emptyLabel="App default"
         getModelLabel={getModelLabel}
       />
