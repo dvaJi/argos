@@ -1,5 +1,41 @@
 # Changelog
 
+## v0.13.0 (2026-12-12)
+
+### Chat titles and agent orchestration
+- New chats get a generated title from their first message instead of a truncated first line. The daemon does this for desktop, mobile, scheduled tasks, triggers and orchestrator chats, while keeping manual renames, forks and titles set by agents. ACP chats use the configured Argos model for titles.
+- The orchestrator can create a session for another agent (optionally in a git worktree), wait for it to finish, fail or need the user, send messages with auto/queue/steer modes, and read or update tasks with their linked sessions. Delegation is capped at three levels and cannot drive itself or grant unrestricted permissions.
+- Fixed `generateCompletion` when a system message is present, which also affected `sessions.translateText`.
+- Fixed ACP image and audio prompt inputs sending a data URL instead of the raw base64 payload, which made some providers reject the request.
+
+### More reliable turns and delivery
+- Sending while a session is busy now queues the message instead of failing, including orchestrator, scheduled-task and trigger sends.
+- One turn lifecycle now covers Pi and ACP: STOP and steer apply to the intended turn, a late event cannot mark a newer turn idle, and per-session locking serializes sends, stops and permission responses.
+- Optional `commandId` idempotency for chat sends and queued inputs: retries return the first result, and a crash is recovered from the delivered message.
+- Stream deltas replace full message snapshots for clients that opt in, with numbered changes and resume support, so long replies with images and tool output no longer resend megabytes per token. Existing clients keep receiving snapshots.
+- Queued messages and command receipts survive daemon restarts. Shutdown stops new turns, boot drains recoverable queues, and an orphan sweep stops agent processes left behind by a crashed daemon.
+- Idle Pi workers unload after 15 minutes with a pool cap of 8, and opted-in sessions can auto-continue once after an interrupted turn.
+- Added replay tests that drive the real Pi provider, `TurnCoordinator` and session repository from synthetic worker streams.
+
+### Triggers
+- Trigger sources are now pluggable: webhook (Bearer or HMAC auth, GitHub delivery dedupe), folder watches, HTTP polling, command polling/following, and SSE/WebSocket event streams.
+- Triggers gain `when` filters, `{{path}}` prompt templates, per-trigger persisted state and burst coalescing. HTTP and stream secrets can only read `ARGOS_TRIGGER_*` environment variables.
+- **Breaking:** HTTP poll and event-stream triggers that reference environment variables without the `ARGOS_TRIGGER_` prefix no longer save; update saved triggers to the prefixed names.
+
+### Mobile
+- Android gets a full xterm.js terminal: tabs that survive app restarts, scrollback reattach, touch scrolling and selection, a raw keyboard key row (Esc, Tab, Ctrl/Alt, arrows and more), pinch zoom, links, paste and ordered input replay.
+- The new chat screen reaches desktop parity: one composer with model, reasoning effort and mode chips, agent and project selection, current checkout, new or existing worktrees, per-ACP-agent options, provider-filtered model picker, and restored text/photos when a send fails.
+- A full-screen Workspace shows chat artifacts with native code and Markdown previews plus sandboxed Android WebView previews for HTML, SVG, Mermaid and React.
+- NitroUI updated to 0.6.1 with the matching navigation, renderer, links and networking packages.
+
+### Downloads
+**Argos Desktop (recommended):** pick the installer for your platform.
+- **Windows:** `argos-0.13.0-windows-x64.exe` / `argos-0.13.0-windows-arm64.exe`
+- **macOS (Apple Silicon):** `argos-0.13.0-mac-arm64.dmg` (unsigned build)
+- **Linux:** `argos-0.13.0-linux-x86_64.AppImage` / `argos-0.13.0-linux-x64.tar.gz`
+
+**Argos Server (advanced/headless):** use the matching `argos-daemon-<os>-<arch>` binary and its SHA-256 checksum for a remote host. Desktop and Server pair using protocol version 1. Keep both on the same release. [Remote-machine setup and pairing](https://github.com/dvaJi/argos/blob/master/docs/guides/remote-machines.md)
+
 ## v0.12.0 (2026-12-09)
 
 ### Chat and agents
