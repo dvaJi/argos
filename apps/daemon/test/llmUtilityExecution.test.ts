@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { LlmUtilityExecution } from "../src/host/llmUtilityExecution";
 
@@ -6,7 +6,15 @@ type ConfigPresenter = ConstructorParameters<typeof LlmUtilityExecution>[0];
 
 describe("LlmUtilityExecution.generateCompletion", () => {
   let server: ReturnType<typeof Bun.serve> | undefined;
-  afterEach(() => server?.stop(true));
+  const previousFetch = globalThis.fetch;
+  beforeEach(() => {
+    // The Bun suite shares globals with tests that mock fetch.
+    globalThis.fetch = Bun.fetch;
+  });
+  afterEach(async () => {
+    globalThis.fetch = previousFetch;
+    await server?.stop(true);
+  });
 
   it("sends system messages to the provider instead of failing on them", async () => {
     let received: { messages?: Array<{ role: string; content: unknown }> } = {};
