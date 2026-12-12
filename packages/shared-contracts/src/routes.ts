@@ -17,6 +17,7 @@ import {
   chatSendMessageRoute,
   chatSteerActiveTurnRoute,
   chatStopStreamRoute,
+  chatStreamResumeRoute,
 } from "./routes/chat.routes";
 import { imageProcessRoute } from "./routes/image.routes";
 import { connectionDescribeEnvironmentRoute } from "./routes/connection.routes";
@@ -844,6 +845,7 @@ export const ARGOS_ROUTE_CATALOG = {
   [chatSendMessageRoute.name]: chatSendMessageRoute,
   [chatSteerActiveTurnRoute.name]: chatSteerActiveTurnRoute,
   [chatStopStreamRoute.name]: chatStopStreamRoute,
+  [chatStreamResumeRoute.name]: chatStreamResumeRoute,
   [chatRespondToolInteractionRoute.name]: chatRespondToolInteractionRoute,
   [imageProcessRoute.name]: imageProcessRoute,
   [databaseSecurityDiagnoseSchemaRoute.name]: databaseSecurityDiagnoseSchemaRoute,

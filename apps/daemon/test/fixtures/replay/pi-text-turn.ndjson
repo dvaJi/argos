@@ -1,0 +1,7 @@
+{"type":"accepted","id":"$REQUEST"}
+{"type":"thinkingStart"}
+{"type":"delta","kind":"thinking","text":"Checking the file."}
+{"type":"thinkingEnd"}
+{"type":"delta","kind":"text","text":"Hello"}
+{"type":"delta","kind":"text","text":" world"}
+{"type":"settled","messageTimestamp":1}

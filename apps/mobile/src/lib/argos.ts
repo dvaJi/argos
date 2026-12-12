@@ -1,4 +1,6 @@
 import { WebSocket } from "nitro-networking";
+import type { StreamDelta } from "./streamDeltas";
+import { STREAM_DELTA, STREAM_UPDATED, StreamDeltaReassembler, withDeltaOptIn } from "./streamDeltas";
 import { INITIAL_CONNECTION } from "./connection";
 import type { ConnectionInfo, ConnectionStatus } from "./connection";
 import { ArgosError } from "./errors";
@@ -97,6 +99,12 @@ export class ArgosClient {
   private heartbeatId = 0;
   private closed = false;
   private info: ConnectionInfo = INITIAL_CONNECTION;
+  /** Rebuilds stream snapshots from deltas, so listeners still get `chat.stream.updated`. */
+  private readonly streamDeltas = new StreamDeltaReassembler(
+    async (messageId, afterSeq) =>
+      (await this.route<{ events: Array<StreamDelta> }>("chat.stream.resume", { messageId, afterSeq })).events,
+    (snapshot) => this.emitEvent(STREAM_UPDATED, snapshot),
+  );
 
   constructor(
     readonly origin: string,
@@ -232,6 +240,12 @@ export class ArgosClient {
     this.setStatus("offline");
   }
 
+  private emitEvent(name: string, payload: unknown): void {
+    for (const listener of this.eventListeners) {
+      listener(name, payload);
+    }
+  }
+
   private update(patch: Partial<ConnectionInfo>) {
     this.info = { ...this.info, ...patch };
     for (const listener of this.infoListeners) {
@@ -326,14 +340,24 @@ export class ArgosClient {
         this.setStatus("online");
         this.startHeartbeat(socket);
       } else if (message.type === "event" && typeof message.name === "string") {
-        for (const listener of this.eventListeners) {
-          listener(message.name, message.payload);
+        if (message.name === STREAM_DELTA) {
+          this.streamDeltas.handle(message.payload as StreamDelta);
+          return;
+        }
+        this.emitEvent(message.name, message.payload);
+        if (message.name === "chat.stream.completed" || message.name === "chat.stream.failed") {
+          const messageId = (message.payload as { messageId?: unknown } | null)?.messageId;
+          if (typeof messageId === "string") {
+            this.streamDeltas.end(messageId);
+          }
         }
       }
     });
     socket.addOnOpenedListener(() => {
+      // A new socket starts with no known stream order; the next delta resyncs.
+      this.streamDeltas.clear();
       socket
-        .send(JSON.stringify({ type: "subscribe", events: this.subscribedEvents }))
+        .send(JSON.stringify({ type: "subscribe", events: withDeltaOptIn(this.subscribedEvents) }))
         .catch((error: unknown) => console.error("[background]", error));
     });
     socket.addOnErrorListener((error) => {

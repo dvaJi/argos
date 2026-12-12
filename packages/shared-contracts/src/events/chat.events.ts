@@ -1,5 +1,6 @@
 import zod from "zod";
 import { AssistantMessageBlockSchema, EntityIdSchema, TimestampMsSchema, defineEventContract } from "../common";
+import { StreamDeltaOpSchema } from "../streamDeltas";
 
 const AgentPlanItemSchema = zod.object({
   step: zod.string(),
@@ -16,6 +17,26 @@ export const chatStreamUpdatedEvent = defineEventContract({
     updatedAt: TimestampMsSchema,
     blocks: zod.array(AssistantMessageBlockSchema),
   }),
+});
+
+/**
+ * Numbered changes to a streaming message, sent instead of `chat.stream.updated`
+ * to sockets that subscribe to this event (docs/issues/stream-deltas). `seq`
+ * counts per message from 1; seq 1 is a `reset`. A client that sees a gap asks
+ * `chat.stream.resume` for what it missed.
+ */
+export const chatStreamDeltaPayloadSchema = zod.object({
+  requestId: EntityIdSchema,
+  sessionId: EntityIdSchema,
+  messageId: EntityIdSchema,
+  updatedAt: TimestampMsSchema,
+  seq: zod.number().int().positive(),
+  ops: zod.array(StreamDeltaOpSchema),
+});
+
+export const chatStreamDeltaEvent = defineEventContract({
+  name: "chat.stream.delta",
+  payload: chatStreamDeltaPayloadSchema,
 });
 
 export const chatStreamCompletedEvent = defineEventContract({

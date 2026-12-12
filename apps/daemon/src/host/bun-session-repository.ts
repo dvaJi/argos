@@ -935,6 +935,18 @@ export class BunSessionRepository implements SessionRepository {
   }
 
   /** A queued input that a command (by its command id) put in the queue. */
+  /** The command id tagged on the session's latest user message, if any. */
+  lastUserCommandId(sessionId: string): string | null {
+    const row = this.db
+      .prepare(
+        `SELECT CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.commandId') END AS commandId
+         FROM daemon_messages WHERE session_id = ? AND role = 'user'
+         ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+      )
+      .get(sessionId) as { commandId: unknown } | null | undefined;
+    return typeof row?.commandId === "string" ? row.commandId : null;
+  }
+
   findPendingInputByCommandId(sessionId: string, commandId: string): PendingSessionInputRecord | null {
     const row = this.db
       .prepare(

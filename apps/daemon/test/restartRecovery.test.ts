@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "bun:test";
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { BunSessionRepository } from "../src/host/bun-session-repository";
 import { DaemonShuttingDownError, TurnCoordinator } from "../src/host/turnCoordinator";
-import { drainQueuedAtBoot, recoverAtBoot } from "../src/host/bootRecovery";
+import { autoContinueAtBoot, drainQueuedAtBoot, recoverAtBoot } from "../src/host/bootRecovery";
 
 /** Restart recovery (docs/issues/restart-recovery). */
 
@@ -132,5 +132,57 @@ describe("boot sequence", () => {
 
     expect(calls).toEqual(["reconcile", "recover"]);
     expect(drained).toEqual(["idle-with-queue"]);
+  });
+});
+
+describe("opt-in auto-continue of interrupted turns", () => {
+  const seedUser = (repo: BunSessionRepository, sessionId: string, commandId?: string) =>
+    repo.addMessage(sessionId, "user", JSON.stringify({ text: "work" }), commandId ? { commandId } : undefined);
+
+  it("sends one tagged continue message per interrupted session", async () => {
+    const { repo, seedSession } = newRepo();
+    seedSession("s1", "error");
+    await seedUser(repo, "s1");
+    const sent: Array<{ sessionId: string; input: Record<string, unknown> }> = [];
+
+    const continued = await autoContinueAtBoot(repo, ["s1"], async (sessionId, input) => {
+      sent.push({ sessionId, input: unsafeCoerce<Record<string, unknown>>(input) });
+    });
+
+    expect(continued).toEqual(["s1"]);
+    expect(sent[0]?.input).toEqual(
+      expect.objectContaining({
+        provenance: { trust: "owner", runKind: "user" },
+        delivery: { commandId: expect.stringMatching(/^auto-continue:/) },
+      }),
+    );
+  });
+
+  it("does not continue a turn that was itself an auto-continue, and survives a failed send", async () => {
+    const { repo, seedSession } = newRepo();
+    seedSession("looping", "error");
+    await seedUser(repo, "looping", "auto-continue:previous");
+    seedSession("broken", "error");
+    await seedUser(repo, "broken");
+    const send = vi.fn(async (sessionId: string) => {
+      if (sessionId === "broken") {
+        throw new Error("provider gone");
+      }
+    });
+
+    expect(await autoContinueAtBoot(repo, ["looping", "broken"], send)).toEqual([]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith("broken", expect.anything());
+  });
+
+  it("never continues a restricted session (untrusted outside events)", async () => {
+    const { repo, seedSession } = newRepo();
+    seedSession("outside", "error");
+    await seedUser(repo, "outside");
+    await repo.setRestricted("outside", true);
+    const send = vi.fn(async () => undefined);
+
+    expect(await autoContinueAtBoot(repo, ["outside"], send)).toEqual([]);
+    expect(send).not.toHaveBeenCalled();
   });
 });

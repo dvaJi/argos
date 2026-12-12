@@ -31,6 +31,7 @@ import {
   READ_ONLY_BUILTIN_TOOLS,
 } from "./readOnlyCommand";
 import type { TurnSnapshotService } from "./turnSnapshotService";
+import { PI_WORKER_CAP, PI_WORKER_IDLE_MS, selectWorkersToEvict } from "./piWorkerPool";
 import { resolveModelCost as sharedResolveModelCost } from "./modelCost";
 import type { PiAgentProfileManager } from "./piAgentProfileManager";
 import type { PiWorkerCommand, PiWorkerEvent, PiWorkerInit, PiWorkerProvider } from "./piWorkerProtocol";
@@ -65,6 +66,9 @@ interface ActiveTurn {
   prompt: string;
 }
 
+/** How often idle Pi workers are checked for unloading. */
+const PI_WORKER_SWEEP_MS = 60_000;
+
 interface PiWorkerHandle {
   process: ChildProcessWithoutNullStreams;
   signature: string;
@@ -76,6 +80,8 @@ interface PiWorkerHandle {
   restricted: boolean;
   /** Resolved at build time; avoids a per-usage-event DB read. */
   modelId?: string;
+  /** Last request or settle; idle workers are unloaded (piWorkerPool). */
+  lastUsedAt: number;
   lastUsage?: { input: number; output: number; cacheRead: number; cacheWrite: number; total: number; cost: number };
 }
 
@@ -202,7 +208,11 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   private readonly planModeTold = new Map<string, boolean>();
   /** In-flight MCP tool calls per session, aborted on STOP or worker exit. */
   private readonly inflightMcpCalls = new Map<string, Set<AbortController>>();
-  private readonly controlWaiters = new Map<string, { resolve: () => void; reject: (error: Error) => void }>();
+  /** Control requests (compaction) waiting on a worker; the worker counts as busy until they settle. */
+  private readonly controlWaiters = new Map<
+    string,
+    { resolve: () => void; reject: (error: Error) => void; worker: PiWorkerHandle["process"] }
+  >();
   private readonly utilityPort: LlmUtilityExecution;
   /** Turn lifecycle (busy reservation, status, drain), shared with the ACP port in the daemon. */
   private readonly turns: TurnCoordinator;
@@ -231,6 +241,52 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   ) {
     this.utilityPort = new LlmUtilityExecution(configPresenter);
     this.turns = turnCoordinator ?? new TurnCoordinator({ sessionRepository, eventPublisher });
+    this.evictionTimer = setInterval(() => this.evictIdleWorkers(), PI_WORKER_SWEEP_MS);
+    this.evictionTimer.unref?.();
+  }
+
+  private readonly evictionTimer: ReturnType<typeof setInterval>;
+
+  /** A turn, a prompt or an MCP call still needs this worker. */
+  private workerBusy(sessionId: string, worker: PiWorkerHandle): boolean {
+    if (worker.turn || this.turns.isBusy(sessionId) || (this.inflightMcpCalls.get(sessionId)?.size ?? 0) > 0) {
+      return true;
+    }
+    for (const pending of this.interactions.values()) {
+      if (pending.worker === worker.process) {
+        return true;
+      }
+    }
+    for (const waiter of this.controlWaiters.values()) {
+      if (waiter.worker === worker.process) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Unloads idle workers past the idle limit, and the least recently used idle
+   * ones while over the cap. `keep` is the worker just requested.
+   */
+  private evictIdleWorkers(keep?: string): void {
+    const victims = selectWorkersToEvict(
+      [...this.workers].map(([sessionId, worker]) => ({
+        sessionId,
+        busy: this.workerBusy(sessionId, worker),
+        lastUsedAt: worker.lastUsedAt,
+      })),
+      { cap: PI_WORKER_CAP, idleMs: PI_WORKER_IDLE_MS, now: Date.now(), ...(keep && { keep }) },
+    );
+    for (const sessionId of victims) {
+      const worker = this.workers.get(sessionId);
+      if (!worker) {
+        continue;
+      }
+      console.log(`[pi:${sessionId.slice(0, 8)}] unloading idle worker`);
+      this.workers.delete(sessionId);
+      this.send(worker.process, { type: "dispose" });
+    }
   }
 
   async sendMessage(sessionId: string, content: string | SendMessageInput): Promise<MessageStartResult> {
@@ -426,7 +482,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       throw new Error("Cannot compact while a Pi turn is active.");
     }
     const id = randomUUID();
-    const completed = new Promise<void>((resolve, reject) => this.controlWaiters.set(id, { resolve, reject }));
+    const completed = new Promise<void>((resolve, reject) =>
+      this.controlWaiters.set(id, { resolve, reject, worker: worker.process }),
+    );
     this.send(worker.process, { type: "compact", id, instructions });
     await completed;
   }
@@ -469,7 +527,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
         block.status = value === undefined ? "denied" : "success";
       }
     }
-    this.publishSnapshot(sessionId, turn);
+    this.publishPromptChange(sessionId, turn);
     return { resumed: true, handledInline: true };
   }
 
@@ -488,7 +546,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       if (block) {
         block.status = "denied";
         block.content = `${block.content ?? ""}\nThis request expired before it was answered.`.trim();
-        this.publishSnapshot(sessionId, turn);
+        this.publishPromptChange(sessionId, turn);
         return;
       }
     }
@@ -545,6 +603,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   }
 
   async dispose(): Promise<void> {
+    clearInterval(this.evictionTimer);
     for (const [sessionId, worker] of this.workers) {
       this.clearInteractionsForWorker(sessionId, worker, "Argos shut down before this request was answered.");
       this.send(worker.process, { type: "dispose" });
@@ -599,6 +658,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     });
     const existing = this.workers.get(sessionId);
     if (existing && this.keepsWorker(existing, signature)) {
+      existing.lastUsedAt = Date.now();
       await existing.ready;
       return existing;
     }
@@ -629,8 +689,11 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       cwd: config.cwd,
       planMode: config.planMode === true,
       restricted: config.restricted === true,
+      lastUsedAt: Date.now(),
     };
     this.workers.set(sessionId, handle);
+    // A new process: make room under the cap by unloading idle ones.
+    this.evictIdleWorkers(sessionId);
     readline.createInterface({ input: child.stdout, crlfDelay: Infinity }).on("line", (line) => {
       try {
         void this.onEvent(sessionId, handle, JSON.parse(line) as PiWorkerEvent, resolveReady, rejectReady);
@@ -646,6 +709,13 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       rejectReady(error);
       this.clearInteractionsForWorker(sessionId, handle, "The Pi worker exited before this request was answered.");
       handle.turn?.reject(error);
+      // A compaction waiting on this worker would otherwise never finish.
+      for (const [id, waiter] of this.controlWaiters) {
+        if (waiter.worker === child) {
+          this.controlWaiters.delete(id);
+          waiter.reject(error);
+        }
+      }
       // Nothing is left to receive the results of this worker's MCP calls.
       if (this.workers.get(sessionId) === handle) {
         this.abortInflightMcpCalls(sessionId);
@@ -1012,6 +1082,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
         turn.thinkingStart = undefined;
       }
       worker.turn = undefined;
+      worker.lastUsedAt = Date.now();
       if (this.turnSnapshots && turn.userMessageId) {
         await this.turnSnapshots
           .endTurn({ sessionId, userMessageId: turn.userMessageId })
@@ -1207,6 +1278,17 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       blockId,
       kind: event.type === "permissionRequest" ? "permission" : "ui",
     });
+    this.publishPromptChange(sessionId, turn);
+  }
+
+  /**
+   * A prompt appearing or being answered: save it now instead of on the 1s
+   * throttle, so a reload, a second client or argos_session_wait sees the
+   * prompt's real state right away.
+   */
+  private publishPromptChange(sessionId: string, turn: ActiveTurn): void {
+    this.lastSnapshotPersistAt.set(sessionId, Date.now());
+    this.persistSnapshotBlocks(turn);
     this.publishSnapshot(sessionId, turn);
   }
 

@@ -9,6 +9,7 @@ import {
   chatPlanUpdatedEvent,
   chatPromptSuggestionsUpdatedEvent,
   chatStreamCompletedEvent,
+  chatStreamDeltaEvent,
   chatStreamFailedEvent,
   chatStreamUpdatedEvent,
 } from "./events/chat.events";
@@ -154,6 +155,7 @@ export const ARGOS_EVENT_CATALOG = {
   [modelBatchStatusChangedEvent.name]: modelBatchStatusChangedEvent,
   [modelsConfigChangedEvent.name]: modelsConfigChangedEvent,
   [chatStreamUpdatedEvent.name]: chatStreamUpdatedEvent,
+  [chatStreamDeltaEvent.name]: chatStreamDeltaEvent,
   [chatStreamCompletedEvent.name]: chatStreamCompletedEvent,
   [chatStreamFailedEvent.name]: chatStreamFailedEvent,
   [chatPlanUpdatedEvent.name]: chatPlanUpdatedEvent,
