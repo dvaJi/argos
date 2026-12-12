@@ -3,7 +3,8 @@
 import { Device } from "app-device";
 import type { PickedImage } from "app-device";
 
-export type { PickedImage } from "app-device";
+/** A picked photo; `id` tells apart two picks of the same one. */
+export type Photo = PickedImage & { id: number };
 
 let instance: Device | null | undefined;
 
@@ -33,12 +34,16 @@ export function copyText(text: string): boolean {
 const PHOTO_MAX_SIZE = 1600;
 const PHOTO_QUALITY = 82;
 
-export async function pickPhoto(): Promise<PickedImage | null> {
+let photosPicked = 0;
+
+export async function pickPhoto(): Promise<Photo | null> {
   const native = device();
   if (!native) {
     throw new Error("Picking photos isn't available on this phone.");
   }
-  return (await native.pickImage(PHOTO_MAX_SIZE, PHOTO_QUALITY)) ?? null;
+  const image = await native.pickImage(PHOTO_MAX_SIZE, PHOTO_QUALITY);
+  photosPicked += 1;
+  return image ? { ...image, id: photosPicked } : null;
 }
 
 /**

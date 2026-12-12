@@ -12,7 +12,7 @@ import { effortLabel, EFFORTS } from "../lib/reasoning";
 import { useServer } from "../lib/server";
 import { describeUndo, forkChat } from "../lib/sessionActions";
 import { pickPhoto } from "../lib/device";
-import type { PickedImage } from "../lib/device";
+import type { Photo } from "../lib/device";
 import { useArgosChat } from "../lib/useArgosChat";
 import type { OutgoingFile } from "../lib/useArgosChat";
 import { useChatExtras } from "../lib/useChatExtras";
@@ -115,7 +115,7 @@ export function ChatScreen() {
   const unanswerable = pending.some((entry) => entry.interaction.kind !== "permission") && !textPrompt && !formPrompt;
   const [draft, setDraft] = useState("");
   /** Photos waiting to go with the next message (ACP agents only). */
-  const [photos, setPhotos] = useState<Array<PickedImage>>([]);
+  const [photos, setPhotos] = useState<Array<Photo>>([]);
   const inputRef = useRef<TextInputRef>(null);
   const isNew = sessionId === null && messages.length === 0;
 
@@ -519,7 +519,7 @@ export function ChatScreen() {
           placeholder={placeholder}
           onChangeText={setDraft}
           photos={photos}
-          onRemovePhoto={(index) => setPhotos((current) => current.filter((_, at) => at !== index))}
+          onRemovePhoto={(id) => setPhotos((current) => current.filter((photo) => photo.id !== id))}
           onAttach={canAttach && photos.length < MAX_PHOTOS ? attachPhoto : null}
           action={action}
           onAction={onAction}
@@ -698,7 +698,7 @@ function isStored(message: ChatMessage): boolean {
 /** At most this many photos per message: each is about 200–400 KB once encoded. */
 const MAX_PHOTOS = 4;
 
-function toOutgoingFile(photo: PickedImage): OutgoingFile {
+function toOutgoingFile(photo: Photo): OutgoingFile {
   return {
     name: photo.name,
     // No server path: the image travels inline as a data: URL, like the desktop's pasted images.

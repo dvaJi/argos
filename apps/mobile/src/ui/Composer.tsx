@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import { ScrollView, ScrollViewContent, Text, TextInput, View } from "nitro-ui-renderer";
 import type { TextInputRef } from "nitro-ui-renderer";
-import type { PickedImage } from "../lib/device";
+import type { Photo } from "../lib/device";
 import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
 import { Pressable } from "./Pressable";
@@ -28,8 +28,8 @@ export function Composer({
   inputRef: Ref<TextInputRef>;
   placeholder: string;
   onChangeText: (text: string) => void;
-  photos: Array<PickedImage>;
-  onRemovePhoto: (index: number) => void;
+  photos: Array<Photo>;
+  onRemovePhoto: (id: number) => void;
   /** Null when this chat can't take photos now. */
   onAttach: (() => void) | null;
   action: ComposerAction;
@@ -44,8 +44,8 @@ export function Composer({
     >
       {photos.length > 0 ? (
         <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          {photos.map((photo, index) => (
-            <PhotoChip key={`${photo.name}-${index}`} photo={photo} onRemove={() => onRemovePhoto(index)} />
+          {photos.map((photo) => (
+            <PhotoChip key={photo.id} photo={photo} onRemove={() => onRemovePhoto(photo.id)} />
           ))}
         </View>
       ) : null}
@@ -130,7 +130,7 @@ export function ComposerChip({
   );
 }
 
-function PhotoChip({ photo, onRemove }: { photo: PickedImage; onRemove: () => void }) {
+function PhotoChip({ photo, onRemove }: { photo: Photo; onRemove: () => void }) {
   return (
     <View
       layout={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingLeft: space.md }}
