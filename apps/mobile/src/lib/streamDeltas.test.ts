@@ -67,6 +67,22 @@ describe("stream deltas (mobile copy)", () => {
     expect(calls).toBe(1);
   });
 
+  test("a resume that answers after the stream ended emits nothing", async () => {
+    const emitted: Array<unknown> = [];
+    let answer: (deltas: Array<StreamDelta>) => void = () => undefined;
+    const reassembler = new StreamDeltaReassembler(
+      () => new Promise((resolve) => (answer = resolve)),
+      (snapshot) => emitted.push(snapshot),
+    );
+    // Joined mid-stream: the first delta seen is a gap.
+    reassembler.handle(delta(5, [{ op: "append", index: 0, path: ["content"], text: "e" }]));
+    reassembler.end("m1");
+    answer([delta(6, [{ op: "reset", blocks: [block("final")] }])]);
+    await drainMicrotasks();
+    reassembler.handle(delta(7, [{ op: "reset", blocks: [block("late")] }]));
+    expect(emitted).toEqual([]);
+  });
+
   test("opts into deltas only when stream snapshots are wanted", () => {
     expect(withDeltaOptIn(["chat.stream.updated"])).toEqual(["chat.stream.updated", "chat.stream.delta"]);
     expect(withDeltaOptIn(["sessions.updated"])).toEqual(["sessions.updated"]);

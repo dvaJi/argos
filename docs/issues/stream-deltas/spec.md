@@ -38,7 +38,8 @@ missed events also had no way to catch up except reloading.
   - A finished stream stays resumable for 30s.
   - Streams that never end (for example a snapshot for an already saved message) are
     dropped after 10 idle minutes. At most 64 streams are kept, so the tracker's memory
-    is bounded.
+    is bounded. A dropped stream that publishes again continues its seq (with a `reset`),
+    so clients holding a higher seq do not ignore it.
   - A stream published while no socket wanted deltas is not diffed. The next delta is a
     `reset`.
 - **Clients rebuild snapshots, so app code is unchanged:**
@@ -50,7 +51,10 @@ missed events also had no way to catch up except reloading.
     showed the gap, are held until it answers, then replayed;
   - a resume that fails or makes no progress drops what it held instead of retrying at
     once. The next live delta tries again;
-  - a reconnect clears the stream state; the next delta resyncs.
+  - a reconnect clears the stream state; the next delta resyncs;
+  - when a stream ends or the connection resets, a resume still in flight is abandoned, and
+    late deltas for a finished message are ignored, so a finished reply never shows as
+    streaming again.
 
 ## Out of scope / decisions
 

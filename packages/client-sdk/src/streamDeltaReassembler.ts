@@ -31,9 +31,14 @@ interface StreamState {
   blocks: Array<unknown>;
 }
 
+/** Finished message ids remembered to ignore their stragglers. */
+const MAX_ENDED = 200;
+
 export class StreamDeltaReassembler {
   private readonly streams = new Map<string, StreamState>();
   private readonly resuming = new Map<string, Array<StreamDelta>>();
+  /** Finished streams: late deltas and resume answers for them are ignored. */
+  private readonly ended = new Set<string>();
 
   constructor(
     private readonly resume: (messageId: string, afterSeq: number) => Promise<ReadonlyArray<StreamDelta>>,
@@ -41,6 +46,9 @@ export class StreamDeltaReassembler {
   ) {}
 
   handle(delta: StreamDelta): void {
+    if (this.ended.has(delta.messageId)) {
+      return;
+    }
     const held = this.resuming.get(delta.messageId);
     if (held) {
       held.push(delta);
@@ -55,11 +63,19 @@ export class StreamDeltaReassembler {
   /** The stream finished: drop its state. */
   end(messageId: string): void {
     this.streams.delete(messageId);
+    // A resume still in flight must not re-emit the finished message as streaming.
+    this.resuming.delete(messageId);
+    this.ended.add(messageId);
+    if (this.ended.size > MAX_ENDED) {
+      this.ended.delete(this.ended.values().next().value as string);
+    }
   }
 
   /** After a reconnect nothing is known to be in order; the next delta resyncs. */
   clear(): void {
     this.streams.clear();
+    // Resumes started on the old connection are abandoned (see `startResume`).
+    this.resuming.clear();
   }
 
   /** Applies an in-order delta (or a reset); false when it does not fit. */
@@ -97,8 +113,12 @@ export class StreamDeltaReassembler {
     const held: Array<StreamDelta> = [];
     this.resuming.set(messageId, held);
     const afterSeq = this.streams.get(messageId)?.seq ?? 0;
+    const current = () => this.resuming.get(messageId) === held;
     void this.resume(messageId, afterSeq)
       .then((missed) => {
+        if (!current()) {
+          return;
+        }
         for (const delta of missed) {
           this.tryApply(delta);
         }
@@ -107,6 +127,9 @@ export class StreamDeltaReassembler {
         console.warn(`[stream-deltas] resume failed for ${messageId}:`, error);
       })
       .finally(() => {
+        if (!current()) {
+          return; // the stream ended or the connection reset meanwhile
+        }
         this.resuming.delete(messageId);
         if ((this.streams.get(messageId)?.seq ?? 0) === afterSeq && held[0]?.ops[0]?.op !== "reset") {
           // No progress (failed, or the stream is gone): drop what was held

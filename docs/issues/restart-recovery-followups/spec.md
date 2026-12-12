@@ -20,7 +20,7 @@ Phase 4 (docs/issues/restart-recovery) deferred four items:
     minute;
   - spawning a worker beyond `PI_WORKER_CAP` (8) unloads the least recently used idle
     workers. The worker just requested is kept;
-  - busy workers are never unloaded, so the cap can be exceeded while more than 8
+  - busy workers (a turn, an open prompt, or a compaction in progress) are never unloaded, so the cap can be exceeded while more than 8
     sessions run at once;
   - the next turn starts a new worker, which resumes from the saved Pi session file.
 - **Opt-in auto-continue:**

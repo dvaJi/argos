@@ -64,9 +64,14 @@ could not do a full delegation loop:
     `orchestrationEnabled`;
   - the tools that drive sessions (create, send, steer, stop, wait) refuse calls with no
     calling session, since the depth and self checks key off the caller;
-  - a worktree may only branch from a `projectDir` that is already a registered
-    workspace, some session's project, or an orchestration project's path. Creating a
-    worktree registers a workspace, which widens what the workspace routes allow.
+  - a worktree may only branch from a workspace the user registered. Session and
+    orchestration project paths do not count, because the orchestrator can write them.
+    Creating a worktree registers a workspace, which widens what the workspace routes allow;
+  - a `commandId` makes every mode idempotent, steer included;
+  - messaging a session that already runs its own delegations moves that whole subtree
+    under the caller, and is refused when the subtree would go past the depth limit;
+  - the remote-only MCP rule also covers `argos_agent_provision`, and names are trimmed
+    before checking for an existing local server.
 - `argos_session_get` adds `pendingInputs` and `delegation`.
 - `argos_session_messages_list` orders by `created_at, rowid`.
 

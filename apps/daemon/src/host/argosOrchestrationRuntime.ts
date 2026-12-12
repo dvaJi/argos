@@ -542,7 +542,7 @@ export class ArgosOrchestrationRuntime {
         const taskId = this.optionalTaskId(args);
         if (!this.linkOf(sessionId)) {
           // First contact with a session the orchestrator did not create.
-          this.linkSession(sessionId, callerSessionId, this.childDepth(callerSessionId), taskId, now);
+          this.adoptSession(sessionId, callerSessionId, taskId, now);
         } else if (taskId) {
           this.db
             .prepare("UPDATE argos_orchestration_session_links SET task_id=? WHERE session_id=?")
@@ -600,17 +600,7 @@ export class ArgosOrchestrationRuntime {
       case "argos_mcp_server_upsert": {
         const serverName = this.requireString(args, "serverName");
         const serverConfig = this.asRecord(args.config) ?? {};
-        this.assertRemoteMcpConfig(serverConfig);
-        // An update merges into the stored config, so an existing local server
-        // must not be edited here either (its command would be kept).
-        const existing = this.asRecord(
-          this.asRecord(await this.requireProvisioning().listMcpServers())?.[serverName] ?? null,
-        );
-        if (existing && existing.type !== "http" && existing.type !== "sse") {
-          throw new Error(
-            `MCP server ${serverName} is a local server; the orchestrator can only change remote (http/sse) servers.`,
-          );
-        }
+        await this.assertCanWriteMcpServer(serverName, serverConfig);
         result = await this.requireProvisioning().upsertMcpServer(serverName, serverConfig);
         break;
       }
@@ -636,7 +626,11 @@ export class ArgosOrchestrationRuntime {
       case "argos_agent_provision":
         this.assertNoPermissionEscalation(this.asRecord(args.config));
         for (const server of Array.isArray(args.mcpServers) ? args.mcpServers : []) {
-          this.assertRemoteMcpConfig(this.asRecord(this.asRecord(server)?.config) ?? {});
+          const entry = this.asRecord(server);
+          await this.assertCanWriteMcpServer(
+            typeof entry?.serverName === "string" ? entry.serverName : "",
+            this.asRecord(entry?.config) ?? {},
+          );
         }
         result = await this.requireProvisioning().provisionAgent(args);
         break;
@@ -689,6 +683,46 @@ export class ArgosOrchestrationRuntime {
         "INSERT OR REPLACE INTO argos_orchestration_session_links (session_id, parent_session_id, depth, task_id, created_at) VALUES (?,?,?,?,?)",
       )
       .run(sessionId, parentSessionId, depth, taskId, now);
+  }
+
+  /**
+   * Links an unlinked session under the caller. It may already be the root of
+   * its own delegations (stored with depths relative to it), so the whole
+   * subtree moves down and must still fit under the limit.
+   */
+  private adoptSession(sessionId: string, callerSessionId: string | null, taskId: string | null, now: number): void {
+    const depth = this.childDepth(callerSessionId);
+    this.db.transaction(() => {
+      const { height } = this.db
+        .prepare(
+          `WITH RECURSIVE subtree(id, level) AS (
+             SELECT session_id, 1 FROM argos_orchestration_session_links WHERE parent_session_id = ?
+             UNION ALL
+             SELECT l.session_id, s.level + 1 FROM argos_orchestration_session_links l JOIN subtree s ON l.parent_session_id = s.id
+             WHERE s.level < 64
+           )
+           SELECT COALESCE(MAX(level), 0) AS height FROM subtree`,
+        )
+        .get(sessionId) as { height: number };
+      if (depth + height > MAX_DELEGATION_DEPTH) {
+        throw new Error(
+          `Delegation is limited to ${MAX_DELEGATION_DEPTH} levels; this session already delegates ${height} level(s) deep, so it cannot be delegated to from here.`,
+        );
+      }
+      if (height > 0) {
+        this.db
+          .prepare(
+            `WITH RECURSIVE subtree(id) AS (
+               SELECT session_id FROM argos_orchestration_session_links WHERE parent_session_id = ?
+               UNION
+               SELECT l.session_id FROM argos_orchestration_session_links l JOIN subtree s ON l.parent_session_id = s.id
+             )
+             UPDATE argos_orchestration_session_links SET depth = depth + ? WHERE session_id IN (SELECT id FROM subtree)`,
+          )
+          .run(sessionId, depth);
+      }
+      this.linkSession(sessionId, callerSessionId, depth, taskId, now);
+    })();
   }
 
   /**
@@ -763,6 +797,22 @@ export class ArgosOrchestrationRuntime {
    * model-chosen args and env. Allowlist the transport instead of denying
    * "stdio", since a config without a type can still carry a command.
    */
+  /**
+   * The model may only write remote servers, and may not overwrite a local
+   * one: an update merges into the stored config, so its command would stay.
+   * The name is trimmed the same way the shared upsert trims it.
+   */
+  private async assertCanWriteMcpServer(serverName: string, config: Record<string, unknown>): Promise<void> {
+    this.assertRemoteMcpConfig(config);
+    const name = serverName.trim();
+    const existing = this.asRecord(this.asRecord(await this.requireProvisioning().listMcpServers())?.[name] ?? null);
+    if (existing && existing.type !== "http" && existing.type !== "sse") {
+      throw new Error(
+        `MCP server ${name} is a local server; the orchestrator can only change remote (http/sse) servers.`,
+      );
+    }
+  }
+
   private assertRemoteMcpConfig(config: Record<string, unknown>): void {
     if (config.type !== "http" && config.type !== "sse") {
       throw new Error(

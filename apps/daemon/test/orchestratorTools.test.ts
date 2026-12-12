@@ -119,6 +119,35 @@ describe("delegation safety", () => {
     expect(got.delegation).toEqual({ parentSessionId: "orch", depth: 1, taskId: null });
   });
 
+  it("moves an adopted session's own delegations down, and rejects adoption past the limit", async () => {
+    const { runtime, seed, db } = setup();
+    seed("root");
+    // "root" already delegated two levels deep before anyone adopted it.
+    const child = await call(runtime, "argos_session_create", { agentId: "worker" }, "root");
+    const grandchild = await call(runtime, "argos_session_create", { agentId: "worker" }, String(child.sessionId));
+    seed("deep");
+    await call(runtime, "argos_session_send_message", { sessionId: "deep", text: "x" }, String(grandchild.sessionId));
+
+    // depth 1 + 3 levels below would be 4: refused, and nothing changes.
+    await expect(
+      call(runtime, "argos_session_send_message", { sessionId: "root", text: "hi" }, "orch"),
+    ).rejects.toThrow(/limited/);
+    expect(await call(runtime, "argos_session_get", { sessionId: "root" })).toEqual(
+      expect.objectContaining({ delegation: null }),
+    );
+
+    // Without the deepest level it fits, and the subtree moves down by one.
+    db.run("DELETE FROM argos_orchestration_session_links WHERE session_id = 'deep'");
+    await call(runtime, "argos_session_send_message", { sessionId: "root", text: "hi" }, "orch");
+    const depthOf = async (sessionId: string) =>
+      ((await call(runtime, "argos_session_get", { sessionId })).delegation as { depth: number }).depth;
+    expect([
+      await depthOf("root"),
+      await depthOf(String(child.sessionId)),
+      await depthOf(String(grandchild.sessionId)),
+    ]).toEqual([1, 2, 3]);
+  });
+
   it("passes the dispatch mode and commandId through, and validates the mode", async () => {
     const { runtime, actions, seed } = setup();
     seed("target");
@@ -214,8 +243,15 @@ describe("provisioning safety", () => {
     await expect(upsert("a", { command: "rm", args: ["-rf"] })).rejects.toThrow(/remote/);
     await expect(upsert("b", { type: "http", baseUrl: "https://x.test", command: "rm" })).rejects.toThrow(/command/);
     await expect(upsert("c", { type: "sse", baseUrl: "file:///etc" })).rejects.toThrow(/baseUrl/);
-    // A merge-update would keep the local server's command.
+    // A merge-update would keep the local server's command, whatever the spacing of the name.
     await expect(upsert("local", { type: "http", baseUrl: "https://x.test" })).rejects.toThrow(/local server/);
+    await expect(upsert(" local ", { type: "http", baseUrl: "https://x.test" })).rejects.toThrow(/local server/);
+    await expect(
+      call(runtime, "argos_agent_provision", {
+        name: "A",
+        mcpServers: [{ serverName: "local", config: { type: "http", baseUrl: "https://x.test" } }],
+      }),
+    ).rejects.toThrow(/local server/);
     await expect(
       call(runtime, "argos_agent_provision", {
         name: "A",
@@ -346,7 +382,13 @@ describe("waitForSession", () => {
 });
 
 describe("orchestration session actions", () => {
-  const actionsFor = (overrides: { agentType?: "argos" | "acp" | null; sendMessage?: () => Promise<unknown> } = {}) => {
+  const actionsFor = (
+    overrides: {
+      agentType?: "argos" | "acp" | null;
+      sendMessage?: () => Promise<unknown>;
+      workspaces?: Array<string>;
+    } = {},
+  ) => {
     const db = new Database(":memory:");
     const repo = new BunSessionRepository(unsafeCoerce<ConstructorParameters<typeof BunSessionRepository>[0]>(db));
     db.exec(COMMAND_RECEIPTS_DDL);
@@ -354,12 +396,13 @@ describe("orchestration session actions", () => {
     new ArgosOrchestrationRuntime(db, async () => []);
     const sendMessage = vi.fn(overrides.sendMessage ?? (async () => ({ requestId: "r", messageId: "m" })));
     const createGitWorktree = vi.fn(async () => ({ worktreePath: "/wt/feature", branch: "argos/feature" }));
+    const steerActiveTurn = vi.fn(async () => undefined);
     const actions = createOrchestrationSessionActions({
       db,
       sessionRepository: unsafeCoerce(repo),
       providerExecutionPort: {
         sendMessage,
-        steerActiveTurn: vi.fn(async () => undefined),
+        steerActiveTurn,
         cancelGeneration: vi.fn(async () => undefined),
         isTurnBusy: () => false,
       },
@@ -369,7 +412,7 @@ describe("orchestration session actions", () => {
         getDefaultModel: () => undefined,
       },
       workspace: () => ({
-        isPathAllowed: () => false,
+        isPathAllowed: (target: string) => (overrides.workspaces ?? []).includes(target),
         registerWorkspace: vi.fn(async () => undefined),
         createGitWorktree,
       }),
@@ -377,14 +420,11 @@ describe("orchestration session actions", () => {
       subscribe: () => () => undefined,
       isBusy: () => false,
     });
-    return { db, repo, actions, sendMessage, createGitWorktree };
+    return { db, repo, actions, sendMessage, createGitWorktree, steerActiveTurn };
   };
 
   it("creates sessions with the agent's model, in a worktree when asked", async () => {
-    const { repo, actions, createGitWorktree, db } = actionsFor();
-    db.run(
-      "INSERT INTO argos_orchestration_projects (id, name, path, created_at, updated_at) VALUES ('p', 'P', '/repo', 1, 1)",
-    );
+    const { repo, actions, createGitWorktree } = actionsFor({ workspaces: ["/repo"] });
     const created = await actions.create({
       agentId: "worker",
       projectDir: "/repo",
@@ -404,11 +444,16 @@ describe("orchestration session actions", () => {
     );
   });
 
-  it("only branches worktrees from a project the user already works in", async () => {
-    const { actions, createGitWorktree } = actionsFor();
+  it("only branches worktrees from a workspace the user opened", async () => {
+    const { actions, createGitWorktree, db } = actionsFor();
+    // Session and project paths are model-writable, so they do not count.
+    db.run(
+      "INSERT INTO argos_orchestration_projects (id, name, path, created_at, updated_at) VALUES ('p', 'P', '/repo', 1, 1)",
+    );
+    await actions.create({ agentId: "worker", projectDir: "/repo" });
     await expect(
-      actions.create({ agentId: "worker", projectDir: "/somewhere/else", worktree: { baseBranch: "main" } }),
-    ).rejects.toThrow(/not a known project/);
+      actions.create({ agentId: "worker", projectDir: "/repo", worktree: { baseBranch: "main" } }),
+    ).rejects.toThrow(/not an open Argos workspace/);
     expect(createGitWorktree).not.toHaveBeenCalled();
   });
 
@@ -438,6 +483,14 @@ describe("orchestration session actions", () => {
         provenance: { trust: "owner", runKind: "delegation" },
       }),
     );
+  });
+
+  it("steers once for a repeated commandId", async () => {
+    const { actions, steerActiveTurn } = actionsFor();
+    const first = await actions.send("s1", { text: "focus", mode: "steer", commandId: "cmd-steer001" });
+    const second = await actions.send("s1", { text: "focus", mode: "steer", commandId: "cmd-steer001" });
+    expect(first).toEqual(second);
+    expect(steerActiveTurn).toHaveBeenCalledTimes(1);
   });
 
   it("queues when asked, even for an idle session", async () => {

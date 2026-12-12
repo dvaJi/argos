@@ -10,5 +10,7 @@
 - [x] 8. Call-time `orchestrationEnabled` check in `index.ts`.
 - [x] 10. Review fixes: refuse session-driving tools with no calling session; worktrees
       only from known projects.
+- [x] 11. Greptile fixes: workspace-only worktrees, idempotent steer, subtree depth on
+      adoption, MCP name trimming and provision check.
 - [ ] 9. Manual check: ask the orchestrator to create a worktree session for a task, wait
       for it, and mark the task done.

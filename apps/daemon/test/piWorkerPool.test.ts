@@ -71,4 +71,32 @@ describe("Pi port worker pool", () => {
     expect(internals.workers.size).toBe(PI_WORKER_CAP);
     await port.dispose();
   });
+
+  it("keeps a compacting worker, and fails the compaction if the worker exits", async () => {
+    const port = createPort();
+    const internals = unsafeCoerce<{
+      workers: Map<string, Record<string, unknown>>;
+      controlWaiters: Map<string, { resolve(): void; reject(error: Error): void; worker: unknown }>;
+      evictIdleWorkers(keep?: string): void;
+    }>(port);
+    const disposed: Array<string> = [];
+    const processes = new Map<string, object>();
+    const add = (sessionId: string, lastUsedAt: number) => {
+      const process = { stdin: { write: (data: string) => disposed.push(`${sessionId}:${JSON.parse(data).type}`) } };
+      processes.set(sessionId, process);
+      internals.workers.set(sessionId, { process, lastUsedAt });
+    };
+    add("compacting", Date.now() - PI_WORKER_IDLE_MS - 1000);
+    internals.controlWaiters.set("c1", {
+      resolve: () => undefined,
+      reject: () => undefined,
+      worker: processes.get("compacting"),
+    });
+
+    internals.evictIdleWorkers();
+
+    expect(disposed).toEqual([]);
+    expect(internals.workers.has("compacting")).toBe(true);
+    await port.dispose();
+  });
 });

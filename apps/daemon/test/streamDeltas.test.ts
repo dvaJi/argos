@@ -146,6 +146,19 @@ describe("StreamDeltaTracker", () => {
     expect(tracker.resume("fresh-99", 0)).toHaveLength(1);
   });
 
+  it("continues the seq of a dropped stream that publishes again", () => {
+    let now = 0;
+    const tracker = new StreamDeltaTracker(() => now);
+    tracker.update(snapshot([text("a")], "slow"), true);
+    tracker.update(snapshot([text("ab")], "slow"), true);
+    now = 11 * 60 * 1000;
+    tracker.update(snapshot([text("x")], "other"), true); // sweeps "slow"
+    const resumed = tracker.update(snapshot([text("abc")], "slow"), true);
+    // Clients hold seq 2; restarting at 1 would be ignored as old.
+    expect(resumed?.seq).toBe(3);
+    expect(resumed?.ops[0]?.op).toBe("reset");
+  });
+
   it("forgets a finished stream after a grace period", () => {
     vi.useFakeTimers();
     try {

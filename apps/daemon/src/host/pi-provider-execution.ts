@@ -208,7 +208,11 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
   private readonly planModeTold = new Map<string, boolean>();
   /** In-flight MCP tool calls per session, aborted on STOP or worker exit. */
   private readonly inflightMcpCalls = new Map<string, Set<AbortController>>();
-  private readonly controlWaiters = new Map<string, { resolve: () => void; reject: (error: Error) => void }>();
+  /** Control requests (compaction) waiting on a worker; the worker counts as busy until they settle. */
+  private readonly controlWaiters = new Map<
+    string,
+    { resolve: () => void; reject: (error: Error) => void; worker: PiWorkerHandle["process"] }
+  >();
   private readonly utilityPort: LlmUtilityExecution;
   /** Turn lifecycle (busy reservation, status, drain), shared with the ACP port in the daemon. */
   private readonly turns: TurnCoordinator;
@@ -250,6 +254,11 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     }
     for (const pending of this.interactions.values()) {
       if (pending.worker === worker.process) {
+        return true;
+      }
+    }
+    for (const waiter of this.controlWaiters.values()) {
+      if (waiter.worker === worker.process) {
         return true;
       }
     }
@@ -473,7 +482,9 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       throw new Error("Cannot compact while a Pi turn is active.");
     }
     const id = randomUUID();
-    const completed = new Promise<void>((resolve, reject) => this.controlWaiters.set(id, { resolve, reject }));
+    const completed = new Promise<void>((resolve, reject) =>
+      this.controlWaiters.set(id, { resolve, reject, worker: worker.process }),
+    );
     this.send(worker.process, { type: "compact", id, instructions });
     await completed;
   }
@@ -698,6 +709,13 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       rejectReady(error);
       this.clearInteractionsForWorker(sessionId, handle, "The Pi worker exited before this request was answered.");
       handle.turn?.reject(error);
+      // A compaction waiting on this worker would otherwise never finish.
+      for (const [id, waiter] of this.controlWaiters) {
+        if (waiter.worker === child) {
+          this.controlWaiters.delete(id);
+          waiter.reject(error);
+        }
+      }
       // Nothing is left to receive the results of this worker's MCP calls.
       if (this.workers.get(sessionId) === handle) {
         this.abortInflightMcpCalls(sessionId);

@@ -45,9 +45,16 @@ const ENDED_STREAM_TTL_MS = 30_000;
 const IDLE_STREAM_TTL_MS = 10 * 60 * 1000;
 const MAX_STREAMS = 64;
 const SWEEP_EVERY_MS = 60_000;
+/** Seq numbers kept for dropped streams (a number each, so cheap). */
+const MAX_DROPPED_SEQS = 4096;
 
 export class StreamDeltaTracker {
   private readonly streams = new Map<string, StreamState>();
+  /**
+   * Last seq of streams dropped before they ended. If one publishes again it
+   * continues from here: clients holding a higher seq would ignore a restart at 1.
+   */
+  private readonly droppedSeqs = new Map<string, number>();
   private lastSweepAt = 0;
 
   constructor(private readonly now: () => number = Date.now) {}
@@ -62,7 +69,9 @@ export class StreamDeltaTracker {
     let state = this.streams.get(snapshot.messageId);
     if (!state) {
       this.evictIdle(now);
-      state = { seq: 0, diff: null, latest: snapshot, recent: [], touchedAt: now };
+      const seq = this.droppedSeqs.get(snapshot.messageId) ?? 0;
+      this.droppedSeqs.delete(snapshot.messageId);
+      state = { seq, diff: null, latest: snapshot, recent: [], touchedAt: now };
       this.streams.set(snapshot.messageId, state);
     } else if (now - this.lastSweepAt >= SWEEP_EVERY_MS) {
       this.evictIdle(now);
@@ -150,6 +159,10 @@ export class StreamDeltaTracker {
       clearTimeout(state.endTimer);
     }
     this.streams.delete(messageId);
+    this.droppedSeqs.set(messageId, state.seq);
+    if (this.droppedSeqs.size > MAX_DROPPED_SEQS) {
+      this.droppedSeqs.delete(this.droppedSeqs.keys().next().value as string);
+    }
   }
 
   private header(snapshot: StreamSnapshotPayload) {
