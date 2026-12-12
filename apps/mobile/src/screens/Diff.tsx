@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
-import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import { useServer } from "../lib/server";
 import { diffStats, fetchFileDiff, fileName, MAX_FILE_CHARS, parseDiff, readText } from "../lib/workspace";
@@ -66,7 +66,7 @@ export function DiffScreen() {
   const stats = diffStats(lines);
 
   const dataSource = useMemo(
-    () => createListDataSource<Rows>({ isContentEqualByType: { line: (a, b) => a.data.line === b.data.line } }),
+    () => new ListDataSource<Rows>({ isContentEqualByType: { line: (a, b) => a.data.line === b.data.line } }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);

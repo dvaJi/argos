@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
-import {
-  createListDataSource,
-  List,
-  Text,
-  TextInput,
-  View,
-  useKeyboardInset,
-  useSafeAreaInsets,
-} from "nitro-ui-renderer";
+import { ListDataSource, List, Text, TextInput, View, useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers, TextInputRef } from "nitro-ui-renderer";
 import { useServer } from "../lib/server";
 import {
@@ -160,7 +152,7 @@ export function TerminalScreen() {
 
   const rows = useMemo(() => [...screen.lines, screen.partial], [screen]);
   const dataSource = useMemo(
-    () => createListDataSource<Rows>({ isContentEqualByType: { line: (a, b) => a.data.text === b.data.text } }),
+    () => new ListDataSource<Rows>({ isContentEqualByType: { line: (a, b) => a.data.text === b.data.text } }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);

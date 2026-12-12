@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigation } from "nitro-ui-navigation";
-import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import { projectLabel } from "../lib/projects";
 import { searchChats } from "../lib/search";
@@ -65,7 +65,7 @@ export function SearchScreen() {
   const results = shown?.state === "done" ? shown.results : [];
 
   const dataSource = useMemo(
-    () => createListDataSource<Rows>({ isContentEqualByType: { result: (a, b) => a.data === b.data } }),
+    () => new ListDataSource<Rows>({ isContentEqualByType: { result: (a, b) => a.data === b.data } }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);

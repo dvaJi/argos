@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigation } from "nitro-ui-navigation";
-import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import type { Project } from "../lib/projects";
 import { useServer } from "../lib/server";
@@ -28,7 +28,7 @@ export function ProjectsScreen() {
 
   const dataSource = useMemo(
     () =>
-      createListDataSource<Rows>({
+      new ListDataSource<Rows>({
         isContentEqualByType: {
           project: (a, b) => a.data === b.data,
           archivedToggle: (a, b) => a.data.open === b.data.open && a.data.count === b.data.count,

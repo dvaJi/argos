@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { createListDataSource, List, View } from "nitro-ui-renderer";
+import { ListDataSource, List, View } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import { splitBlocks } from "../lib/markdown";
 import { Markdown } from "./Markdown";
@@ -11,7 +11,7 @@ type Rows = { block: { text: string } };
 export function MarkdownBlocks({ text, bottom = 0 }: { text: string; bottom?: number }) {
   const blocks = useMemo(() => splitBlocks(text), [text]);
   const dataSource = useMemo(
-    () => createListDataSource<Rows>({ isContentEqualByType: { block: (a, b) => a.data.text === b.data.text } }),
+    () => new ListDataSource<Rows>({ isContentEqualByType: { block: (a, b) => a.data.text === b.data.text } }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);

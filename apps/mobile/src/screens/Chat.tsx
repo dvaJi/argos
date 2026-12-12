@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
-import {
-  createListDataSource,
-  List,
-  Text,
-  TextInput,
-  View,
-  useKeyboardInset,
-  useSafeAreaInsets,
-} from "nitro-ui-renderer";
+import { ListDataSource, List, Text, TextInput, View, useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers, TextInputRef } from "nitro-ui-renderer";
 import { AGENT_MODES, planCardState } from "../lib/agentMode";
 import { DEFAULT_AGENT_ID } from "../lib/agents";
@@ -129,7 +121,7 @@ export function ChatScreen() {
 
   const dataSource = useMemo(
     () =>
-      createListDataSource<Rows>({
+      new ListDataSource<Rows>({
         isContentEqualByType: {
           message: (a, b) => a.data.message === b.data.message && a.data.expanded === b.data.expanded,
           older: (a, b) => a.data.loading === b.data.loading,

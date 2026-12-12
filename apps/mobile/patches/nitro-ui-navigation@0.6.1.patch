@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..25f213d6703b3fe572fae838e4ddb7aa4117ee06 100644
+index 2416276c830cd3ce814298512e18e1af3bb6133f..5ad0363fa5dc5fc4aed43b44565a3193a3fbb387 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -1,6 +1,8 @@
@@ -11,8 +11,8 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..25f213d6703b3fe572fae838e4ddb7aa
  import android.widget.ImageView
  import androidx.activity.BackEventCompat
  import androidx.activity.OnBackPressedCallback
-@@ -14,11 +16,19 @@ import androidx.lifecycle.LifecycleEventObserver
- import androidx.transition.ChangeBounds
+@@ -13,11 +15,19 @@ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.LifecycleEventObserver
  import androidx.transition.ChangeImageTransform
  import androidx.transition.ChangeTransform
 +import androidx.transition.Fade
@@ -31,7 +31,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..25f213d6703b3fe572fae838e4ddb7aa
  class HybridNavigationStack
  private constructor(
    private val content: FragmentContainerView,
-@@ -453,8 +463,22 @@ private constructor(
+@@ -452,8 +462,22 @@ private constructor(
        } else {
          null
        }
@@ -56,7 +56,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..25f213d6703b3fe572fae838e4ddb7aa
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
-@@ -479,6 +503,9 @@ private constructor(
+@@ -478,6 +502,9 @@ private constructor(
        updateScreenHeaders(cards)
      } finally {
        active?.sharedElementEnterTransition = null
@@ -66,7 +66,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..25f213d6703b3fe572fae838e4ddb7aa
      }
      updateModals(manager, animated)
    }
-@@ -523,6 +550,12 @@ private constructor(
+@@ -522,6 +549,12 @@ private constructor(
      notifyPop(removed.size)
    }
  
