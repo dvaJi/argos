@@ -18,9 +18,11 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
 2. **Chats**: every conversation on the server (including ones started on the
    desktop), with agent, project, age and a working/error badge. Live-updates via
    `sessions.updated`; older pages load on demand. Open one to read and continue it.
-3. **New chat**: pick any enabled agent (Argos agents and ACP agents such as Codex or
-   OpenCode). For Argos agents, *Ask before changes* starts the session in manual
-   approval mode.
+3. **New chat**: pick an agent (Argos agents and ACP agents such as Codex or OpenCode), a
+   project, and where it works: the current checkout, a new git worktree from any branch, or
+   a worktree Argos made earlier. Model, reasoning effort and mode are chips in the composer.
+   It starts from the defaults set on the desktop: the project's model and workspace, and the
+   agent's model and disabled tools. If sending fails, the text goes back to the composer.
 4. **Chat**: streamed replies rendered as markdown (headings, lists, task items,
    code blocks, quotes, tables, links, inline bold/italic/code/strikethrough), and stop.
    Runs of tool calls collapse into one row ("Read 2 files", or a lone command itself)
@@ -39,12 +41,14 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
    repository (browse or search GitHub when `gh` is signed in on the server), creates a
    folder (optionally `git init`), or registers a folder that already exists on the server.
    New chats can pick a project too.
-7. **Model**: the chip above the composer shows the chat's model; tap it to switch.
-   Argos agents list the models enabled on the server (search by name or provider); an
+7. **Model and effort**: the chip in the composer shows the chat's model; tap it to switch.
+   Argos agents list the models enabled on the server (search, or filter by provider); an
    open chat switches from its next message, a new chat starts on the pick. ACP agents
    list their own model option once their session is running — for a new chat that is as
    soon as an agent and a project folder are picked, because the phone starts the draft
    session the first message later runs in (`sessions.ensureAcpDraft`, like the desktop).
+   Models that reason also get an effort chip; every other option an ACP agent reports gets
+   its own chip.
 8. **Connection**: the Chats header shows the connection state; tap it for the
    Connection screen (server health, live-update state, last errors, *Disconnect this
    phone*, which revokes the device session on the server). A banner with Retry appears
@@ -54,8 +58,8 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
 10. **Message actions**: long-press your message (or *⋯* under an answer) to edit and
     resend, retry, or fork the chat from there. *Undo last turn* (chat menu) reverts the
     files the last turn changed and puts the message back in the composer.
-11. **Mode and plans**: the mode chip switches Argos agents between Auto, Ask first, Plan
-    and Full access (ACP agents show their own modes). A plan waiting for approval docks
+11. **Mode and plans**: the mode chip switches Argos agents between Plan, Manual, Auto
+    and Bypass; new chats start in Auto (ACP agents show their own modes). A plan waiting for approval docks
     above the composer with Approve / Approve, ask first / Revise.
 12. **Queue**: while a turn runs, sending queues the message for after it (like the
     desktop); queued messages can be sent now (steer) or removed.
@@ -88,7 +92,7 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
 | Prompts | pending `action` blocks (`tool_call_permission`, `question_request`, `elicitation_request`) → `chat.respondToolInteraction` with the block's `tool_call.id` (or `extra.elicitationRequestId`); answers are `permission`, `question_option`, `question_custom` (when `extra.questionCustom` is true) or `elicitation` |
 | Agents | `sessions.getAgents`; ACP agents use `providerId: "acp"` |
 | Projects | `project.listRecent` + `project.listSettings` + `project.listEnvironments` joined by `normalizeProjectKey` (ported in `src/lib/projects.ts`); edits via `project.updateSettings`; adding via `project.sourceControlStatus`, `project.listGithubRepositories`, `project.cloneRepository`, `project.create`, `project.addExisting`; new chats pass `projectDir` to `sessions.create` |
-| Model | new chats: the pick, else agent's `defaultModelPreset` → server `preferredModel` → `defaultModel` → first enabled chat model. Picker: `providers.listSummaries` + `models.statusSnapshot` + `providers.listModels` (stored models count once enabled, custom ones until disabled, like the desktop); `sessions.setModel` switches an open chat. ACP: `sessions.ensureAcpDraft` (agent + project folder) so the model and mode options exist before the first message, then `sessions.getAcpSessionConfigOptions` / `setAcpSessionConfigOption` on the `model` (and `mode`) option; the first message runs in that draft, which `chat.sendMessage` activates |
+| Model | new chats: the pick, else the project's `defaultModel` → agent's `defaultModelPreset` → server `preferredModel` → `defaultModel` → first enabled chat model. Picker: `providers.listSummaries` + `models.statusSnapshot` + `providers.listModels` (stored models count once enabled, custom ones until disabled, like the desktop); `sessions.setModel` switches an open chat. ACP: `sessions.ensureAcpDraft` (agent + project folder) so the model and mode options exist before the first message, then `sessions.getAcpSessionConfigOptions` / `setAcpSessionConfigOption` on any of its options; the first message runs in that draft, which `chat.sendMessage` activates |
 | Chat management | `sessions.rename`, `sessions.togglePinned`, `sessions.setArchived`, `sessions.delete`; `sessions.searchHistory` (50 hits) |
 | Message actions | `sessions.retryMessage`, `sessions.editUserMessage` + retry, `sessions.fork`, `sessions.undoState` / `undo` / `redo` |
 | Mode and plans | `sessions.getAgentMode` / `setAgentMode`; ACP `mode` config option; `sessions.getPlan` / `approvePlan`, refreshed on `chat.plan.updated` |

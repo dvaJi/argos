@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
-import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, ScrollView, ScrollViewContent, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
-import { fetchAcpModelOption, fetchModelGroups, filterModelGroups, setAcpModel, setSessionModel } from "../lib/models";
-import type { AcpModelOption, ModelChoice, ModelGroup } from "../lib/models";
+import {
+  fetchAcpOptions,
+  fetchModelGroups,
+  filterModelGroups,
+  findAcpModelOption,
+  setAcpOption,
+  setSessionModel,
+} from "../lib/models";
+import type { AcpOption, ModelChoice, ModelGroup } from "../lib/models";
 import { useServer } from "../lib/server";
 import { Field } from "../ui/Field";
 import { Icon } from "../ui/Icon";
 import { Pressable } from "../ui/Pressable";
-import { ScreenHeader } from "../ui/ScreenHeader";
+import { Pill, ScreenHeader } from "../ui/ScreenHeader";
 import { colors, radius, size, space, typography } from "../ui/theme";
 import type { Routes, ScreenNavigation } from "./routes";
 
@@ -21,7 +28,7 @@ type Loaded =
   | { state: "loading" }
   | { state: "failed"; message: string }
   | { state: "argos"; groups: Array<ModelGroup> }
-  | { state: "acp"; option: AcpModelOption | null };
+  | { state: "acp"; option: AcpOption | null };
 
 /**
  * Picks the model of a chat. Argos agents: the server's enabled models; an open chat switches
@@ -35,13 +42,18 @@ export function ModelScreen() {
   const { client } = useServer();
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [query, setQuery] = useState("");
+  /** Shows one provider's models; null for all. A search always covers every provider. */
+  const [providerId, setProviderId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const load =
       agentType === "acp" && sessionId
-        ? fetchAcpModelOption(client, sessionId).then((option): Loaded => ({ state: "acp", option }))
+        ? fetchAcpOptions(client, sessionId).then((options): Loaded => ({
+            state: "acp",
+            option: findAcpModelOption(options),
+          }))
         : fetchModelGroups(client).then((groups): Loaded => ({ state: "argos", groups }));
     load
       .then(setLoaded)
@@ -53,18 +65,20 @@ export function ModelScreen() {
   // ACP choices share the Argos row shape; providerId "acp" marks them.
   const groups = useMemo((): Array<ModelGroup> => {
     if (loaded.state === "argos") {
-      return filterModelGroups(loaded.groups, query);
+      const shown =
+        providerId && !query.trim() ? loaded.groups.filter((group) => group.providerId === providerId) : loaded.groups;
+      return filterModelGroups(shown, query);
     }
     if (loaded.state === "acp" && loaded.option) {
-      const models = loaded.option.choices.map((choice) => ({
+      const models = (loaded.option.options ?? []).map((choice) => ({
         providerId: "acp",
         modelId: choice.value,
-        name: choice.label,
+        name: choice.label || choice.value,
       }));
       return filterModelGroups([{ providerId: "acp", providerName: "", models }], query);
     }
     return [];
-  }, [loaded, query]);
+  }, [loaded, query, providerId]);
 
   const choose = useCallback(
     async (choice: ModelChoice) => {
@@ -72,26 +86,18 @@ export function ModelScreen() {
       setError(null);
       try {
         if (sessionId && loaded.state === "acp" && loaded.option) {
-          await setAcpModel(client, sessionId, loaded.option, choice.modelId);
+          await setAcpOption(client, sessionId, loaded.option.id, choice.modelId);
         } else if (sessionId) {
           await setSessionModel(client, sessionId, choice);
         }
         // A new chat's ACP session is only its draft: the chat stays new until the first message.
-        navigation.popTo(
-          "Chat",
-          {
-            sessionId: draft ? null : sessionId,
-            model: choice,
-            acpModelSessionId: agentType === "acp" ? sessionId : null,
-          },
-          { merge: true },
-        );
+        navigation.popTo("Chat", { sessionId: draft ? null : sessionId, model: choice }, { merge: true });
       } catch (error_) {
         setError(error_ instanceof Error ? error_.message : "Couldn't change the model.");
         setSaving(false);
       }
     },
-    [agentType, client, draft, sessionId, loaded, navigation],
+    [client, draft, sessionId, loaded, navigation],
   );
 
   const dataSource = useMemo(
@@ -108,7 +114,7 @@ export function ModelScreen() {
   useEffect(() => {
     const descriptions =
       loaded.state === "acp" && loaded.option
-        ? new Map(loaded.option.choices.map((choice) => [choice.value, choice.description]))
+        ? new Map((loaded.option.options ?? []).map((choice) => [choice.value, choice.description?.trim() || null]))
         : null;
     dataSource.replaceData(
       groups.flatMap((group) => [
@@ -207,6 +213,23 @@ export function ModelScreen() {
           </Text>
         ) : null}
       </View>
+      {loaded.state === "argos" && loaded.groups.length > 1 && !query.trim() ? (
+        <ScrollView layout={{ flex: 0, flexDirection: "row" }} showsHorizontalScrollIndicator={false}>
+          <ScrollViewContent
+            layout={{ flexShrink: 0, flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg }}
+          >
+            <Pill label="All" active={providerId === null} onPress={() => setProviderId(null)} />
+            {loaded.groups.map((group) => (
+              <Pill
+                key={group.providerId}
+                label={group.providerName}
+                active={providerId === group.providerId}
+                onPress={() => setProviderId(group.providerId)}
+              />
+            ))}
+          </ScrollViewContent>
+        </ScrollView>
+      ) : null}
       {empty ? (
         <View layout={{ flex: 1, alignItems: "center", padding: space.xl, gap: space.md }}>
           <Icon name="search" size={size.icon.lg} color={colors.textFaint} />

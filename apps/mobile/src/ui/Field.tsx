@@ -29,7 +29,7 @@ export function Field({
       </Text>
       <View
         layout={{ height: size.field, paddingHorizontal: space.lg, justifyContent: "center", borderWidth: 1 }}
-        style={{ cornerRadius: radius.md, background: colors.inputField, borderColor: colors.inputField }}
+        style={{ cornerRadius: radius.md, background: colors.inputField, borderColor: colors.border }}
       >
         <TextInput
           ref={inputRef}

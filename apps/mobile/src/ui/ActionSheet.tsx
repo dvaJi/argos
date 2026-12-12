@@ -1,11 +1,21 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { AnimationCurve, Text, View, useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
+import {
+  AnimationCurve,
+  ScrollView,
+  ScrollViewContent,
+  Text,
+  View,
+  useKeyboardInset,
+  useSafeAreaInsets,
+} from "nitro-ui-renderer";
 import type { ViewRef } from "nitro-ui-renderer";
 import { Pressable } from "./Pressable";
-import { colors, radius, space, typography } from "./theme";
+import { colors, radius, size, space, typography } from "./theme";
 
 export type SheetAction = {
+  /** When labels can repeat. */
+  key?: string;
   label: string;
   detail?: string | null;
   onPress: () => void;
@@ -19,6 +29,8 @@ const ENTER_SECONDS = 0.22;
 const SCRIM_OPACITY = 0.6;
 /** Starting offset of the panel: below the screen edge on every phone. */
 const ENTER_OFFSET = 600;
+/** More actions than this scroll instead of growing the sheet past the screen. */
+const MAX_UNSCROLLED = 6;
 
 /**
  * A bottom sheet over the current screen: a dim layer that closes it on tap, and a panel of
@@ -62,6 +74,8 @@ export function ActionSheet({
       })
       .startAnimation();
   }, []);
+
+  const rows = actions.map((action) => <SheetRow key={action.key ?? action.label} action={action} />);
 
   return (
     <View layout={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, justifyContent: "flex-end" }}>
@@ -108,9 +122,13 @@ export function ActionSheet({
           </View>
         ) : null}
         {children ? <View layout={{ paddingHorizontal: space.md, paddingBottom: space.sm }}>{children}</View> : null}
-        {actions.map((action) => (
-          <SheetRow key={action.label} action={action} />
-        ))}
+        {actions.length > MAX_UNSCROLLED ? (
+          <ScrollView layout={{ flex: 0, height: keyboardInset > 0 ? size.sheetList.typing : size.sheetList.full }}>
+            <ScrollViewContent>{rows}</ScrollViewContent>
+          </ScrollView>
+        ) : (
+          rows
+        )}
         <SheetRow action={{ label: "Cancel", onPress: onClose }} quiet />
       </View>
     </View>
@@ -149,6 +167,8 @@ function SheetRow({ action, quiet = false }: { action: SheetAction; quiet?: bool
         ) : null}
       </View>
       {action.selected ? (
+        // Not an icon: NitroUI loads images once they are on screen at a layout, and this
+        // panel slides in from below without one.
         <View layout={{ width: 10, height: 10 }} style={{ cornerRadius: radius.pill, background: colors.accent }} />
       ) : null}
     </Pressable>

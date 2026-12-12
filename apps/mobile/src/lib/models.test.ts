@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { acpModelLabel, buildModelGroups, filterModelGroups, findAcpModelOption } from "./models";
+import { acpOptionValue, buildModelGroups, filterModelGroups, findAcpModelOption } from "./models";
 
 describe("argos models", () => {
   const providers = [
@@ -67,15 +67,8 @@ test("acp model option is found by category or by name", () => {
     ],
   });
   const option = findAcpModelOption([select("mode", "mode"), select("x", "model")]);
-  expect(option).toEqual({
-    configId: "x",
-    current: "b",
-    choices: [
-      { value: "a", label: "Model A", description: null },
-      { value: "b", label: "Model B", description: "fast" },
-    ],
-  });
-  expect(option && acpModelLabel(option)).toBe("Model B");
-  expect(findAcpModelOption([select("model_id", null)])?.configId).toBe("model_id");
+  expect(option?.id).toBe("x");
+  expect(option && acpOptionValue(option)).toBe("Model B");
+  expect(findAcpModelOption([select("model_id", null)])?.id).toBe("model_id");
   expect(findAcpModelOption([select("thinking", null)])).toBeNull();
 });

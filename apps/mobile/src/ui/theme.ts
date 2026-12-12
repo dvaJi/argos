@@ -111,8 +111,14 @@ export const size = {
   button: 52,
   /** Text fields. */
   field: 50,
-  /** Message composer bar. */
+  /** One-line command bar (the plain terminal). */
   composer: 54,
+  /** The message composer's text grows between these. */
+  composerInput: { min: 44, max: 160 },
+  /** Controls under the composer's text (model, effort, mode). */
+  chip: 34,
+  /** A long list inside a bottom sheet scrolls within this height, less while the keyboard is up. */
+  sheetList: { full: 340, typing: 150 },
   icon: { xs: 14, sm: 16, md: 20, lg: 22 },
   statusDot: 7,
   toggle: { width: 44, height: 26, knob: 20 },

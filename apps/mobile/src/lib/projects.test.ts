@@ -3,6 +3,7 @@ import type { ArgosClient } from "./argos";
 import {
   browseFolder,
   buildProjects,
+  fetchCheckouts,
   isWithinProject,
   joinPath,
   projectKey,
@@ -44,6 +45,41 @@ describe("project list", () => {
     archivedAt: null,
     updatedAt: 1,
     ...extra,
+  });
+
+  test("a worktree's chats count for its repository", () => {
+    const worktree = "/data/worktrees/a/argos-1";
+    const env = (path: string, sessionCount: number) => ({ path, sessionCount, lastUsedAt: 1, isTemp: false });
+    const projects = buildProjects(
+      [
+        { path: worktree, lastAccessedAt: 900 },
+        { path: "/code/b", lastAccessedAt: 500 },
+        { path: "/code/a", lastAccessedAt: 100 },
+      ],
+      [settings("/code/a", { name: "Ay" })],
+      [env(worktree, 2), env("/code/a", 1)],
+      [{ path: worktree, repoRoot: "/code/a", isLinkedWorktree: true }],
+    );
+    expect(projects.map(({ name, chatCount, lastUsedAt }) => [name, chatCount, lastUsedAt])).toEqual([
+      ["Ay", 3, 900],
+      ["b", 0, 500],
+    ]);
+    expect(projectLabel(worktree, projects)).toBe("Ay");
+  });
+
+  test("asks about each folder with chats once", async () => {
+    const asked: Array<Array<string>> = [];
+    const client = {
+      route: async (_name: string, input: any) => {
+        asked.push(input.paths);
+        return {
+          checkouts: input.paths.map((path: string) => ({ path, repoRoot: "/a", isLinkedWorktree: true })),
+        } as never;
+      },
+    };
+    expect(await fetchCheckouts(client, ["/w1", "/empty"], new Set(["/w1"]))).toHaveLength(1);
+    expect(await fetchCheckouts(client, ["/w1", "/w2"], new Set(["/w1", "/w2"]))).toHaveLength(2);
+    expect(asked).toEqual([["/w1"], ["/w2"]]);
   });
 
   test("joins recent folders, settings and chat counts", () => {
