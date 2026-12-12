@@ -3,6 +3,9 @@
 // enough to run commands and read their output (not full-screen programs like vim).
 import type { ArgosClient } from "./argos";
 
+/** The part of the client the terminal routes need (tests pass a fake). */
+type RouteClient = Pick<ArgosClient, "route">;
+
 export const TERMINAL_EVENTS = ["terminal.output", "terminal.exit"];
 
 const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -105,13 +108,25 @@ export function applyOutput(screen: TerminalText, chunk: string): TerminalText {
 
 export type TerminalInfo = { terminalId: string; shell: string; cwd: string };
 
-export async function createTerminal(client: ArgosClient, cwd: string): Promise<TerminalInfo> {
-  return client.route<TerminalInfo>("terminal.create", { cwd, cols: 80, rows: 40 });
+export async function createTerminal(
+  client: RouteClient,
+  cwd: string,
+  size: { cols: number; rows: number } = { cols: 80, rows: 40 },
+): Promise<TerminalInfo> {
+  return client.route<TerminalInfo>("terminal.create", { cwd, ...size });
+}
+
+export async function resizeTerminal(
+  client: RouteClient,
+  terminalId: string,
+  size: { cols: number; rows: number },
+): Promise<void> {
+  await client.route("terminal.resize", { terminalId, ...size });
 }
 
 /** Terminals running on the server, for reattaching to one this phone started earlier. */
 export async function listTerminals(
-  client: ArgosClient,
+  client: RouteClient,
 ): Promise<Array<TerminalInfo & { exitStatus: { exitCode: number | null } | null }>> {
   const { terminals } = await client.route<{
     terminals: Array<TerminalInfo & { exitStatus: { exitCode: number | null } | null }>;
@@ -121,17 +136,17 @@ export async function listTerminals(
 
 /** The scrollback so far; live events with `seq <= seq` are already in it. */
 export async function attachTerminal(
-  client: ArgosClient,
+  client: RouteClient,
   terminalId: string,
 ): Promise<{ buffer: string; seq: number; exitStatus: { exitCode: number | null } | null }> {
   return client.route("terminal.attach", { terminalId });
 }
 
-export async function sendTerminalInput(client: ArgosClient, terminalId: string, data: string): Promise<void> {
+export async function sendTerminalInput(client: RouteClient, terminalId: string, data: string): Promise<void> {
   await client.route("terminal.input", { terminalId, data });
 }
 
-export async function killTerminal(client: ArgosClient, terminalId: string): Promise<void> {
+export async function killTerminal(client: RouteClient, terminalId: string): Promise<void> {
   await client.route("terminal.kill", { terminalId });
 }
 

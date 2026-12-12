@@ -29,6 +29,11 @@ export function copyText(text: string): boolean {
   return native !== null;
 }
 
+/** The clipboard's text; null when it is empty or the native module is missing. */
+export async function readClipboardText(): Promise<string | null> {
+  return (await device()?.readText()) ?? null;
+}
+
 /** Longest side of a picked photo, in pixels: enough to read text, small enough to send quickly. */
 const PHOTO_MAX_SIZE = 1600;
 const PHOTO_QUALITY = 82;
