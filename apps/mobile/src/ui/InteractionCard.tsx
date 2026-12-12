@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Linking } from "nitro-ui-core";
+import { Linking } from "nitro-links";
 import { ScrollView, ScrollViewContent, Text, TextInput, View } from "nitro-ui-renderer";
 import type { Interaction } from "../lib/chatModel";
 import { buildContent, invalidFields, missingFields } from "../lib/elicitation";

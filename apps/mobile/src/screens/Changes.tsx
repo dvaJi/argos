@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
-import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import { useServer } from "../lib/server";
 import { CHANGE_LETTER, fetchGitState, fileName, parentFolder } from "../lib/workspace";
@@ -59,7 +59,7 @@ export function ChangesScreen() {
   const changes = useMemo(() => (git?.changes ?? []).filter((change) => change.type !== "ignored"), [git]);
 
   const dataSource = useMemo(
-    () => createListDataSource<Rows>({ isContentEqualByType: { change: (a, b) => a.data.change === b.data.change } }),
+    () => new ListDataSource<Rows>({ isContentEqualByType: { change: (a, b) => a.data.change === b.data.change } }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);

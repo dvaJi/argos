@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
-import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import { useServer } from "../lib/server";
 import { fileName, listDirectory, searchFiles } from "../lib/workspace";
@@ -63,7 +63,7 @@ export function FilesScreen() {
   const nodes = useMemo(() => (shown?.state === "ready" ? shown.nodes : []), [shown]);
 
   const dataSource = useMemo(
-    () => createListDataSource<Rows>({ isContentEqualByType: { node: (a, b) => a.data.node === b.data.node } }),
+    () => new ListDataSource<Rows>({ isContentEqualByType: { node: (a, b) => a.data.node === b.data.node } }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);

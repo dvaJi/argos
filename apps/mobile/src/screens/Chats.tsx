@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigation } from "nitro-ui-navigation";
 import { listenForLinks } from "../lib/device";
 import { chatFromLink } from "../lib/push";
-import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import { describeConnection } from "../lib/connection";
 import { pinnedFirst } from "../lib/conversations";
@@ -51,7 +51,7 @@ export function ChatsScreen() {
 
   const agentNames = useMemo(() => new Map(agents.map((agent) => [agent.id, agent.name])), [agents]);
   const dataSource = useMemo(
-    () => createListDataSource<Rows>({ isContentEqualByType: { chat: (a, b) => a.data === b.data } }),
+    () => new ListDataSource<Rows>({ isContentEqualByType: { chat: (a, b) => a.data === b.data } }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);

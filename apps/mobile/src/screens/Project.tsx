@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
-import { createListDataSource, List, Text, View, useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View, useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import { baseName, projectKey, updateProject } from "../lib/projects";
 import type { Project, ProjectPatch } from "../lib/projects";
@@ -58,7 +58,7 @@ export function ProjectScreen() {
 
   const agentNames = useMemo(() => new Map(agents.map((agent) => [agent.id, agent.name])), [agents]);
   const dataSource = useMemo(
-    () => createListDataSource<Rows>({ isContentEqualByType: { chat: (a, b) => a.data === b.data } }),
+    () => new ListDataSource<Rows>({ isContentEqualByType: { chat: (a, b) => a.data === b.data } }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
-import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import { fetchAcpModelOption, fetchModelGroups, filterModelGroups, setAcpModel, setSessionModel } from "../lib/models";
 import type { AcpModelOption, ModelChoice, ModelGroup } from "../lib/models";
@@ -96,7 +96,7 @@ export function ModelScreen() {
 
   const dataSource = useMemo(
     () =>
-      createListDataSource<Rows>({
+      new ListDataSource<Rows>({
         isContentEqualByType: {
           provider: (a, b) => a.data.name === b.data.name,
           model: (a, b) => a.data.choice === b.data.choice && a.data.selected === b.data.selected,

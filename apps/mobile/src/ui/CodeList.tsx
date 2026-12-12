@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { createListDataSource, List, Text, View } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import { colors, space, typography } from "./theme";
 
@@ -9,7 +9,7 @@ type Rows = { line: { number: number; text: string } };
 export function CodeList({ text, bottom = 0 }: { text: string; bottom?: number }) {
   const lines = useMemo(() => text.split("\n"), [text]);
   const dataSource = useMemo(
-    () => createListDataSource<Rows>({ isContentEqualByType: { line: (a, b) => a.data.text === b.data.text } }),
+    () => new ListDataSource<Rows>({ isContentEqualByType: { line: (a, b) => a.data.text === b.data.text } }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);

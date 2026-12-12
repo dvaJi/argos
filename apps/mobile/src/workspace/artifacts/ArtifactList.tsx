@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import { artifactDisplayTitle, artifactKey, artifactTypeLabel } from "../../lib/artifacts";
 import type { Artifact } from "../../lib/artifacts";
@@ -23,7 +23,7 @@ export function ArtifactList({
 }) {
   const insets = useSafeAreaInsets();
   const dataSource = useMemo(
-    () => createListDataSource<Rows>({ isContentEqualByType: { artifact: (a, b) => a.data === b.data } }),
+    () => new ListDataSource<Rows>({ isContentEqualByType: { artifact: (a, b) => a.data === b.data } }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Linking, Platform } from "nitro-ui-core";
+import { Linking } from "nitro-links";
+import { Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";
 import { RichTextView } from "app-richtext";
 import { parseMarkdown, spansToText } from "../lib/markdown";
