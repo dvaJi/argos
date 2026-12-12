@@ -22,7 +22,10 @@ export type ScreenMessage =
   | { type: "reset" }
   | { type: "paste"; text: string }
   | { type: "focus" }
-  /** Whether the shell can take input (the extra keys dim when it can't). */
+  /**
+   * Whether the shell can take input (the extra keys dim when it can't). Turning it on waits
+   * until the page has parsed the output sent before it.
+   */
   | { type: "enabled"; enabled: boolean };
 
 export const MIN_FONT_SIZE = 8;

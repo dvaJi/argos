@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { Terminal } from "@xterm/xterm";
 import { buildTerminalPage, renderModule } from "../../scripts/build-terminal-page";
+import { InputGate } from "./inputGate";
 import { InputQueue } from "./inputQueue";
 import { afterKey, applyModifiers, ctrlCharacter, NO_MODIFIERS, specialKeySequence, tapModifier } from "./keys";
-import { urlAt, wordBounds } from "./links";
+import { cellText, urlAt, wordBounds, wordColumns } from "./links";
 import { TERMINAL_PAGE_HTML } from "./page.gen";
 import { clampFontSize, parsePageMessage } from "./protocol";
 
@@ -76,6 +78,77 @@ describe("links", () => {
     expect(wordBounds(line, 30)).toEqual({ start: 22, end: 30 });
     expect(wordBounds(line, 3)).toEqual({ start: 3, end: 3 });
     expect(wordBounds(line, 50)).toEqual({ start: 50, end: 50 });
+  });
+});
+
+/** A real xterm row holding `text` (no DOM needed until `open`). */
+async function xtermLine(text: string) {
+  const term = new Terminal({ cols: 60, rows: 4 });
+  await new Promise<void>((resolve) => term.write(text, resolve));
+  const line = term.buffer.active.getLine(0);
+  if (!line) {
+    throw new Error("xterm has no first row");
+  }
+  return line;
+}
+
+describe("columns and text after wide and combining characters", () => {
+  test("a long press selects the word's columns", async () => {
+    // 日本 takes columns 0-3, e + accent column 5, 😀 column 7 (xterm's default), the path columns 9-16.
+    const line = await xtermLine("日本 e\u0301 😀 src/a.ts x");
+    for (const column of [9, 12, 16]) {
+      expect(wordColumns(line, column)).toEqual({ start: 9, end: 16 });
+    }
+    for (const column of [0, 1, 2, 3]) {
+      expect(wordColumns(line, column)).toEqual({ start: 0, end: 3 });
+    }
+    expect(wordColumns(line, 5)).toEqual({ start: 5, end: 5 });
+    expect(wordColumns(line, 7)).toEqual({ start: 7, end: 7 });
+    expect(wordColumns(line, 8)).toEqual({ start: 8, end: 8 });
+  });
+
+  test("a tap finds the URL under it", async () => {
+    const { text, indexes } = cellText(await xtermLine("日本語 http://x.test e\u0301"));
+    const at = (column: number) => urlAt(text, indexes[column] ?? -1);
+    expect(at(6)).toBeNull();
+    expect(at(7)).toBe("http://x.test");
+    expect(at(19)).toBe("http://x.test");
+    expect(at(20)).toBeNull();
+  });
+});
+
+describe("input gate", () => {
+  function setup() {
+    const term = new Terminal({ cols: 20, rows: 4 });
+    const gate = new InputGate(term, () => undefined);
+    const sent: Array<string> = [];
+    term.onData((data) => {
+      if (gate.isOpen) {
+        sent.push(data);
+      }
+    });
+    const parsed = () => new Promise<void>((resolve) => term.write("", resolve));
+    return { term, gate, sent, parsed };
+  }
+
+  test("answers to replayed queries stay out; live ones go through", async () => {
+    const { term, gate, sent, parsed } = setup();
+    term.write("\u001b[6n");
+    gate.set(true);
+    term.write("ab\u001b[6n");
+    expect(gate.isOpen).toBe(false);
+    await parsed();
+    expect(sent).toEqual(["\u001b[1;3R"]);
+  });
+
+  test("closing cancels an opening still waiting for output", async () => {
+    const { term, gate, sent, parsed } = setup();
+    gate.set(true);
+    gate.set(false);
+    term.write("\u001b[6n");
+    await parsed();
+    expect(gate.isOpen).toBe(false);
+    expect(sent).toEqual([]);
   });
 });
 

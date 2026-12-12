@@ -4,7 +4,8 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { afterKey, applyModifiers, NO_MODIFIERS, specialKeySequence, tapModifier } from "../src/terminal/keys";
 import type { ModifierState, SpecialKey } from "../src/terminal/keys";
-import { urlAt, wordBounds } from "../src/terminal/links";
+import { InputGate } from "../src/terminal/inputGate";
+import { cellText, urlAt, wordColumns } from "../src/terminal/links";
 import { clampFontSize, DEFAULT_FONT_SIZE } from "../src/terminal/protocol";
 import type { PageMessage, ScreenMessage } from "../src/terminal/protocol";
 
@@ -73,7 +74,12 @@ new ResizeObserver(() => refit()).observe(host);
 // ---- input and sticky modifiers ----------------------------------------------------------
 
 const modifiers: Record<"ctrl" | "alt", ModifierState> = { ctrl: "off", alt: "off" };
-let enabled = false;
+const gate = new InputGate(term, (open) => {
+  bar.classList.toggle("disabled", !open);
+  if (!open) {
+    term.blur();
+  }
+});
 
 function renderModifiers(): void {
   for (const name of ["ctrl", "alt"] as const) {
@@ -95,12 +101,16 @@ function releaseModifiers(): void {
 }
 
 function input(data: string): void {
-  if (enabled && data) {
+  if (gate.isOpen && data) {
     send({ type: "input", data });
   }
 }
 
 term.onData((data) => {
+  // Answers to replayed queries come through here too: they must not use up an armed Ctrl.
+  if (!gate.isOpen) {
+    return;
+  }
   const mods = activeModifiers();
   if (mods.ctrl || mods.alt) {
     input(applyModifiers(data, mods));
@@ -214,10 +224,11 @@ function linkAt(col: number, row: number): string | null {
     if (!line || (index > start && !line.isWrapped)) {
       break;
     }
+    const cells = cellText(line);
     if (index === row) {
-      offset = text.length + col;
+      offset = text.length + (cells.indexes[col] ?? col);
     }
-    text += line.translateToString(false);
+    text += cells.text;
   }
   return urlAt(text, offset);
 }
@@ -267,8 +278,8 @@ const distance = (touches: TouchList) => {
 
 /** The word under the cell: a long press selects it, and dragging extends from it. */
 function wordAt(cell: { col: number; row: number }): { row: number; start: number; end: number } {
-  const text = term.buffer.active.getLine(cell.row)?.translateToString(false) ?? "";
-  return { row: cell.row, ...wordBounds(text, cell.col) };
+  const line = term.buffer.active.getLine(cell.row);
+  return { row: cell.row, ...(line ? wordColumns(line, cell.col) : { start: cell.col, end: cell.col }) };
 }
 
 function select(word: { row: number; start: number; end: number }, x: number, y: number): void {
@@ -425,7 +436,7 @@ window.argosReceive = (raw: string) => {
       term.reset();
       break;
     case "paste":
-      if (enabled) {
+      if (gate.isOpen) {
         term.paste(message.text);
       }
       term.focus();
@@ -434,11 +445,7 @@ window.argosReceive = (raw: string) => {
       term.focus();
       break;
     case "enabled":
-      enabled = message.enabled;
-      bar.classList.toggle("disabled", !enabled);
-      if (!enabled) {
-        term.blur();
-      }
+      gate.set(message.enabled);
       break;
   }
 };

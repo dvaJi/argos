@@ -6,7 +6,14 @@ import type { ScreenMessage } from "./protocol";
 type Listener = (name: string, payload: any) => void;
 
 /** A fake daemon: terminals with scrollback, routes, events and connection status. */
-function setup(options: { running?: Array<{ terminalId: string; cwd: string }>; owned?: Array<string> } = {}) {
+function setup(
+  options: {
+    running?: Array<{ terminalId: string; cwd: string; exitStatus?: { exitCode: number | null } }>;
+    owned?: Array<string>;
+  } = {},
+) {
+  /** When set, `terminal.kill` fails with this message. */
+  let killError: string | null = null;
   let owned = options.owned ?? (options.running ?? []).map((terminal) => terminal.terminalId);
   const calls: Array<{ route: string; input: any }> = [];
   const listeners = new Set<Listener>();
@@ -20,9 +27,9 @@ function setup(options: { running?: Array<{ terminalId: string; cwd: string }>; 
         case "terminal.list":
           return {
             terminals: (options.running ?? []).map((terminal) => ({
-              ...terminal,
               shell: "/bin/zsh",
               exitStatus: null,
+              ...terminal,
             })),
           };
         case "terminal.create":
@@ -32,6 +39,11 @@ function setup(options: { running?: Array<{ terminalId: string; cwd: string }>; 
           const state = scrollback.get(input.terminalId) ?? { buffer: "", seq: 0 };
           return { terminalId: input.terminalId, ...state, exitStatus: null };
         }
+        case "terminal.kill":
+          if (killError) {
+            throw new Error(killError);
+          }
+          return {};
         default:
           return {};
       }
@@ -98,6 +110,10 @@ function setup(options: { running?: Array<{ terminalId: string; cwd: string }>; 
     scrollback,
     states,
     owned: () => owned,
+    killed: () => calls.flatMap((call) => (call.route === "terminal.kill" ? [call.input.terminalId] : [])),
+    failKills: (error: string | null) => {
+      killError = error;
+    },
     goOnline: () => {
       for (const listener of statusListeners) {
         listener("online");
@@ -151,7 +167,7 @@ describe("TerminalController", () => {
     expect(calls.some((call) => call.input?.terminalId === "desktop")).toBe(false);
     expect(controller.current.shells.map((shell) => shell.terminalId)).toEqual(["t1"]);
     expect(owned()).toEqual(["t1"]);
-    controller.close("t1");
+    await controller.close("t1");
     expect(owned()).toEqual([]);
   });
 
@@ -213,7 +229,108 @@ describe("TerminalController", () => {
     controller.handleMessage(JSON.stringify({ type: "pasteRequest" }));
     await settle();
     expect(posted.at(-1)).toEqual({ type: "paste", text: "pasted" });
-    expect(controller.close("t1")).toBe(false);
+    expect(await controller.close("t1")).toBe(true);
     expect(controller.current.activeId).toBeNull();
+  });
+
+  test("opens input only after a replay, but before a new shell's first output", async () => {
+    const { controller, posted, scrollback, settle, ready } = setup({ running: [{ terminalId: "a", cwd: "/repo" }] });
+    const order = () =>
+      posted.map((message) =>
+        message.type === "enabled" ? `enabled:${message.enabled}` : message.type === "output" ? "output" : message.type,
+      );
+    scrollback.set("a", { buffer: "G1s2bg==", seq: 3 }); // ESC[6n
+    await ready();
+    expect(order()).toEqual(["enabled:false", "reset", "output", "enabled:true"]);
+
+    posted.length = 0;
+    scrollback.set("t1", { buffer: "G1s2bg==", seq: 1 });
+    await controller.newShell();
+    await settle();
+    expect(order()).toEqual(["enabled:false", "reset", "enabled:true", "output"]);
+
+    // Its queries are answered now: showing it again is a replay.
+    controller.select("a");
+    await settle();
+    posted.length = 0;
+    controller.select("t1");
+    await settle();
+    expect(order()).toEqual(["enabled:false", "reset", "output", "enabled:true"]);
+  });
+
+  test("notices a shell that ends in another tab and closes it on leaving", async () => {
+    const { controller, emit, killed, owned, posted, settle, ready } = setup({
+      running: [
+        { terminalId: "back", cwd: "/repo" },
+        { terminalId: "front", cwd: "/repo" },
+      ],
+    });
+    await ready();
+    posted.length = 0;
+    emit("terminal.exit", { terminalId: "back", exitCode: 1 });
+    expect(controller.current.shells.map((shell) => shell.exited)).toEqual([true, false]);
+    expect(posted).toEqual([]); // the shown shell still takes input
+    controller.dispose();
+    await settle();
+    expect(killed()).toEqual(["back"]);
+    expect(owned()).toEqual(["front"]);
+  });
+
+  test("closes owned shells that ended while the screen was closed, and no one else's", async () => {
+    const exitStatus = { exitCode: 0 };
+    const { controller, killed, owned, ready } = setup({
+      running: [
+        { terminalId: "ended", cwd: "/repo", exitStatus },
+        { terminalId: "elsewhere", cwd: "/other", exitStatus },
+        { terminalId: "desktop", cwd: "/repo", exitStatus },
+        { terminalId: "live", cwd: "/repo" },
+      ],
+      owned: ["ended", "elsewhere", "live"],
+    });
+    await ready();
+    expect(killed()).toEqual(["ended", "elsewhere"]);
+    expect(owned()).toEqual(["live"]);
+    expect(controller.current.shells.map((shell) => shell.terminalId)).toEqual(["live"]);
+  });
+
+  test("a failed close keeps the tab and the saved shell, and can be retried", async () => {
+    const { controller, failKills, killed, owned, ready } = setup();
+    await ready();
+    failKills("offline");
+    expect(await controller.close("t1")).toBe(false);
+    expect(controller.current.error).toContain("offline");
+    expect(controller.current.activeId).toBe("t1");
+    expect(controller.current.shells).toHaveLength(1);
+    expect(owned()).toEqual(["t1"]);
+
+    failKills(null);
+    const [first, doubleTap] = await Promise.all([controller.close("t1"), controller.close("t1")]);
+    expect([first, doubleTap]).toEqual([true, false]);
+    expect(killed()).toEqual(["t1", "t1"]);
+    expect(controller.current.error).toBeNull();
+    expect(controller.current.shells).toEqual([]);
+    expect(owned()).toEqual([]);
+  });
+
+  test("a shell the server no longer has can be closed", async () => {
+    const { controller, failKills, owned, ready } = setup();
+    await ready();
+    failKills("Unknown terminal: t1");
+    expect(await controller.close("t1")).toBe(true);
+    expect(owned()).toEqual([]);
+  });
+
+  test("leaving while a shell closes doesn't follow another one or report the last one closed", async () => {
+    const { controller, calls, ready } = setup({
+      running: [
+        { terminalId: "a", cwd: "/repo" },
+        { terminalId: "b", cwd: "/repo" },
+      ],
+    });
+    await ready();
+    const closing = controller.close("b");
+    controller.dispose();
+    expect(await closing).toBe(false);
+    expect(calls.some((call) => call.route === "terminal.attach" && call.input.terminalId === "a")).toBe(false);
   });
 });

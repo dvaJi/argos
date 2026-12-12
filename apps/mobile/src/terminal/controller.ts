@@ -76,6 +76,12 @@ export class TerminalController {
   private resizeTimer: ReturnType<typeof setTimeout> | null = null;
   /** Stops following the active shell's output. */
   private unfollow: (() => void) | null = null;
+  /** Stops listening for shells that end. */
+  private unwatch: (() => void) | null = null;
+  /** Shells just started: the terminal queries in their output have no answer yet. */
+  private readonly unanswered = new Set<string>();
+  /** Shells being closed, waiting for the server. */
+  private readonly closing = new Set<string>();
   private disposed = false;
   private readonly input: InputQueue;
 
@@ -168,6 +174,7 @@ export class TerminalController {
           { terminalId: created.terminalId, shell: created.shell, exited: false, exitCode: null },
         ],
       });
+      this.unanswered.add(created.terminalId);
       this.follow(created.terminalId);
     } catch (error) {
       this.update({ status: null, error: message(error, "Couldn't start a shell on the server.") });
@@ -180,10 +187,27 @@ export class TerminalController {
     }
   }
 
-  /** Ends a shell. Returns false when it was the last one. */
-  close(terminalId: string): boolean {
-    killTerminal(this.deps.client, terminalId).catch((error: unknown) => console.warn("[terminal] kill failed", error));
-    this.deps.ownedShells.save(this.deps.ownedShells.load().filter((id) => id !== terminalId));
+  /**
+   * Ends a shell. Its tab goes once the server has ended it; on a failure the tab stays, to try
+   * again. Returns true when the last shell was closed.
+   */
+  async close(terminalId: string): Promise<boolean> {
+    if (this.closing.has(terminalId)) {
+      return false;
+    }
+    this.closing.add(terminalId);
+    this.update({ error: null });
+    try {
+      await this.kill(terminalId);
+    } catch (error) {
+      this.update({ error: `Couldn't close the shell. ${message(error, "Try again.")}` });
+      return false;
+    } finally {
+      this.closing.delete(terminalId);
+    }
+    if (this.disposed) {
+      return false;
+    }
     const shells = this.state.shells.filter((shell) => shell.terminalId !== terminalId);
     this.update({ shells });
     if (terminalId === this.state.activeId) {
@@ -195,7 +219,7 @@ export class TerminalController {
         this.follow(next.terminalId);
       }
     }
-    return shells.length > 0;
+    return shells.length === 0;
   }
 
   /** Leaves the screen: running shells stay on the server, ended ones are closed. */
@@ -203,6 +227,8 @@ export class TerminalController {
     this.disposed = true;
     this.unfollow?.();
     this.unfollow = null;
+    this.unwatch?.();
+    this.unwatch = null;
     this.input.clear();
     for (const timer of [this.outputTimer, this.resizeTimer]) {
       if (timer) {
@@ -211,9 +237,7 @@ export class TerminalController {
     }
     for (const shell of this.state.shells) {
       if (shell.exited) {
-        killTerminal(this.deps.client, shell.terminalId).catch((error: unknown) =>
-          console.warn("[terminal] closing an ended shell failed", error),
-        );
+        this.closeEnded(shell.terminalId);
       }
     }
   }
@@ -232,13 +256,56 @@ export class TerminalController {
     this.view?.postMessage(JSON.stringify(screenMessage));
   }
 
+  /** Ends a shell on the server, then forgets it. Throws when the server didn't confirm. */
+  private async kill(terminalId: string): Promise<void> {
+    try {
+      await killTerminal(this.deps.client, terminalId);
+    } catch (error) {
+      // The server no longer has it (ended elsewhere, or the server restarted): that's closed.
+      if (!message(error, "").startsWith("Unknown terminal")) {
+        throw error;
+      }
+    }
+    this.deps.ownedShells.save(this.deps.ownedShells.load().filter((id) => id !== terminalId));
+  }
+
+  /** The server keeps an ended shell and its output until it's closed. A failure is retried on the next visit. */
+  private closeEnded(terminalId: string): void {
+    this.kill(terminalId).catch((error: unknown) => console.warn("[terminal] closing an ended shell failed", error));
+  }
+
+  /** Notices any tab's shell ending, shown or not. */
+  private watchExits(): void {
+    const unsubscribe = this.deps.client.subscribe(TERMINAL_EVENTS);
+    const offEvents = this.deps.client.onEvent((event, payload) => {
+      if (event !== "terminal.exit" || !payload) {
+        return;
+      }
+      this.markExited(payload.terminalId, payload.exitCode ?? null);
+      if (payload.terminalId === this.state.activeId) {
+        this.post({ type: "enabled", enabled: false });
+      }
+    });
+    this.unwatch = () => {
+      offEvents();
+      unsubscribe();
+    };
+  }
+
   /** Picks up this folder's running shells (newest shown), or starts one. */
   private async start(): Promise<void> {
+    this.watchExits();
     try {
       const all = await listTerminals(this.deps.client);
       // Forget shells the server no longer has (ended, or the server restarted).
       const owned = this.deps.ownedShells.load().filter((id) => all.some((terminal) => terminal.terminalId === id));
       this.deps.ownedShells.save(owned);
+      // Shells that ended while nobody was looking, in any folder.
+      for (const terminal of all) {
+        if (terminal.exitStatus !== null && owned.includes(terminal.terminalId)) {
+          this.closeEnded(terminal.terminalId);
+        }
+      }
       const running = all.filter(
         (terminal) =>
           owned.includes(terminal.terminalId) && sameDir(terminal.cwd, this.deps.cwd) && terminal.exitStatus === null,
@@ -274,7 +341,10 @@ export class TerminalController {
   }
 
   private flushOutput(): void {
-    this.outputTimer = null;
+    if (this.outputTimer) {
+      clearTimeout(this.outputTimer);
+      this.outputTimer = null;
+    }
     const chunks = this.output;
     this.output = [];
     if (chunks.length > 0) {
@@ -337,7 +407,17 @@ export class TerminalController {
       }
       this.dropOutput();
       this.post({ type: "reset" });
+      // Replayed output may hold terminal queries that were answered long ago: input opens only
+      // after it. A new shell still waits for its answers, so there input opens first.
+      const opensFirst = this.unanswered.delete(terminalId);
+      if (!attached.exitStatus && opensFirst) {
+        this.post({ type: "enabled", enabled: true });
+      }
       this.writeOutput(attached.buffer);
+      if (!attached.exitStatus && !opensFirst) {
+        this.flushOutput();
+        this.post({ type: "enabled", enabled: true });
+      }
       lastSeq = attached.seq;
       for (const event of early.toSorted((a, b) => a.seq - b.seq)) {
         if (event.seq > attached.seq) {
@@ -350,7 +430,6 @@ export class TerminalController {
       if (attached.exitStatus) {
         this.markExited(terminalId, attached.exitStatus.exitCode);
       } else {
-        this.post({ type: "enabled", enabled: true });
         this.sendResize();
       }
     };
@@ -362,7 +441,6 @@ export class TerminalController {
       });
     };
 
-    const unsubscribe = client.subscribe(TERMINAL_EVENTS);
     const offEvents = client.onEvent((event, payload) => {
       if (closed || !payload || payload.terminalId !== terminalId) {
         return;
@@ -376,9 +454,6 @@ export class TerminalController {
           lastSeq = payload.seq;
           this.writeOutput(payload.data);
         }
-      } else if (event === "terminal.exit") {
-        this.markExited(terminalId, payload.exitCode ?? null);
-        this.post({ type: "enabled", enabled: false });
       }
     });
     // Events sent while offline are gone: replay once the connection is back.
@@ -391,7 +466,6 @@ export class TerminalController {
       closed = true;
       offEvents();
       offStatus();
-      unsubscribe();
     };
     reattach();
   }

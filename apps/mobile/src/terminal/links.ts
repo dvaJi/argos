@@ -36,3 +36,43 @@ export function wordBounds(text: string, column: number): { start: number; end: 
   }
   return { start, end };
 }
+
+/** The part of xterm's buffer line the cell mapping needs. */
+type CellLine = {
+  readonly length: number;
+  getCell(column: number): { getChars(): string; getWidth(): number } | undefined;
+};
+
+/**
+ * A row's text, and for each column the index in that text of its character. The two differ
+ * after wide characters (two columns) and combining ones (several code units in one column).
+ */
+export function cellText(line: CellLine): { text: string; indexes: Array<number> } {
+  let text = "";
+  let lead = 0;
+  const indexes: Array<number> = [];
+  for (let column = 0; column < line.length; column += 1) {
+    const cell = line.getCell(column);
+    // Width 0 is the second half of a wide character: it belongs to the first half.
+    if (cell?.getWidth() !== 0) {
+      lead = text.length;
+      text += cell?.getChars() || " ";
+    }
+    indexes.push(lead);
+  }
+  return { text, indexes };
+}
+
+/** Like `wordBounds`, in terminal columns: wide characters count with both their columns. */
+export function wordColumns(line: CellLine, column: number): { start: number; end: number } {
+  const { text, indexes } = cellText(line);
+  const index = indexes[column];
+  if (index === undefined) {
+    return { start: column, end: column };
+  }
+  const word = wordBounds(text, index);
+  return {
+    start: indexes.findIndex((at) => at >= word.start),
+    end: indexes.findLastIndex((at) => at <= word.end),
+  };
+}

@@ -77,8 +77,8 @@ function XtermTerminalScreen() {
     status ??
     (active?.exited ? `The shell ended${active.exitCode === null ? "" : ` (exit code ${active.exitCode})`}.` : null);
 
-  const closeActive = () => {
-    if (active && !controller.close(active.terminalId)) {
+  const closeActive = async () => {
+    if (active && (await controller.close(active.terminalId))) {
       navigation.goBack();
     }
   };
@@ -92,7 +92,7 @@ function XtermTerminalScreen() {
         trailing={
           active ? (
             <Pressable
-              onPress={closeActive}
+              onPress={() => void closeActive()}
               layout={{
                 width: size.iconButton,
                 height: size.iconButton,
