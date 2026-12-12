@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { fromAgentMode, planCardState, toAgentMode } from "./agentMode";
 import type { SessionPlan } from "./agentMode";
-import { findAcpSelectOption } from "./models";
+import { acpOptionKind, acpOptionValue, sortAcpOptions } from "./models";
 import { queuedMessages } from "./pendingInputs";
 import type { PendingInput } from "./pendingInputs";
 import { cleanSnippet, groupHits } from "./search";
@@ -30,7 +30,7 @@ describe("agent modes", () => {
   });
 });
 
-describe("ACP select options", () => {
+describe("ACP options", () => {
   const options = [
     { id: "model", label: "Model", type: "select" as const, currentValue: "a", options: [{ value: "a", label: "A" }] },
     {
@@ -43,8 +43,24 @@ describe("ACP select options", () => {
   ];
 
   test("tell the mode option from the model option", () => {
-    expect(findAcpSelectOption(options, "mode")?.configId).toBe("mode");
-    expect(findAcpSelectOption(options, "model")?.configId).toBe("model");
+    expect(options.map(acpOptionKind)).toEqual(["model", "mode"]);
+  });
+
+  test("kinds come from the category, else from the id or label", () => {
+    const kind = (id: string, category: string | null = null) => acpOptionKind({ id, label: id, category });
+    expect(kind("x", "thought_level")).toBe("reasoning");
+    expect(kind("reasoning_effort")).toBe("reasoning");
+    expect(kind("collaboration_mode")).toBe("collaboration");
+    expect(kind("approval_policy")).toBe("mode");
+    expect(kind("web_search")).toBe("other");
+  });
+
+  test("sort model first, keep booleans, and drop selects with nothing to choose", () => {
+    const search = { id: "web_search", label: "Web search", type: "boolean" as const, currentValue: true };
+    const empty = { id: "empty", label: "Empty", type: "select" as const, currentValue: "", options: [] };
+    const sorted = sortAcpOptions([search, empty, options[1]!, options[0]!]);
+    expect(sorted.map((option) => option.id)).toEqual(["model", "mode", "web_search"]);
+    expect(sorted.map(acpOptionValue)).toEqual(["A", "Default", "Web search: On"]);
   });
 });
 

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { resolveModel } from "./agents";
-import type { AgentSummary, ModelRef } from "./agents";
+import type { ModelRef } from "./agents";
 import { ArgosError } from "./argos";
 import type { ArgosClient } from "./argos";
 import { ensureAcpDraft } from "./acpDraft";
@@ -19,7 +18,11 @@ import {
 } from "./chatModel";
 import type { ChatMessage, Interaction, ServerBlock, StoredMessage } from "./chatModel";
 import type { ElicitationContent } from "./elicitation";
+import { openNewChat, workingDir } from "./newChat";
+import type { NewChatOptions } from "./newChat";
+import type { Effort } from "./reasoning";
 import { editAndResend, retryTurn } from "./sessionActions";
+import type { Workspace } from "./worktrees";
 
 export const CHAT_EVENTS = [
   "chat.stream.updated",
@@ -30,16 +33,6 @@ export const CHAT_EVENTS = [
   "sessions.status.changed",
   "sessions.pendingInputs.changed",
 ];
-
-export type NewChatOptions = {
-  agent: AgentSummary | null;
-  /** Manual approval: the agent asks before every change (Argos agents only). */
-  askBeforeChanges: boolean;
-  /** Folder on the server the chat works in; null for none. */
-  projectDir: string | null;
-  /** Model for an Argos agent's new chat; null for the agent's default. */
-  model: ModelRef | null;
-};
 
 export type InteractionResponse =
   | { kind: "permission"; granted: boolean }
@@ -88,49 +81,29 @@ function markInteraction(messages: Array<ChatMessage>, messageId: string, toolCa
   }));
 }
 
-/**
- * Sends one user turn, creating the chat session first when there is none. A new ACP chat that
- * already has a draft session (see `ensureAcpDraft`) runs its first turn there, so the agent and
- * its config options were already started for the chips; the daemon activates the draft.
- */
 /** A file sent with a message; images carry a data: URL in `content` (what ACP agents read). */
 export type OutgoingFile = { name: string; path: string; mimeType: string; size: number; content: string };
 
+/** Sends one user turn. */
 async function startTurn(
   client: ArgosClient,
-  sessionId: string | null,
+  sessionId: string,
   text: string,
-  options: NewChatOptions,
-  files: Array<OutgoingFile> = [],
-  draftSessionId: string | null = null,
-): Promise<{ sessionId: string; messageId: string | null; queued: boolean }> {
-  let activeSessionId = sessionId ?? draftSessionId;
-  if (!activeSessionId) {
-    const model = options.model ?? (await resolveModel(client, options.agent));
-    const isArgosAgent = options.agent?.type !== "acp";
-    const { session } = await client.route<{ session: { id: string } }>("sessions.create", {
-      agentId: options.agent?.id ?? "argos",
-      message: "",
-      providerId: model.providerId,
-      modelId: model.modelId,
-      ...(options.projectDir && { projectDir: options.projectDir }),
-      ...(isArgosAgent && options.askBeforeChanges && { manualApproval: true }),
-    });
-    activeSessionId = session.id;
-  }
+  files: Array<OutgoingFile>,
+): Promise<{ messageId: string | null; queued: boolean }> {
   // Idempotent: a send whose response was lost is retried without starting a second turn.
   const result = await routeCommand<{ accepted: boolean; messageId: string | null; queued?: boolean }>(
     client,
     "chat.sendMessage",
     {
-      sessionId: activeSessionId,
+      sessionId,
       content: files.length > 0 ? { text, files } : text,
     },
   );
   if (!result.accepted) {
     throw new ArgosError("not_accepted", "Argos is busy with another reply. Try again shortly.");
   }
-  return { sessionId: activeSessionId, messageId: result.messageId, queued: result.queued === true };
+  return { messageId: result.messageId, queued: result.queued === true };
 }
 
 type StoredPage = { messages: Array<StoredMessage>; nextCursor: PageCursor | null; hasMore: boolean };
@@ -199,7 +172,13 @@ async function fetchOlder(client: ArgosClient, sessionId: string, cursor: PageCu
   return toPage(result, false);
 }
 
-export function useArgosChat(client: ArgosClient, initialSessionId: string | null, options: NewChatOptions) {
+export function useArgosChat(
+  client: ArgosClient,
+  initialSessionId: string | null,
+  options: NewChatOptions,
+  /** A new chat made its worktree but couldn't start: a retry should use that one. */
+  onWorktreeKept: (worktree: Workspace) => void,
+) {
   const [messages, setMessagesState] = useState<Array<ChatMessage>>([]);
   // Mirrors `messages` so merges can read the latest list outside a state updater.
   const messagesRef = useRef<Array<ChatMessage>>([]);
@@ -218,7 +197,7 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
   // simply not read (during render, not by resetting state from an effect).
   const [draftFor, setDraftFor] = useState<{ key: string; draft: AcpDraft } | null>(null);
   const draftAgent = options.agent;
-  const draftProjectDir = options.projectDir;
+  const draftProjectDir = options.workspace ? workingDir(options.projectDir, options.workspace) : options.projectDir;
   const draftKey =
     !sessionId && draftAgent?.type === "acp" && draftProjectDir ? `${draftAgent.id}\u0000${draftProjectDir}` : null;
   const draft = draftKey && draftFor?.key === draftKey ? draftFor.draft : null;
@@ -341,11 +320,15 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
     messages.some((message) => message.state === "streaming") ||
     pendingInteractions(messages).length > 0;
 
+  /**
+   * Resolves false when the message didn't go out: the caller still has the text to send again.
+   * `effort` is the level picked for a new chat.
+   */
   const send = useCallback(
-    async (text: string, files: Array<OutgoingFile> = []) => {
+    async (text: string, files: Array<OutgoingFile> = [], effort: Effort | null = null): Promise<boolean> => {
       const trimmed = text.trim();
       if ((!trimmed && files.length === 0) || busy) {
-        return;
+        return false;
       }
       setError(null);
       setSending(true);
@@ -361,11 +344,25 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
           createdAt: Date.now(),
         },
       ]);
+      let worktree: Workspace | null = null;
+      let sent = false;
       try {
-        const turn = await startTurn(client, sessionIdRef.current, trimmed, options, files, draft?.sessionId ?? null);
-        if (sessionIdRef.current !== turn.sessionId) {
-          sessionIdRef.current = turn.sessionId;
-          setSessionId(turn.sessionId);
+        const target =
+          sessionIdRef.current ??
+          (await openNewChat(client, options, draft, effort, (created) => {
+            worktree = created;
+          }));
+        // The session exists now: if the send below fails, a retry belongs in it. An ACP draft
+        // only becomes a chat with its first message, so it waits for that.
+        if (options.agent?.type !== "acp") {
+          sessionIdRef.current = target;
+          setSessionId(target);
+        }
+        const turn = await startTurn(client, target, trimmed, files);
+        sent = true;
+        if (sessionIdRef.current !== target) {
+          sessionIdRef.current = target;
+          setSessionId(target);
         }
         const { messageId } = turn;
         if (turn.queued) {
@@ -377,10 +374,17 @@ export function useArgosChat(client: ArgosClient, initialSessionId: string | nul
         }
       } catch (error_) {
         setError(error_ instanceof Error ? error_.message : "Something went wrong.");
+        if (!sent) {
+          setMessages((current) => current.filter((message) => message.id !== localId));
+          if (worktree) {
+            onWorktreeKept(worktree);
+          }
+        }
       }
       setSending(false);
+      return sent;
     },
-    [busy, client, draft, options, setMessages],
+    [busy, client, draft, options, onWorktreeKept, setMessages],
   );
 
   const stop = useCallback(async () => {

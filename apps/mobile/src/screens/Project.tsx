@@ -37,9 +37,12 @@ export function ProjectScreen() {
     archived: false,
     chatCount: 0,
     lastUsedAt: 0,
+    defaultModel: null,
+    startsInWorktree: false,
+    worktrees: [],
   };
 
-  const { conversations, loaded, hasMore, loadMore } = useConversations(client, path);
+  const { conversations, loaded, hasMore, loadMore } = useConversations(client, [path, ...project.worktrees]);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -1,10 +1,8 @@
 // How much an agent may do on its own, and the plan it proposes in Plan mode.
-//   - Argos agents: four modes stored as session flags (plan, manual approval, full access),
-//     mapped the same way as the desktop composer.
-//   - ACP agents (Claude Code, Codex, …): the agent's own "mode" config option, if it has one.
+// Argos agents have four modes stored as session flags (plan, manual approval, full access),
+// mapped the same way as the desktop composer.
+// ACP agents (Claude Code, Codex, …) report their own modes as a config option (see models.ts).
 import type { ArgosClient } from "./argos";
-import { fetchAcpOptions, findAcpSelectOption, setAcpOption } from "./models";
-import type { AcpModelOption } from "./models";
 
 export type AgentMode = "plan" | "manual" | "auto" | "bypass";
 
@@ -46,20 +44,6 @@ export async function fetchAgentMode(client: ArgosClient, sessionId: string): Pr
 
 export async function setAgentMode(client: ArgosClient, sessionId: string, mode: AgentMode): Promise<void> {
   await client.route("sessions.setAgentMode", { sessionId, ...fromAgentMode(mode) });
-}
-
-/** The ACP agent's mode option (e.g. Claude Code's "Accept edits", "Plan mode"); null when it has none. */
-export async function fetchAcpModeOption(client: ArgosClient, sessionId: string): Promise<AcpModelOption | null> {
-  return findAcpSelectOption(await fetchAcpOptions(client, sessionId), "mode");
-}
-
-export async function setAcpMode(
-  client: ArgosClient,
-  sessionId: string,
-  option: AcpModelOption,
-  value: string,
-): Promise<AcpModelOption | null> {
-  return findAcpSelectOption(await setAcpOption(client, sessionId, option.configId, value), "mode");
 }
 
 // Plans.

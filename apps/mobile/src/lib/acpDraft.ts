@@ -18,7 +18,7 @@ type DraftSession = { id?: string; agentId?: string; projectDir?: string | null 
  * without the agent's chips, exactly as before.
  */
 export async function ensureAcpDraft(
-  client: ArgosClient,
+  client: Pick<ArgosClient, "route">,
   agentId: string,
   projectDir: string,
 ): Promise<AcpDraft | null> {

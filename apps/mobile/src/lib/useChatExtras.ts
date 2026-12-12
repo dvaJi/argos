@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { approvePlan, fetchAcpModeOption, fetchAgentMode, fetchPlan, setAcpMode, setAgentMode } from "./agentMode";
+import { approvePlan, fetchAgentMode, fetchPlan, setAgentMode } from "./agentMode";
 import type { AgentMode, SessionPlan } from "./agentMode";
 import type { ArgosClient } from "./argos";
-import type { AcpModelOption } from "./models";
 import { listPendingInputs, queuedMessages, queueMessage, removeQueued, steerQueued } from "./pendingInputs";
 import type { PendingInput, QueuedMessage } from "./pendingInputs";
 import { fetchUndoState, redoTurn, undoTurn } from "./sessionActions";
@@ -28,8 +27,6 @@ export function useChatExtras(
   busy: boolean,
 ) {
   const [mode, setMode] = useState<AgentMode | null>(null);
-  const [acpModeFor, setAcpModeState] = useState<{ sessionId: string; option: AcpModelOption | null } | null>(null);
-  const acpMode = acpModeFor?.sessionId === sessionId ? acpModeFor.option : null;
   const [plan, setPlan] = useState<SessionPlan | null>(null);
   const [queue, setQueue] = useState<Array<QueuedMessage>>([]);
   const [undo, setUndo] = useState<UndoState | null>(null);
@@ -56,11 +53,6 @@ export function useChatExtras(
       if (!busy) {
         fetchUndoState(client, sessionId).then(keep(setUndo)).catch(warn("fetchUndoState"));
       }
-    } else if (!busy) {
-      // An ACP agent's options exist once its session runs; read them between turns.
-      fetchAcpModeOption(client, sessionId)
-        .then(keep((option) => setAcpModeState({ sessionId, option })))
-        .catch(warn("fetchAcpModeOption"));
     }
     listPendingInputs(client, sessionId)
       .then(keep((items: Array<PendingInput>) => setQueue(queuedMessages(items))))
@@ -106,17 +98,6 @@ export function useChatExtras(
       await setAgentMode(client, sessionId, next).finally(reload);
     },
     [client, sessionId, reload],
-  );
-
-  const changeAcpMode = useCallback(
-    async (value: string) => {
-      if (!sessionId || !acpMode) {
-        return;
-      }
-      const option = await setAcpMode(client, sessionId, acpMode, value);
-      setAcpModeState((current) => (current?.sessionId === sessionId ? { sessionId, option } : current));
-    },
-    [client, sessionId, acpMode],
   );
 
   const approve = useCallback(
@@ -181,12 +162,10 @@ export function useChatExtras(
 
   return {
     mode,
-    acpMode,
     plan,
     queue,
     canUndo: undo?.available === true && undo.userMessageId !== null,
     changeMode,
-    changeAcpMode,
     approve,
     queueText,
     sendQueuedNow,

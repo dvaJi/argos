@@ -6,6 +6,8 @@
 //     exists once the agent session is running.
 import type { ArgosClient } from "./argos";
 
+type RouteClient = Pick<ArgosClient, "route">;
+
 export type ModelChoice = { providerId: string; modelId: string; name: string };
 export type ModelGroup = { providerId: string; providerName: string; models: Array<ModelChoice> };
 
@@ -63,7 +65,7 @@ export function filterModelGroups(groups: Array<ModelGroup>, query: string): Arr
   });
 }
 
-export async function fetchModelGroups(client: ArgosClient): Promise<Array<ModelGroup>> {
+export async function fetchModelGroups(client: RouteClient): Promise<Array<ModelGroup>> {
   const [{ providers }, { entries }] = await Promise.all([
     client.route<{ providers: Array<ProviderSummary> }>("providers.listSummaries", {}),
     client.route<{ entries: Array<StatusEntry> }>("models.statusSnapshot", {}),
@@ -89,12 +91,6 @@ export async function setSessionModel(client: ArgosClient, sessionId: string, mo
 
 // ACP agents.
 
-export type AcpModelOption = {
-  configId: string;
-  current: string;
-  choices: Array<{ value: string; label: string; description: string | null }>;
-};
-
 export type AcpOption = {
   id: string;
   label: string;
@@ -104,43 +100,53 @@ export type AcpOption = {
   options?: Array<{ value: string; label: string; description?: string | null }>;
 };
 
-/** The agent's model option, found the way the desktop does (category, else its id or label). */
-export function findAcpModelOption(options: Array<AcpOption>): AcpModelOption | null {
-  return findAcpSelectOption(options, "model");
-}
+/** What an option controls, for its place and icon (the desktop's `acpOptionKind.ts`). */
+export type AcpOptionKind = "model" | "reasoning" | "mode" | "collaboration" | "other";
+const KIND_ORDER: Array<AcpOptionKind> = ["model", "reasoning", "mode", "collaboration", "other"];
 
-/** The agent's select option of this kind ("model", "mode"): its category, else a word in its id or label. */
-export function findAcpSelectOption(options: Array<AcpOption>, kind: string): AcpModelOption | null {
-  const word = new RegExp(`\\b${kind}s?\\b`);
-  const option = options.find((candidate) => {
-    if (candidate.type !== "select") {
-      return false;
-    }
-    const text = `${candidate.category ?? ""} ${candidate.id} ${candidate.label}`
-      .toLowerCase()
-      .replaceAll(/[_-]+/g, " ");
-    return candidate.category === kind || word.test(text);
-  });
-  if (!option?.options?.length) {
-    return null;
+export function acpOptionKind({ category, id, label }: Pick<AcpOption, "category" | "id" | "label">): AcpOptionKind {
+  const text = `${category ?? ""} ${id} ${label}`.toLowerCase().replaceAll(/[_-]+/g, " ");
+  if (category === "model" || /\bmodels?\b/.test(text)) {
+    return "model";
   }
-  return {
-    configId: option.id,
-    current: String(option.currentValue),
-    choices: option.options.map((choice) => ({
-      value: choice.value,
-      label: choice.label || choice.value,
-      description: choice.description?.trim() || null,
-    })),
-  };
+  if (category === "thought_level" || /reason|effort|thought|thinking/.test(text)) {
+    return "reasoning";
+  }
+  // Before "mode": "collaboration mode" also contains "mode".
+  if (/collab/.test(text)) {
+    return "collaboration";
+  }
+  if (category === "mode" || /permission|approval|access|sandbox|\bmode\b/.test(text)) {
+    return "mode";
+  }
+  return "other";
 }
 
-export function acpModelLabel(option: AcpModelOption): string {
-  return option.choices.find((choice) => choice.value === option.current)?.label ?? option.current;
+/** Options the phone can show, model first; the agent's order is kept within a kind. */
+export function sortAcpOptions(options: Array<AcpOption>): Array<AcpOption> {
+  return options
+    .filter((option) => option.type === "boolean" || (option.options?.length ?? 0) > 0)
+    .sort((a, b) => KIND_ORDER.indexOf(acpOptionKind(a)) - KIND_ORDER.indexOf(acpOptionKind(b)));
+}
+
+/** The agent's model option, when it has one. */
+export function findAcpModelOption(options: Array<AcpOption>): AcpOption | null {
+  return (
+    sortAcpOptions(options).find((option) => option.type === "select" && acpOptionKind(option) === "model") ?? null
+  );
+}
+
+/** What the option is set to, for its chip. */
+export function acpOptionValue(option: AcpOption): string {
+  if (option.type === "boolean") {
+    return `${option.label}: ${option.currentValue === true ? "On" : "Off"}`;
+  }
+  const choice = option.options?.find((entry) => entry.value === option.currentValue);
+  return choice?.label || String(option.currentValue);
 }
 
 /** The running agent session's config options; empty when it isn't running yet. */
-export async function fetchAcpOptions(client: ArgosClient, sessionId: string): Promise<Array<AcpOption>> {
+export async function fetchAcpOptions(client: RouteClient, sessionId: string): Promise<Array<AcpOption>> {
   const { state } = await client.route<{ state: { options: Array<AcpOption> } | null }>(
     "sessions.getAcpSessionConfigOptions",
     { sessionId },
@@ -150,10 +156,10 @@ export async function fetchAcpOptions(client: ArgosClient, sessionId: string): P
 
 /** Sets one of the agent's config options; resolves with all options as they are now. */
 export async function setAcpOption(
-  client: ArgosClient,
+  client: RouteClient,
   sessionId: string,
   configId: string,
-  value: string,
+  value: string | boolean,
 ): Promise<Array<AcpOption>> {
   const { state } = await client.route<{ state: { options: Array<AcpOption> } | null }>(
     "sessions.setAcpSessionConfigOption",
@@ -162,16 +168,18 @@ export async function setAcpOption(
   return state?.options ?? [];
 }
 
-/** The running agent session's model option; null when it has none or isn't running yet. */
-export async function fetchAcpModelOption(client: ArgosClient, sessionId: string): Promise<AcpModelOption | null> {
-  return findAcpModelOption(await fetchAcpOptions(client, sessionId));
-}
-
-export async function setAcpModel(
-  client: ArgosClient,
-  sessionId: string,
-  option: AcpModelOption,
-  value: string,
-): Promise<AcpModelOption | null> {
-  return findAcpModelOption(await setAcpOption(client, sessionId, option.configId, value));
+/**
+ * Sets a session's options to the values another one has, model first since the others can
+ * depend on it. An option or value this session doesn't offer is left alone.
+ */
+export async function copyAcpOptions(client: RouteClient, fromSessionId: string, toSessionId: string): Promise<void> {
+  const wanted = sortAcpOptions(await fetchAcpOptions(client, fromSessionId));
+  let options = await fetchAcpOptions(client, toSessionId);
+  for (const { id, currentValue } of wanted) {
+    const option = options.find((entry) => entry.id === id);
+    const offered = option?.type === "boolean" || option?.options?.some((entry) => entry.value === currentValue);
+    if (option && offered && option.currentValue !== currentValue) {
+      options = await setAcpOption(client, toSessionId, id, currentValue);
+    }
+  }
 }

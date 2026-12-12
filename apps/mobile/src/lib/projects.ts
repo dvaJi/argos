@@ -1,4 +1,5 @@
 import { ArgosError } from "./errors";
+import type { ModelRef } from "./agents";
 import type { ArgosClient } from "./argos";
 
 // Projects on the paired server: folders chats run in. The list joins three daemon routes,
@@ -48,6 +49,12 @@ export type Project = {
   archived: boolean;
   chatCount: number;
   lastUsedAt: number;
+  /** The model new chats in this project start with, when set on the desktop. */
+  defaultModel: ModelRef | null;
+  /** New chats in this project start in their own git worktree. */
+  startsInWorktree: boolean;
+  /** Folders of its git worktrees with chats: those chats belong to this project. */
+  worktrees: Array<string>;
 };
 
 /** Name of the project a chat runs in: its custom name when set, else the folder name. */
@@ -56,7 +63,10 @@ export function projectLabel(projectDir: string | null, projects: Array<Project>
     return "";
   }
   const key = projectKey(projectDir);
-  return projects.find((project) => project.key === key)?.name ?? baseName(projectDir);
+  const project =
+    projects.find((candidate) => candidate.key === key) ??
+    projects.find((candidate) => candidate.worktrees.some((path) => projectKey(path) === key));
+  return project?.name ?? baseName(projectDir);
 }
 
 export type RecentProject = { path: string; lastAccessedAt: number };
@@ -67,22 +77,32 @@ export type ProjectSettings = {
   pinnedAt: number | null;
   archivedAt: number | null;
   updatedAt: number;
+  defaultModel?: ModelRef | null;
+  defaultWorkspace?: "current" | "worktree" | null;
 };
 export type Environment = { path: string; sessionCount: number; lastUsedAt: number; isTemp: boolean };
+export type Checkout = { path: string; repoRoot: string | null; isLinkedWorktree: boolean };
 
 /**
  * Joins the three sources into one list: pinned first (oldest pin first, so the order is
  * stable), then by last use. Archived projects come last. `recent` is the source of truth for
  * live projects (the daemon drops added folders that no longer exist); settings alone only
- * contribute archived projects, which `recent` leaves out. Daemon temp folders are not projects.
+ * contribute archived projects, which `recent` leaves out. Daemon temp folders are not projects,
+ * and a git worktree counts as its repository.
  */
 export function buildProjects(
   recent: Array<RecentProject>,
   settings: Array<ProjectSettings>,
   environments: Array<Environment>,
+  checkouts: Array<Checkout> = [],
 ): Array<Project> {
   const settingsByKey = new Map(settings.map((entry) => [projectKey(entry.path), entry]));
   const envByKey = new Map(environments.map((env) => [projectKey(env.path), env]));
+  const repoByKey = new Map(
+    checkouts.flatMap((checkout) =>
+      checkout.isLinkedWorktree && checkout.repoRoot ? [[projectKey(checkout.path), checkout.repoRoot] as const] : [],
+    ),
+  );
   const byKey = new Map<string, Project>();
 
   const add = (path: string, lastUsedAt: number) => {
@@ -107,11 +127,20 @@ export function buildProjects(
       archived: setting?.archivedAt != null,
       chatCount: env?.sessionCount ?? 0,
       lastUsedAt: Math.max(lastUsedAt, env?.lastUsedAt ?? 0),
+      defaultModel: setting?.defaultModel ?? null,
+      startsInWorktree: setting?.defaultWorkspace === "worktree",
+      worktrees: [],
     });
   };
 
   for (const entry of recent) {
-    add(entry.path, entry.lastAccessedAt);
+    const repo = repoByKey.get(projectKey(entry.path));
+    add(repo ?? entry.path, entry.lastAccessedAt);
+    const project = repo ? byKey.get(projectKey(repo)) : undefined;
+    if (project) {
+      project.worktrees.push(entry.path);
+      project.chatCount += envByKey.get(projectKey(entry.path))?.sessionCount ?? 0;
+    }
   }
   for (const entry of settings) {
     if (entry.archivedAt != null) {
@@ -129,13 +158,49 @@ export function buildProjects(
   );
 }
 
+const checkoutCache = new WeakMap<object, Map<string, Checkout>>();
+
+/**
+ * Which folders are git worktrees, and of what repository. The server runs git for each folder
+ * and projects reload often, so answers are kept: a folder doesn't change repository. It only
+ * looks into folders with chats (`withChats`); the others are asked about again later.
+ */
+export async function fetchCheckouts(
+  client: Pick<ArgosClient, "route">,
+  paths: Array<string>,
+  withChats: Set<string>,
+): Promise<Array<Checkout>> {
+  const known = checkoutCache.get(client) ?? new Map<string, Checkout>();
+  checkoutCache.set(client, known);
+  const unknown = paths.filter((path) => withChats.has(projectKey(path)) && !known.has(projectKey(path)));
+  if (unknown.length > 0) {
+    try {
+      const { checkouts } = await client.route<{ checkouts: Array<Checkout> }>("project.describeCheckouts", {
+        paths: unknown,
+      });
+      for (const checkout of checkouts) {
+        known.set(projectKey(checkout.path), checkout);
+      }
+    } catch (error) {
+      // Without an answer, each worktree shows as its own project.
+      console.warn("[projects] describeCheckouts failed", error);
+    }
+  }
+  return paths.flatMap((path) => known.get(projectKey(path)) ?? []);
+}
+
 export async function fetchProjects(client: ArgosClient): Promise<Array<Project>> {
   const [recent, settings, environments] = await Promise.all([
     client.route<{ projects: Array<RecentProject> }>("project.listRecent", { limit: 100 }),
     client.route<{ projects: Array<ProjectSettings> }>("project.listSettings", {}),
     client.route<{ environments: Array<Environment> }>("project.listEnvironments", {}),
   ]);
-  return buildProjects(recent.projects, settings.projects, environments.environments);
+  const checkouts = await fetchCheckouts(
+    client,
+    recent.projects.map((project) => project.path),
+    new Set(environments.environments.map((env) => projectKey(env.path))),
+  );
+  return buildProjects(recent.projects, settings.projects, environments.environments, checkouts);
 }
 
 export type ProjectPatch = { name?: string | null; pinned?: boolean; archived?: boolean };

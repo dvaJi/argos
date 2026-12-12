@@ -32,6 +32,10 @@ import markdown from "../assets/icons/markdown.svg";
 import html from "../assets/icons/html.svg";
 import mermaid from "../assets/icons/mermaid.svg";
 import react from "../assets/icons/react.svg";
+import bot from "../assets/icons/bot.svg";
+import box from "../assets/icons/box.svg";
+import gauge from "../assets/icons/gauge.svg";
+import sliders from "../assets/icons/sliders.svg";
 
 // Line icons (24×24, 2px strokes), tinted at render time. Bundled SVGs become Android
 // VectorDrawables, so every shape carries its own stroke attributes.
@@ -68,6 +72,10 @@ export const ICONS = {
   html,
   mermaid,
   react,
+  bot,
+  box,
+  gauge,
+  sliders,
 };
 export type IconName = keyof typeof ICONS;
 
