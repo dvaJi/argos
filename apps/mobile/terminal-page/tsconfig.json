@@ -1,0 +1,14 @@
+{
+  // The terminal page runs in the WebView (a browser), not in Hermes.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["main.ts", "../src/terminal/keys.ts", "../src/terminal/links.ts", "../src/terminal/protocol.ts"]
+}
