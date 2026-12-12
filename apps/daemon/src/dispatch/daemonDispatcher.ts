@@ -33,6 +33,7 @@ import { resolveDaemonVersion } from "../version";
 import type { DaemonTerminalRuntime } from "../terminal/daemonTerminalRuntime";
 import { diagnoseDaemonSchema, repairDaemonSchema } from "../host/daemonSchemaDiagnostics";
 import { settleSessionForOwnershipChange } from "../host/sessionSettlement";
+import { TITLE_SYSTEM_PROMPT } from "../host/sessionTitle";
 import type { SettleSessionHost } from "../host/sessionSettlement";
 import type { ToolchainService } from "../host/toolchains/service";
 import { getPiToolDefinitions } from "../host/piToolCatalog";
@@ -3534,8 +3535,7 @@ export function createDaemonDispatcher(
         messages: [
           {
             role: "system",
-            content:
-              "You are a conversation title generator. Summarize the conversation into a concise, descriptive title of at most 8 words. Return only the title text with no quotes, preamble, or markdown.",
+            content: TITLE_SYSTEM_PROMPT,
           },
           ...input.messages,
         ],

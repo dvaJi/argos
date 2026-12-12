@@ -45,6 +45,7 @@ export class LlmUtilityExecution {
     messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
     temperature?: number;
     maxTokens?: number;
+    abortSignal?: AbortSignal;
   }): Promise<string> {
     const provider = this.getProvider(input.providerId);
     if (!provider) {
@@ -58,11 +59,18 @@ export class LlmUtilityExecution {
       modelId: input.modelId,
       proxyUrl: resolveProxyUrl(),
     });
+    // The AI SDK rejects system messages inside `messages`.
+    const instructions = input.messages
+      .filter((message) => message.role === "system")
+      .map((message) => message.content)
+      .join("\n\n");
     const result = await generateText({
       model: context.model,
-      messages: input.messages,
+      ...(instructions && { instructions }),
+      messages: input.messages.filter((message) => message.role !== "system"),
       temperature: input.temperature,
       maxOutputTokens: input.maxTokens,
+      ...(input.abortSignal && { abortSignal: input.abortSignal }),
     });
     return result.text.trim();
   }

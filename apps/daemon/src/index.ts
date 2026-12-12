@@ -74,6 +74,7 @@ import { CommandReceiptStore } from "./host/commandReceipts";
 import { AUTO_CONTINUE_SETTING, autoContinueAtBoot, drainQueuedAtBoot, recoverAtBoot } from "./host/bootRecovery";
 import { startProcessTracking } from "./host/orphanSweep";
 import { createProviderDriverRegistry, createTurnRouter } from "./host/providerDrivers";
+import { SessionTitleService } from "./host/sessionTitleService";
 
 type McpInMemoryServerLookup = InMemoryMcpServerFactory;
 
@@ -645,10 +646,19 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       db,
       toolchains: toolchainService,
       getInMemoryServer: (name, args, env, shared) => getInMemoryMcpServer?.(name, args, env, shared) ?? null,
+      onAgentTitle: (sessionId, title) => void sessionTitles.adoptAgentTitle(sessionId, title),
     },
     turnSnapshots,
     turnCoordinator,
   );
+
+  // Names chats in the daemon, so every client sees the same title.
+  const sessionTitles = new SessionTitleService({
+    sessionRepository,
+    configPresenter,
+    generateCompletion: (input) => piProviderExecutionPort.generateCompletion(input),
+    pushAcpSessionTitle: (sessionId, title) => acpProviderExecutionPort.pushAcpSessionTitle(sessionId, title),
+  });
 
   // Turn drivers by provider: ACP-backed sessions run on the ACP port,
   // everything else on Pi. Capabilities replace provider-id checks.
@@ -669,7 +679,11 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   // during a starting send cancels that turn instead of finding none. The
   // settled handler (queue drain) stays fire-and-forget, so a drained send
   // waiting for this lock can never deadlock a settling turn.
-  const turnRouter = createTurnRouter({ driverFor: drivers.driverFor, coordinator: turnCoordinator });
+  const turnRouter = createTurnRouter({
+    driverFor: drivers.driverFor,
+    coordinator: turnCoordinator,
+    onTurnStarted: (sessionId) => void sessionTitles.generateForFirstMessage(sessionId),
+  });
   const providerExecutionPort: DaemonProviderExecutionPort = {
     getActiveGeneration(sessionId) {
       return (

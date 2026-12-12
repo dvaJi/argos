@@ -138,6 +138,16 @@ type StoredSession = {
   isPinned?: boolean;
 };
 
+function toSessionInfo(session: StoredSession): SessionInfo {
+  return {
+    title: session.title?.trim() || null,
+    agentId: session.agentId ?? null,
+    projectDir: session.projectDir?.trim() || null,
+    model: session.providerId && session.modelId ? { providerId: session.providerId, modelId: session.modelId } : null,
+    pinned: session.isPinned === true,
+  };
+}
+
 /** The newest messages of a session, or null when the session is gone. */
 async function fetchHistory(
   client: ArgosClient,
@@ -155,14 +165,7 @@ async function fetchHistory(
   return {
     ...toPage(result, running),
     running,
-    info: {
-      title: session.title?.trim() || null,
-      agentId: session.agentId ?? null,
-      projectDir: session.projectDir?.trim() || null,
-      model:
-        session.providerId && session.modelId ? { providerId: session.providerId, modelId: session.modelId } : null,
-      pinned: session.isPinned === true,
-    },
+    info: toSessionInfo(session),
   };
 }
 
@@ -254,6 +257,25 @@ export function useArgosChat(
     }
   }, [client, setMessages]);
 
+  /** Rereads only what the header shows; the messages of a running turn stay untouched. */
+  const refreshInfo = useCallback(async () => {
+    const current = sessionIdRef.current;
+    if (!current) {
+      return;
+    }
+    try {
+      const { items } = await client.route<{ items: Array<StoredSession> }>("sessions.getLightweightByIds", {
+        sessionIds: [current],
+      });
+      const session = items[0];
+      if (session && sessionIdRef.current === current) {
+        setInfo(toSessionInfo(session));
+      }
+    } catch (error_) {
+      console.warn("[chat] refreshing the chat's title failed", error_);
+    }
+  }, [client]);
+
   /** Loads the page before the oldest shown message; resolves with that message's id (to keep it in view). */
   const loadOlder = useCallback(async (): Promise<string | null> => {
     const current = sessionIdRef.current;
@@ -285,6 +307,13 @@ export function useArgosChat(
       }
     });
     const offEvents = client.onEvent((name, payload) => {
+      // The server names a new chat while its first turn is still running.
+      if (name === "sessions.updated") {
+        if (sessionIdRef.current && payload?.sessionIds?.includes(sessionIdRef.current)) {
+          void refreshInfo();
+        }
+        return;
+      }
       if (!payload || payload.sessionId !== sessionIdRef.current) {
         return;
       }
@@ -310,7 +339,7 @@ export function useArgosChat(
       offStatus();
       offEvents();
     };
-  }, [client, restore, setMessages]);
+  }, [client, refreshInfo, restore, setMessages]);
 
   // A turn is still open while it streams or while it waits on one of the user's prompts.
   const serverRunning = runState !== null && runState.sessionId === sessionId && runState.running;
