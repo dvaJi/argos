@@ -8,6 +8,10 @@ export interface WebViewProps extends Omit<SharedViewProps, "children"> {
   url?: string;
   javaScriptEnabled?: boolean;
   linkHandling?: "external" | "internal";
+  /** See `WebView.messaging`: the app's own pages only. */
+  messaging?: boolean;
+  onMessage?: (message: string) => void;
+  rawKeyboard?: boolean;
 }
 
 declare module "nitro-ui-renderer" {
@@ -30,5 +34,14 @@ export const ArtifactWebView = registerView("AppWebView", () => new WebView(), {
   },
   linkHandling: (view, value) => {
     view.linkHandling = value ?? "external";
+  },
+  messaging: (view, value) => {
+    view.messaging = value ?? false;
+  },
+  onMessage: (view, value) => {
+    view.onMessage = value;
+  },
+  rawKeyboard: (view, value) => {
+    view.rawKeyboard = value ?? false;
   },
 });

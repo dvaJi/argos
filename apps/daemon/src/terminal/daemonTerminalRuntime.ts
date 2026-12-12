@@ -197,7 +197,13 @@ export class DaemonTerminalRuntime {
     const { shell, args } = input.shell ? { shell: input.shell, args: [] as Array<string> } : resolvePlatformShell();
     const env: Record<string, string | undefined> = { ...process.env };
     if (process.platform !== "win32") {
+      // Under systemd these are often unset, and full-screen programs and colors degrade.
+      // Both clients (desktop and mobile) run xterm.js, which does 256 colors and truecolor.
       env.TERM = env.TERM || "xterm-256color";
+      env.COLORTERM = env.COLORTERM || "truecolor";
+      if (!env.LANG && !env.LC_ALL && !env.LC_CTYPE) {
+        env.LANG = "C.UTF-8";
+      }
     }
 
     const terminalId = `term_${randomUUID().replaceAll("-", "").slice(0, 20)}`;

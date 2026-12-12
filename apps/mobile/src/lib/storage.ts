@@ -16,6 +16,35 @@ const store = new MMKV({ id: "argos" });
 const KEYCHAIN_SERVICE = "argos.session";
 const CONNECTION_KEY = "connection";
 
+const TERMINAL_FONT_SIZE_KEY = "terminal.fontSize";
+
+/** The terminal's text size, as last pinched; undefined before the first pinch. */
+export function loadTerminalFontSize(): number | undefined {
+  return store.getNumber(TERMINAL_FONT_SIZE_KEY);
+}
+
+export function saveTerminalFontSize(size: number): void {
+  store.set(TERMINAL_FONT_SIZE_KEY, size);
+}
+
+/** IDs of the shells this phone started on a server, so it never adopts another client's shell. */
+export function loadTerminalShells(server: string): Array<string> {
+  const raw = store.getString(`terminal.shells.${server}`);
+  if (!raw) {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveTerminalShells(server: string, ids: Array<string>): void {
+  store.set(`terminal.shells.${server}`, JSON.stringify(ids));
+}
+
 export function loadConnection(): StoredConnection | null {
   const raw = store.getString(CONNECTION_KEY);
   if (!raw) {

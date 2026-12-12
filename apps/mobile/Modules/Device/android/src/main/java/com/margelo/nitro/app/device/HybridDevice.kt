@@ -48,6 +48,22 @@ class HybridDevice : HybridDeviceSpec() {
     }
   }
 
+  override fun readText(): Promise<String?> {
+    val promise = Promise<String?>()
+    val activity = AndroidHost.activity
+    activity.runOnUiThread {
+      try {
+        val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = clipboard.primaryClip
+        val text = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(activity)?.toString() else null
+        promise.resolve(text)
+      } catch (error: Exception) {
+        promise.reject(error)
+      }
+    }
+    return promise
+  }
+
   override fun pickImage(maxSize: Double, quality: Double): Promise<PickedImage?> {
     val promise = Promise<PickedImage?>()
     val activity = AndroidHost.activity

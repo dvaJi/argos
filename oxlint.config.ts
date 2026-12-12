@@ -37,6 +37,8 @@ export default defineConfig({
     "**/src/shared/**",
     "**/src/shadcn/**",
     "**/routeTree.gen.ts",
+    // Built by apps/mobile/scripts/build-terminal-page.ts (bundled xterm.js).
+    "apps/mobile/src/terminal/page.gen.ts",
     ".agents",
     ".claude",
     ".commandcode",

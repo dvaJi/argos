@@ -23,6 +23,8 @@ export declare class Device extends HybridObject {
   /** Opens a URL in the app that handles it (browser, ntfy). False when no app can. */
   openUrl(url: string): boolean;
   copyText(text: string): void;
+  /** The clipboard's text, or undefined when it holds none. */
+  readText(): Promise<string | undefined>;
   /**
    * Opens the system photo picker. Resolves with the photo scaled so its longer side is at
    * most `maxSize` pixels, as JPEG at `quality` (1–100), or undefined when cancelled.

@@ -19,4 +19,14 @@ export declare class WebView extends View {
   url: string;
   javaScriptEnabled: boolean;
   linkHandling: WebViewLinkHandling;
+  /**
+   * Gives the page `window.ArgosBridge.postMessage(text)`, which calls `onMessage`.
+   * Only for the app's own pages: never set it for untrusted HTML such as artifacts.
+   */
+  messaging: boolean;
+  onMessage?: (message: string) => void;
+  /** A plain-key keyboard: no suggestions or autocorrect, as terminals need. */
+  rawKeyboard: boolean;
+  /** Calls `window.argosReceive(message)` in the page, when it defines one. */
+  postMessage(message: string): void;
 }

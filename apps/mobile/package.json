@@ -25,10 +25,13 @@
     "start": "nitro-ui start",
     "ios": "nitro-ui ios",
     "android": "nitro-ui android",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p terminal-page",
+    "build:terminal-page": "bun scripts/build-terminal-page.ts"
   },
   "devDependencies": {
     "@types/react": "19.3.3",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
     "typescript": "7.0.2"
   },
   "patchedDependencies": {

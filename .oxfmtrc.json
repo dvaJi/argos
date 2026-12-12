@@ -39,6 +39,7 @@
     "src/shadcn/**/*",
     "**/routeTree.gen.ts",
     "apps/mobile/.nitro",
-    "apps/mobile/Modules/*/nitrogen"
+    "apps/mobile/Modules/*/nitrogen",
+    "apps/mobile/src/terminal/page.gen.ts"
   ]
 }
