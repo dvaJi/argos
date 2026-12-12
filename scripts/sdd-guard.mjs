@@ -20,6 +20,7 @@ const EXEMPT_PATTERNS = [
 const SDD_FILE_PATTERN = /^docs\/(?:features|issues|architecture)\/([^/]+)\/(spec|plan|tasks)\.md$/;
 const RELEASE_PATTERNS = [
   /^package\.json$/,
+  /^apps\/[^/]+\/package\.json$/,
   /^CHANGELOG\.md$/,
   /^scripts\/release-/,
   /^scripts\/sync-release-version\.mjs$/,
