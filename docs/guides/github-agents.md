@@ -31,7 +31,7 @@ Create three **Webhook** triggers in **Settings → Triggers**, all with:
 
 Then add one webhook per trigger in the repository settings with the trigger's URL and secret, and content type `application/json`. Choose the **Issues** event for triage and fix, and **Pull requests** for review.
 
-Check a suggested reply before you paste it on GitHub. Triage cannot change anything, but its read tools are not limited to the project folder, so a hostile issue could try to get a local file quoted in the reply.
+Check a suggested reply before you paste it on GitHub. Triage cannot change anything, but a hostile issue could try to get a file it can read quoted in the reply. See [Read-only runs](./triggers.md#read-only-runs) for what it can read.
 
 The skill is named by path because an Argos agent does not load project skills in a new worktree. Issue text goes last in the prompt, so nothing after the warning is yours.
 
