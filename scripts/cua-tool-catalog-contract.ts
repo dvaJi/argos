@@ -84,7 +84,7 @@ export function parseCuaToolCatalog(input: any, source = '<in-memory>') {
 export function readCuaToolCatalog(catalogPath: string) {
   let parsed
   try {
-    // bun-file-io-exception: sync API consumed by scripts/package-plugin.mjs (line-level
+    // bun-file-io-exception: sync API consumed by scripts/package-plugin.ts (line-level
     // calls, out of scope for this rename); making it async would hand that caller a
     // Promise instead of the parsed catalog.
     parsed = JSON.parse(fs.readFileSync(catalogPath, 'utf8'))
