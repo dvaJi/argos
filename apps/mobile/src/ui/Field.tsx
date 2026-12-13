@@ -4,7 +4,7 @@ import type { TextInputRef } from "nitro-ui-renderer";
 import { colors, radius, size, space, typography } from "./theme";
 
 /**
- * A labeled single-line input. Uncontrolled like NitroUI's TextInput: set text from code
+ * A labeled input, one line unless `multiline`. Uncontrolled like NitroUI's TextInput: set text from code
  * through `inputRef`. Light field because NitroUI 0.3 draws Android input text in black.
  */
 export function Field({
@@ -12,6 +12,7 @@ export function Field({
   placeholder = "",
   defaultValue = "",
   hint,
+  multiline = false,
   inputRef,
   onChange,
 }: {
@@ -19,6 +20,8 @@ export function Field({
   placeholder?: string;
   defaultValue?: string;
   hint?: string | null;
+  /** Grows with its text, up to a limit. */
+  multiline?: boolean;
   inputRef?: Ref<TextInputRef>;
   onChange: (text: string) => void;
 }) {
@@ -28,15 +31,25 @@ export function Field({
         {label}
       </Text>
       <View
-        layout={{ height: size.field, paddingHorizontal: space.lg, justifyContent: "center", borderWidth: 1 }}
+        layout={{
+          minHeight: size.field,
+          paddingHorizontal: space.lg,
+          justifyContent: "center",
+          borderWidth: 1,
+        }}
         style={{ cornerRadius: radius.md, background: colors.inputField, borderColor: colors.border }}
       >
         <TextInput
           ref={inputRef}
+          multiline={multiline}
           defaultValue={defaultValue}
           placeholder={placeholder}
           onTextChanged={(change) => onChange(change.text)}
-          layout={{ height: size.field - 2 }}
+          layout={
+            multiline
+              ? { height: undefined, minHeight: size.fieldText.min, maxHeight: size.fieldText.max }
+              : { height: size.field - 2 }
+          }
         />
       </View>
       {hint ? (

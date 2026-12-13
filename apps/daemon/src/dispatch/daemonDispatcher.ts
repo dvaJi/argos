@@ -279,6 +279,7 @@ import {
   skillsInstallFromZipRoute,
   skillsInstallFromUrlRoute,
   skillsUninstallRoute,
+  skillsReadSkillFileRoute,
   skillsUpdateFileRoute,
   piPackagesListRoute,
   piPackagesSearchRoute,
@@ -909,6 +910,7 @@ export function createDaemonDispatcher(
       installFromZip(zipPath: string, options?: unknown): Promise<unknown>;
       installFromUrl(url: string, options?: unknown): Promise<unknown>;
       uninstallSkill(name: string): Promise<unknown>;
+      readSkillFile(name: string): Promise<string>;
       updateSkillFile(name: string, content: string): Promise<unknown>;
       saveSkillWithExtension(name: string, content: string, config: unknown): Promise<unknown>;
       getSkillFolderTree(name: string): Promise<Array<unknown>>;
@@ -1535,6 +1537,12 @@ export function createDaemonDispatcher(
     if (route === skillsUninstallRoute.name) {
       const input = skillsUninstallRoute.input.parse(rawInput);
       return skillsUninstallRoute.output.parse({ result: await skillRuntime.presenter.uninstallSkill(input.name) });
+    }
+    if (route === skillsReadSkillFileRoute.name) {
+      const input = skillsReadSkillFileRoute.input.parse(rawInput);
+      return skillsReadSkillFileRoute.output.parse({
+        content: await skillRuntime.presenter.readSkillFile(input.name),
+      });
     }
     if (route === skillsUpdateFileRoute.name) {
       const input = skillsUpdateFileRoute.input.parse(rawInput);

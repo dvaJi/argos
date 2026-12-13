@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "bun:test";
 import { createDaemonDispatcher } from "../src/dispatch/daemonDispatcher";
 import { DaemonConfigPresenter } from "../src/host/daemonConfigPresenter";
-import { skillsOpenFolderRoute } from "@argos/shared-contracts/routes";
+import { skillsOpenFolderRoute, skillsReadSkillFileRoute } from "@argos/shared-contracts/routes";
 
 describe("daemon skill routes", () => {
   it("rejects opening the skills folder in daemon mode", async () => {
@@ -19,5 +19,13 @@ describe("daemon skill routes", () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
+  });
+
+  it("reads a skill's SKILL.md", async () => {
+    const unused = {} as any;
+    const skillRuntime = { presenter: { readSkillFile: async (name: string) => `# ${name}` } } as any;
+    const dispatcher = createDaemonDispatcher(unused, unused, unused, unused, unused, unused, skillRuntime);
+
+    expect(await dispatcher(skillsReadSkillFileRoute.name, { name: "demo" })).toEqual({ content: "# demo" });
   });
 });

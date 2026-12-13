@@ -111,6 +111,8 @@ export const size = {
   button: 52,
   /** Text fields. */
   field: 50,
+  /** A multi-line text field grows between these. */
+  fieldText: { min: 96, max: 240 },
   /** One-line command bar (the plain terminal). */
   composer: 54,
   /** The message composer's text grows between these. */

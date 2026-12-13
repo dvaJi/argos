@@ -12,6 +12,8 @@ type ServerContextValue = {
   client: ArgosClient;
   connection: StoredConnection;
   agents: Array<AgentSummary>;
+  /** Reloads agents; call after changing one. */
+  refreshAgents: () => Promise<void>;
   /** The server's projects, pinned first, archived last. */
   projects: Array<Project>;
   /** Reloads projects; call after changing one. */
@@ -69,15 +71,18 @@ export function ServerProvider({
     };
   }, [client, refreshProjects]);
 
+  const refreshAgents = useCallback(async () => {
+    try {
+      setAgents(await listAgents(client));
+    } catch (error) {
+      console.error("[background] listAgents failed", error);
+    }
+  }, [client]);
+
   useEffect(() => {
-    const load = () => {
-      listAgents(client)
-        .then(setAgents)
-        .catch((error: unknown) => console.error("[background] listAgents failed", error));
-    };
     const offStatus = client.onStatus((next) => {
       if (next === "online") {
-        load();
+        void refreshAgents();
         void refreshProjects();
       }
     });
@@ -86,11 +91,11 @@ export function ServerProvider({
       offStatus();
       client.close();
     };
-  }, [client, refreshProjects]);
+  }, [client, refreshAgents, refreshProjects]);
 
   const value = useMemo(
-    () => ({ client, connection, agents, projects, refreshProjects, onDisconnect }),
-    [client, connection, agents, projects, refreshProjects, onDisconnect],
+    () => ({ client, connection, agents, projects, refreshAgents, refreshProjects, onDisconnect }),
+    [client, connection, agents, projects, refreshAgents, refreshProjects, onDisconnect],
   );
   return <ServerContext value={value}>{children}</ServerContext>;
 }
