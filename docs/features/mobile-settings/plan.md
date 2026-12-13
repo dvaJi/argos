@@ -1,7 +1,8 @@
 # Plan: mobile settings
 
-Mobile, plus one daemon route: `skills.readSkillFile` had a contract and an implementation, but the
-daemon never answered it, so a skill could be listed and not read (the web UI's editor too).
+Mobile, plus one daemon route: `skills.readSkillFile` was on the desktop-only list although it only
+reads a file, so a skill could be listed and not read (the web UI's editor too). The daemon now answers
+it like the other skill routes.
 
 1. **`lib/settings/*`:** one file per area with the route calls and plain functions (payloads,
    status text) that can be tested without a phone. Raw server objects are reduced there, so secrets

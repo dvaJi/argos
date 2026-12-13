@@ -257,6 +257,7 @@ function createTestDispatcher(
       installFromZip: vi.fn(async () => ({ installed: true })),
       installFromUrl: vi.fn(async () => ({ installed: true })),
       uninstallSkill: vi.fn(async () => ({ uninstalled: true })),
+      readSkillFile: vi.fn(async (name: string) => `# ${name}`),
       updateSkillFile: vi.fn(async () => ({ updated: true })),
       saveSkillWithExtension: vi.fn(async () => ({ saved: true })),
       getSkillFolderTree: vi.fn(async () => []),
@@ -552,6 +553,11 @@ describe("DaemonDispatcher Tier 2 routes no longer return Coming soon", () => {
         }),
       );
     });
+  });
+
+  it("skills.readSkillFile returns the skill's text", async () => {
+    const { dispatcher } = createTestDispatcher();
+    expect(await dispatcher("skills.readSkillFile", { name: "demo" })).toEqual({ content: "# demo" });
   });
 
   describe("desktop-only routes", () => {
