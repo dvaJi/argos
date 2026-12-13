@@ -23,7 +23,7 @@ Triggers live in **Settings â†’ Triggers**. Schedules are separate: **Settings â
 
 ### Read-only runs
 
-An `outside` run gets four tools: `read`, `grep`, `find`, and `ls`. They only reach the session's project folder, the agent's scratch folder when it has no project, and the agent's installed skills. Links that lead out of those folders are refused. Everything inside the project folder is readable, including an `.env` file, so do not use a folder that holds secrets.
+An `outside` run gets four tools: `read`, `grep`, `find`, and `ls`. They only reach the session's project folder, the agent's scratch folder when it has no project, and the agent's installed skills. Links that lead out of those folders are refused. Everything inside those folders is readable, including files git ignores, such as `.env`, and whatever earlier chats left in the scratch folder. Use a folder without secrets; a separate git worktree is a good choice, because it only has tracked files.
 
 ### Prompt templates
 
