@@ -564,6 +564,7 @@ export const WorkspaceGitDiffSchema = zod.object({
   relativePath: zod.string().nullable(),
   staged: zod.string(),
   unstaged: zod.string(),
+  omittedFiles: zod.number().int().nonnegative().optional(),
 });
 
 export const WorkspaceGitBranchKindSchema = zod.enum(["local", "remote"]);

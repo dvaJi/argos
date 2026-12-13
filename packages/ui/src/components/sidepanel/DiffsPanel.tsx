@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { createWorkspaceClient } from "#api/WorkspaceClient";
-import { useThemeStore } from "#/stores/theme";
 import { useSidepanelStore, setDiffsSelection, toggleDiffsFileList } from "#/stores/ui/sidepanel";
 import { DiffsPatchPane } from "./viewer/DiffsPatchPane";
 import type { WorkspaceGitFileChange, WorkspaceGitState } from "@argos/shared/presenter";
+interface LoadedPatch {
+  path: string | null;
+  patch?: string;
+  omittedFiles?: number;
+  failed?: boolean;
+}
 interface DiffsPanelProps {
   workspacePath: string | null;
 }
@@ -49,6 +54,9 @@ const STATUS_ICON: Record<
   },
 };
 const getStatusMeta = (change: WorkspaceGitFileChange) => STATUS_ICON[change.type] ?? STATUS_ICON.modified;
+// Daemons up to 0.13 trim the patch, so its last newline may be missing.
+const joinPatches = (...patches: Array<string>) =>
+  patches.map((patch) => (patch && !patch.endsWith("\n") ? `${patch}\n` : patch)).join("");
 const getBasename = (value: string) =>
   value
     .split(/[\\/]+/)
@@ -73,7 +81,6 @@ const toAbsoluteFilePath = (workspacePath: string, filePath: string) =>
 const workspaceClient = createWorkspaceClient();
 
 export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
-  const themeStore = useThemeStore();
   const sidepanelStore = useSidepanelStore();
   // Selection lives in the sidepanel store so chat links can open a file's diff.
   // `selectionReady` gates the patch load: the tab never loads the slow full-
@@ -85,9 +92,8 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
       : null;
   const fileListVisible = sidepanelStore.diffsFileListVisible;
   const [state, setState] = useState<WorkspaceGitState | null>(null);
-  const [patchFor, setPatchFor] = useState<{ path: string | null; patch: string } | null>(null);
+  const [patchFor, setPatchFor] = useState<LoadedPatch | null>(null);
   const currentPatch = patchFor?.path === selectedPath ? patchFor : null;
-  const patch = currentPatch?.patch ?? "";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Liveness flag flipped by the status effect; post-await state writes are
@@ -161,16 +167,18 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
       .getGitDiff(workspacePath, selectedPath ?? undefined)
       .then((diff) => {
         if (!cancelled) {
-          setPatchFor({
-            path: selectedPath,
-            patch: diff ? [diff.staged, diff.unstaged].filter(Boolean).join("\n\n") : "",
-          });
+          // The daemon answers null when git fails, e.g. because the diff is over its size limit.
+          setPatchFor(
+            diff
+              ? { path: selectedPath, patch: joinPatches(diff.staged, diff.unstaged), omittedFiles: diff.omittedFiles }
+              : { path: selectedPath, failed: true },
+          );
         }
       })
       .catch((error) => {
         if (!cancelled) {
           console.error("[DiffsPanel] diff failed", error);
-          setPatchFor({ path: selectedPath, patch: "" });
+          setPatchFor({ path: selectedPath, failed: true });
         }
       });
     return () => {
@@ -268,11 +276,30 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
             })}
           </aside>
 
-          <div className="min-w-0 flex-1 overflow-hidden">
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             {!selectionReady || !currentPatch ? (
               <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Loading...</div>
+            ) : currentPatch.failed ? (
+              <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+                {selectedPath === null
+                  ? "Couldn't load all changes. They may be too large to show together; pick a file from the list."
+                  : "Couldn't load this diff. It may be too large to show."}
+              </div>
             ) : (
-              <DiffsPatchPane patch={patch} diffStyle={themeStore.isDark ? "unified" : "unified"} />
+              <>
+                {!!currentPatch.omittedFiles && (
+                  <div className="shrink-0 border-b px-4 py-2 text-xs text-muted-foreground">
+                    {currentPatch.omittedFiles === 1
+                      ? "1 new file is not shown because the diff would be too large."
+                      : `${currentPatch.omittedFiles} new files are not shown because the diff would be too large.`}
+                  </div>
+                )}
+                {(currentPatch.patch || !currentPatch.omittedFiles) && (
+                  <div className="min-h-0 flex-1">
+                    <DiffsPatchPane patch={currentPatch.patch ?? ""} />
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
