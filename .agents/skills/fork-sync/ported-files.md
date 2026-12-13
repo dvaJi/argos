@@ -74,7 +74,7 @@ Legend: `fork file` ← `source file` · role
   · Adapter/contract/startMode/surfaces/toolCatalog/inheritEnv manifest fields, lifecycle status fields, `MCPServerConfig.inheritEnv`.
 - `apps/desktop/src/main/presenter/pluginPresenter/index.ts` + `apps/daemon/src/host/daemonPluginPresenter.ts` ← source `src/main/plugin/index.ts`
   · Two hosts share the registry; `app-helper:` detect (desktop packaged only), adapter detect branch, registration wiring, permission flow via driver `check_permissions` tool, `runtime.test` action.
-- `scripts/{build-cua-plugin-runtime,package-plugin}.mjs`, `scripts/cua-macos-contract.mjs`, `scripts/cua-tool-catalog-contract.mjs` ← source same paths
+- `scripts/{build-cua-plugin-runtime,package-plugin}.ts`, `scripts/cua-macos-contract.ts`, `scripts/cua-tool-catalog-contract.ts` ← source same paths
   · Rust release staging (triple checksum), `Argos Computer Use.app` normalize (`com.wefonk.argos.computeruse`, `argos-cua-driver`), RPATH sanitation, `dump-docs` tool catalog, `integrity.json` writer, per-target packaging validation. Build scripts run under Bun → `Bun.file`/`Bun.write` (architecture guard).
 - `plugins/cua/**` ← source `plugins/cua/**`
   · Manifest (adapter contract + expanded 59-tool policy), `skills/computer-use` (Argos-branded), settings UI (`window.argosPlugin`), Rust `upstream.json` release pin. Vendored Swift source deleted.

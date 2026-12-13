@@ -120,8 +120,8 @@ or DuckDB installation.
 
 - New renderer-main capabilities go through `renderer/api/*Client` + `window.argos` + shared contracts by default.
 - The legacy transport must stay inside `src/renderer/api/legacy/**`; no second quarantine directory is added.
-- `scripts/architecture-guard.mjs` pins the quarantine file count, detects direct legacy transport usage, and reads `docs/architecture/baselines/main-kernel-bridge-register.json`.
-- `scripts/agent-cleanup-guard.mjs` prevents retired agent runtime entry points from creeping back in.
+- `scripts/architecture-guard.ts` pins the quarantine file count, detects direct legacy transport usage, and reads `docs/architecture/baselines/main-kernel-bridge-register.json`.
+- `scripts/agent-cleanup-guard.ts` prevents retired agent runtime entry points from creeping back in.
 
 ## Recommended Reading Order
 

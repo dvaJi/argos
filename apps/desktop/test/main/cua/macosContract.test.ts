@@ -5,7 +5,7 @@ import {
   isAllowedDarwinLoadPath,
   parseDarwinLinkedLibraries,
   parseDarwinRpaths,
-} from "../../../../../scripts/cua-macos-contract.mjs";
+} from "../../../../../scripts/cua-macos-contract.ts";
 
 describe("parseDarwinRpaths", () => {
   it("parses LC_RPATH load commands", () => {

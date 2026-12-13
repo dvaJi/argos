@@ -62,7 +62,7 @@ files). The install scripts and the Homebrew formula resolve and download those
 assets.
 
 The Homebrew formula lives here as the source of truth and is pushed to the
-live tap repo (`dvaJi/homebrew-tap`) by `scripts/bump-tap.mjs` after a release
+live tap repo (`dvaJi/homebrew-tap`) by `scripts/bump-tap.ts` after a release
 is published.
 
 ## Local checks

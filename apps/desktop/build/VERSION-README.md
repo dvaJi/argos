@@ -5,7 +5,7 @@ This directory contains tool scripts for managing app version information, used 
 ## File Descriptions
 
 - `version-template.json`: version information template file
-- `generate-version-files.mjs`: script that generates platform-specific version information files based on the template
+- `generate-version-files.ts`: script that generates platform-specific version information files based on the template
 - `update-version.mjs`: convenience script that updates version information and generates per-platform files
 
 ## Usage
@@ -15,7 +15,7 @@ This directory contains tool scripts for managing app version information, used 
 Use the `update-version.mjs` script to quickly update version information and generate per-platform version files:
 
 ```bash
-node generate-version-files.mjs  --version=0.0.6 --notes="Release notes"  --date="2023-06-15"
+bun generate-version-files.ts  --version=0.0.6 --notes="Release notes"  --date="2023-06-15"
 ```
 
 Parameter descriptions:
