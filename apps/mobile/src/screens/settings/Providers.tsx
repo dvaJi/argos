@@ -44,7 +44,11 @@ const matches = (query: string, ...texts: Array<string>): boolean => {
 export function ProvidersScreen() {
   const navigation = useNavigation<ScreenNavigation<"Providers">>();
   const { client } = useServer();
-  const { data, failure } = useSettings(useCallback(() => listProviders(client), [client]));
+  const { params } = useRoute<{ key: string; name: "Providers"; params: Routes["Providers"] }>();
+  const { data, failure, notice } = useSettings(
+    useCallback(() => listProviders(client), [client]),
+    params?.notice,
+  );
   const [query, setQuery] = useState("");
 
   const found = (data ?? []).filter((provider) => matches(query, provider.name));
@@ -66,6 +70,7 @@ export function ProvidersScreen() {
     <SettingsPage
       title="Providers"
       onBack={() => navigation.goBack()}
+      notice={notice}
       trailing={
         <HeaderActions>
           <IconButton icon="plus" onPress={() => navigation.push("AddProvider")} />
@@ -89,18 +94,13 @@ export function ProvidersScreen() {
 
 export function ProviderScreen() {
   const navigation = useNavigation<ScreenNavigation<"Provider">>();
-  const {
-    providerId,
-    name,
-    notice: firstNotice,
-  } = useRoute<{ key: string; name: "Provider"; params: Routes["Provider"] }>().params;
+  const { providerId, name } = useRoute<{ key: string; name: "Provider"; params: Routes["Provider"] }>().params;
   const { client } = useServer();
   const { data, failure, busy, notice, act } = useSettings(
     useCallback(async () => {
       const [providers, models] = await Promise.all([listProviders(client), listModels(client, providerId)]);
       return { provider: providers.find((provider) => provider.id === providerId) ?? null, models };
     }, [client, providerId]),
-    firstNotice ? { tone: "ok", text: firstNotice } : null,
   );
   const [key, setKey] = useState("");
   const [baseUrl, setBaseUrl] = useState<string | null>(null);
@@ -321,6 +321,7 @@ export function AddProviderScreen() {
   const navigation = useNavigation<ScreenNavigation<"AddProvider">>();
   const { client } = useServer();
   const [apiType, setApiType] = useState<string>(API_TYPES[0].value);
+  const [picking, setPicking] = useState(false);
   const [name, setName] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -334,11 +335,10 @@ export function AddProviderScreen() {
     setError(null);
     try {
       const input = { name: name.trim(), apiType, baseUrl: baseUrl.trim(), apiKey: apiKey.trim() };
-      const providerId = await addProvider(client, input);
-      navigation.replace("Provider", {
-        providerId,
-        name: input.name,
-        notice: "Added. Refresh its model list, then switch on the ones you want.",
+      await addProvider(client, input);
+      // Not `replace`: NitroUI's stack goes blank on the way back from a replaced screen.
+      navigation.popTo("Providers", {
+        notice: { tone: "ok", text: `${input.name} is added. Open it to switch on its models.` },
       });
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : "Couldn't add it.");
@@ -351,16 +351,23 @@ export function AddProviderScreen() {
       title="Add a provider"
       onBack={() => navigation.goBack()}
       notice={error ? { tone: "danger", text: error } : null}
-    >
-      <SettingsSection title="API format" footer="Most services and local servers use OpenAI Completions.">
-        {API_TYPES.map((type) => (
-          <SettingsRow
-            key={type.value}
-            title={type.label}
-            toggle={{ on: apiType === type.value, onToggle: () => setApiType(type.value) }}
+      sheet={
+        picking ? (
+          <ActionSheet
+            title="API format"
+            actions={API_TYPES.map((type) => ({
+              label: type.label,
+              selected: type.value === apiType,
+              onPress: () => {
+                setApiType(type.value);
+                setPicking(false);
+              },
+            }))}
+            onClose={() => setPicking(false)}
           />
-        ))}
-      </SettingsSection>
+        ) : null
+      }
+    >
       <Field label="Name" placeholder="My provider" onChange={setName} />
       <Field
         label="Base URL"
@@ -369,6 +376,13 @@ export function AddProviderScreen() {
         onChange={setBaseUrl}
       />
       <Field label="API key" placeholder="Optional" onChange={setApiKey} />
+      <SettingsSection footer="Most services and local servers use OpenAI Completions.">
+        <SettingsRow
+          title="API format"
+          detail={API_TYPES.find((type) => type.value === apiType)?.label}
+          onPress={() => setPicking(true)}
+        />
+      </SettingsSection>
       <Button label={saving ? "Adding…" : "Add provider"} disabled={!ready || saving} onPress={() => void add()} />
     </SettingsPage>
   );

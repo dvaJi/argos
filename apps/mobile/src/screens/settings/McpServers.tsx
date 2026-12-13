@@ -28,7 +28,11 @@ import type { Routes, ScreenNavigation } from "../routes";
 export function McpServersScreen() {
   const navigation = useNavigation<ScreenNavigation<"McpServers">>();
   const { client } = useServer();
-  const { data, failure, busy, notice, act } = useSettings(useCallback(() => fetchMcp(client), [client]));
+  const { params } = useRoute<{ key: string; name: "McpServers"; params: Routes["McpServers"] }>();
+  const { data, failure, busy, notice, act } = useSettings(
+    useCallback(() => fetchMcp(client), [client]),
+    params?.notice,
+  );
 
   return (
     <SettingsPage
@@ -102,13 +106,9 @@ export function McpServersScreen() {
 
 export function McpServerScreen() {
   const navigation = useNavigation<ScreenNavigation<"McpServer">>();
-  const { name, notice: firstNotice } = useRoute<{ key: string; name: "McpServer"; params: Routes["McpServer"] }>()
-    .params;
+  const { name } = useRoute<{ key: string; name: "McpServer"; params: Routes["McpServer"] }>().params;
   const { client } = useServer();
-  const { data, failure, busy, notice, act } = useSettings(
-    useCallback(() => fetchMcp(client), [client]),
-    firstNotice,
-  );
+  const { data, failure, busy, notice, act } = useSettings(useCallback(() => fetchMcp(client), [client]));
   const [removing, setRemoving] = useState(false);
 
   const server = data?.servers.find((entry) => entry.name === name);
@@ -215,18 +215,19 @@ export function AddMcpServerScreen() {
         current.servers.map((entry) => entry.name),
       );
       await addServer(client, server);
-      let notice: Notice = { tone: "ok", text: "Saved. It starts when MCP is on." };
+      let notice: Notice = { tone: "ok", text: `${server.name} is saved. It starts when MCP is on.` };
       if (current.enabled) {
-        // It's saved either way, so a failed start is shown on the server's own screen.
+        // It's saved either way, so a failed start doesn't keep the form open.
         notice = await startServer(client, server.name).then(
-          (): Notice => ({ tone: "ok", text: "Saved, and it's running." }),
+          (): Notice => ({ tone: "ok", text: `${server.name} is running.` }),
           (error_: unknown): Notice => ({
             tone: "danger",
-            text: `Saved, but it didn't start: ${errorText(error_, "unknown error")}`,
+            text: `${server.name} is saved, but it didn't start: ${errorText(error_, "unknown error")}`,
           }),
         );
       }
-      navigation.replace("McpServer", { name: server.name, notice });
+      // Not `replace`: NitroUI's stack goes blank on the way back from a replaced screen.
+      navigation.popTo("McpServers", { notice });
     } catch (error_) {
       setError(errorText(error_, "Couldn't add it."));
       setSaving(false);

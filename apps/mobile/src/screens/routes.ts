@@ -32,14 +32,15 @@ export type Routes = {
   Automations: undefined;
   Notifications: undefined;
   Settings: undefined;
-  Providers: undefined;
-  Provider: { providerId: string; name: string; notice?: string };
+  /** `notice`: sent by the screens that add something, shown on arrival. */
+  Providers: { notice?: Notice } | undefined;
+  Provider: { providerId: string; name: string };
   AddProvider: undefined;
   ArgosAgents: undefined;
   ArgosAgent: { agentId: string; name: string };
   AcpAgents: undefined;
-  McpServers: undefined;
-  McpServer: { name: string; notice?: Notice };
+  McpServers: { notice?: Notice } | undefined;
+  McpServer: { name: string };
   AddMcpServer: undefined;
   Skills: undefined;
   Skill: { skill: Skill };

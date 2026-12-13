@@ -8,13 +8,19 @@ export type Notice = { tone: "ok" | "danger" | "muted"; text: string };
 /**
  * Data of a settings screen, reloaded when the screen comes back into view and after every
  * action. One action runs at a time; `busy` says which. Keep `load` stable (`useCallback`).
+ * `arrived`: a notice another screen sent along when it came back to this one.
  */
-export function useSettings<T>(load: () => Promise<T>, firstNotice: Notice | null = null) {
+export function useSettings<T>(load: () => Promise<T>, arrived: Notice | null = null) {
   const navigation = useNavigation();
   const [data, setData] = useState<T | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(firstNotice);
+  const [notice, setNotice] = useState<Notice | null>(arrived);
+  const [seen, setSeen] = useState(arrived);
+  if (arrived !== seen) {
+    setSeen(arrived);
+    setNotice(arrived);
+  }
   const latest = useRef(0);
   const running = useRef(false);
 
@@ -63,5 +69,5 @@ export function useSettings<T>(load: () => Promise<T>, firstNotice: Notice | nul
     return worked;
   }
 
-  return { data, failure, busy, notice, setNotice, reload, act };
+  return { data, failure, busy, notice, reload, act };
 }
