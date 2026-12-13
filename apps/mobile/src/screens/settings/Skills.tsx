@@ -74,7 +74,7 @@ export function SkillsScreen() {
         ) : sheet === "replace" ? (
           <ActionSheet
             title="Replace the skill?"
-            message="A skill with that name is already installed. Its files will be replaced."
+            message="A skill with that name is already installed. The server keeps the old one as a backup."
             actions={[{ label: "Replace", destructive: true, onPress: () => install(true) }]}
             onClose={() => setSheet(null)}
           />

@@ -34,6 +34,7 @@ export function Field({
         layout={{
           minHeight: size.field,
           paddingHorizontal: space.lg,
+          paddingVertical: multiline ? space.sm : 0,
           justifyContent: "center",
           borderWidth: 1,
         }}

@@ -44,7 +44,13 @@ export function useSettings<T>(load: () => Promise<T>, arrived: Notice | null = 
 
   useEffect(() => {
     void reload();
-    return navigation.addListener("focus", () => void reload());
+    const offFocus = navigation.addListener("focus", () => void reload());
+    // Coming back later, the last result is old news.
+    const offBlur = navigation.addListener("blur", () => setNotice(null));
+    return () => {
+      offFocus();
+      offBlur();
+    };
   }, [navigation, reload]);
 
   /** Resolves with whether it worked. `task` may return what to tell the user. */

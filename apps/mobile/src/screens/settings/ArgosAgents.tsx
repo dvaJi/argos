@@ -11,6 +11,7 @@ import {
 } from "../../lib/settings/agents";
 import type { ArgosAgentPatch } from "../../lib/settings/agents";
 import { fetchMcp } from "../../lib/settings/mcp";
+import { listProviders } from "../../lib/settings/providers";
 import { useSettings } from "../../lib/settings/useSettings";
 import { ActionSheet } from "../../ui/ActionSheet";
 import { Field } from "../../ui/Field";
@@ -116,8 +117,14 @@ export function ArgosAgentScreen() {
   const { client, refreshAgents } = useServer();
   const { data, failure, busy, notice, act } = useSettings(
     useCallback(async () => {
-      const [agents, mcp] = await Promise.all([listArgosAgents(client), fetchMcp(client)]);
-      return { agent: agents.find((agent) => agent.id === agentId) ?? null, servers: mcp.servers };
+      const [agents, mcp, providers] = await Promise.all([
+        listArgosAgents(client),
+        fetchMcp(client),
+        listProviders(client),
+      ]);
+      const agent = agents.find((entry) => entry.id === agentId) ?? null;
+      const provider = providers.find((entry) => entry.id === agent?.model?.providerId);
+      return { agent, servers: mcp.servers, providerName: provider?.name ?? agent?.model?.providerId };
     }, [client, agentId]),
   );
   const [draft, setDraft] = useState<Draft>({});
@@ -149,6 +156,8 @@ export function ArgosAgentScreen() {
     });
 
   const names = data.servers.map((server) => server.name);
+  // A server that is off everywhere only matters here when this agent lists it.
+  const servers = data.servers.filter((server) => server.enabled || agent.mcpServers?.includes(server.name));
   return (
     <SettingsPage
       title={agent.name}
@@ -206,7 +215,7 @@ export function ArgosAgentScreen() {
       <SettingsSection title="Default model" footer="For new chats with this agent.">
         <SettingsRow
           title={agent.model?.modelId ?? "The server's default"}
-          detail={agent.model?.providerId}
+          detail={data.providerName}
           onPress={() =>
             navigation.push("Model", { sessionId: null, agentType: "argos", current: agent.model, agentId })
           }
@@ -220,7 +229,7 @@ export function ArgosAgentScreen() {
         ) : null}
       </SettingsSection>
 
-      {data.servers.length > 0 ? (
+      {servers.length > 0 ? (
         <SettingsSection
           title="MCP servers"
           footer={
@@ -229,7 +238,7 @@ export function ArgosAgentScreen() {
               : "All of them, including servers added later."
           }
         >
-          {data.servers.map((server) => (
+          {servers.map((server) => (
             <SettingsRow
               key={server.name}
               title={server.name}
