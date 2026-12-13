@@ -21,6 +21,10 @@ Triggers live in **Settings â†’ Triggers**. Schedules are separate: **Settings â
 | **Trust** | `outside`: the event is untrusted, the agent gets read-only tools. `owner`: the trigger acts as you. |
 | **Filter** | Optional JSON `when` object. Unmatched events start no session. |
 
+### Read-only runs
+
+An `outside` run gets four tools: `read`, `grep`, `find`, and `ls`. They only reach the session's project folder, the agent's scratch folder when it has no project, and the agent's installed skills. Links that lead out of those folders are refused. Everything inside the project folder is readable, including an `.env` file, so do not use a folder that holds secrets.
+
 ### Prompt templates
 
 `{{payload.body.issue.title}}`, `{{event}}`, `{{source}}`, `{{type}}`, `{{ts}}`, `{{time}}`, and any dotted path under those names are replaced. Placeholders that start with any other name (for example Helm's `{{ .Values.image }}`) are left as written. If the prompt has no placeholder from that list, Argos appends the event name and the pretty-printed payload.

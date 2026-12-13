@@ -1,6 +1,7 @@
 import readline from "node:readline";
 import os from "node:os";
 import { decideToolCall } from "./readOnlyCommand";
+import { restrictedReadBlock, skillReadRoots } from "./restrictedReads";
 import {
   createAgentSession,
   createCodemodeExtension,
@@ -94,7 +95,7 @@ function apiFor(value: string): any {
   return aliases[value] ?? "openai-completions";
 }
 
-function createHostExtension(config: PiWorkerInit): InlineExtension {
+function createHostExtension(config: PiWorkerInit, skillRoots: () => Array<string>): InlineExtension {
   return {
     name: "argos-host",
     factory: (pi) => {
@@ -110,7 +111,10 @@ function createHostExtension(config: PiWorkerInit): InlineExtension {
       pi.on("tool_call", async (event) => {
         const decision = decideToolCall(policy, event.toolName, event.input);
         if (decision.action === "allow") {
-          return;
+          const reason = policy.restricted
+            ? await restrictedReadBlock(event.toolName, event.input, config.cwd, skillRoots())
+            : undefined;
+          return reason ? { block: true, reason } : undefined;
         }
         if (decision.action === "block") {
           return { block: true, reason: decision.reason };
@@ -333,14 +337,14 @@ async function initialize(config: PiWorkerInit): Promise<void> {
   // Codemode can run any callable tool from a script; read-only runs never get it.
   const codemode = config.codemode && !config.planMode && !config.restricted ? config.codemode : undefined;
   const settingsManager = SettingsManager.create(config.cwd, config.agentDir);
-  const loader = new DefaultResourceLoader({
+  const loader: DefaultResourceLoader = new DefaultResourceLoader({
     cwd: config.cwd,
     agentDir: config.agentDir,
     settingsManager,
     systemPromptOverride: () => config.systemPrompt,
     appendSystemPromptOverride: (base) => (config.appendSystemPrompt ? [...base, config.appendSystemPrompt] : base),
     extensionFactories: [
-      createHostExtension(config),
+      createHostExtension(config, () => skillReadRoots(loader.getSkills().skills)),
       ...(config.orchestrationTools.length && !config.planMode && !config.restricted
         ? [
             createArgosOrchestratorExtension({
