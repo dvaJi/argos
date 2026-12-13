@@ -164,18 +164,61 @@ ARGOS_PUBLIC_URL=https://argos.example.com argos-daemon
 argos-daemon --public-url https://argos.example.com
 ```
 
+### Publish only the hook route
+
+Do not point a tunnel at the daemon's own port. That publishes the web UI, pairing and the API too, and the daemon trusts requests that look local, so a proxy that sends `Host: 127.0.0.1` would give its callers full access.
+
+Put a small proxy in front that passes on webhooks and nothing else. With [Caddy](https://caddyserver.com/docs/install), use this `Caddyfile` (`/etc/caddy/Caddyfile` for the Linux package):
+
+```text
+http://:9528 {
+	bind 127.0.0.1
+
+	@hooks {
+		method POST
+		path_regexp ^/api/v1/hooks/[0-9a-f-]+$
+	}
+	handle @hooks {
+		reverse_proxy 127.0.0.1:9527 {
+			header_up Host argos-hooks.invalid
+		}
+	}
+	handle {
+		respond 404
+	}
+}
+```
+
+If the daemon runs with `--host <address>`, use that address instead of `127.0.0.1:9527`. Keep the `header_up` line: it stops outside requests from looking local. Then load it:
+
+```bash
+caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+```
+
+Point the tunnel at port `9528`, as below. Afterwards, check it from a network that is not yours, such as a phone on mobile data:
+
+```bash
+curl -i -X POST https://<public-origin>/api/v1/hooks/00000000   # 404 {"error":"not_found"}: reached the daemon
+curl -i -X POST https://<public-origin>/api/v1/hooks/<id>       # 401 {"error":"unauthorized"}: trigger found, secret needed
+curl -i https://<public-origin>/health                          # 404, empty: not published
+curl -i -X POST https://<public-origin>/api/v1/route            # 404, empty: not published
+```
+
+If either of the last two answers anything else, turn the tunnel off and fix the proxy first.
+
 ### cloudflared
 
 ```bash
-cloudflared tunnel --url http://127.0.0.1:9527
+cloudflared tunnel --url http://127.0.0.1:9528
 ```
 
-Copy the printed `https://<random>.trycloudflare.com` origin into `ARGOS_PUBLIC_URL`. Named tunnels work the same way; point the hostname at the daemon.
+Copy the printed `https://<random>.trycloudflare.com` origin into `ARGOS_PUBLIC_URL`. That address changes on every start, so use it only to try things out. For a permanent address, create a named tunnel and point its hostname at `http://127.0.0.1:9528`.
 
 ### ngrok
 
 ```bash
-ngrok http 9527
+ngrok http 9528
 ```
 
 Use the printed `https://...ngrok-free.app` origin.
@@ -183,14 +226,20 @@ Use the printed `https://...ngrok-free.app` origin.
 ### Tailscale Funnel
 
 ```bash
-tailscale funnel 9527
+sudo tailscale funnel --bg --https=8443 9528
+tailscale funnel status
 ```
 
-Use `https://<machine>.<tailnet>.ts.net`. Funnel only allows ports 443, 8443, and 10000; pick another one with `--https=8443` when 443 is taken, and include the port in `ARGOS_PUBLIC_URL`. This command assumes the daemon listens on `127.0.0.1`; with `--host <address>`, pass the full target (`http://<address>:9527`) instead of the port. To publish only the hook route, try `--set-path /api/v1/hooks` with a target that ends in `/api/v1/hooks`, and check from outside your tailnet that `/api/v1/route` is not reachable.
+The origin is `https://<machine>.<tailnet>.ts.net:8443`. Include the port in `ARGOS_PUBLIC_URL`.
+
+- Funnel only allows ports 443, 8443 and 10000, and one port cannot serve both `tailscale serve` and Funnel.
+- Funnel needs MagicDNS, HTTPS certificates and the `funnel` node attribute. The command offers to turn on what is missing.
+- Its target must be on `127.0.0.1`, which is another reason to use the proxy when the daemon listens on a Tailscale address.
+- `--bg` keeps it running after a restart. To stop it: `sudo tailscale funnel --https=8443 off`.
 
 ### Reverse proxy
 
-Forward only `/api/v1/hooks/` to `http://127.0.0.1:9527`. Do not expose `/api/v1/route` or the events socket.
+If you already run a public web server, add the same rule there: forward only `POST /api/v1/hooks/<id>`, set `Host` to a name that is not local, and answer 404 to everything else. nginx sends the target address as `Host` unless you set it.
 
 ### smee.io instead of a tunnel
 
