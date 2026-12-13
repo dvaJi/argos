@@ -31,6 +31,8 @@ Create three **Webhook** triggers in **Settings → Triggers**, all with:
 
 Then add one webhook per trigger in the repository settings with the trigger's URL and secret, and content type `application/json`. Choose the **Issues** event for triage and fix, and **Pull requests** for review.
 
+Check a suggested reply before you paste it on GitHub. Triage cannot change anything, but its read tools are not limited to the project folder, so a hostile issue could try to get a local file quoted in the reply.
+
 The skill is named by path because an Argos agent does not load project skills in a new worktree. Issue text goes last in the prompt, so nothing after the warning is yours.
 
 ### Triage
@@ -77,9 +79,11 @@ Title: {{payload.body.issue.title}}
 {{payload.body.issue.body}}
 ```
 
-Read the raw issue text before you add the label: HTML comments do not show on the page, but they reach the agent. To retry, remove the label and add it again.
+Read the raw issue text before you add the label: HTML comments do not show on the page, but they reach the agent. To retry, close the earlier pull request, delete its `fix/issue-<number>` branch, then remove the label and add it again.
 
 ### Review
+
+This also reviews the drafts the fix agent opens. To skip drafts, add `"payload.body.pull_request.draft": false`.
 
 The last line of the filter skips pull requests from forks. Their text and code come from strangers, and this run has full tools.
 

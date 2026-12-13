@@ -22,9 +22,12 @@ A maintainer approved this issue for a fix. Nobody is watching the run, so when 
 ```bash
 git status -sb
 gh issue view <N> --json state,labels,closedByPullRequestsReferences
+git ls-remote --heads origin fix/issue-<N>
 ```
 
-Stop if the issue is closed or an open pull request already fixes it. You should be in a clean worktree on its own branch. On `master`, create `fix/issue-<N>`. If there are uncommitted changes you did not make, stop.
+Stop if the issue is closed, an open pull request already fixes it, `fix/issue-<N>` already exists on `origin`, or there are uncommitted changes you did not make.
+
+A trigger starts you in a new worktree on a branch with a generated name: rename it with `git branch -m fix/issue-<N>`. If you are on `master`, create that branch instead; never rename `master`.
 
 Run `bun install --frozen-lockfile`. Read `AGENTS.md`, then `.agents/skills/argos-sdd/SKILL.md`.
 
