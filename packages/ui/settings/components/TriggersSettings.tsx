@@ -91,6 +91,10 @@ export default function TriggersSettings() {
   const [selectedSession, setSelectedSession] = useState<SessionWithState | null>(null);
   const agentOptions =
     agents.length > 0 ? agents : [{ id: "argos", name: "Argos", type: "argos" as const, enabled: true } as Agent];
+  // Argos cannot hold an external agent to read-only tools, so the daemon refuses these runs.
+  const acpOutside =
+    (draft.trust ?? "outside") === "outside" &&
+    agentOptions.find((agent) => agent.id === draft.agentId)?.type === "acp";
   const visible = filter === "all" ? triggers : triggers.filter((trigger) => trigger.type === filter);
 
   const load = async () => {
@@ -141,7 +145,13 @@ export default function TriggersSettings() {
     try {
       const when = parseWhen(whenText);
       const headers = parseHeaders(headersText);
-      await triggersClient.upsert({ ...draft, when, config: { ...draft.config, headers } });
+      await triggersClient.upsert({
+        ...draft,
+        // The branch field is disabled without a folder, so a leftover value must not block saving.
+        worktreeBase: draft.projectDir?.trim() ? draft.worktreeBase : null,
+        when,
+        config: { ...draft.config, headers },
+      });
       setDraft(emptyDraft(draft.type));
       setWhenText("{}");
       setHeadersText("{}");
@@ -162,11 +172,11 @@ export default function TriggersSettings() {
     setDraft((prev) => ({ ...prev, config: { ...prev.config, ...patch } }));
   };
 
-  const browseFolder = async () => {
+  const browseFolder = async (onSelect: (path: string) => void) => {
     try {
       const result = await deviceClient.selectDirectory();
       if (!result.canceled && result.filePaths[0]) {
-        setConfig({ path: result.filePaths[0] });
+        onSelect(result.filePaths[0]);
       }
     } catch (error) {
       toast({
@@ -263,6 +273,12 @@ export default function TriggersSettings() {
                       Agent: <span className="text-foreground">{trigger.agentId}</span>
                       {trigger.sessionId ? ` · session ${trigger.sessionId.slice(0, 8)}` : " · new session"}
                     </div>
+                    {trigger.projectDir && (
+                      <div className="truncate">
+                        Project: {trigger.projectDir}
+                        {trigger.worktreeBase && ` · new worktree from ${trigger.worktreeBase}`}
+                      </div>
+                    )}
                     <div>Trust: {trigger.trust === "outside" ? "outside content (read-only)" : "owner"}</div>
                     {trigger.type === "webhook" && trigger.webhookUrl && (
                       <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +349,12 @@ export default function TriggersSettings() {
                     value={draft.config.path ?? ""}
                     onChange={(event) => setConfig({ path: event.target.value })}
                   />
-                  <Button variant="outline" size="sm" className="h-8 shrink-0" onClick={() => void browseFolder()}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 shrink-0"
+                    onClick={() => void browseFolder((path) => setConfig({ path }))}
+                  >
                     <Icon icon="lucide:folder-open" className="size-3.5" />
                   </Button>
                 </div>
@@ -687,6 +708,52 @@ export default function TriggersSettings() {
             </div>
           </div>
 
+          {!draft.sessionId && (
+            <div className="space-y-1.5">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="trigger-project-dir" className="text-xs text-muted-foreground">
+                    Project folder (optional)
+                  </Label>
+                  <div className="flex gap-1.5">
+                    <Input
+                      id="trigger-project-dir"
+                      className="h-8! min-w-0 flex-1"
+                      placeholder="/path/to/project"
+                      value={draft.projectDir ?? ""}
+                      onChange={(event) => setDraft((prev) => ({ ...prev, projectDir: event.target.value }))}
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 shrink-0"
+                      aria-label="Browse for the project folder"
+                      onClick={() => void browseFolder((path) => setDraft((prev) => ({ ...prev, projectDir: path })))}
+                    >
+                      <Icon icon="lucide:folder-open" className="size-3.5" />
+                    </Button>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="trigger-worktree-base" className="text-xs text-muted-foreground">
+                    Worktree from branch (optional)
+                  </Label>
+                  <Input
+                    id="trigger-worktree-base"
+                    className="h-8!"
+                    placeholder="main"
+                    disabled={!draft.projectDir?.trim()}
+                    value={draft.worktreeBase ?? ""}
+                    onChange={(event) => setDraft((prev) => ({ ...prev, worktreeBase: event.target.value }))}
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Set a branch to give every event its own git worktree, so parallel runs do not share files.
+              </p>
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">
               <Label className="text-xs text-muted-foreground">Trust</Label>
@@ -717,6 +784,12 @@ export default function TriggersSettings() {
                 </SelectContent>
               </Select>
             )}
+            {acpOutside && (
+              <p className="text-xs text-destructive">
+                Argos cannot limit ACP agents to read-only tools. Pick an Argos agent, or owner trust if you control the
+                source.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -736,7 +809,11 @@ export default function TriggersSettings() {
             </p>
           </div>
 
-          <Button size="sm" disabled={saving || !draft.name.trim() || !draft.prompt.trim()} onClick={() => void save()}>
+          <Button
+            size="sm"
+            disabled={saving || acpOutside || !draft.name.trim() || !draft.prompt.trim()}
+            onClick={() => void save()}
+          >
             {saving ? "Saving…" : "Save trigger"}
           </Button>
         </section>

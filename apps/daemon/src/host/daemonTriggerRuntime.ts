@@ -1,8 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, statSync } from "node:fs";
 import path from "node:path";
 import type { Database as BunDatabase } from "bun:sqlite";
-import type { IEventPublisher, ProviderExecutionPort, SessionRepository } from "@argos/backend-core";
+import type { IEventPublisher, ProviderExecutionPort } from "@argos/backend-core";
 import type { CreateSessionInput, SendMessageInput } from "@argos/shared/types/agent-interface";
 import type {
   TriggerConfig,
@@ -16,6 +16,8 @@ import { triggersUpdatedEvent } from "@argos/shared-contracts/events/triggers.ev
 import { triggerDefinition, validateTriggerConfig } from "./triggers/registry";
 import type { TriggerEvent, TriggerSource, TriggerSourceContext, TriggerStateStore } from "./triggers/types";
 import { matchesWhen, renderTemplate } from "./triggers/util";
+import type { AgentModel } from "./agentModel";
+import { RESTRICTED_ACP_ERROR } from "./agentModel";
 import { sendOrQueue } from "./sessionBusy";
 
 interface TriggerRow {
@@ -26,6 +28,8 @@ interface TriggerRow {
   prompt: string;
   agent_id: string;
   session_id: string | null;
+  project_dir: string | null;
+  worktree_base: string | null;
   trust: TriggerTrust;
   enabled: number;
   secret: string | null;
@@ -38,11 +42,22 @@ interface TriggerRow {
   updated_at: number;
 }
 
-type TriggerSessionPort = SessionRepository & {
+interface TriggerWorkspacePort {
+  registerWorkspace(path: string): Promise<void>;
+  createGitWorktree(input: {
+    workspacePath: string;
+    baseBranch: string;
+    fromRemote: boolean;
+  }): Promise<{ worktreePath: string }>;
+}
+
+interface TriggerSessionPort {
+  create(input: CreateSessionInput, webContentsId: number): Promise<{ id: string }>;
+  get(sessionId: string): Promise<{ providerId?: string | null } | null>;
   setRestricted?(sessionId: string, enabled: boolean): Promise<void>;
   queuePendingInput?(sessionId: string, input: SendMessageInput): Promise<unknown>;
   resumePendingQueue?(sessionId: string): Promise<void>;
-};
+}
 
 const DEDUPE_TTL_MS = 10 * 60_000;
 const DEDUPE_MAX = 200;
@@ -54,13 +69,17 @@ export class DaemonTriggerRuntime {
   private stopped = false;
   private reconciling = false;
   private reconcileQueued = false;
+  /** Worktrees are created one at a time: parallel git fetches in one repository fight over ref locks. */
+  private worktreeQueue: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly deps: {
       db: BunDatabase;
-      eventPublisher: IEventPublisher;
+      eventPublisher: Pick<IEventPublisher, "publish">;
       sessionRepository: TriggerSessionPort;
       providerExecutionPort: Pick<ProviderExecutionPort, "sendMessage" | "getActiveGeneration">;
+      resolveAgentModel(agentId: string): Promise<AgentModel>;
+      workspace: TriggerWorkspacePort;
       dataDir?: string;
     },
   ) {
@@ -77,6 +96,8 @@ export class DaemonTriggerRuntime {
         prompt TEXT NOT NULL,
         agent_id TEXT NOT NULL DEFAULT 'argos',
         session_id TEXT,
+        project_dir TEXT,
+        worktree_base TEXT,
         trust TEXT NOT NULL DEFAULT 'outside',
         enabled INTEGER NOT NULL DEFAULT 1,
         secret TEXT,
@@ -97,6 +118,8 @@ export class DaemonTriggerRuntime {
     for (const [name, ddl] of [
       ["when_json", "TEXT NOT NULL DEFAULT '{}'"],
       ["last_event_at", "INTEGER"],
+      ["project_dir", "TEXT"],
+      ["worktree_base", "TEXT"],
       ["state_json", "TEXT NOT NULL DEFAULT '{}'"],
     ] as Array<[string, string]>) {
       if (!columns.has(name)) {
@@ -139,6 +162,16 @@ export class DaemonTriggerRuntime {
     if (definition.ownerOnly && trust !== "owner") {
       throw new Error(`${input.type} triggers run code on this machine and require owner trust.`);
     }
+    const sessionId = input.sessionId ?? null;
+    // A bound session already has its folder; these only shape new sessions.
+    const projectDir = sessionId ? null : textOrNull(input.projectDir, existing?.project_dir);
+    const worktreeBase = sessionId ? null : textOrNull(input.worktreeBase, existing?.worktree_base);
+    if (projectDir) {
+      assertProjectDir(projectDir);
+    }
+    if (worktreeBase && !projectDir) {
+      throw new Error("A worktree per event needs a project folder: the git repository to branch from.");
+    }
     const id = existing?.id ?? input.id ?? randomUUID();
     const secret =
       input.type === "webhook"
@@ -156,7 +189,9 @@ export class DaemonTriggerRuntime {
       config_json: configJson,
       prompt: input.prompt,
       agent_id: input.agentId,
-      session_id: input.sessionId ?? null,
+      session_id: sessionId,
+      project_dir: projectDir,
+      worktree_base: worktreeBase,
       trust,
       enabled: input.enabled === false ? 0 : 1,
       secret,
@@ -173,13 +208,14 @@ export class DaemonTriggerRuntime {
     this.deps.db
       .prepare(
         `INSERT INTO argos_triggers
-         (id, name, type, config_json, prompt, agent_id, session_id, trust, enabled, secret,
+         (id, name, type, config_json, prompt, agent_id, session_id, project_dir, worktree_base, trust, enabled, secret,
           when_json, last_run_at, last_event_at, last_error, state_json, created_at, updated_at)
-         VALUES ($id, $name, $type, $config, $prompt, $agent, $session, $trust, $enabled, $secret,
+         VALUES ($id, $name, $type, $config, $prompt, $agent, $session, $projectDir, $worktreeBase, $trust, $enabled, $secret,
                  $when, $lastRun, $lastEvent, $lastError, $state, $created, $updated)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name, type = excluded.type, config_json = excluded.config_json,
            prompt = excluded.prompt, agent_id = excluded.agent_id, session_id = excluded.session_id,
+           project_dir = excluded.project_dir, worktree_base = excluded.worktree_base,
            trust = excluded.trust, enabled = excluded.enabled, secret = excluded.secret,
            when_json = excluded.when_json, state_json = excluded.state_json,
            updated_at = excluded.updated_at`,
@@ -192,6 +228,8 @@ export class DaemonTriggerRuntime {
         prompt: row.prompt,
         agent: row.agent_id,
         session: row.session_id,
+        projectDir: row.project_dir,
+        worktreeBase: row.worktree_base,
         trust: row.trust,
         enabled: row.enabled,
         secret: row.secret,
@@ -395,12 +433,25 @@ export class DaemonTriggerRuntime {
       let sessionId = row.session_id;
       if (sessionId) {
         if (row.trust === "outside") {
+          // Checked before restricting: that flag is permanent and would lock the user out of the session.
+          const session = await this.deps.sessionRepository.get(sessionId);
+          if (session?.providerId === "acp") {
+            throw new Error(RESTRICTED_ACP_ERROR);
+          }
           await this.deps.sessionRepository.setRestricted?.(sessionId, true);
         }
       } else {
+        const { providerId, modelId } = await this.deps.resolveAgentModel(row.agent_id);
+        if (row.trust === "outside" && providerId === "acp") {
+          throw new Error(RESTRICTED_ACP_ERROR);
+        }
+        const projectDir = await this.prepareProjectDir(row);
         const input: CreateSessionInput = {
           agentId: row.agent_id,
           message: "",
+          providerId,
+          modelId,
+          ...(projectDir && { projectDir }),
           restricted: row.trust === "outside",
         };
         const session = await this.deps.sessionRepository.create(input, -1);
@@ -421,6 +472,25 @@ export class DaemonTriggerRuntime {
         lastError: error instanceof Error ? error.message : String(error),
       });
     }
+  }
+
+  /** The folder a new session opens: the trigger's project, or a fresh worktree of it. */
+  private async prepareProjectDir(row: TriggerRow): Promise<string | null> {
+    const { project_dir: projectDir, worktree_base: baseBranch } = row;
+    if (!projectDir) {
+      return null;
+    }
+    assertProjectDir(projectDir);
+    if (!baseBranch) {
+      return projectDir;
+    }
+    const { workspace } = this.deps;
+    const created = this.worktreeQueue.then(async () => {
+      await workspace.registerWorkspace(projectDir);
+      return await workspace.createGitWorktree({ workspacePath: projectDir, baseBranch, fromRemote: true });
+    });
+    this.worktreeQueue = created.catch(() => undefined);
+    return (await created).worktreePath;
   }
 
   private isDuplicate(id: string, key: string): boolean {
@@ -495,6 +565,8 @@ export class DaemonTriggerRuntime {
       prompt: row.prompt,
       agentId: row.agent_id,
       sessionId: row.session_id,
+      projectDir: row.project_dir,
+      worktreeBase: row.worktree_base,
       trust: row.trust,
       enabled: row.enabled === 1,
       webhookPath,
@@ -515,6 +587,17 @@ export class DaemonTriggerRuntime {
 
   private publish(id: string): void {
     this.deps.eventPublisher.publish(triggersUpdatedEvent.name, { triggerId: id, version: Date.now() });
+  }
+}
+
+/** Undefined keeps the stored value; null or blank clears it. */
+function textOrNull(input: string | null | undefined, stored: string | null | undefined): string | null {
+  return input === undefined ? (stored ?? null) : input?.trim() || null;
+}
+
+function assertProjectDir(projectDir: string): void {
+  if (!path.isAbsolute(projectDir) || !statSync(projectDir, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error(`The project folder must be an existing absolute path on the daemon machine: ${projectDir}`);
   }
 }
 

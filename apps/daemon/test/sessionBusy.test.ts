@@ -41,7 +41,7 @@ const acpPort = (
 ) =>
   new AcpProviderExecutionPort(
     unsafeCoerce<AcpArgs[0]>(configPresenter),
-    unsafeCoerce<AcpArgs[1]>(sessionRepository),
+    unsafeCoerce<AcpArgs[1]>({ getRestricted: async () => false, ...sessionRepository }),
     unsafeCoerce<AcpArgs[2]>({ publish }),
     {
       dataDir: "/tmp",
@@ -66,6 +66,18 @@ describe("busy sessions", () => {
     unsafeCoerce<PiInternals>(port).workers.set("session-1", { turn: { requestId: "r", commandId: "c" } });
 
     await expect(port.sendMessage("session-1", "hello")).rejects.toBeInstanceOf(SessionBusyError);
+    expect(addMessage).not.toHaveBeenCalled();
+  });
+
+  it("ACP refuses a restricted session without writing message rows", async () => {
+    const addMessage = vi.fn(async () => "row");
+    const port = acpPort({
+      get: vi.fn(async () => ({ id: "session-1", modelId: "agent" })),
+      getRestricted: async () => true,
+      addMessage,
+    });
+
+    await expect(port.sendMessage("session-1", "hello")).rejects.toThrow("cannot enforce on ACP agents");
     expect(addMessage).not.toHaveBeenCalled();
   });
 

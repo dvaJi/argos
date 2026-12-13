@@ -31,6 +31,10 @@ export const triggerSchema = zod.object({
   prompt: zod.string(),
   agentId: zod.string(),
   sessionId: zod.string().nullable(),
+  /** Folder new sessions open; null uses the agent's default project. */
+  projectDir: zod.string().nullable(),
+  /** Base branch for a git worktree per new session; null works in projectDir itself. */
+  worktreeBase: zod.string().nullable(),
   trust: zod.enum(["owner", "outside"]),
   enabled: zod.boolean(),
   webhookPath: zod.string().nullable(),
@@ -54,6 +58,8 @@ export const triggerUpsertInputSchema = zod
     prompt: zod.string().min(1).max(20_000),
     agentId: zod.string().min(1),
     sessionId: zod.string().nullable().optional(),
+    projectDir: zod.string().max(2000).nullable().optional(),
+    worktreeBase: zod.string().max(200).nullable().optional(),
     trust: zod.enum(["owner", "outside"]).optional(),
     enabled: zod.boolean().optional(),
     when: whenSchema.optional(),

@@ -82,6 +82,10 @@ export interface TriggerRecord {
   prompt: string;
   agentId: string;
   sessionId: string | null;
+  /** Folder new sessions open. Null: the agent's default project. */
+  projectDir: string | null;
+  /** Start each new session in its own git worktree of projectDir, branched from this branch on origin. */
+  worktreeBase: string | null;
   trust: TriggerTrust;
   enabled: boolean;
   webhookPath: string | null;
@@ -104,6 +108,8 @@ export interface TriggerUpsertInput {
   prompt: string;
   agentId: string;
   sessionId?: string | null;
+  projectDir?: string | null;
+  worktreeBase?: string | null;
   trust?: TriggerTrust;
   enabled?: boolean;
   when?: TriggerWhen;
