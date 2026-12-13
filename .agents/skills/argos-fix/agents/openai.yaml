@@ -1,0 +1,4 @@
+interface:
+  display_name: "Argos Fix"
+  short_description: "Fix an approved issue and open a draft PR"
+  default_prompt: "Use $argos-fix to fix this approved GitHub issue and open a draft pull request."
