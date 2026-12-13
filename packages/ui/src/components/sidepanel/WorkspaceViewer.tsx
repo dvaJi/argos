@@ -8,6 +8,7 @@ import type { WorkspaceFilePreview, WorkspaceGitDiff } from "@argos/shared/prese
 import { useWorkspaceViewerModel } from "./composables/useWorkspaceViewerModel";
 import { DiffsCodePane } from "./viewer/DiffsCodePane";
 import { DiffsEditorPane } from "./viewer/DiffsEditorPane";
+import { DIFF_FAILED_MESSAGE, omittedFilesMessage } from "./viewer/diffsOptions";
 import { DiffsPatchPane } from "./viewer/DiffsPatchPane";
 import { WorkspacePreviewPane } from "./viewer/WorkspacePreviewPane";
 import { WorkspaceInfoPane } from "./viewer/WorkspaceInfoPane";
@@ -269,12 +270,17 @@ export function WorkspaceViewer({
                         </div>
                       </section>
                     )}
-                    {!gitDiff.staged && !gitDiff.unstaged && (
+                    {!!gitDiff.omittedFiles && (
+                      <div className="px-4 text-xs text-muted-foreground">
+                        {omittedFilesMessage(gitDiff.omittedFiles)}
+                      </div>
+                    )}
+                    {!gitDiff.staged && !gitDiff.unstaged && !gitDiff.omittedFiles && (
                       <div className="px-4 text-xs text-muted-foreground">No changes</div>
                     )}
                   </>
                 ) : (
-                  <div className="px-4 text-xs text-muted-foreground">No changes</div>
+                  <div className="px-4 text-xs text-muted-foreground">{DIFF_FAILED_MESSAGE}</div>
                 )}
               </div>
             )}

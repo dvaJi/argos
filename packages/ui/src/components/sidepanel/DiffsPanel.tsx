@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { createWorkspaceClient } from "#api/WorkspaceClient";
 import { useSidepanelStore, setDiffsSelection, toggleDiffsFileList } from "#/stores/ui/sidepanel";
+import { DIFF_FAILED_MESSAGE, omittedFilesMessage } from "./viewer/diffsOptions";
 import { DiffsPatchPane } from "./viewer/DiffsPatchPane";
 import type { WorkspaceGitFileChange, WorkspaceGitState } from "@argos/shared/presenter";
 interface LoadedPatch {
@@ -283,15 +284,13 @@ export function DiffsPanel({ workspacePath }: DiffsPanelProps) {
               <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
                 {selectedPath === null
                   ? "Couldn't load all changes. They may be too large to show together; pick a file from the list."
-                  : "Couldn't load this diff. It may be too large to show."}
+                  : DIFF_FAILED_MESSAGE}
               </div>
             ) : (
               <>
                 {!!currentPatch.omittedFiles && (
                   <div className="shrink-0 border-b px-4 py-2 text-xs text-muted-foreground">
-                    {currentPatch.omittedFiles === 1
-                      ? "1 new file is not shown because the diff would be too large."
-                      : `${currentPatch.omittedFiles} new files are not shown because the diff would be too large.`}
+                    {omittedFilesMessage(currentPatch.omittedFiles)}
                   </div>
                 )}
                 {(currentPatch.patch || !currentPatch.omittedFiles) && (
