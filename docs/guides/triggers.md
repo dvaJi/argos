@@ -186,7 +186,7 @@ Use the printed `https://...ngrok-free.app` origin.
 tailscale funnel 9527
 ```
 
-Use `https://<machine>.<tailnet>.ts.net`. Funnel only allows ports 443, 8443, and 10000; pick another one with `--https=8443` when 443 is taken, and include the port in `ARGOS_PUBLIC_URL`. This command assumes the daemon listens on `127.0.0.1`; with `--host <address>`, pass the full target (`http://<address>:9527`) instead of the port. To publish only the hook route, add `--set-path /api/v1/hooks` and end the target with `/api/v1/hooks`.
+Use `https://<machine>.<tailnet>.ts.net`. Funnel only allows ports 443, 8443, and 10000; pick another one with `--https=8443` when 443 is taken, and include the port in `ARGOS_PUBLIC_URL`. This command assumes the daemon listens on `127.0.0.1`; with `--host <address>`, pass the full target (`http://<address>:9527`) instead of the port. To publish only the hook route, try `--set-path /api/v1/hooks` with a target that ends in `/api/v1/hooks`, and check from outside your tailnet that `/api/v1/route` is not reachable.
 
 ### Reverse proxy
 
@@ -233,7 +233,7 @@ For each trigger, copy the URL and the generated secret from its card, then in t
   "payload.headers.x-github-event": "issues",
   "payload.body.action": "labeled",
   "payload.body.label.name": "argos:fix",
-  "payload.body.sender.login": "dvaJi"
+  "payload.body.sender.login": "<your-login>"
 }
 ```
 
@@ -245,13 +245,14 @@ Issue #{{payload.body.issue.number}}: {{payload.body.issue.title}}
 
 {{payload.body.issue.body}}
 
-Reproduce the bug, find the root cause, fix it on the current branch, run `bun run format`
-and `bun run check`, and open a draft PR that references the issue. Do not close the issue.
+This is a fresh worktree: run `bun install` first. Reproduce the bug, find the root cause, fix it
+on the current branch, run `bun run format` and `bun run check`, and open a draft PR that references the issue. Do not close the issue.
 ```
 
 - Do not gate on a label an issue template adds, such as `via-report`: anyone can open an issue with it, and their text would reach an agent with full tools.
 - Read the raw issue before labelling it. HTML comments are hidden on the page but reach the agent.
 - The agent uses the `git` and `gh` login of the daemon's user. A separate account with access to one repository limits what a bad run can do, and keeps the agent's own actions from matching a `sender` filter.
+- A worktree has no installed dependencies and is a new path, so an Argos agent does not trust it: project skills, settings, and extensions are not loaded. To use a skill from the repository, tell the agent in the prompt to read its file.
 - `git`, `gh`, and `bun` must be on the daemon's `PATH`; a systemd user service does not read your shell profile.
 
 For arrays of objects, `contains` matches an entry that has the given fields, so `"payload.body.issue.labels": { "contains": { "name": "bug" } }` works for GitHub labels.
