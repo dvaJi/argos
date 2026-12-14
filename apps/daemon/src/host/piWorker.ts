@@ -42,6 +42,8 @@ let init: PiWorkerInit | undefined;
 let activeCommandId: string | undefined;
 /** Timestamp (ms) of the last assistant message that completed streaming; used to compute thinking time. */
 let lastAssistantTimestamp: number | undefined;
+/** Why the command's latest model call failed; a retry that works clears it. */
+let lastAssistantError: string | undefined;
 const pending = new Map<string, { resolve: (value: any) => void; reject: (error: Error) => void }>();
 // Pi includes assistant, tool, and standalone extension usage in session-wide totals.
 function readSessionUsage(current: AgentSession) {
@@ -281,6 +283,10 @@ function handleSessionEvent(event: AgentSessionEvent): void {
       if (msg && msg.role === "assistant" && typeof msg.timestamp === "number") {
         lastAssistantTimestamp = msg.timestamp;
       }
+      if (msg?.role === "assistant") {
+        lastAssistantError =
+          msg.stopReason === "error" ? msg.errorMessage?.trim() || "The model request failed." : undefined;
+      }
       break;
     }
     case "agent_settled": {
@@ -320,8 +326,10 @@ function handleSessionEvent(event: AgentSessionEvent): void {
         id: activeCommandId,
         sessionFile: session?.sessionFile,
         messageTimestamp: lastAssistantTimestamp,
+        ...(lastAssistantError && { error: lastAssistantError }),
       });
       lastAssistantTimestamp = undefined;
+      lastAssistantError = undefined;
       activeCommandId = undefined;
       break;
     }
@@ -484,6 +492,7 @@ async function handle(command: PiWorkerCommand): Promise<void> {
   }
   activeCommandId = command.id;
   lastAssistantTimestamp = undefined; // reset per command; only current command's message_end may set it
+  lastAssistantError = undefined;
   emit({ type: "accepted", id: command.id, sessionFile: session.sessionFile });
   if (command.type === "steer" || command.type === "followUp") {
     // pi >= 1.5 runs input hooks before queueing. With session.steer()/followUp() a run that

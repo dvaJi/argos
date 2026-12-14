@@ -91,7 +91,8 @@ export type PiWorkerEvent =
       willRetry?: boolean;
     }
   | { type: "retry"; phase: "start" | "end"; attempt: number; error?: string }
-  | { type: "settled"; id?: string; sessionFile?: string; messageTimestamp?: number }
+  /** `error`: the last model call failed after retries. Pi still settles the run normally. */
+  | { type: "settled"; id?: string; sessionFile?: string; messageTimestamp?: number; error?: string }
   | { type: "error"; id?: string; message: string; stack?: string }
   | {
       type: "usage";
