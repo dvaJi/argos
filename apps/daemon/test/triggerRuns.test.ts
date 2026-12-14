@@ -8,7 +8,7 @@ import type { SendMessageInput } from "@argos/shared/types/agent-interface";
 import { DaemonTriggerRuntime } from "../src/host/daemonTriggerRuntime";
 import type { SessionWaitOptions, SessionWaitOutcome } from "../src/host/orchestrationWait";
 import { waitForSession } from "../src/host/orchestrationWait";
-import { MAX_QUEUED_RUNS } from "../src/host/triggerRuns";
+import { AFTER_FAILURE_MS, MAX_QUEUED_RUNS } from "../src/host/triggerRuns";
 import { describeEvent } from "../src/host/triggers/util";
 
 interface Turn {
@@ -93,6 +93,7 @@ function setup(db = new Database(":memory:"), options: { busy?: boolean } = {}) 
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+const settleFailure = () => new Promise((resolve) => setTimeout(resolve, AFTER_FAILURE_MS + 50));
 
 describe("trigger run queue", () => {
   it("starts up to the limit and runs waiting events in order as places free up", async () => {
@@ -115,7 +116,7 @@ describe("trigger run queue", () => {
     expect(t.sent()).toEqual(["Fix 1", "Fix 2", "Fix 3"]);
 
     t.turns.get("session-2")!.end("error");
-    await settle();
+    await settleFailure();
     expect(t.sent()).toHaveLength(4);
     expect(t.runtime.listRuns().counts).toEqual({ running: 2, waiting: 0, queued: 1, failed: 1 });
     expect(t.runtime.listRuns({ failedOnly: true }).runs.map((run) => run.status)).toEqual([
@@ -142,6 +143,7 @@ describe("trigger run queue", () => {
     t.create.mockRejectedValueOnce(new Error("No model"));
     await t.fire(trigger, 1);
     await t.fire(trigger, 2);
+    await settleFailure();
     expect(t.statuses()).toEqual(["#2 Issue 2:running", "#1 Issue 1:failed"]);
     expect(t.runtime.listRuns().runs[1].error).toBe("No model");
   });
@@ -282,12 +284,25 @@ describe("trigger run queue", () => {
     // The earlier run is followed, not sent again, and still holds the only place.
     expect(after.sendMessage).not.toHaveBeenCalled();
     after.turns.get("session-1")!.end("error");
-    await settle();
+    await settleFailure();
     expect(after.sent()).toEqual(["Fix 2"]);
     expect(after.runtime.listRuns().runs.at(-1)).toMatchObject({
       status: "failed",
       error: "Argos restarted during this run.",
     });
+  });
+
+  it("keeps the queue when the agents die just before the daemon", async () => {
+    const t = setup();
+    const trigger = t.add({ maxConcurrent: 1 });
+    await t.fire(trigger, 1);
+    await t.fire(trigger, 2);
+    t.turns.get("session-1")!.end("error");
+    await settle();
+    t.runtime.stop();
+    await settleFailure();
+    expect(t.statuses()).toEqual(["#2 Issue 2:queued", "#1 Issue 1:failed"]);
+    expect(t.sendMessage).toHaveBeenCalledTimes(1);
   });
 
   it("queues a run again when the restart came before it had a chat", async () => {

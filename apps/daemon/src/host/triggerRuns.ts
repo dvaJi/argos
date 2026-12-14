@@ -79,6 +79,11 @@ interface TriggerRunHost {
 
 export const MAX_QUEUED_RUNS = 200;
 const MAX_FINISHED_RUNS = 100;
+/**
+ * Wait after a failed run before its place is taken. A service manager stops the daemon and its agents together; agents
+ * often die first, and their "free" places would otherwise swallow waiting events moments before the daemon goes too.
+ */
+export const AFTER_FAILURE_MS = 500;
 const LISTED_QUEUED = 50;
 const LISTED_RECENT = 50;
 const DAY_MS = 24 * 60 * 60_000;
@@ -308,7 +313,14 @@ export class TriggerRunQueue {
         this.following.delete(row.id);
       }
       this.pendingInputs.delete(row.id);
-      this.pump(row.trigger_id);
+      const ended = this.deps.db.prepare("SELECT status FROM argos_trigger_runs WHERE id = ?").get(row.id) as {
+        status: TriggerRunStatus;
+      } | null;
+      if (ended?.status === "failed") {
+        setTimeout(() => this.pump(row.trigger_id), AFTER_FAILURE_MS).unref?.();
+      } else {
+        this.pump(row.trigger_id);
+      }
     }
   }
 
