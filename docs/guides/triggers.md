@@ -331,6 +331,34 @@ on the current branch, run `bun run format` and `bun run check`, and open a draf
 
 For arrays of objects, `contains` matches an entry that has the given fields, so `"payload.body.issue.labels": { "contains": { "name": "bug" } }` works for GitHub labels.
 
+### Clean up after a closed PR
+
+A fix run leaves its worktree behind when its pull request is closed or merged. Add a trigger to remove it: `owner` trust, the repository as **Project folder**, and no **Worktree from branch** set, otherwise the cleanup run would create a worktree of its own. It must run in the clone. Add a webhook for this trigger with the **Pull requests** event.
+
+The filter skips pull requests from forks: they have no local worktree and could reuse a branch name from this repository.
+
+```json
+{
+  "payload.headers.x-github-event": "pull_request",
+  "payload.body.action": "closed",
+  "payload.body.repository.full_name": "dvaJi/argos",
+  "payload.body.pull_request.head.repo.full_name": "dvaJi/argos"
+}
+```
+
+```text
+Clean up the local worktree for branch {{payload.body.pull_request.head.ref}} in {{payload.body.repository.full_name}}.
+The pull request was merged: {{payload.body.pull_request.merged}}.
+
+Find the worktree whose branch is refs/heads/{{payload.body.pull_request.head.ref}} in `git worktree list --porcelain`.
+Match the branch from that list, not a guessed directory name: a fix run may have renamed its branch after the worktree was created.
+If there is one, remove it with `git worktree remove --force <path>` and run `git worktree prune`.
+If the pull request was merged and you removed its worktree, delete the remote branch with `git push origin --delete <branch>`.
+Never remove the main clone or a worktree for another branch, and pass the branch name as one argument rather than splitting it into words.
+```
+
+A closed but unmerged PR keeps its remote branch so the fix can be retried; only the local worktree is removed. A merged PR loses both the worktree and the remote branch.
+
 ## Troubleshooting
 
 | Symptom | Check |
