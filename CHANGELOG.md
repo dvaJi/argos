@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.14.0 (2026-12-14)
+
+### Triggers: run queue and the Triggers page
+- Triggers gain per-trigger concurrency: a "Runs at once" limit queues extra events oldest-first instead of failing or parallel-running, and each trigger keeps its own queue and run history across daemon restarts. A queue holds 200 events; after that webhooks answer `503` and other sources drop the event.
+- The new Triggers page shows each trigger's active runs, queue and latest results, and clicking a run opens its chat directly.
+- New trigger sessions now start correctly: they resolve the agent's provider and model, open in the trigger's project folder with optional per-event worktrees, and ACP agents respect `outside` trust instead of running unrestricted.
+- `outside` (read-only) trigger runs are sandboxed to the session's project folder, the agent's scratch folder and installed skills: `read`, `grep`, `find` and `ls` refuse paths outside them.
+
+### Pi packages: updates and changelogs
+- Installed Pi packages can be checked against npm for newer versions, updated with one click, and their changelogs read in-app (GitHub release notes, falling back to the repository changelog and unpkg).
+
+### New providers
+- DeepInfra joins the provider list with 80 chat models from the bundled provider database (OpenAI-compatible API at `api.deepinfra.com`).
+- WaveSpeed AI joins via its OpenAI-compatible LLM service, fetching the live model list for your account key.
+
+### Mobile: full settings
+- Android gets a Settings area opened from the Chats header: manage providers (API key, base URL, connection test), Argos agents, ACP agents (install, update, repair, uninstall), MCP servers, skills and the server connection.
+
+### Fixes
+- Opening a huge diff no longer freezes the app: the panel renders visible lines only, oversized diffs are skipped with an explanatory note, and failed diffs say so instead of showing "No changes".
+- The Command Code agent icon is back in agent pickers (the daemon now resolves the bundled logomark that the ACP CDN does not host).
+
+### Downloads
+**Argos Desktop (recommended):** pick the installer for your platform.
+- **Windows:** `argos-0.14.0-windows-x64.exe` / `argos-0.14.0-windows-arm64.exe`
+- **macOS (Apple Silicon):** `argos-0.14.0-mac-arm64.dmg` (unsigned build)
+- **Linux:** `argos-0.14.0-linux-x86_64.AppImage` / `argos-0.14.0-linux-x64.tar.gz`
+
+**Argos Server (advanced/headless):** use the matching `argos-daemon-<os>-<arch>` binary and its SHA-256 checksum for a remote host. Desktop and Server pair using protocol version 1. Keep both on the same release. [Remote-machine setup and pairing](https://github.com/dvaJi/argos/blob/master/docs/guides/remote-machines.md)
+
 ## v0.13.0 (2026-12-12)
 
 ### Chat titles and agent orchestration
