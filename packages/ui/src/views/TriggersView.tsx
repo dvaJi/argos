@@ -58,10 +58,13 @@ export default function TriggersView() {
         });
     };
     const schedule = () => {
-      timer ??= setTimeout(() => {
-        timer = null;
-        load();
-      }, RELOAD_DELAY_MS);
+      // Not `??=`: React Compiler skips components that use it.
+      if (timer === null) {
+        timer = setTimeout(() => {
+          timer = null;
+          load();
+        }, RELOAD_DELAY_MS);
+      }
     };
     reloadRef.current = schedule;
     load();
