@@ -27,6 +27,7 @@ New capabilities enter through a route contract, the `ARGOS_ROUTE_CATALOG`, a re
 - [guides/plugin-packaging.md](./guides/plugin-packaging.md) — plugin packaging
 - [guides/remote-machines.md](./guides/remote-machines.md) — desktop versus server, pairing, recovery
 - [guides/triggers.md](./guides/triggers.md) — trigger sources, webhook signing, filters/templates, tunneling
+- [guides/turbo-remote-cache.md](./guides/turbo-remote-cache.md) — shared turbo remote cache (TurboCache/R2), local setup
 
 ## Generated Baselines
 
