@@ -133,7 +133,7 @@ export function ChatsScreen() {
           <HeaderActions>
             <IconButton icon="search" onPress={() => navigation.push("Search")} />
             <IconButton icon="folder" onPress={() => navigation.push("Projects")} />
-            <IconButton icon="zap" onPress={() => navigation.push("Automations")} />
+            <IconButton icon="settings" onPress={() => navigation.push("Settings")} />
           </HeaderActions>
           <Pill label="New chat" active onPress={() => navigation.push("Chat", { sessionId: null })} />
         </View>

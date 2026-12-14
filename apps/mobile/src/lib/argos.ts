@@ -4,6 +4,7 @@ import { STREAM_DELTA, STREAM_UPDATED, StreamDeltaReassembler, withDeltaOptIn } 
 import { INITIAL_CONNECTION } from "./connection";
 import type { ConnectionInfo, ConnectionStatus } from "./connection";
 import { ArgosError } from "./errors";
+import { SocketRequests } from "./socketRequests";
 
 // Thin client for a remote Argos daemon.
 //   - Routes:  POST /api/v1/route with the bearer session token.
@@ -99,6 +100,7 @@ export class ArgosClient {
   private heartbeatId = 0;
   private closed = false;
   private info: ConnectionInfo = INITIAL_CONNECTION;
+  private readonly socketRequests = new SocketRequests();
   /** Rebuilds stream snapshots from deltas, so listeners still get `chat.stream.updated`. */
   private readonly streamDeltas = new StreamDeltaReassembler(
     async (messageId, afterSeq) =>
@@ -115,7 +117,16 @@ export class ArgosClient {
     return this.info.status;
   }
 
-  async route<T = any>(name: string, input: unknown = {}): Promise<T> {
+  /**
+   * `slowMs`: the limit for a route that does slow work before it answers (an install, starting
+   * a server). It goes over the event socket, like the desktop's calls: the server can drop
+   * an HTTP request that stays silent for 10 seconds while the work carries on.
+   */
+  async route<T = any>(name: string, input: unknown = {}, slowMs?: number): Promise<T> {
+    const { socket } = this;
+    if (slowMs && socket && this.info.status === "online") {
+      return this.socketRequests.request<T>(name, input, slowMs, (message) => socket.send(JSON.stringify(message)));
+    }
     let response: { status: number; body: any };
     try {
       response = await requestJson(`${this.origin}/api/v1/route`, {
@@ -273,6 +284,7 @@ export class ArgosClient {
     this.stopHeartbeat();
     const socket = this.socket;
     this.socket = null;
+    this.socketRequests.failAll();
     socket?.close();
   }
 
@@ -339,6 +351,8 @@ export class ArgosClient {
         });
         this.setStatus("online");
         this.startHeartbeat(socket);
+      } else if (message.type === "route:response") {
+        this.socketRequests.handle(message);
       } else if (message.type === "event" && typeof message.name === "string") {
         if (message.name === STREAM_DELTA) {
           this.streamDeltas.handle(message.payload as StreamDelta);
@@ -368,6 +382,7 @@ export class ArgosClient {
         return;
       }
       this.socket = null;
+      this.socketRequests.failAll();
       this.stopHeartbeat();
       if (this.info.status !== "revoked") {
         this.scheduleReconnect(failure ?? "The server closed the live connection.");

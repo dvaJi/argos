@@ -36,6 +36,7 @@ import bot from "../assets/icons/bot.svg";
 import box from "../assets/icons/box.svg";
 import gauge from "../assets/icons/gauge.svg";
 import sliders from "../assets/icons/sliders.svg";
+import settings from "../assets/icons/settings.svg";
 
 // Line icons (24×24, 2px strokes), tinted at render time. Bundled SVGs become Android
 // VectorDrawables, so every shape carries its own stroke attributes.
@@ -76,6 +77,7 @@ export const ICONS = {
   box,
   gauge,
   sliders,
+  settings,
 };
 export type IconName = keyof typeof ICONS;
 
