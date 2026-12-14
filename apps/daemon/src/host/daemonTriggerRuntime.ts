@@ -216,8 +216,11 @@ export class DaemonTriggerRuntime {
       created_at: existing?.created_at ?? now,
       updated_at: now,
     };
-    this.stopInstance(id);
-    this.stateCache.delete(id);
+    // Restarting a source can replay output as new events, so a new limit alone must not do it.
+    if (!existing || !sameExceptLimit(existing, row)) {
+      this.stopInstance(id);
+      this.stateCache.delete(id);
+    }
     this.deps.db
       .prepare(
         `INSERT INTO argos_triggers
@@ -576,6 +579,11 @@ export class DaemonTriggerRuntime {
   private publish(id: string): void {
     this.deps.eventPublisher.publish(triggersUpdatedEvent.name, { triggerId: id, version: Date.now() });
   }
+}
+
+function sameExceptLimit(before: TriggerRow, after: TriggerRow): boolean {
+  const keys = Object.keys(after) as Array<keyof TriggerRow>;
+  return keys.every((key) => key === "max_concurrent" || key === "updated_at" || before[key] === after[key]);
 }
 
 /** Undefined keeps the stored value; null or blank clears it. */

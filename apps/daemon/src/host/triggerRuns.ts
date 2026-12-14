@@ -79,10 +79,7 @@ interface TriggerRunHost {
 
 export const MAX_QUEUED_RUNS = 200;
 const MAX_FINISHED_RUNS = 100;
-/**
- * Wait after a failed run before its place is taken. A service manager stops the daemon and its agents together; agents
- * often die first, and their "free" places would otherwise swallow waiting events moments before the daemon goes too.
- */
+/** See `fail`. */
 export const AFTER_FAILURE_MS = 500;
 const LISTED_QUEUED = 50;
 const LISTED_RECENT = 50;
@@ -304,8 +301,7 @@ export class TriggerRunQueue {
       const message = error instanceof Error ? error.message : String(error);
       if (controller.signal.aborted) {
         console.warn(`[trigger:${row.trigger_name}] Run ended after it was stopped: ${message}`);
-      } else {
-        this.finish(row.id, "failed", message);
+      } else if (await this.fail(row.id, message, controller.signal)) {
         this.host.onDispatched(row.trigger_id, message);
       }
     } finally {
@@ -313,23 +309,22 @@ export class TriggerRunQueue {
         this.following.delete(row.id);
       }
       this.pendingInputs.delete(row.id);
-      // After shutdown the database may be closed, and nothing may start anyway.
-      if (!this.stopped) {
-        this.refill(row);
-      }
+      this.pump(row.trigger_id);
     }
   }
 
-  /** Gives an ended run's place to the next waiting one. */
-  private refill({ id, trigger_id: triggerId }: RunRow): void {
-    const ended = this.deps.db.prepare("SELECT status FROM argos_trigger_runs WHERE id = ?").get(id) as {
-      status: TriggerRunStatus;
+  /**
+   * Fails a run, after a short wait if it had reached its agent. A service manager stops the daemon and its agents together, and agents often die
+   * first: ending their runs at once would blame the agent and start waiting events in a daemon about to exit.
+   */
+  private async fail(id: string, error: string, signal: AbortSignal): Promise<boolean> {
+    const row = this.deps.db.prepare("SELECT session_id FROM argos_trigger_runs WHERE id = ?").get(id) as {
+      session_id: string | null;
     } | null;
-    if (ended?.status === "failed") {
-      setTimeout(() => this.pump(triggerId), AFTER_FAILURE_MS).unref?.();
-    } else {
-      this.pump(triggerId);
+    if (row?.session_id) {
+      await new Promise((resolve) => setTimeout(resolve, AFTER_FAILURE_MS));
     }
+    return !signal.aborted && this.finish(id, "failed", error);
   }
 
   private async execute(row: RunRow, signal: AbortSignal): Promise<void> {
@@ -378,13 +373,10 @@ export class TriggerRunQueue {
       } else if (outcome === "not_found") {
         this.finish(id, "failed", "The chat was deleted.");
       } else {
-        this.finish(
-          id,
-          "failed",
-          restarted
-            ? "Argos restarted during this run."
-            : "The agent stopped with an error. Open the chat for details.",
-        );
+        const reason = restarted
+          ? "Argos restarted during this run."
+          : "The agent stopped with an error. Open the chat for details.";
+        await this.fail(id, reason, signal);
       }
       return;
     }

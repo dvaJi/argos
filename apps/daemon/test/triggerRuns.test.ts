@@ -192,6 +192,27 @@ describe("trigger run queue", () => {
     expect(t.create).toHaveBeenCalledTimes(3);
   });
 
+  it("does not restart the source when only the limit changes", async () => {
+    const t = setup();
+    const input = {
+      name: "Log",
+      type: "command" as const,
+      config: { command: `"${process.execPath}" -e "console.log('line'); setTimeout(() => {}, 20000)"`, follow: true },
+      prompt: "Line",
+      trust: "owner" as const,
+    };
+    const trigger = t.add(input);
+    t.runtime.start();
+    await Bun.sleep(600);
+    expect(t.runtime.listRuns().runs).toHaveLength(1);
+    expect(t.add({ ...input, id: trigger.id, maxConcurrent: 2 }).maxConcurrent).toBe(2);
+    await Bun.sleep(600);
+    expect(t.runtime.listRuns().runs).toHaveLength(1);
+    t.add({ ...input, id: trigger.id, prompt: "Changed" });
+    await Bun.sleep(600);
+    expect(t.runtime.listRuns().runs).toHaveLength(2);
+  });
+
   it("starts nothing while the trigger is off and continues when it is back on", async () => {
     const t = setup();
     const trigger = t.add({ maxConcurrent: 1 });
@@ -301,7 +322,8 @@ describe("trigger run queue", () => {
     await settle();
     t.runtime.stop();
     await settleFailure();
-    expect(t.statuses()).toEqual(["#2 Issue 2:queued", "#1 Issue 1:failed"]);
+    // Left active, so the next start can say the restart ended it.
+    expect(t.statuses()).toEqual(["#1 Issue 1:running", "#2 Issue 2:queued"]);
     expect(t.sendMessage).toHaveBeenCalledTimes(1);
   });
 
