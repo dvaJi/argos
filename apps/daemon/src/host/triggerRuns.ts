@@ -410,7 +410,7 @@ export class TriggerRunQueue {
       }
       return target.sessionId;
     }
-    const { providerId, modelId } = await this.deps.resolveAgentModel(target.agentId);
+    const { providerId, modelId, permissionMode } = await this.deps.resolveAgentModel(target.agentId);
     if (outside && providerId === "acp") {
       throw new Error(RESTRICTED_ACP_ERROR);
     }
@@ -423,6 +423,9 @@ export class TriggerRunQueue {
         modelId,
         ...(projectDir && { projectDir }),
         restricted: outside,
+        // An owner trigger acts as the user: inherit the agent's permission mode.
+        // Outside runs stay default; their read-only restriction is enforced first anyway.
+        permissionMode: outside ? "default" : permissionMode,
       },
       -1,
     );

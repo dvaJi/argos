@@ -1,8 +1,13 @@
 export interface AgentModelConfig {
   getAgentType(agentId: string): Promise<"argos" | "acp" | null>;
-  resolveArgosAgentConfig(
-    agentId: string,
-  ): Promise<{ defaultModelPreset?: { providerId?: string; modelId?: string } | null } | null | undefined>;
+  resolveArgosAgentConfig(agentId: string): Promise<
+    | {
+        defaultModelPreset?: { providerId?: string; modelId?: string } | null;
+        permissionMode?: "default" | "full_access" | null;
+      }
+    | null
+    | undefined
+  >;
   getDefaultModel(): { providerId?: string; modelId?: string } | undefined;
 }
 
@@ -12,6 +17,7 @@ export const RESTRICTED_ACP_ERROR =
 export interface AgentModel {
   providerId: string;
   modelId: string;
+  permissionMode: "default" | "full_access";
 }
 
 /**
@@ -22,7 +28,7 @@ export interface AgentModel {
 export async function resolveAgentModel(config: AgentModelConfig, agentId: string): Promise<AgentModel> {
   const agentType = await config.getAgentType(agentId);
   if (agentType === "acp") {
-    return { providerId: "acp", modelId: agentId };
+    return { providerId: "acp", modelId: agentId, permissionMode: "default" as const };
   }
   if (agentType !== "argos") {
     throw new Error(`Agent not found: ${agentId}`);
@@ -34,5 +40,9 @@ export async function resolveAgentModel(config: AgentModelConfig, agentId: strin
   if (!providerId || !modelId) {
     throw new Error(`Agent ${agentId} has no default model; set one in its settings first.`);
   }
-  return { providerId, modelId };
+  return {
+    providerId,
+    modelId,
+    permissionMode: agent?.permissionMode === "full_access" ? "full_access" : "default",
+  };
 }
