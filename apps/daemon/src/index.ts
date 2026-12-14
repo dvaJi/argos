@@ -54,6 +54,7 @@ import { DaemonManualRuntime } from "./host/daemonManualRuntime";
 import { TurnSnapshotService } from "./host/turnSnapshotService";
 import { PLAN_TOOL_NAME } from "./host/planTool";
 import { MANUAL_TOOL_NAME, manualSearchInputSchema } from "./host/manualTool";
+import { DaemonDecisionsRuntime } from "./host/daemonDecisionsRuntime";
 import { logger } from "./logging";
 import { checkForUpdate, registerRestartHandler, runSelfUpdate } from "./update";
 import { resolveDaemonVersion } from "./version";
@@ -548,6 +549,7 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
 
   const planRuntime = new DaemonPlanRuntime({ sessionRepository });
   const manualRuntime = new DaemonManualRuntime();
+  const decisionsRuntime = new DaemonDecisionsRuntime({ configPresenter, sessionRepository });
   const turnSnapshots = new TurnSnapshotService({ db, dataDir: paths.getDataDir() });
 
   // One turn lifecycle for both providers: busy reservation, status writes,
@@ -574,9 +576,13 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
         const orchestration = agentConfig?.orchestrationEnabled
           ? [...scoped, ...orchestrationRuntime.definitions()]
           : scoped;
+        const withDecisions =
+          agentConfig?.decisionModel?.providerId?.trim() && agentConfig?.decisionModel?.modelId?.trim()
+            ? [...orchestration, ...decisionsRuntime.toolDefinitions()]
+            : orchestration;
         return agentConfig?.memoryEnabled === true
-          ? [...orchestration, ...memoryRuntime.toolDefinitions()]
-          : orchestration;
+          ? [...withDecisions, ...memoryRuntime.toolDefinitions()]
+          : withDecisions;
       },
       callTool: async (request, options) => {
         if ((request as any).function?.name === MANUAL_TOOL_NAME) {
@@ -617,6 +623,9 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
             }
           }
           return orchestrationRuntime.call(request as any, { ...(options?.signal && { signal: options.signal }) });
+        }
+        if (decisionsRuntime.handlesTool((request as any).function?.name)) {
+          return decisionsRuntime.callDecideTool(request as any);
         }
         if (memoryRuntime.handlesTool((request as any).function?.name)) {
           const sessionId = (request as any).conversationId as string | undefined;
