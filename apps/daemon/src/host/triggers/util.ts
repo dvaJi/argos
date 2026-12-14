@@ -289,3 +289,35 @@ export function splitCommandLine(command: string): Array<string> {
   }
   return parts;
 }
+
+const MAX_LABEL = 160;
+
+/** One line that tells runs of the same trigger apart: an issue title, a file name, a changed value. */
+export function describeEvent(event: { type: string; payload: unknown }): string {
+  const at = (dotted: string) => readPath(event.payload, dotted);
+  const subject = at("body.issue") ? "body.issue" : "body.pull_request";
+  const title = at(`${subject}.title`);
+  const number = at(`${subject}.number`);
+  const action = at("body.action");
+  const names = at("names");
+  const detail =
+    typeof title === "string"
+      ? [typeof number === "number" && `#${number}`, title, typeof action === "string" && `(${action})`]
+          .filter(Boolean)
+          .join(" ")
+      : [
+          at("name"),
+          Array.isArray(names) ? names.join(", ") : undefined,
+          at("line"),
+          at("value"),
+          at("body.title"),
+          at("body.message"),
+          at("body.action"),
+          at("headers.x-github-event"),
+          at("url"),
+        ].find((value) => typeof value === "string" && value.trim());
+  const label = String(detail ?? event.type)
+    .replaceAll(/\s+/g, " ")
+    .trim();
+  return label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
+}

@@ -28,7 +28,8 @@ export interface TriggerSourceContext {
   secret: string | null;
   dataDir: string;
   signal: AbortSignal;
-  emit(event: TriggerEvent): void;
+  /** False when the trigger's queue is full and the event was dropped. */
+  emit(event: TriggerEvent): boolean;
   setStatus(patch: TriggerStatusPatch): void;
   log(level: "debug" | "info" | "warn" | "error", message: string): void;
   state: TriggerStateStore;

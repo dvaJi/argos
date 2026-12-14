@@ -1,4 +1,5 @@
 import zod from "zod";
+import { TRIGGER_RUN_STATUSES, TRIGGER_TYPES } from "@argos/shared/triggers";
 import { defineRouteContract } from "../common";
 
 export const triggerConfigSchema = zod.object({
@@ -35,6 +36,8 @@ export const triggerSchema = zod.object({
   projectDir: zod.string().nullable(),
   /** Base branch for a git worktree per new session; null works in projectDir itself. */
   worktreeBase: zod.string().nullable(),
+  /** Most runs active at once; null is no limit. */
+  maxConcurrent: zod.number().int().nullable(),
   trust: zod.enum(["owner", "outside"]),
   enabled: zod.boolean(),
   webhookPath: zod.string().nullable(),
@@ -60,6 +63,7 @@ export const triggerUpsertInputSchema = zod
     sessionId: zod.string().nullable().optional(),
     projectDir: zod.string().max(2000).nullable().optional(),
     worktreeBase: zod.string().max(200).nullable().optional(),
+    maxConcurrent: zod.number().int().min(1).max(100).nullable().optional(),
     trust: zod.enum(["owner", "outside"]).optional(),
     enabled: zod.boolean().optional(),
     when: whenSchema.optional(),
@@ -132,4 +136,45 @@ export const triggersToggleRoute = defineRouteContract({
   name: "triggers.toggle",
   input: zod.object({ id: zod.string().min(1), enabled: zod.boolean() }),
   output: zod.object({ trigger: triggerSchema }),
+});
+
+const triggerRunSchema = zod.object({
+  id: zod.string(),
+  triggerId: zod.string(),
+  triggerName: zod.string(),
+  triggerType: zod.enum(TRIGGER_TYPES),
+  status: zod.enum(TRIGGER_RUN_STATUSES),
+  label: zod.string(),
+  sessionId: zod.string().nullable(),
+  error: zod.string().nullable(),
+  queuedAt: zod.number().int(),
+  startedAt: zod.number().int().nullable(),
+  finishedAt: zod.number().int().nullable(),
+});
+
+/** Active runs, then waiting ones in the order they will start, then finished ones, newest first. */
+export const triggersRunsListRoute = defineRouteContract({
+  name: "triggers.runs.list",
+  input: zod.object({ triggerId: zod.string().min(1).optional(), failedOnly: zod.boolean().optional() }),
+  output: zod.object({
+    runs: zod.array(triggerRunSchema),
+    counts: zod.object({
+      running: zod.number().int(),
+      waiting: zod.number().int(),
+      queued: zod.number().int(),
+      failed: zod.number().int(),
+    }),
+  }),
+});
+
+export const triggersRunsCancelRoute = defineRouteContract({
+  name: "triggers.runs.cancel",
+  input: zod.object({ id: zod.string().min(1) }),
+  output: zod.object({ cancelled: zod.boolean() }),
+});
+
+export const triggersRunsClearQueueRoute = defineRouteContract({
+  name: "triggers.runs.clearQueue",
+  input: zod.object({ triggerId: zod.string().min(1).optional() }),
+  output: zod.object({ cancelled: zod.number().int() }),
 });

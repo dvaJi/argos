@@ -4,7 +4,7 @@
  * See docs/issues/orchestrator-tools.
  */
 
-type SessionWaitOutcome = "done" | "error" | "needs_user_action" | "timeout" | "aborted" | "not_found";
+export type SessionWaitOutcome = "done" | "error" | "needs_user_action" | "timeout" | "aborted" | "not_found";
 
 export interface SessionWaitResult {
   outcome: SessionWaitOutcome;
@@ -26,6 +26,19 @@ export interface SessionWaitDeps {
   lastAssistant(sessionId: string): { text: string | null; needsUserAction: boolean } | null;
   now?(): number;
 }
+
+export interface SessionWaitOptions {
+  timeoutMs?: number;
+  signal?: AbortSignal;
+  /** Keeps waiting through prompts and reports when one starts or ends, instead of finishing on it. */
+  onNeedsUser?(needsUser: boolean): void;
+}
+
+/** Waits for a session's work to end; `outcome` only. */
+export type WaitForTurn = (
+  sessionId: string,
+  options: Pick<SessionWaitOptions, "signal" | "onNeedsUser">,
+) => Promise<SessionWaitOutcome>;
 
 const SESSION_WAIT_DEFAULT_MS = 10 * 60 * 1000;
 const SESSION_WAIT_MAX_MS = 30 * 60 * 1000;
@@ -49,7 +62,7 @@ function clampWaitMs(timeoutMs: unknown): number {
 export function waitForSession(
   deps: SessionWaitDeps,
   sessionId: string,
-  options: { timeoutMs?: number; signal?: AbortSignal } = {},
+  options: SessionWaitOptions = {},
 ): Promise<SessionWaitResult> {
   const now = deps.now ?? Date.now;
   const startedAt = now();
@@ -61,6 +74,7 @@ export function waitForSession(
     // A finished turn with queued inputs drains on the next tick; the first
     // idle sighting with a queue waits one more check before calling it done.
     let idleWithQueueSeen = false;
+    let reportedNeedsUser: boolean | null = null;
 
     const finish = (outcome: SessionWaitOutcome) => {
       if (settled) {
@@ -89,9 +103,14 @@ export function waitForSession(
         finish("not_found");
         return;
       }
-      if (deps.lastAssistant(sessionId)?.needsUserAction) {
+      const needsUser = deps.lastAssistant(sessionId)?.needsUserAction ?? false;
+      if (needsUser && !options.onNeedsUser) {
         finish("needs_user_action");
         return;
+      }
+      if (needsUser !== reportedNeedsUser) {
+        reportedNeedsUser = needsUser;
+        options.onNeedsUser?.(needsUser);
       }
       if (deps.isBusy(sessionId) || status === "generating") {
         idleWithQueueSeen = false;
@@ -136,6 +155,38 @@ export function waitForSession(
     }
     evaluate(false);
   });
+}
+
+/** The session state `waitForSession` reads, from the daemon's tables. */
+export function createSessionWaitDeps(deps: {
+  db: { prepare(sql: string): { get(...params: Array<unknown>): unknown } };
+  subscribe: SessionWaitDeps["subscribe"];
+  isBusy: SessionWaitDeps["isBusy"];
+}): SessionWaitDeps {
+  return {
+    subscribe: deps.subscribe,
+    isBusy: deps.isBusy,
+    getGenerationStatus: (id) =>
+      (
+        deps.db.prepare("SELECT generation_status AS status FROM daemon_sessions WHERE id = ?").get(id) as
+          | { status: string }
+          | undefined
+      )?.status ?? null,
+    pendingInputCount: (id) =>
+      (
+        deps.db
+          .prepare("SELECT COUNT(*) AS count FROM daemon_pending_inputs WHERE session_id = ? AND state != 'claimed'")
+          .get(id) as { count: number } | undefined
+      )?.count ?? 0,
+    lastAssistant: (id) => {
+      const row = deps.db
+        .prepare(
+          "SELECT content FROM daemon_messages WHERE session_id = ? AND role = 'assistant' ORDER BY created_at DESC, rowid DESC LIMIT 1",
+        )
+        .get(id) as { content: string } | undefined;
+      return row ? summarizeAssistantBlocks(row.content) : null;
+    },
+  };
 }
 
 /** Text and pending-prompt state of an assistant message's blocks. */

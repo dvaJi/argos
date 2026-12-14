@@ -240,6 +240,11 @@ export default function WindowSideBar() {
       to: "/usage",
     });
   };
+  const openTriggers = () => {
+    void navigate({
+      to: "/triggers",
+    });
+  };
   const togglePinnedSection = () => {
     setIsPinnedSectionCollapsed((prev) => !prev);
   };
@@ -537,6 +542,7 @@ export default function WindowSideBar() {
               onNewChat={handleNewChat}
               onOpenSettings={openSettings}
               onOpenUsage={openUsage}
+              onOpenTriggers={openTriggers}
               attention={railAttention}
               onAttentionClick={handleRailAttentionClick}
             />
@@ -555,6 +561,7 @@ export default function WindowSideBar() {
             onToggleSidebar={() => sidebarStore.toggleSidebar()}
             onOpenSettings={openSettings}
             onOpenUsage={openUsage}
+            onOpenTriggers={openTriggers}
           />
         )}
       </div>
@@ -761,6 +768,7 @@ interface SidebarBottomUtilityBarProps {
   onToggleSidebar: () => void;
   onOpenSettings: () => void;
   onOpenUsage: () => void;
+  onOpenTriggers: () => void;
 }
 
 /** Horizontal utility bar pinned to the bottom of the sidebar. */
@@ -776,6 +784,7 @@ function SidebarBottomUtilityBar(props: SidebarBottomUtilityBarProps) {
     onToggleSidebar,
     onOpenSettings,
     onOpenUsage,
+    onOpenTriggers,
   } = props;
   return (
     <div
@@ -870,6 +879,23 @@ function SidebarBottomUtilityBar(props: SidebarBottomUtilityBarProps) {
         </TooltipTrigger>
         <TooltipContent side="top">Usage</TooltipContent>
       </Tooltip>
+
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              data-testid="app-triggers-button"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-accent/40 hover:text-foreground"
+              title="Triggers"
+              onClick={onOpenTriggers}
+            />
+          }
+        >
+          <Icon icon="lucide:zap" className="h-4 w-4" />
+        </TooltipTrigger>
+        <TooltipContent side="top">Triggers</TooltipContent>
+      </Tooltip>
     </div>
   );
 }
@@ -881,6 +907,7 @@ interface SidebarCollapsedRailProps {
   onNewChat: () => void;
   onOpenSettings: () => void;
   onOpenUsage: () => void;
+  onOpenTriggers: () => void;
   attention: {
     kind: "blocked" | "working";
     count: number;
@@ -898,6 +925,7 @@ function SidebarCollapsedRail({
   onNewChat,
   onOpenSettings,
   onOpenUsage,
+  onOpenTriggers,
   attention,
   onAttentionClick,
 }: SidebarCollapsedRailProps) {
@@ -1016,6 +1044,21 @@ function SidebarCollapsedRail({
             <Icon icon="lucide:chart-column" className="h-4 w-4" />
           </TooltipTrigger>
           <TooltipContent side="right">Usage</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                data-testid="app-triggers-button"
+                className={railButtonClassName}
+                onClick={onOpenTriggers}
+              />
+            }
+          >
+            <Icon icon="lucide:zap" className="h-4 w-4" />
+          </TooltipTrigger>
+          <TooltipContent side="right">Triggers</TooltipContent>
         </Tooltip>
       </div>
     </div>

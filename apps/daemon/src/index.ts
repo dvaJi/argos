@@ -70,6 +70,7 @@ import {
 } from "./lifecycle";
 import { resolveAgentModel } from "./host/agentModel";
 import { createOrchestrationSessionActions } from "./host/orchestrationSessionActions";
+import { createSessionWaitDeps, waitForSession } from "./host/orchestrationWait";
 import { TurnCoordinator } from "./host/turnCoordinator";
 import { CommandReceiptStore } from "./host/commandReceipts";
 import { AUTO_CONTINUE_SETTING, autoContinueAtBoot, drainQueuedAtBoot, recoverAtBoot } from "./host/bootRecovery";
@@ -1159,6 +1160,11 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     providerExecutionPort,
   });
   scheduledTasks.start();
+  const triggerWaitDeps = createSessionWaitDeps({
+    db,
+    subscribe: (eventName, handler) => eventPublisher.subscribe(eventName, handler),
+    isBusy: (sessionId) => turnCoordinator.isBusy(sessionId),
+  });
   const triggerRuntime = new DaemonTriggerRuntime({
     db,
     eventPublisher,
@@ -1166,9 +1172,13 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     providerExecutionPort,
     resolveAgentModel: (agentId) => resolveAgentModel(configPresenter, agentId),
     workspace: workspacePresenter,
+    waitForTurn: async (sessionId, waitOptions) =>
+      (await waitForSession(triggerWaitDeps, sessionId, { ...waitOptions, timeoutMs: Number.MAX_SAFE_INTEGER }))
+        .outcome,
     dataDir: paths.getDataDir(),
   });
-  triggerRuntime.start();
+  // Runs wait for the boot drain below: a turn builds its tools from the MCP servers running when it starts.
+  triggerRuntime.start({ holdRuns: true });
   const pushNotifier = new DaemonPushNotifier({
     settings: configPresenter,
     eventPublisher,
@@ -1208,15 +1218,20 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
       logger.warn("[daemon] MCP startup still running; draining queued inputs anyway");
     }
     drainQueuedAtBoot(sessionRepository, recoveredSessions, drainPendingInputs);
-    if (configPresenter.getSetting<boolean>(AUTO_CONTINUE_SETTING) === true && recoveredSessions.length > 0) {
-      void autoContinueAtBoot(sessionRepository, recoveredSessions, (sessionId, input) =>
-        providerExecutionPort.sendMessage(sessionId, input),
-      ).then((continued) => {
+    const autoContinue =
+      configPresenter.getSetting<boolean>(AUTO_CONTINUE_SETTING) === true && recoveredSessions.length > 0
+        ? autoContinueAtBoot(sessionRepository, recoveredSessions, (sessionId, input) =>
+            providerExecutionPort.sendMessage(sessionId, input),
+          )
+        : Promise.resolve([]);
+    void autoContinue
+      .then((continued) => {
         if (continued.length > 0) {
           logger.info(`[daemon] Auto-continued ${continued.length} interrupted turn(s)`);
         }
-      });
-    }
+      })
+      // After auto-continue, so a trigger run it picked up again still counts as active.
+      .finally(() => triggerRuntime.resumeRuns());
   });
   const providerImportService = new ProviderImportService(configPresenter as any, {
     sqliteReader: (dbPath) => {

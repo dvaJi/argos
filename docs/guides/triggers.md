@@ -20,8 +20,29 @@ Triggers live in **Settings → Triggers**. Schedules are separate: **Settings �
 | **Session** | Leave empty to create a session per event, or bind one session to keep context across events. |
 | **Project folder** | Folder new sessions open, as an absolute path on the daemon machine. Leave empty for the agent's default project. Not used with a bound session. |
 | **Worktree from branch** | Optional, needs a project folder. Each event gets its own git worktree and branch, started from that branch on `origin`, so parallel runs do not share files. Worktrees stay until you remove them. |
-| **Trust** | `outside`: the event is untrusted, the agent gets read-only tools. `owner`: the trigger acts as you. ACP agents (Claude Code, Codex, …) need `owner`: they run their own tools, so Argos cannot make them read-only and refuses `outside` events. |
+| **Runs at once** | How many runs of this trigger may be active. Further events wait in a queue and start on their own, oldest first. New triggers start at 3; triggers made before this option have no limit. With a bound session, runs always go one at a time. Change it later on the trigger's card. |
+| **Trust** | `outside`: the event is untrusted, the agent gets read-only tools. `owner`: the trigger acts as you. ACP agents (Claude Code, Codex, .) need `owner`: they run their own tools, so Argos cannot make them read-only and refuses `outside` events. |
 | **Filter** | Optional JSON `when` object. Unmatched events start no session. |
+
+### Runs and the queue
+
+Open **Triggers** (the lightning button at the bottom of the sidebar) to see what your triggers are doing: active runs, the queue, and the latest results. Click a run to open its chat.
+
+| Status | Meaning |
+|---|---|
+| **In queue** | Waiting for another run of the same trigger to end. |
+| **Starting** | Creating the worktree and the chat. |
+| **Running** | The agent is working. |
+| **Needs your answer** | The agent asked for permission or input. It keeps its place until you answer or stop it. |
+| **Done** | The agent finished its turn. This does not mean it solved the task: read the chat. |
+| **Failed** | The run could not start, or its turn ended with an error. The reason is shown. |
+| **Stopped** | You stopped it or removed it from the queue. |
+
+- The queue survives a restart of Argos. Runs that were active when it restarted are marked failed, and the next ones start.
+- A waiting event keeps the agent, folder and trust the trigger had when the event arrived. Clear the queue if you want only new settings to apply.
+- Turning a trigger off stops new runs from starting but keeps its queue. Deleting the trigger deletes both its queue and history.
+- A queue holds 200 events. After that a webhook answers `503` and other trigger types drop the event, with a note on the trigger's card.
+- Argos keeps the last 100 finished runs of each trigger. The chats stay until you delete them.
 
 ### Read-only runs
 
@@ -66,7 +87,7 @@ When an event carries an idempotency key, Argos drops repeats for 10 minutes (ma
 - The body is parsed as JSON; anything else arrives as `{ text }`.
 - The event payload is `{ body, headers }`. Headers are limited to `content-type`, `user-agent`, `x-github-event`, `x-github-delivery`, `x-event-type`, `x-request-id`.
 - Limits: 1 MB body, 120 verified requests/minute per trigger. Requests without a Bearer token or signature header are rejected before the body is read and do not count toward the limit.
-- Responses: `202 accepted`, `401` bad secret/signature, `404` unknown/disabled trigger, `413` too large, `429` rate limited.
+- Responses: `202 accepted`, `401` bad secret/signature, `404` unknown/disabled trigger, `413` too large, `429` rate limited, `503` queue full.
 
 A GitHub issue delivery looks like this to a filter or prompt:
 
@@ -319,6 +340,8 @@ For arrays of objects, `contains` matches an entry that has the given fields, so
 | `401` | The Bearer token or HMAC does not match the trigger secret. GitHub signs the raw body with the webhook secret. |
 | `404` | The trigger is disabled or was removed. |
 | `413` / `429` | Body over 1 MB, or more than 120 requests/minute. |
+| `503` | The queue is full. Raise **Runs at once**, or clear the queue on the Triggers page. |
+| Runs stay in the queue | Another run holds the place: look for one that needs your answer on the Triggers page. Also check that the trigger is on. |
 | Nothing runs, no error | The `when` filter did not match. Inspect the event shape from a first run without a filter, then narrow it. |
 | `lastError` on a poll trigger | The URL/command failed or the regex is invalid. Polls back off up to 15 minutes. |
 | Stream reconnects repeatedly | The endpoint closed the connection or the token expired; check the status line and daemon logs. |

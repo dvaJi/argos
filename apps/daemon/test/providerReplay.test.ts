@@ -220,6 +220,28 @@ describe("Pi replay", () => {
     expect(contentOf(assistant?.blocks ?? null)).toBe("Found a.txt.");
   });
 
+  it("fails a turn whose model call failed, though Pi settles it normally", async () => {
+    const harness = createHarness([
+      [
+        { type: "accepted", id: "$REQUEST" },
+        { type: "settled", sessionFile: "/tmp/pi.jsonl", error: "401 bad key" },
+      ],
+      await loadScript("pi-text-turn"),
+    ]);
+    harness.seed("s1");
+
+    await harness.port.sendMessage("s1", { text: "Try" });
+    await harness.repo.queuePendingInput("s1", { text: "Next" });
+    await harness.idle();
+
+    const [, assistant] = await harness.messages("s1");
+    expect(assistant?.status).toBe("error");
+    expect(JSON.stringify(assistant?.blocks)).toContain("401 bad key");
+    expect(harness.statuses("s1")).toEqual(["generating", "error"]);
+    expect(await harness.repo.listPendingInputs("s1")).toHaveLength(1);
+    expect(harness.coordinator.isBusy("s1")).toBe(false);
+  });
+
   it("keeps the partial reply of a failed turn and does not drain the queue", async () => {
     const harness = createHarness([await loadScript("pi-failing-turn"), await loadScript("pi-text-turn")]);
     harness.seed("s1");

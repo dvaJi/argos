@@ -1083,6 +1083,14 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
       }
       worker.turn = undefined;
       worker.lastUsedAt = Date.now();
+      if (event.error) {
+        if (event.sessionFile) {
+          this.sessionRepository.setPiSessionFile(sessionId, event.sessionFile);
+        }
+        // The rejected turn keeps its partial reply, shows the error, and ends as failed.
+        turn.reject(new Error(event.error));
+        return;
+      }
       if (this.turnSnapshots && turn.userMessageId) {
         await this.turnSnapshots
           .endTurn({ sessionId, userMessageId: turn.userMessageId })

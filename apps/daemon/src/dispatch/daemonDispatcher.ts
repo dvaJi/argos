@@ -38,7 +38,13 @@ import type { SettleSessionHost } from "../host/sessionSettlement";
 import type { ToolchainService } from "../host/toolchains/service";
 import { getPiToolDefinitions } from "../host/piToolCatalog";
 import { formatPlanForPrompt, planInputSchema } from "../host/planTool";
-import type { TriggerRecord, TriggerUpsertInput } from "@argos/shared/triggers";
+import type {
+  TriggerRecord,
+  TriggerRun,
+  TriggerRunCounts,
+  TriggerRunFilter,
+  TriggerUpsertInput,
+} from "@argos/shared/triggers";
 import { aggregateUsageStats, resolveBuiltinModelPrice } from "../host/usageStatsAggregator";
 import { resolveModelCost } from "../host/modelCost";
 import type { UsageStatRecord, UsageWindow } from "../host/bun-session-repository";
@@ -357,6 +363,9 @@ import {
   triggersUpsertRoute,
   triggersRemoveRoute,
   triggersToggleRoute,
+  triggersRunsListRoute,
+  triggersRunsCancelRoute,
+  triggersRunsClearQueueRoute,
   pushGetSettingsRoute,
   pushSetSettingsRoute,
   pushSendTestRoute,
@@ -1074,6 +1083,9 @@ export function createDaemonDispatcher(
     upsert(input: TriggerUpsertInput): TriggerRecord;
     remove(id: string): boolean;
     toggle(id: string, enabled: boolean): TriggerRecord;
+    listRuns(filter: TriggerRunFilter): { runs: Array<TriggerRun>; counts: TriggerRunCounts };
+    cancelRun(id: string): Promise<boolean>;
+    clearQueue(triggerId?: string): number;
   },
   turnSnapshots?: {
     state(sessionId: string): {
@@ -1733,7 +1745,10 @@ export function createDaemonDispatcher(
       route === triggersListRoute.name ||
       route === triggersUpsertRoute.name ||
       route === triggersRemoveRoute.name ||
-      route === triggersToggleRoute.name
+      route === triggersToggleRoute.name ||
+      route === triggersRunsListRoute.name ||
+      route === triggersRunsCancelRoute.name ||
+      route === triggersRunsClearQueueRoute.name
     ) {
       if (!triggerRuntime) {
         throw new Error("Triggers are not available in this runtime.");
@@ -1754,6 +1769,17 @@ export function createDaemonDispatcher(
     if (route === triggersToggleRoute.name) {
       const input = triggersToggleRoute.input.parse(rawInput);
       return triggersToggleRoute.output.parse({ trigger: triggerRuntime!.toggle(input.id, input.enabled) });
+    }
+    if (route === triggersRunsListRoute.name) {
+      return triggersRunsListRoute.output.parse(triggerRuntime!.listRuns(triggersRunsListRoute.input.parse(rawInput)));
+    }
+    if (route === triggersRunsCancelRoute.name) {
+      const input = triggersRunsCancelRoute.input.parse(rawInput);
+      return triggersRunsCancelRoute.output.parse({ cancelled: await triggerRuntime!.cancelRun(input.id) });
+    }
+    if (route === triggersRunsClearQueueRoute.name) {
+      const input = triggersRunsClearQueueRoute.input.parse(rawInput);
+      return triggersRunsClearQueueRoute.output.parse({ cancelled: triggerRuntime!.clearQueue(input.triggerId) });
     }
 
     // === Push notifications (ntfy) ===
