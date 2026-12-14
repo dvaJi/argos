@@ -313,14 +313,22 @@ export class TriggerRunQueue {
         this.following.delete(row.id);
       }
       this.pendingInputs.delete(row.id);
-      const ended = this.deps.db.prepare("SELECT status FROM argos_trigger_runs WHERE id = ?").get(row.id) as {
-        status: TriggerRunStatus;
-      } | null;
-      if (ended?.status === "failed") {
-        setTimeout(() => this.pump(row.trigger_id), AFTER_FAILURE_MS).unref?.();
-      } else {
-        this.pump(row.trigger_id);
+      // After shutdown the database may be closed, and nothing may start anyway.
+      if (!this.stopped) {
+        this.refill(row);
       }
+    }
+  }
+
+  /** Gives an ended run's place to the next waiting one. */
+  private refill({ id, trigger_id: triggerId }: RunRow): void {
+    const ended = this.deps.db.prepare("SELECT status FROM argos_trigger_runs WHERE id = ?").get(id) as {
+      status: TriggerRunStatus;
+    } | null;
+    if (ended?.status === "failed") {
+      setTimeout(() => this.pump(triggerId), AFTER_FAILURE_MS).unref?.();
+    } else {
+      this.pump(triggerId);
     }
   }
 
