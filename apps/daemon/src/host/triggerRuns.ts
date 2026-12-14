@@ -42,7 +42,7 @@ interface RunRow {
   finished_at: number | null;
 }
 
-export interface TriggerWorkspacePort {
+interface TriggerWorkspacePort {
   registerWorkspace(path: string): Promise<void>;
   createGitWorktree(input: {
     workspacePath: string;
@@ -51,7 +51,7 @@ export interface TriggerWorkspacePort {
   }): Promise<{ worktreePath: string }>;
 }
 
-export interface TriggerSessionPort {
+interface TriggerSessionPort {
   create(input: CreateSessionInput, webContentsId: number): Promise<{ id: string }>;
   get(sessionId: string): Promise<{ providerId?: string | null } | null>;
   setRestricted?(sessionId: string, enabled: boolean): Promise<void>;
