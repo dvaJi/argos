@@ -1562,7 +1562,7 @@ const ModelsTab = ({
 
 const DecisionModelNote = () => (
   <FieldDescription>
-    Uses an OpenRouter decision model (e.g. <span className="font-mono">typesafe/jev-1.14</span>) and requires an
+    Uses an OpenRouter decision model (e.g. <span className="font-mono">cloudflare/clef-2</span>) and requires an
     OpenRouter key.
   </FieldDescription>
 );
@@ -1637,27 +1637,24 @@ const BehaviorTab = ({
           />
         </Field>
 
-        {form.permissionAutoApproval && (
-          <div className="flex flex-col gap-2">
-            <FormModelPicker
-              editor={editor}
-              field="decisionModel"
-              label="Decision model"
-              modelType={ModelType.Decisions}
-              getModelLabel={getModelLabel}
-            />
-            <DecisionModelNote />
-            {!decisionModelSet && (
-              <p className="text-xs text-amber-700 dark:text-amber-400">
-                No decision model selected — every request will still ask you.
-              </p>
-            )}
-            {form.memoryEnabled && (
-              <button type="button" className="self-start text-xs underline" onClick={onGoToMemory}>
-                Also used by long-term memory
-              </button>
-            )}
-          </div>
+        <FormModelPicker
+          editor={editor}
+          field="decisionModel"
+          label="Decision model"
+          description="Answers typed questions with probabilities. Powers the argos_decide tool in this agent's sessions, background memory triage, and — with auto-approval on — the permission gate."
+          modelType={ModelType.Decisions}
+          getModelLabel={getModelLabel}
+        />
+        <DecisionModelNote />
+        {form.memoryEnabled && (
+          <button type="button" className="self-start text-xs underline" onClick={onGoToMemory}>
+            Also used by long-term memory
+          </button>
+        )}
+        {form.permissionAutoApproval && !decisionModelSet && (
+          <p className="text-xs text-amber-700 dark:text-amber-400">
+            No decision model selected — every request will still ask you.
+          </p>
         )}
       </Card>
 
