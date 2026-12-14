@@ -57,7 +57,6 @@ export const DESKTOP_ONLY_ROUTE_PREFIXES = [
   "providers.getKeyStatus",
   "providers.updateRateLimit",
   "providers.syncModelScopeMcpServers",
-  "skills.readSkillFile",
 ] as const;
 
 export const DESKTOP_ONLY_EVENT_PREFIXES = ["window.", "browser.", "dialog.", "upgrade."] as const;

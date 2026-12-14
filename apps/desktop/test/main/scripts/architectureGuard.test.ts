@@ -17,7 +17,7 @@ async function writeFixtureFile(relativePath: string, content: string): Promise<
 }
 
 function runArchitectureGuard(root: string) {
-  const scriptPath = resolve(process.cwd(), "..", "..", "scripts", "architecture-guard.mjs");
+  const scriptPath = resolve(process.cwd(), "..", "..", "scripts", "architecture-guard.ts");
   const scriptUrl = pathToFileURL(scriptPath).href;
   // The guard runs under Bun in CI (`bun run lint:architecture`) and uses
   // Bun.file for reads; spawning it under Node would crash on the Bun global.

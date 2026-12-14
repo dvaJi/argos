@@ -136,7 +136,7 @@ jobs:
           electron-cache: "false"
 
       - name: Validate release version metadata
-        run: bun scripts/sync-release-version.mjs --check
+        run: bun scripts/sync-release-version.ts --check
 
       - name: Build and validate packaging inputs
         run: |

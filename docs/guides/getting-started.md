@@ -156,7 +156,7 @@ bun run typecheck
 If you changed the main-process chat pipeline, also run the relevant Vitest suites and execute:
 
 ```bash
-node scripts/agent-cleanup-guard.mjs
+bun scripts/agent-cleanup-guard.ts
 ```
 
 If you changed the renderer-main boundary, additionally run:

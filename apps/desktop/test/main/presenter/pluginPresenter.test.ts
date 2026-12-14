@@ -821,7 +821,7 @@ describe.skipIf(!fs.existsSync(path.join(repoRoot, "plugins", "cua", "plugin.jso
 
   it("pins the CUA runtime to a checksum-verified upstream Rust release", async () => {
     const metadata = JSON.parse(await readRepoFile("plugins/cua/vendor/cua-driver/upstream.json"));
-    const buildScript = await readRepoFile("scripts/build-cua-plugin-runtime.mjs");
+    const buildScript = await readRepoFile("scripts/build-cua-plugin-runtime.ts");
 
     expect(metadata).toMatchObject({
       sourceKind: "upstream-release",
@@ -1009,7 +1009,7 @@ describe.skipIf(!fs.existsSync(path.join(repoRoot, "plugins", "cua", "plugin.jso
 
   it("keeps CUA plugin packaging aligned with the multi-arch bundle flow", async () => {
     const packageJson = JSON.parse(await readRepoFile("package.json"));
-    const packageScript = await readRepoFile("scripts/package-plugin.mjs");
+    const packageScript = await readRepoFile("scripts/package-plugin.ts");
 
     expect(packageJson.scripts["plugin:cua:build:mac:x64"]).toContain("--arch x64");
     expect(packageJson.scripts["build:mac:arm64"]).toContain("plugin:bundle -- --name cua --platform darwin");

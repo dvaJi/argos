@@ -81,6 +81,8 @@ export type WorkspaceGitDiff = {
   relativePath: string | null;
   staged: string;
   unstaged: string;
+  /** New files left out because the diff would be too large. Older daemons do not report it. */
+  omittedFiles?: number;
 };
 
 export type WorkspaceGitBranchKind = "local" | "remote";

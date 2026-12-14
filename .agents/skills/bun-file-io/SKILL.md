@@ -13,7 +13,7 @@ API either crashes (Bun APIs in Electron) or leaves performance on the table
 
 | Code | Runtime | File read/write |
 |---|---|---|
-| `apps/daemon/src`, `scripts/*.mjs` (bun-run) | Bun | **`Bun.file()` / `Bun.write()`** |
+| `apps/daemon/src`, `scripts/*.ts` (bun-run) | Bun | **`Bun.file()` / `Bun.write()`** |
 | `apps/desktop/src/main` | Electron's Node | `node:fs` only — never `Bun.*` |
 | `packages/*` shared runtimes | Both | `node:fs` only — never `Bun.*` (enforced by architecture-guard) |
 | `packages/ui`, renderers | Browser | No fs access |
@@ -115,7 +115,7 @@ Audited 2026-08 (Bun 1.3.14 pinned). Do not migrate these without a new spec:
 
 Sync-bound call sites may keep `node:fs` with a `bun-file-io-exception: <reason>`
 comment — either on the call line / line above, or next to the `node:fs` import
-for a whole file. The `bun-file-io` lint rule (in `scripts/architecture-guard.mjs`)
+for a whole file. The `bun-file-io` lint rule (in `scripts/architecture-guard.ts`)
 enforces this; it fails `bun run lint` on unannotated read/write usage in
 `apps/daemon/src` and bun-run scripts.
 
@@ -132,7 +132,7 @@ Current exceptions (each has an inline reason in the file):
 - `version.ts` — sync module-init fallback.
 - `scripts/afterPack.js`, `scripts/notarize.js` — electron-builder hooks that run
   under Node; excluded from the rule.
-- `scripts/sign-cua-helper.mjs` — imported in-process by desktop vitest (Node) to
+- `scripts/sign-cua-helper.ts` — imported in-process by desktop vitest (Node) to
   mock `child_process`; must stay Node-compatible.
 
 ## Daemon Tests

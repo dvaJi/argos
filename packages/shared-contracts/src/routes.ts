@@ -415,12 +415,15 @@ import {
   nowledgeMemTestConnectionRoute,
 } from "./routes/nowledgemem.routes";
 import {
+  piPackagesChangelogRoute,
+  piPackagesCheckUpdatesRoute,
   piPackagesGetProjectTrustRoute,
   piPackagesInstallRoute,
   piPackagesListRoute,
   piPackagesRemoveRoute,
   piPackagesSearchRoute,
   piPackagesSetProjectTrustRoute,
+  piPackagesUpdateRoute,
 } from "./routes/pi-packages.routes";
 import {
   syncGetBackupStatusRoute,
@@ -877,6 +880,9 @@ export const ARGOS_ROUTE_CATALOG = {
   [piPackagesRemoveRoute.name]: piPackagesRemoveRoute,
   [piPackagesGetProjectTrustRoute.name]: piPackagesGetProjectTrustRoute,
   [piPackagesSetProjectTrustRoute.name]: piPackagesSetProjectTrustRoute,
+  [piPackagesCheckUpdatesRoute.name]: piPackagesCheckUpdatesRoute,
+  [piPackagesChangelogRoute.name]: piPackagesChangelogRoute,
+  [piPackagesUpdateRoute.name]: piPackagesUpdateRoute,
   [terminalCreateRoute.name]: terminalCreateRoute,
   [terminalInputRoute.name]: terminalInputRoute,
   [terminalResizeRoute.name]: terminalResizeRoute,

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Argos Review"
+  short_description: "Review a pull request and post one comment"
+  default_prompt: "Use $argos-review to review this pull request and post one comment review."

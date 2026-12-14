@@ -27,8 +27,8 @@ Output naming pattern: `argos-plugin-<name>-<version>[-<platform>-<arch>].dcplug
 
 ## Generic Commands
 
-All plugins share a common set of commands powered by `scripts/plugin.mjs`, which delegates to
-`scripts/package-plugin.mjs` for the actual packaging logic.
+All plugins share a common set of commands powered by `scripts/plugin.ts`, which delegates to
+`scripts/package-plugin.ts` for the actual packaging logic.
 
 ### Validate
 
@@ -76,7 +76,7 @@ bun run plugin:bundle:clean
 
 Some plugins (like CUA) include pre-compiled native binaries. These require an additional build
 step before packaging. The dispatcher script automatically detects and runs
-`scripts/build-<name>-plugin-runtime.mjs` when it exists.
+`scripts/build-<name>-plugin-runtime.ts` when it exists.
 
 CUA native build commands (macOS-only, requires Swift toolchain):
 
@@ -151,7 +151,7 @@ app.asar.unpacked/plugins/argos-plugin-cua-<version>-darwin-arm64.dcplugin
 
 1. Create `plugins/<name>/plugin.json` with required fields (`id`, `name`, `version`, `publisher`,
    `source`, `engines.platforms`, skills, settings contributions).
-2. If the plugin needs a native build step, create `scripts/build-<name>-plugin-runtime.mjs`.
+2. If the plugin needs a native build step, create `scripts/build-<name>-plugin-runtime.ts`.
 3. Test locally: `bun run plugin:validate -- --name <name> --platform <platform> --arch <arch>`
 4. Add bundling commands to the CI workflows for the relevant platforms.
 5. Add verification steps to CI to confirm the `.dcplugin` is embedded in the built app.

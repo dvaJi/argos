@@ -21,7 +21,7 @@ Triggers live in **Settings → Triggers**. Schedules are separate: **Settings �
 | **Project folder** | Folder new sessions open, as an absolute path on the daemon machine. Leave empty for the agent's default project. Not used with a bound session. |
 | **Worktree from branch** | Optional, needs a project folder. Each event gets its own git worktree and branch, started from that branch on `origin`, so parallel runs do not share files. Worktrees stay until you remove them. |
 | **Runs at once** | How many runs of this trigger may be active. Further events wait in a queue and start on their own, oldest first. New triggers start at 3; triggers made before this option have no limit. With a bound session, runs always go one at a time. Change it later on the trigger's card. |
-| **Trust** | `outside`: the event is untrusted, the agent gets read-only tools. `owner`: the trigger acts as you. ACP agents (Claude Code, Codex, …) need `owner`: they run their own tools, so Argos cannot make them read-only and refuses `outside` events. |
+| **Trust** | `outside`: the event is untrusted, the agent gets read-only tools. `owner`: the trigger acts as you. ACP agents (Claude Code, Codex, .) need `owner`: they run their own tools, so Argos cannot make them read-only and refuses `outside` events. |
 | **Filter** | Optional JSON `when` object. Unmatched events start no session. |
 
 ### Runs and the queue
@@ -43,6 +43,10 @@ Open **Triggers** (the lightning button at the bottom of the sidebar) to see wha
 - Turning a trigger off stops new runs from starting but keeps its queue. Deleting the trigger deletes both its queue and history.
 - A queue holds 200 events. After that a webhook answers `503` and other trigger types drop the event, with a note on the trigger's card.
 - Argos keeps the last 100 finished runs of each trigger. The chats stay until you delete them.
+
+### Read-only runs
+
+An `outside` run gets four tools: `read`, `grep`, `find`, and `ls`. They only reach the session's project folder, the agent's scratch folder when it has no project, and the agent's installed skills. Links that lead out of those folders are refused. Everything inside those folders is readable, including files git ignores, such as `.env`, and whatever earlier chats left in the scratch folder. Use a folder without secrets; a separate git worktree is a good choice, because it only has tracked files.
 
 ### Prompt templates
 

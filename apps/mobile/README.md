@@ -65,7 +65,7 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
     desktop); queued messages can be sent now (steer) or removed.
 13. **Project tools**: a project has *Changes* (git status and per-file diffs), *Files*
     (browse, search, read; markdown preview) and *Terminal* (a shell in the project).
-14. **Automations**: the ⚡ header button lists scheduled tasks and triggers; toggle them
+14. **Automations**: *Settings → Automations* lists scheduled tasks and triggers; toggle them
     or run a task now.
 15. **Photos**: chats with ACP agents (Claude Code, Codex…) can attach up to 4 photos,
     scaled to 1600 px JPEG on the phone.
@@ -78,6 +78,16 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
     *All artifacts*. Code and Markdown render natively; HTML, SVG, Mermaid and React render
     in a native WebView (Android). Changes, Files, Browser and Terminal are designed as
     later sections of the same screen. See `docs/features/mobile-workspace-viewer`.
+18. **Settings**: the gear on the Chats header sets up the paired server.
+    - *Providers*: on/off, API key, base URL, connection test, model switches, and your own providers.
+    - *Argos agents*: create, edit (instructions, default model, MCP servers), switch, delete.
+    - *ACP agents*: install, update, repair, switch and uninstall, or add one by command.
+    - *MCP servers*: switch, add, restart and remove servers, and see their tools.
+    - *Skills*: read, install from a link, remove.
+    - *Server*: update Argos, install runtimes (Node.js, uv, …), switch plugins.
+
+    Saved keys, environment variables and headers are never shown. Sign-ins that need a browser
+    (Copilot, Vertex, Bedrock, MCP OAuth) stay on the desktop. See `docs/features/mobile-settings`.
 
 ## How it talks to Argos
 
@@ -99,6 +109,13 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
 | Queue | `sessions.queuePendingInput`, `listPendingInputs`, `steerPendingInput`, `deletePendingInput`; `sessions.pendingInputs.changed` |
 | Project tools | `workspace.register` (never unregistered), `workspace.getGitStatus` / `getGitDiff`, `readDirectory`, `searchFiles`, `readFileText`; `terminal.create` / `attach` / `input` / `kill` with `terminal.output` / `terminal.exit` events subscribed only while the screen is open |
 | Automations | `scheduledTasks.list` / `toggle` / `fireNow`, `triggers.list` / `toggle` |
+| Providers | `providers.listSummaries` / `update` (changed fields only) / `add` / `remove` / `testConnection` / `refreshModels` / `listModels`, `models.statusSnapshot` / `setStatus` |
+| Argos agents | `config.listAgents` / `createArgosAgent` / `updateArgosAgent` / `deleteArgosAgent`; before removing any agent, `sessions.getAgentTransferImpact` then `moveAgentSessions` or `deleteAgentSessions` |
+| ACP agents | `config.getAcpState` / `setAcpEnabled`, `listAcpRegistryAgents`, `ensureAcpAgentInstalled`, `updateAcpAgent`, `repairAcpAgent`, `uninstallAcpRegistryAgent`, `setAcpAgentEnabled`; `listManualAcpAgents` / `addManualAcpAgent` / `updateManualAcpAgent` / `removeManualAcpAgent` |
+| MCP servers | `mcp.getEnabled` / `setEnabled`, `getServers`, `getClients`, `addServer`, `removeServer`, `setServerEnabled`. The switches only save, so the app follows them with `startServer` / `stopServer` |
+| Skills | `skills.listMetadata` / `readSkillFile` / `installFromUrl` / `uninstall` |
+| Server | `daemon.getUpdateStatus` / `applyUpdate`, `toolchains.list` / `install`, `plugins.list` / `enable` / `disable` |
+| Slow routes | installs, tests and server starts go over the event socket (`{ type: "route" }` → `route:response`), because an HTTP request that stays silent can be dropped |
 | Photos | `chat.sendMessage` with `content: { text, files: [{ name, path: "", mimeType, content: "data:image/jpeg;base64,…" }] }` (ACP agents only) |
 | Notifications | `push.getSettings` / `setSettings` / `sendTest`; the daemon posts to ntfy with `click: argos://chat/<id>` |
 | Workspace | `sessions.restore` (newest 100) → artifacts parsed from `<antArtifact>` tags; live from `chat.stream.updated`, refreshed on `chat.stream.completed` / `failed` |
