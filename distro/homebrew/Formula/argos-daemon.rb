@@ -1,7 +1,7 @@
 # Homebrew formula for argos-daemon.
 #
 # This file is the SOURCE OF TRUTH and is published to the live tap
-# (github.com/dvaJi/homebrew-tap) by `scripts/bump-tap.mjs`, which rewrites
+# (github.com/dvaJi/homebrew-tap) by `scripts/bump-tap.ts`, which rewrites
 # `version`, every `url`, and every `sha256` for the published release assets.
 # Until then the sha256 values below are PLACEHOLDERS.
 #

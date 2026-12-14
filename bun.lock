@@ -11,6 +11,7 @@
         "@electron/rebuild": "^4.2.1",
         "@interfere/landmines": "0.4.0",
         "@shadcn/lint": "0.2.5",
+        "@types/bun": "^1.4.5",
         "electron": "catalog:",
         "electron-builder": "catalog:",
         "fflate": "catalog:",
@@ -25,7 +26,7 @@
     },
     "apps/daemon": {
       "name": "@argos/daemon",
-      "version": "0.11.0",
+      "version": "0.13.0",
       "bin": {
         "argos-daemon": "./src/index.ts",
       },
@@ -61,7 +62,7 @@
     },
     "apps/desktop": {
       "name": "@argos/desktop",
-      "version": "0.11.0",
+      "version": "0.13.0",
       "dependencies": {
         "@ai-sdk/amazon-bedrock": "catalog:",
         "@ai-sdk/anthropic": "catalog:",

@@ -2,7 +2,7 @@
 
 This directory holds the **source of truth** for the `argos-daemon` Homebrew formula.
 It is published to the live tap repository [`dvaJi/homebrew-tap`][tap] by
-`scripts/bump-tap.mjs` whenever a release is published.
+`scripts/bump-tap.ts` whenever a release is published.
 
 [tap]: https://github.com/dvaJi/homebrew-tap
 

@@ -8,7 +8,7 @@
       "passThroughEnv": ["NODE_OPTIONS"]
     },
     "packaging:validate": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json", "$TURBO_ROOT$/scripts/validate-packaging-inputs.mjs"]
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json", "$TURBO_ROOT$/scripts/validate-packaging-inputs.ts"]
     }
   }
 }

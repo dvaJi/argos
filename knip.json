@@ -3,10 +3,10 @@
   "workspaces": {
     ".": {
       "entry": [
-        "scripts/{architecture-guard,agent-cleanup-guard,route-catalog-drift-guard,generate-architecture-baseline,build-cua-plugin-runtime,cua-macos-contract,cua-tool-catalog-contract,fetch-acp-registry,fetch-provider-db,package-plugin,pre-commit,validate-packaging-inputs}.mjs",
+        "scripts/{architecture-guard,agent-cleanup-guard,route-catalog-drift-guard,generate-architecture-baseline,build-cua-plugin-runtime,cua-macos-contract,cua-tool-catalog-contract,fetch-acp-registry,fetch-provider-db,package-plugin,pre-commit,validate-packaging-inputs}.ts",
         "scripts/afterPack.js"
       ],
-      "project": "scripts/**/*.{mjs,js}"
+      "project": "scripts/**/*.{ts,js}"
     },
     "apps/desktop": {
       "entry": [

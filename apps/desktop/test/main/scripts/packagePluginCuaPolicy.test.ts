@@ -13,7 +13,7 @@ const realFs = await vi.importActual<typeof import("node:fs")>("node:fs");
 const realOs = await vi.importActual<typeof import("node:os")>("node:os");
 const realPath = await vi.importActual<typeof import("node:path")>("node:path");
 const { fileURLToPath } = await vi.importActual<typeof import("node:url")>("node:url");
-const { scopeCuaToolPolicyToTarget } = await import("../../../../../scripts/package-plugin.mjs");
+const { scopeCuaToolPolicyToTarget } = await import("../../../../../scripts/package-plugin.ts");
 
 const repoRoot = fileURLToPath(new URL("../../../../../", import.meta.url));
 
