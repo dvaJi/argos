@@ -1,4 +1,6 @@
 import type { SendMessageInput } from "@argos/shared/types/agent-interface";
+import type { AgentModelConfig } from "./agentModel";
+import { resolveAgentModel } from "./agentModel";
 import type { OrchestrationSendMode, OrchestrationWorktreeInput } from "./argosOrchestrationRuntime";
 import type { CommandReceiptStore } from "./commandReceipts";
 import type { SendOrQueueResult } from "./sessionBusy";
@@ -29,13 +31,7 @@ export interface OrchestrationSessionDeps {
     getActiveGeneration?(sessionId: string): unknown;
     isTurnBusy?(sessionId: string): boolean;
   };
-  configPresenter: {
-    getAgentType(agentId: string): Promise<"argos" | "acp" | null>;
-    resolveArgosAgentConfig(
-      agentId: string,
-    ): Promise<{ defaultModelPreset?: { providerId?: string; modelId?: string } | null } | null | undefined>;
-    getDefaultModel(): { providerId?: string; modelId?: string } | undefined;
-  };
+  configPresenter: AgentModelConfig;
   /** Resolved lazily: the workspace presenter is built after the actions are wired. */
   workspace(): {
     isPathAllowed(path: string): boolean;
@@ -55,24 +51,6 @@ export interface OrchestrationSessionDeps {
 const ORCHESTRATION_PROVENANCE = { trust: "owner", runKind: "delegation" } as const;
 
 export function createOrchestrationSessionActions(deps: OrchestrationSessionDeps) {
-  const resolveProviderModel = async (agentId: string): Promise<{ providerId: string; modelId: string }> => {
-    const agentType = await deps.configPresenter.getAgentType(agentId);
-    if (agentType === "acp") {
-      return { providerId: "acp", modelId: agentId };
-    }
-    if (agentType !== "argos") {
-      throw new Error(`Agent not found: ${agentId}`);
-    }
-    const config = await deps.configPresenter.resolveArgosAgentConfig(agentId);
-    const fallback = deps.configPresenter.getDefaultModel();
-    const providerId = config?.defaultModelPreset?.providerId?.trim() || fallback?.providerId?.trim() || "";
-    const modelId = config?.defaultModelPreset?.modelId?.trim() || fallback?.modelId?.trim() || "";
-    if (!providerId || !modelId) {
-      throw new Error(`Agent ${agentId} has no default model; set one in its settings first.`);
-    }
-    return { providerId, modelId };
-  };
-
   const deliver = async (
     sessionId: string,
     text: string,
@@ -117,7 +95,7 @@ export function createOrchestrationSessionActions(deps: OrchestrationSessionDeps
       title?: string;
       worktree?: OrchestrationWorktreeInput;
     }) {
-      const { providerId, modelId } = await resolveProviderModel(input.agentId);
+      const { providerId, modelId } = await resolveAgentModel(deps.configPresenter, input.agentId);
       let projectDir = input.projectDir ?? null;
       let worktree: { path: string; branch: string } | undefined;
       if (input.worktree) {
