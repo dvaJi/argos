@@ -550,6 +550,33 @@ const PROVIDER_ID_REGISTRY = new Map<string, AiSdkProviderDefinition>([
       providerDbGroup: "token-plan",
     }),
   ],
+  [
+    "deepinfra",
+    createDefinition({
+      ...OPENAI_BASE,
+      modelSource: "provider-db",
+      providerDbSourceId: "deepinfra",
+      providerDbGroup: "default",
+      checkStrategy: "generate-text",
+      credentialStrategy: "api-key",
+      checkModelId: "deepseek-ai/DeepSeek-V4-Flash",
+      checkPrompt: "Hello",
+      checkTemperature: 0.2,
+      checkMaxTokens: 16,
+    }),
+  ],
+  [
+    "wavespeed",
+    createDefinition({
+      ...OPENAI_BASE,
+      checkStrategy: "generate-text",
+      credentialStrategy: "api-key",
+      checkModelId: "deepseek/deepseek-v4-flash",
+      checkPrompt: "Hello",
+      checkTemperature: 0.2,
+      checkMaxTokens: 16,
+    }),
+  ],
 ]);
 
 const PROVIDER_API_TYPE_REGISTRY = new Map<string, AiSdkProviderDefinition>([
