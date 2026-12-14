@@ -114,10 +114,16 @@ export function parseDecideInput(raw: unknown): { ok: true; input: DecideInput }
   }
   for (const [id, question] of Object.entries(questions)) {
     if (question.type === "choice" && !isChoiceCriteria(question.criteria)) {
-      return { ok: false, error: `Question "${id}" (choice) needs criteria: {"optionId": "guidance"} with at least two options.` };
+      return {
+        ok: false,
+        error: `Question "${id}" (choice) needs criteria: {"optionId": "guidance"} with at least two options.`,
+      };
     }
     if (question.type === "score" && !isScoreCriteria(question.criteria)) {
-      return { ok: false, error: `Question "${id}" (score) needs criteria: an ordered array of at least two level descriptions.` };
+      return {
+        ok: false,
+        error: `Question "${id}" (score) needs criteria: an ordered array of at least two level descriptions.`,
+      };
     }
     if (question.type === "noul" && question.criteria !== undefined && !isNoulCriteria(question.criteria)) {
       return { ok: false, error: `Question "${id}" (noul) criteria must be {"true"?, "false"?} strings.` };
