@@ -226,6 +226,51 @@ export default function TriggersSettings() {
     setHeadersText("{}");
   };
 
+  const edit = (trigger: TriggerRecord) => {
+    const {
+      id,
+      name,
+      type,
+      config,
+      prompt,
+      agentId,
+      sessionId,
+      projectDir,
+      worktreeBase,
+      maxConcurrent,
+      trust,
+      enabled,
+      when,
+    } = trigger;
+    setDraft({
+      id,
+      name,
+      type,
+      config,
+      prompt,
+      agentId,
+      sessionId,
+      projectDir,
+      worktreeBase,
+      maxConcurrent,
+      trust,
+      enabled,
+      when,
+    });
+    setSelectedSession(null);
+    setWhenText(JSON.stringify(when ?? {}, null, 2));
+    setHeadersText(
+      config.headers && Object.keys(config.headers).length > 0 ? JSON.stringify(config.headers, null, 2) : "{}",
+    );
+  };
+
+  const cancelEdit = () => {
+    setDraft(emptyDraft("webhook"));
+    setSelectedSession(null);
+    setWhenText("{}");
+    setHeadersText("{}");
+  };
+
   return (
     <SettingsPageShell
       data-testid="settings-triggers-page"
@@ -276,6 +321,15 @@ export default function TriggersSettings() {
                     <Icon icon={TRIGGER_TYPE_ICONS[trigger.type]} className="h-4 w-4 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{trigger.name}</span>
                     <Switch checked={trigger.enabled} onCheckedChange={(value) => void toggle(trigger, value)} />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      aria-label="Edit trigger"
+                      onClick={() => edit(trigger)}
+                    >
+                      <Icon icon="lucide:pencil" className="h-3.5 w-3.5" />
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -345,10 +399,21 @@ export default function TriggersSettings() {
         </section>
 
         <section className="space-y-3 rounded-lg border bg-card/40 p-4">
-          <div className="text-sm font-medium">New trigger</div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-sm font-medium">{draft.id ? "Edit trigger" : "New trigger"}</div>
+            {draft.id && (
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={cancelEdit}>
+                Cancel
+              </Button>
+            )}
+          </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Type</Label>
-            <Select value={draft.type} onValueChange={(value) => changeType(value as TriggerType)}>
+            <Select
+              value={draft.type}
+              disabled={Boolean(draft.id)}
+              onValueChange={(value) => changeType(value as TriggerType)}
+            >
               <SelectTrigger className="h-8! w-full">
                 <SelectValue />
               </SelectTrigger>
