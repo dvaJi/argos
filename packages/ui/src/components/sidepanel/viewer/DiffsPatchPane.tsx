@@ -1,34 +1,30 @@
-import { PatchDiff } from "@pierre/diffs/react";
+import { useMemo } from "react";
+import { processFile } from "@pierre/diffs";
+import type { CodeViewDiffItem } from "@pierre/diffs";
+import { CodeView } from "@pierre/diffs/react";
 import { useDiffsBaseOptions } from "./diffsOptions";
 interface DiffsPatchPaneProps {
-  /**
-   * Unified diff patch text (e.g. `git diff` output). May contain any number of
-   * file diffs — `<PatchDiff>` only accepts exactly one, so this splits the
-   * patch on `diff --git` boundaries and renders one `<PatchDiff>` per file.
-   */
+  /** Unified diff text (e.g. `git diff` output) with any number of file diffs. */
   patch: string;
   diffStyle?: "split" | "unified";
   className?: string;
 }
-const splitIntoFilePatches = (patch: string): Array<string> => {
-  const segments = patch
-    .split(/(?=^diff --git )/m)
-    .map((segment) => segment.trim())
-    .filter(Boolean);
-  // Skip segments with no hunks (e.g. "Binary files … differ") — PatchDiff
-  // cannot render them.
-  return segments.filter((segment) => segment.includes("@@"));
-};
+const PANE_LAYOUT = { paddingTop: 0, paddingBottom: 0, gap: 0 };
+const toDiffItems = (patch: string): Array<CodeViewDiffItem> =>
+  patch.split(/(?=^diff --git )/m).flatMap((segment, index) => {
+    // Segments without hunks (e.g. "Binary files … differ") have nothing to show.
+    const fileDiff = segment.includes("\n@@ ") ? processFile(segment) : undefined;
+    return fileDiff ? [{ type: "diff" as const, id: String(index), fileDiff }] : [];
+  });
+/**
+ * Renders every file of a patch in one scroll container. `CodeView` only puts
+ * the lines near the viewport in the DOM: a workspace with a few large new
+ * files is hundreds of thousands of lines, and rendering them all froze the app.
+ */
 export function DiffsPatchPane({ patch, diffStyle = "unified", className }: DiffsPatchPaneProps) {
   const base = useDiffsBaseOptions();
-  const filePatches = splitIntoFilePatches(patch);
-  const options = {
-    ...base,
-    diffStyle,
-    disableLineNumbers: false,
-    stickyHeader: true,
-  };
-  if (filePatches.length === 0) {
+  const items = useMemo(() => toDiffItems(patch), [patch]);
+  if (items.length === 0) {
     return (
       <div className={`px-4 py-3 text-xs text-muted-foreground ${className ?? ""}`} data-testid="diffs-patch-pane">
         No changes
@@ -36,13 +32,13 @@ export function DiffsPatchPane({ patch, diffStyle = "unified", className }: Diff
     );
   }
   return (
-    <div
+    <CodeView
+      // Item ids are positions in the patch, so a new patch starts a new view.
+      key={patch}
+      items={items}
+      options={{ ...base, diffStyle, stickyHeaders: true, layout: PANE_LAYOUT }}
       className={`diffs-patch-pane-host h-full min-h-0 w-full overflow-auto bg-background ${className ?? ""}`}
-      data-testid="diffs-patch-pane"
-    >
-      {filePatches.map((filePatch, index) => (
-        <PatchDiff key={index} patch={filePatch} options={options} disableWorkerPool />
-      ))}
-    </div>
+      disableWorkerPool
+    />
   );
 }
