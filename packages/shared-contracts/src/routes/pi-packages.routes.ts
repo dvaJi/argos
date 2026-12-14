@@ -21,6 +21,40 @@ const PiPackageSearchResultSchema = zod.object({
   npmUrl: zod.string(),
 });
 
+export const PiPackageUpdateInfoSchema = zod.object({
+  source: zod.string(),
+  name: zod.string(),
+  installedSpec: zod.string(),
+  latestVersion: zod.string(),
+  updateAvailable: zod.boolean(),
+  pinned: zod.boolean(),
+  supported: zod.boolean(),
+  registryUrl: zod.string(),
+});
+
+export const piPackagesCheckUpdatesRoute = defineRouteContract({
+  name: "piPackages.checkUpdates",
+  input: zod.object({ agentId: EntityIdSchema }),
+  output: zod.object({ updates: zod.array(PiPackageUpdateInfoSchema) }),
+});
+
+export const piPackagesChangelogRoute = defineRouteContract({
+  name: "piPackages.changelog",
+  input: zod.object({ name: zod.string().min(1) }),
+  output: zod.object({
+    name: zod.string(),
+    changelog: zod.string(),
+    url: zod.string(),
+    truncated: zod.boolean(),
+  }),
+});
+
+export const piPackagesUpdateRoute = defineRouteContract({
+  name: "piPackages.update",
+  input: zod.object({ agentId: EntityIdSchema, source: zod.string().min(1) }),
+  output: zod.object({ packages: zod.array(PiPackageEntrySchema) }),
+});
+
 export const piPackagesListRoute = defineRouteContract({
   name: "piPackages.list",
   input: zod.object({ agentId: EntityIdSchema }),

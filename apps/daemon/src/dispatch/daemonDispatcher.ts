@@ -286,6 +286,9 @@ import {
   piPackagesRemoveRoute,
   piPackagesGetProjectTrustRoute,
   piPackagesSetProjectTrustRoute,
+  piPackagesChangelogRoute,
+  piPackagesCheckUpdatesRoute,
+  piPackagesUpdateRoute,
   skillsSaveWithExtensionRoute,
   skillsGetFolderTreeRoute,
   skillsOpenFolderRoute,
@@ -924,6 +927,11 @@ export function createDaemonDispatcher(
       searchPackages(query: string): Promise<Array<unknown>>;
       installPackage(agentId: string, entry: any): Array<unknown>;
       removePackage(agentId: string, source: string): Array<unknown>;
+      checkPackageUpdates(agentId: string): Promise<Array<unknown>>;
+      fetchPackageChangelog(
+        name: string,
+      ): Promise<{ name: string; changelog: string; url: string; truncated: boolean }>;
+      updatePackage(agentId: string, source: string): Promise<Array<unknown>>;
       isProjectTrusted(agentId: string, projectDir: string): boolean;
       setProjectTrusted(agentId: string, projectDir: string, trusted: boolean): boolean;
     };
@@ -1620,6 +1628,31 @@ export function createDaemonDispatcher(
       const input = piPackagesRemoveRoute.input.parse(rawInput);
       return piPackagesRemoveRoute.output.parse({
         packages: piProfiles.removePackage(input.agentId, input.source),
+      });
+    }
+    if (route === piPackagesCheckUpdatesRoute.name) {
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
+      const input = piPackagesCheckUpdatesRoute.input.parse(rawInput);
+      return piPackagesCheckUpdatesRoute.output.parse({
+        updates: await piProfiles.checkPackageUpdates(input.agentId),
+      });
+    }
+    if (route === piPackagesChangelogRoute.name) {
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
+      const input = piPackagesChangelogRoute.input.parse(rawInput);
+      return piPackagesChangelogRoute.output.parse(await piProfiles.fetchPackageChangelog(input.name));
+    }
+    if (route === piPackagesUpdateRoute.name) {
+      if (!piProfiles) {
+        throw new Error("Pi profiles are unavailable");
+      }
+      const input = piPackagesUpdateRoute.input.parse(rawInput);
+      return piPackagesUpdateRoute.output.parse({
+        packages: await piProfiles.updatePackage(input.agentId, input.source),
       });
     }
     if (route === piPackagesGetProjectTrustRoute.name) {

@@ -63,6 +63,99 @@ const normalizeAgentId = (agentId: string): string => {
 
 const packageSource = (entry: PiPackageEntry): string => (typeof entry === "string" ? entry : entry.source);
 
+const NPM_PACKAGE_NAME_RE = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/i;
+const CHANGELOG_MAX_CHARS = 48_000;
+
+/** Parsed npm source: `name`, `name@version`, `name@dist-tag`, or a semver range. */
+export interface NpmPackageSpec {
+  name: string;
+  /** Raw spec after `@` ("" when unpinned / `latest`). */
+  spec: string;
+  /** False for unpinned sources and the `latest` dist-tag (they float). */
+  pinned: boolean;
+}
+
+export function parseNpmSpec(source: string): NpmPackageSpec | null {
+  const trimmed = source.trim();
+  if (!trimmed || /^[a-z][a-z0-9+.-]*:/i.test(trimmed) || trimmed.includes("://") || /\s/.test(trimmed)) {
+    // git+, github:, https:, file:… sources are not npm registry packages.
+    return null;
+  }
+  let name = trimmed;
+  let spec = "";
+  if (trimmed.startsWith("@")) {
+    const index = trimmed.indexOf("@", 1);
+    if (index > 0) {
+      name = trimmed.slice(0, index);
+      spec = trimmed.slice(index + 1);
+    }
+  } else {
+    const index = trimmed.indexOf("@");
+    if (index > 0) {
+      name = trimmed.slice(0, index);
+      spec = trimmed.slice(index + 1);
+    }
+  }
+  if (!NPM_PACKAGE_NAME_RE.test(name)) {
+    return null;
+  }
+  const isLatestTag = /^latest$/i.test(spec);
+  return { name, spec: isLatestTag ? "" : spec, pinned: spec.length > 0 && !isLatestTag };
+}
+
+/** Semver-style comparison; prerelease sorts before release, unparseable input compares lexically. */
+export function compareSemver(a: string, b: string): number {
+  const parse = (value: string) => {
+    const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/i.exec(value.trim());
+    return match
+      ? { major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]), pre: match[4] ?? null }
+      : null;
+  };
+  const left = parse(a);
+  const right = parse(b);
+  if (!left && !right) {
+    return a.localeCompare(b);
+  }
+  if (!left) {
+    return -1;
+  }
+  if (!right) {
+    return 1;
+  }
+  for (const key of ["major", "minor", "patch"] as const) {
+    if (left[key] !== right[key]) {
+      return left[key] - right[key];
+    }
+  }
+  if (left.pre && right.pre) {
+    return left.pre.localeCompare(right.pre);
+  }
+  if (left.pre) {
+    return -1;
+  }
+  if (right.pre) {
+    return 1;
+  }
+  return 0;
+}
+
+/** First plain semver inside a range spec ("^1.2.3" → "1.2.3"), else "". */
+const leadingSemver = (spec: string): string => /(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/.exec(spec)?.[1] ?? "";
+
+const extractGitHubRepoUrl = (value: unknown): string | null => {
+  const raw = typeof value === "string" ? value : typeof (value as any)?.url === "string" ? (value as any).url : "";
+  const match = /github\.com[/:]([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/i.exec(raw);
+  if (!match) {
+    return null;
+  }
+  return `https://github.com/${match[1]}/${match[2].replace(/\.git$/i, "")}`;
+};
+
+const truncateChangelog = (text: string): { changelog: string; truncated: boolean } =>
+  text.length > CHANGELOG_MAX_CHARS
+    ? { changelog: `${text.slice(0, CHANGELOG_MAX_CHARS)}\n\n… truncated`, truncated: true }
+    : { changelog: text, truncated: false };
+
 /**
  * Owns the filesystem profile used by Pi for one Argos agent. Keeping this
  * concern outside the chat runtime makes package/settings management usable
@@ -296,6 +389,208 @@ export class PiAgentProfileManager {
         updatedAt: typeof item.date === "string" ? item.date : undefined,
         npmUrl: `https://www.npmjs.com/package/${encodeURIComponent(String(item.name))}`,
       }));
+  }
+
+  /**
+   * Resolves every installed package against the npm registry. Non-registry
+   * sources (git URLs, local paths) are reported as unsupported instead of
+   * failing the whole check.
+   */
+  async checkPackageUpdates(agentId: string): Promise<
+    Array<{
+      source: string;
+      name: string;
+      installedSpec: string;
+      latestVersion: string;
+      updateAvailable: boolean;
+      pinned: boolean;
+      supported: boolean;
+      registryUrl: string;
+    }>
+  > {
+    const packages = this.listPackages(agentId);
+    return Promise.all(
+      packages.map(async (entry) => {
+        const source = packageSource(entry);
+        const npmUrl = `https://www.npmjs.com/package/${encodeURIComponent(source)}`;
+        const spec = parseNpmSpec(source);
+        if (!spec) {
+          return {
+            source,
+            name: source,
+            installedSpec: "",
+            latestVersion: "",
+            updateAvailable: false,
+            pinned: false,
+            supported: false,
+            registryUrl: npmUrl,
+          };
+        }
+        let latestVersion = "";
+        let packument: any;
+        try {
+          packument = await this.fetchPackument(spec.name);
+          latestVersion = String(packument?.["dist-tags"]?.latest ?? "");
+        } catch {
+          // Network/registry failures leave latestVersion empty; the entry is
+          // still reported so the panel can render a "could not check" state.
+        }
+        let installedVersion = "";
+        if (spec.pinned) {
+          installedVersion = leadingSemver(spec.spec);
+          if (!installedVersion && packument) {
+            // Dist-tag specs (e.g. `name@next`) resolve through dist-tags.
+            const tagVersion = packument?.["dist-tags"]?.[spec.spec];
+            if (typeof tagVersion === "string") {
+              installedVersion = tagVersion;
+            }
+          }
+        }
+        const updateAvailable = Boolean(
+          latestVersion && installedVersion && compareSemver(latestVersion, installedVersion) > 0,
+        );
+        return {
+          source,
+          name: spec.name,
+          installedSpec: installedVersion || spec.spec,
+          latestVersion,
+          updateAvailable,
+          pinned: spec.pinned,
+          supported: true,
+          registryUrl: npmUrl,
+        };
+      }),
+    );
+  }
+
+  /**
+   * Rewrites one installed entry to `name@<latest>`, preserving object-form
+   * payloads (extensions/skills/prompts/themes) and the entry's position.
+   * Explicitly updating an unpinned source pins it to the resolved latest.
+   */
+  async updatePackage(agentId: string, source: string): Promise<Array<PiPackageEntry>> {
+    const current = this.listPackages(agentId);
+    const entry = current.find((item) => packageSource(item) === source);
+    if (!entry) {
+      throw new Error(`Pi package is not installed: ${source}`);
+    }
+    const spec = parseNpmSpec(source);
+    if (!spec) {
+      throw new Error(`Only npm registry packages can be updated: ${source}`);
+    }
+    const packument = await this.fetchPackument(spec.name);
+    const latestVersion = String(packument?.["dist-tags"]?.latest ?? "");
+    if (!latestVersion) {
+      throw new Error(`npm registry has no latest dist-tag for ${spec.name}`);
+    }
+    const nextSource = `${spec.name}@${latestVersion}`;
+    const replaced: PiPackageEntry = typeof entry === "string" ? nextSource : { ...entry, source: nextSource };
+    const settings = this.readSettings(agentId);
+    const packages = current.map((item) => (packageSource(item) === source ? replaced : item));
+    this.writeSettings(agentId, { ...settings, packages });
+    return packages;
+  }
+
+  /**
+   * Best-effort changelog lookup: GitHub release notes when the package has a
+   * GitHub repository, then the repo's CHANGELOG.md at HEAD, then the versioned
+   * file on unpkg. Throws with a pointer to npm when nothing resolves.
+   */
+  async fetchPackageChangelog(
+    name: string,
+  ): Promise<{ name: string; changelog: string; url: string; truncated: boolean }> {
+    const packageName = name.trim();
+    if (!packageName) {
+      throw new Error("A package name is required.");
+    }
+    const packument = await this.fetchPackument(packageName);
+    const latestVersion = String(packument?.["dist-tags"]?.latest ?? "");
+    const latestManifest = latestVersion ? packument?.versions?.[latestVersion] : undefined;
+    const repoUrl =
+      extractGitHubRepoUrl(latestManifest?.repository) ??
+      extractGitHubRepoUrl(packument?.repository) ??
+      extractGitHubRepoUrl(latestManifest?.bugs?.url) ??
+      extractGitHubRepoUrl(latestManifest?.homepage);
+    const npmUrl = `https://www.npmjs.com/package/${encodeURIComponent(packageName)}`;
+    const attempts: Array<{ url: string; load: () => Promise<string> }> = [];
+    if (repoUrl) {
+      attempts.push(
+        {
+          url: `${repoUrl}/releases`,
+          load: () => this.fetchGitHubReleasesChangelog(repoUrl),
+        },
+        {
+          url: `${repoUrl}/blob/HEAD/CHANGELOG.md`,
+          load: () =>
+            this.fetchText(
+              `${repoUrl.replace("https://github.com/", "https://raw.githubusercontent.com/")}/HEAD/CHANGELOG.md`,
+            ),
+        },
+      );
+    }
+    attempts.push({
+      url: npmUrl,
+      load: () => this.fetchText(`https://unpkg.com/${packageName}@${latestVersion || "latest"}/CHANGELOG.md`),
+    });
+    for (const attempt of attempts) {
+      try {
+        const text = await attempt.load();
+        if (!text.trim()) {
+          continue;
+        }
+        const { changelog, truncated } = truncateChangelog(text);
+        return { name: packageName, changelog, url: attempt.url, truncated };
+      } catch {
+        // Try the next source; npm remains the final fallback link in the error.
+      }
+    }
+    throw new Error(`No changelog found for ${packageName}. See ${npmUrl}.`);
+  }
+
+  private async fetchPackument(name: string): Promise<any> {
+    const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`, {
+      headers: { Accept: "application/vnd.npm.install-v1+json, application/json" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) {
+      throw new Error(`npm registry lookup failed for ${name} (${response.status})`);
+    }
+    return response.json();
+  }
+
+  private async fetchText(url: string): Promise<string> {
+    const response = await fetch(url, {
+      headers: { Accept: "text/plain, application/json" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) {
+      throw new Error(`Request failed for ${url} (${response.status})`);
+    }
+    return response.text();
+  }
+
+  private async fetchGitHubReleasesChangelog(repoUrl: string): Promise<string> {
+    const apiRepoUrl = repoUrl.replace("https://github.com/", "https://api.github.com/repos/");
+    const response = await fetch(`${apiRepoUrl}/releases?per_page=10`, {
+      headers: { Accept: "application/vnd.github+json" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) {
+      throw new Error(`GitHub releases request failed (${response.status})`);
+    }
+    const releases = (await response.json()) as Array<Record<string, any>>;
+    const sections = (Array.isArray(releases) ? releases : [])
+      .filter((release) => typeof release?.tag_name === "string")
+      .map((release) => {
+        const date = typeof release.published_at === "string" ? release.published_at.slice(0, 10) : "";
+        const heading = date ? `${release.tag_name} — ${date}` : String(release.tag_name);
+        const body = typeof release.body === "string" ? release.body.trim() : "";
+        return `## ${heading}\n\n${body || "No release notes."}`;
+      });
+    if (!sections.length) {
+      throw new Error("No published GitHub releases.");
+    }
+    return sections.join("\n\n");
   }
 
   private ensureProfileDirectories(agentId: string): void {

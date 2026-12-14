@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "bun:test";
-import { PiAgentProfileManager } from "../src/host/piAgentProfileManager";
+import { compareSemver, parseNpmSpec, PiAgentProfileManager } from "../src/host/piAgentProfileManager";
 
 const directories: string[] = [];
 
@@ -107,5 +107,159 @@ describe("PiAgentProfileManager", () => {
         instructions: "unsafe",
       }),
     ).toThrow("Skill names must be");
+  });
+});
+
+describe("Pi package updates and changelogs", () => {
+  const originalFetch = globalThis.fetch;
+  const directories: string[] = [];
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    for (const directory of directories.splice(0)) fs.rmSync(directory, { recursive: true, force: true });
+  });
+
+  function createManager() {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "argos-pi-profile-updates-"));
+    directories.push(directory);
+    return new PiAgentProfileManager(directory, "1.2.3");
+  }
+
+  function mockHttp(handler: (url: string) => { status?: number; body?: unknown } | undefined) {
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      const result = handler(String(input));
+      if (!result) {
+        return new Response("not found", { status: 404 });
+      }
+      const body =
+        result.body === undefined ? "" : typeof result.body === "string" ? result.body : JSON.stringify(result.body);
+      return new Response(body, { status: result.status ?? 200, headers: { "Content-Type": "application/json" } });
+    }) as typeof fetch;
+  }
+
+  const packument = {
+    "dist-tags": { latest: "2.0.0", next: "3.0.0-beta.1" },
+    versions: {
+      "2.0.0": { repository: { type: "git", url: "git+https://github.com/acme/pi-demo.git" } },
+    },
+  };
+
+  it("parses npm specs and rejects non-registry sources", () => {
+    expect(parseNpmSpec("pi-demo")).toEqual({ name: "pi-demo", spec: "", pinned: false });
+    expect(parseNpmSpec("pi-demo@1.2.3")).toEqual({ name: "pi-demo", spec: "1.2.3", pinned: true });
+    expect(parseNpmSpec("@acme/pi-demo@^2.0.0")).toEqual({ name: "@acme/pi-demo", spec: "^2.0.0", pinned: true });
+    expect(parseNpmSpec("@acme/pi-demo@next")).toEqual({ name: "@acme/pi-demo", spec: "next", pinned: true });
+    expect(parseNpmSpec("@acme/pi-demo")).toEqual({ name: "@acme/pi-demo", spec: "", pinned: false });
+    expect(parseNpmSpec("github:acme/pi-demo")).toBeNull();
+    expect(parseNpmSpec("git+https://github.com/acme/pi-demo.git")).toBeNull();
+    expect(parseNpmSpec("https://example.com/pkg.tgz")).toBeNull();
+    expect(parseNpmSpec("not a package")).toBeNull();
+  });
+
+  it("compares semver versions with prerelease ordering", () => {
+    expect(compareSemver("2.0.0", "1.9.9")).toBeGreaterThan(0);
+    expect(compareSemver("1.0.0", "1.0.0")).toBe(0);
+    expect(compareSemver("3.0.0-beta.1", "2.0.0")).toBeGreaterThan(0);
+    expect(compareSemver("1.0.0-rc.1", "1.0.0")).toBeLessThan(0);
+    expect(compareSemver("1.0.0", "not-a-version")).toBeGreaterThan(0);
+  });
+
+  it("checks installed packages against the npm registry", async () => {
+    mockHttp((url) => (url.startsWith("https://registry.npmjs.org/") ? { body: packument } : undefined));
+    const manager = createManager();
+    manager.installPackage("agent", "@acme/pi-demo@1.0.0");
+    manager.installPackage("agent", "@acme/pi-tag@next");
+    manager.installPackage("agent", "acme-unpinned");
+    manager.installPackage("agent", "git+https://github.com/acme/other.git");
+
+    const updates = await manager.checkPackageUpdates("agent");
+    const bySource = new Map(updates.map((item) => [item.source, item]));
+
+    const pinned = bySource.get("@acme/pi-demo@1.0.0");
+    expect(pinned).toMatchObject({
+      name: "@acme/pi-demo",
+      installedSpec: "1.0.0",
+      latestVersion: "2.0.0",
+      updateAvailable: true,
+      pinned: true,
+      supported: true,
+    });
+    expect(bySource.get("@acme/pi-tag@next")).toMatchObject({
+      installedSpec: "3.0.0-beta.1",
+      latestVersion: "2.0.0",
+      updateAvailable: false,
+      pinned: true,
+    });
+    expect(bySource.get("acme-unpinned")).toMatchObject({
+      latestVersion: "2.0.0",
+      updateAvailable: false,
+      pinned: false,
+      supported: true,
+    });
+    expect(bySource.get("git+https://github.com/acme/other.git")).toMatchObject({
+      supported: false,
+      updateAvailable: false,
+    });
+  });
+
+  it("updates a package to the latest version and preserves its payload", async () => {
+    mockHttp((url) => (url.startsWith("https://registry.npmjs.org/") ? { body: packument } : undefined));
+    const manager = createManager();
+    manager.installPackage("agent", { source: "@acme/pi-demo@1.0.0", skills: ["demo-skill"] });
+    manager.installPackage("agent", "pi-other@0.1.0");
+
+    const packages = await manager.updatePackage("agent", "@acme/pi-demo@1.0.0");
+
+    expect(packages).toEqual([
+      "@ff-labs/pi-fff",
+      { source: "@acme/pi-demo@2.0.0", skills: ["demo-skill"] },
+      "pi-other@0.1.0",
+    ]);
+    expect(manager.listPackages("agent")).toEqual(packages);
+    expect(manager.readSettings("agent").packages).toEqual(packages);
+    await expect(manager.updatePackage("agent", "not-installed")).rejects.toThrow("not installed");
+  });
+
+  it("assembles changelog markdown from GitHub releases with fallbacks", async () => {
+    mockHttp((url) => {
+      if (url.startsWith("https://registry.npmjs.org/")) return { body: packument };
+      if (url === "https://api.github.com/repos/acme/pi-demo/releases?per_page=10") {
+        return {
+          body: [
+            { tag_name: "v2.0.0", published_at: "2026-02-01T00:00:00Z", body: "Added updates." },
+            { tag_name: "v1.0.0", published_at: "2026-01-01T00:00:00Z", body: "Initial release." },
+          ],
+        };
+      }
+      return undefined;
+    });
+    const manager = createManager();
+    const result = await manager.fetchPackageChangelog("acme/pi-demo");
+    expect(result.name).toBe("acme/pi-demo");
+    expect(result.url).toBe("https://github.com/acme/pi-demo/releases");
+    expect(result.truncated).toBe(false);
+    expect(result.changelog).toContain("## v2.0.0 — 2026-02-01");
+    expect(result.changelog).toContain("Added updates.");
+    expect(result.changelog).toContain("## v1.0.0 — 2026-01-01");
+  });
+
+  it("falls back to the raw CHANGELOG.md when there are no releases", async () => {
+    mockHttp((url) => {
+      if (url.startsWith("https://registry.npmjs.org/")) return { body: packument };
+      if (url === "https://raw.githubusercontent.com/acme/pi-demo/HEAD/CHANGELOG.md") {
+        return { body: "# Changelog\n\n## 2.0.0\n\n- Everything." };
+      }
+      return undefined;
+    });
+    const manager = createManager();
+    const result = await manager.fetchPackageChangelog("acme/pi-demo");
+    expect(result.url).toBe("https://github.com/acme/pi-demo/blob/HEAD/CHANGELOG.md");
+    expect(result.changelog).toContain("- Everything.");
+  });
+
+  it("throws a descriptive error when no changelog source resolves", async () => {
+    mockHttp((url) => (url.startsWith("https://registry.npmjs.org/") ? { body: packument } : undefined));
+    const manager = createManager();
+    await expect(manager.fetchPackageChangelog("acme/pi-demo")).rejects.toThrow("No changelog found for acme/pi-demo");
   });
 });
