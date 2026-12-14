@@ -333,7 +333,7 @@ For arrays of objects, `contains` matches an entry that has the given fields, so
 
 ### Clean up after a closed PR
 
-A fix run leaves its worktree behind when its pull request is closed or merged. Add a trigger to remove it: `owner` trust, the repository as **Project folder**, and **Worktree from branch** left empty. It must run in the clone; its own worktree would create another one to clean up. Add a webhook for this trigger with the **Pull requests** event.
+A fix run leaves its worktree behind when its pull request is closed or merged. Add a trigger to remove it: `owner` trust, the repository as **Project folder**, and no **Worktree from branch** set. The trigger must have no **Worktree from branch** set, otherwise the cleanup run would create a worktree of its own. It must run in the clone. Add a webhook for this trigger with the **Pull requests** event.
 
 The filter skips pull requests from forks: they have no local worktree and could reuse a branch name from this repository.
 
