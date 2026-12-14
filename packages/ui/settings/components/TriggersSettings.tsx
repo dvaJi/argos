@@ -9,6 +9,8 @@ import { useToast } from "#/components/use-toast";
 import AgentCombobox from "#/components/AgentCombobox";
 import FieldHelpPopover from "#/components/FieldHelpPopover";
 import SessionPickerDialog from "#/components/SessionPickerDialog";
+import RunLimitSelect, { DEFAULT_RUN_LIMIT } from "#/components/triggers/RunLimitSelect";
+import { TRIGGER_TYPE_ICONS } from "#/components/triggers/triggerTypeIcons";
 import { createConfigClient } from "#api/ConfigClient";
 import { createDeviceClient } from "#api/DeviceClient";
 import { createSettingsClient } from "#api/SettingsClient";
@@ -23,14 +25,6 @@ const configClient = createConfigClient();
 const deviceClient = createDeviceClient();
 const settingsClient = createSettingsClient();
 
-const TYPE_ICONS: Record<TriggerType, string> = {
-  webhook: "lucide:webhook",
-  folder: "lucide:folder-search",
-  http: "lucide:globe",
-  command: "lucide:terminal",
-  stream: "lucide:radio",
-};
-
 function emptyDraft(type: TriggerType): TriggerUpsertInput {
   const base: TriggerUpsertInput = {
     name: TRIGGER_TYPE_INFO[type].label,
@@ -39,6 +33,7 @@ function emptyDraft(type: TriggerType): TriggerUpsertInput {
     prompt: "",
     agentId: "argos",
     sessionId: null,
+    maxConcurrent: DEFAULT_RUN_LIMIT,
     trust: type === "command" ? "owner" : "outside",
     enabled: true,
     when: {},
@@ -198,6 +193,32 @@ export default function TriggersSettings() {
     await load();
   };
 
+  const setLimit = async (trigger: TriggerRecord, maxConcurrent: number | null) => {
+    const { id, name, type, config, prompt, agentId, sessionId, trust, enabled } = trigger;
+    try {
+      // Fields left out (folder, worktree, filter) keep their stored value.
+      await triggersClient.upsert({
+        id,
+        name,
+        type,
+        config,
+        prompt,
+        agentId,
+        sessionId,
+        trust,
+        enabled,
+        maxConcurrent,
+      });
+      await load();
+    } catch (error) {
+      toast({
+        title: "Could not change the limit",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
+      });
+    }
+  };
+
   const changeType = (type: TriggerType) => {
     setDraft(emptyDraft(type));
     setSelectedSession(null);
@@ -223,7 +244,7 @@ export default function TriggersSettings() {
             size="sm"
             onClick={() => setFilter(type)}
           >
-            <Icon icon={TYPE_ICONS[type]} className="mr-1 size-3.5" />
+            <Icon icon={TRIGGER_TYPE_ICONS[type]} className="mr-1 size-3.5" />
             {TRIGGER_TYPE_INFO[type].label}
           </Button>
         ))}
@@ -252,7 +273,7 @@ export default function TriggersSettings() {
               {visible.map((trigger) => (
                 <div key={trigger.id} className="rounded-md border bg-background/60 p-3">
                   <div className="flex items-center gap-2">
-                    <Icon icon={TYPE_ICONS[trigger.type]} className="h-4 w-4 text-muted-foreground" />
+                    <Icon icon={TRIGGER_TYPE_ICONS[trigger.type]} className="h-4 w-4 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{trigger.name}</span>
                     <Switch checked={trigger.enabled} onCheckedChange={(value) => void toggle(trigger, value)} />
                     <Button
@@ -280,6 +301,18 @@ export default function TriggersSettings() {
                       </div>
                     )}
                     <div>Trust: {trigger.trust === "outside" ? "outside content (read-only)" : "owner"}</div>
+                    <div className="flex items-center gap-2">
+                      Runs:
+                      {trigger.sessionId ? (
+                        "one at a time, in the same session"
+                      ) : (
+                        <RunLimitSelect
+                          value={trigger.maxConcurrent}
+                          className="h-6! px-2 text-xs"
+                          onChange={(limit) => void setLimit(trigger, limit)}
+                        />
+                      )}
+                    </div>
                     {trigger.type === "webhook" && trigger.webhookUrl && (
                       <div className="flex flex-wrap items-center gap-2">
                         <code className="max-w-full truncate rounded bg-muted px-1 py-0.5">{trigger.webhookUrl}</code>
@@ -753,6 +786,24 @@ export default function TriggersSettings() {
               </p>
             </div>
           )}
+
+          <div className="space-y-1.5">
+            <Label htmlFor="trigger-run-limit" className="text-xs text-muted-foreground">
+              Runs at once
+            </Label>
+            <RunLimitSelect
+              id="trigger-run-limit"
+              className="h-8! w-full"
+              value={draft.sessionId ? 1 : (draft.maxConcurrent ?? null)}
+              disabled={Boolean(draft.sessionId)}
+              onChange={(maxConcurrent) => setDraft((prev) => ({ ...prev, maxConcurrent }))}
+            />
+            <p className="text-xs text-muted-foreground">
+              {draft.sessionId
+                ? "Events for an existing session always run one at a time."
+                : "More events than this wait in a queue and start on their own, oldest first."}
+            </p>
+          </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5">

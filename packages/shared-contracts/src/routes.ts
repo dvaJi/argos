@@ -207,6 +207,9 @@ import {
 import {
   triggersListRoute,
   triggersRemoveRoute,
+  triggersRunsCancelRoute,
+  triggersRunsClearQueueRoute,
+  triggersRunsListRoute,
   triggersToggleRoute,
   triggersUpsertRoute,
 } from "./routes/triggers.routes";
@@ -594,6 +597,9 @@ export const ARGOS_ROUTE_CATALOG = {
   [triggersUpsertRoute.name]: triggersUpsertRoute,
   [triggersRemoveRoute.name]: triggersRemoveRoute,
   [triggersToggleRoute.name]: triggersToggleRoute,
+  [triggersRunsListRoute.name]: triggersRunsListRoute,
+  [triggersRunsCancelRoute.name]: triggersRunsCancelRoute,
+  [triggersRunsClearQueueRoute.name]: triggersRunsClearQueueRoute,
   [pushGetSettingsRoute.name]: pushGetSettingsRoute,
   [pushSetSettingsRoute.name]: pushSetSettingsRoute,
   [pushSendTestRoute.name]: pushSendTestRoute,

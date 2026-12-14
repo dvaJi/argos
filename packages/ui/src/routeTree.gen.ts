@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as MainRouteImport } from './routes/_main'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as TriggersRouteImport } from './routes/triggers'
 import { Route as UsageRouteImport } from './routes/usage'
 import { Route as MainIndexRouteImport } from './routes/_main/index'
 import { Route as MainChatRouteImport } from './routes/_main/chat'
@@ -54,6 +55,11 @@ const ArchiveRoute = ArchiveRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TriggersRoute = TriggersRouteImport.update({
+  id: '/triggers',
+  path: '/triggers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UsageRoute = UsageRouteImport.update({
@@ -208,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
   '/archive': typeof ArchiveRoute
   '/settings': typeof SettingsRouteWithChildren
+  '/triggers': typeof TriggersRoute
   '/usage': typeof UsageRoute
   '/chat': typeof MainChatRoute
   '/welcome': typeof MainWelcomeRoute
@@ -239,6 +246,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/archive': typeof ArchiveRoute
+  '/triggers': typeof TriggersRoute
   '/usage': typeof UsageRoute
   '/chat': typeof MainChatRoute
   '/welcome': typeof MainWelcomeRoute
@@ -273,6 +281,7 @@ export interface FileRoutesById {
   '/_main': typeof MainRouteWithChildren
   '/archive': typeof ArchiveRoute
   '/settings': typeof SettingsRouteWithChildren
+  '/triggers': typeof TriggersRoute
   '/usage': typeof UsageRoute
   '/_main/chat': typeof MainChatRoute
   '/_main/welcome': typeof MainWelcomeRoute
@@ -309,6 +318,7 @@ export interface FileRouteTypes {
     | '/'
     | '/archive'
     | '/settings'
+    | '/triggers'
     | '/usage'
     | '/chat'
     | '/welcome'
@@ -340,6 +350,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/archive'
+    | '/triggers'
     | '/usage'
     | '/chat'
     | '/welcome'
@@ -373,6 +384,7 @@ export interface FileRouteTypes {
     | '/_main'
     | '/archive'
     | '/settings'
+    | '/triggers'
     | '/usage'
     | '/_main/chat'
     | '/_main/welcome'
@@ -408,6 +420,7 @@ export interface RootRouteChildren {
   MainRoute: typeof MainRouteWithChildren
   ArchiveRoute: typeof ArchiveRoute
   SettingsRoute: typeof SettingsRouteWithChildren
+  TriggersRoute: typeof TriggersRoute
   UsageRoute: typeof UsageRoute
 }
 
@@ -432,6 +445,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/triggers': {
+      id: '/triggers'
+      path: '/triggers'
+      fullPath: '/triggers'
+      preLoaderRoute: typeof TriggersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/usage': {
@@ -727,6 +747,7 @@ const rootRouteChildren: RootRouteChildren = {
   MainRoute: MainRouteWithChildren,
   ArchiveRoute: ArchiveRoute,
   SettingsRoute: SettingsRouteWithChildren,
+  TriggersRoute: TriggersRoute,
   UsageRoute: UsageRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,12 +1,14 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdirSync, statSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { Database as BunDatabase } from "bun:sqlite";
-import type { IEventPublisher, ProviderExecutionPort } from "@argos/backend-core";
-import type { CreateSessionInput, SendMessageInput } from "@argos/shared/types/agent-interface";
+import type { IEventPublisher } from "@argos/backend-core";
 import type {
   TriggerConfig,
   TriggerRecord,
+  TriggerRun,
+  TriggerRunCounts,
+  TriggerRunFilter,
   TriggerTrust,
   TriggerType,
   TriggerUpsertInput,
@@ -15,10 +17,9 @@ import type {
 import { triggersUpdatedEvent } from "@argos/shared-contracts/events/triggers.events";
 import { triggerDefinition, validateTriggerConfig } from "./triggers/registry";
 import type { TriggerEvent, TriggerSource, TriggerSourceContext, TriggerStateStore } from "./triggers/types";
-import { matchesWhen, renderTemplate } from "./triggers/util";
-import type { AgentModel } from "./agentModel";
-import { RESTRICTED_ACP_ERROR } from "./agentModel";
-import { sendOrQueue } from "./sessionBusy";
+import { describeEvent, matchesWhen, renderTemplate } from "./triggers/util";
+import { assertProjectDir, MAX_QUEUED_RUNS, TriggerRunQueue } from "./triggerRuns";
+import type { TriggerRunDeps } from "./triggerRuns";
 
 interface TriggerRow {
   id: string;
@@ -30,6 +31,7 @@ interface TriggerRow {
   session_id: string | null;
   project_dir: string | null;
   worktree_base: string | null;
+  max_concurrent: number | null;
   trust: TriggerTrust;
   enabled: number;
   secret: string | null;
@@ -42,23 +44,6 @@ interface TriggerRow {
   updated_at: number;
 }
 
-interface TriggerWorkspacePort {
-  registerWorkspace(path: string): Promise<void>;
-  createGitWorktree(input: {
-    workspacePath: string;
-    baseBranch: string;
-    fromRemote: boolean;
-  }): Promise<{ worktreePath: string }>;
-}
-
-interface TriggerSessionPort {
-  create(input: CreateSessionInput, webContentsId: number): Promise<{ id: string }>;
-  get(sessionId: string): Promise<{ providerId?: string | null } | null>;
-  setRestricted?(sessionId: string, enabled: boolean): Promise<void>;
-  queuePendingInput?(sessionId: string, input: SendMessageInput): Promise<unknown>;
-  resumePendingQueue?(sessionId: string): Promise<void>;
-}
-
 const DEDUPE_TTL_MS = 10 * 60_000;
 const DEDUPE_MAX = 200;
 
@@ -69,21 +54,21 @@ export class DaemonTriggerRuntime {
   private stopped = false;
   private reconciling = false;
   private reconcileQueued = false;
-  /** Worktrees are created one at a time: parallel git fetches in one repository fight over ref locks. */
-  private worktreeQueue: Promise<unknown> = Promise.resolve();
+  private readonly runs: TriggerRunQueue;
 
   constructor(
-    private readonly deps: {
+    private readonly deps: TriggerRunDeps & {
       db: BunDatabase;
       eventPublisher: Pick<IEventPublisher, "publish">;
-      sessionRepository: TriggerSessionPort;
-      providerExecutionPort: Pick<ProviderExecutionPort, "sendMessage" | "getActiveGeneration">;
-      resolveAgentModel(agentId: string): Promise<AgentModel>;
-      workspace: TriggerWorkspacePort;
       dataDir?: string;
     },
   ) {
     this.ensureSchema();
+    this.runs = new TriggerRunQueue(deps, {
+      limitFor: (id) => this.limitFor(id),
+      onDispatched: (id, error) => this.setStatus(id, { lastRunAt: Date.now(), lastError: error }),
+      onChanged: (id) => this.publish(id),
+    });
   }
 
   private ensureSchema(): void {
@@ -98,6 +83,7 @@ export class DaemonTriggerRuntime {
         session_id TEXT,
         project_dir TEXT,
         worktree_base TEXT,
+        max_concurrent INTEGER,
         trust TEXT NOT NULL DEFAULT 'outside',
         enabled INTEGER NOT NULL DEFAULT 1,
         secret TEXT,
@@ -120,6 +106,7 @@ export class DaemonTriggerRuntime {
       ["last_event_at", "INTEGER"],
       ["project_dir", "TEXT"],
       ["worktree_base", "TEXT"],
+      ["max_concurrent", "INTEGER"],
       ["state_json", "TEXT NOT NULL DEFAULT '{}'"],
     ] as Array<[string, string]>) {
       if (!columns.has(name)) {
@@ -128,9 +115,33 @@ export class DaemonTriggerRuntime {
     }
   }
 
-  start(): void {
+  /** `holdRuns` keeps events waiting until `resumeRuns`; by default runs start right away. */
+  start(options: { holdRuns?: boolean } = {}): void {
     this.stopped = false;
+    if (options.holdRuns) {
+      this.runs.hold();
+    } else {
+      this.runs.resume();
+    }
     void this.reconcile();
+  }
+
+  resumeRuns(): void {
+    if (!this.stopped) {
+      this.runs.resume();
+    }
+  }
+
+  listRuns(filter?: TriggerRunFilter): { runs: Array<TriggerRun>; counts: TriggerRunCounts } {
+    return this.runs.list(filter);
+  }
+
+  cancelRun(id: string): Promise<boolean> {
+    return this.runs.cancel(id);
+  }
+
+  clearQueue(triggerId?: string): number {
+    return this.runs.clearQueue(triggerId);
   }
 
   setOrigin(origin: string): void {
@@ -139,6 +150,7 @@ export class DaemonTriggerRuntime {
 
   stop(): void {
     this.stopped = true;
+    this.runs.stop();
     for (const [id, running] of this.running) {
       running.controller.abort();
       void running.source.stop().catch((error: unknown) => console.warn("[trigger] Failed to stop:", error));
@@ -192,6 +204,7 @@ export class DaemonTriggerRuntime {
       session_id: sessionId,
       project_dir: projectDir,
       worktree_base: worktreeBase,
+      max_concurrent: input.maxConcurrent === undefined ? (existing?.max_concurrent ?? null) : input.maxConcurrent,
       trust,
       enabled: input.enabled === false ? 0 : 1,
       secret,
@@ -208,14 +221,15 @@ export class DaemonTriggerRuntime {
     this.deps.db
       .prepare(
         `INSERT INTO argos_triggers
-         (id, name, type, config_json, prompt, agent_id, session_id, project_dir, worktree_base, trust, enabled, secret,
+         (id, name, type, config_json, prompt, agent_id, session_id, project_dir, worktree_base, max_concurrent, trust, enabled, secret,
           when_json, last_run_at, last_event_at, last_error, state_json, created_at, updated_at)
-         VALUES ($id, $name, $type, $config, $prompt, $agent, $session, $projectDir, $worktreeBase, $trust, $enabled, $secret,
+         VALUES ($id, $name, $type, $config, $prompt, $agent, $session, $projectDir, $worktreeBase, $maxConcurrent, $trust, $enabled, $secret,
                  $when, $lastRun, $lastEvent, $lastError, $state, $created, $updated)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name, type = excluded.type, config_json = excluded.config_json,
            prompt = excluded.prompt, agent_id = excluded.agent_id, session_id = excluded.session_id,
            project_dir = excluded.project_dir, worktree_base = excluded.worktree_base,
+           max_concurrent = excluded.max_concurrent,
            trust = excluded.trust, enabled = excluded.enabled, secret = excluded.secret,
            when_json = excluded.when_json, state_json = excluded.state_json,
            updated_at = excluded.updated_at`,
@@ -230,6 +244,7 @@ export class DaemonTriggerRuntime {
         session: row.session_id,
         projectDir: row.project_dir,
         worktreeBase: row.worktree_base,
+        maxConcurrent: row.max_concurrent,
         trust: row.trust,
         enabled: row.enabled,
         secret: row.secret,
@@ -242,6 +257,8 @@ export class DaemonTriggerRuntime {
         updated: row.updated_at,
       });
     this.publish(id);
+    // A higher limit makes room right away.
+    this.runs.pump(id);
     void this.reconcile();
     return this.toRecord(this.getRow(id)!);
   }
@@ -251,6 +268,7 @@ export class DaemonTriggerRuntime {
     this.stateCache.delete(id);
     const result = this.deps.db.prepare("DELETE FROM argos_triggers WHERE id = ?").run(id);
     if (result.changes > 0) {
+      this.runs.forget(id);
       this.publish(id);
     }
     return result.changes > 0;
@@ -268,6 +286,7 @@ export class DaemonTriggerRuntime {
       this.stopInstance(id);
     }
     this.publish(id);
+    this.runs.pump(id);
     void this.reconcile();
     return this.toRecord(this.getRow(id)!);
   }
@@ -353,9 +372,7 @@ export class DaemonTriggerRuntime {
       signal: controller.signal,
       emit: (event) => {
         // A stopped or replaced instance must not start runs with its old config.
-        if (!controller.signal.aborted) {
-          void this.run(row, event);
-        }
+        return controller.signal.aborted || this.accept(row, event);
       },
       setStatus: (patch) => {
         if (!controller.signal.aborted) {
@@ -400,7 +417,8 @@ export class DaemonTriggerRuntime {
     this.running.delete(id);
   }
 
-  private async run(row: TriggerRow, event: TriggerEvent): Promise<void> {
+  /** Accepts an event and queues its run. False when the queue is full, so a webhook can tell its caller. */
+  private accept(row: TriggerRow, event: TriggerEvent): boolean {
     const now = Date.now();
     const context = {
       payload: event.payload,
@@ -412,11 +430,19 @@ export class DaemonTriggerRuntime {
     };
     if (!matchesWhen(context, parseJson<TriggerWhen>(row.when_json, {}))) {
       this.setStatus(row.id, { lastEventAt: now });
-      return;
+      return true;
+    }
+    // Before the dedupe check, which would otherwise refuse the sender's retry.
+    if (this.runs.isFull(row.id)) {
+      this.setStatus(row.id, {
+        lastEventAt: now,
+        lastError: `The queue is full (${MAX_QUEUED_RUNS} events waiting). New events are dropped until it moves.`,
+      });
+      return false;
     }
     if (event.dedupeKey && this.isDuplicate(row.id, event.dedupeKey)) {
       this.setStatus(row.id, { lastEventAt: now });
-      return;
+      return true;
     }
     const rendered = renderTemplate(row.prompt, context);
     const text = rendered.templated
@@ -429,68 +455,29 @@ export class DaemonTriggerRuntime {
           "Payload:",
           JSON.stringify(event.payload, null, 2),
         ].join("\n");
-    try {
-      let sessionId = row.session_id;
-      if (sessionId) {
-        if (row.trust === "outside") {
-          // Checked before restricting: that flag is permanent and would lock the user out of the session.
-          const session = await this.deps.sessionRepository.get(sessionId);
-          if (session?.providerId === "acp") {
-            throw new Error(RESTRICTED_ACP_ERROR);
-          }
-          await this.deps.sessionRepository.setRestricted?.(sessionId, true);
-        }
-      } else {
-        const { providerId, modelId } = await this.deps.resolveAgentModel(row.agent_id);
-        if (row.trust === "outside" && providerId === "acp") {
-          throw new Error(RESTRICTED_ACP_ERROR);
-        }
-        const projectDir = await this.prepareProjectDir(row);
-        const input: CreateSessionInput = {
-          agentId: row.agent_id,
-          message: "",
-          providerId,
-          modelId,
-          ...(projectDir && { projectDir }),
-          restricted: row.trust === "outside",
-        };
-        const session = await this.deps.sessionRepository.create(input, -1);
-        sessionId = session.id;
-      }
-      // Queued inputs keep their provenance so an outside event stays untrusted.
-      await sendOrQueue(this.deps, sessionId, {
-        text,
-        provenance: {
-          trust: row.trust === "outside" ? "untrusted" : "owner",
-          runKind: "event",
-        },
-      });
-      this.setStatus(row.id, { lastRunAt: Date.now(), lastEventAt: now, lastError: null });
-    } catch (error) {
-      this.setStatus(row.id, {
-        lastRunAt: Date.now(),
-        lastError: error instanceof Error ? error.message : String(error),
-      });
-    }
+    this.setStatus(row.id, { lastEventAt: now });
+    this.runs.enqueue({
+      trigger: row,
+      label: describeEvent(event),
+      text,
+      target: {
+        agentId: row.agent_id,
+        sessionId: row.session_id,
+        projectDir: row.project_dir,
+        worktreeBase: row.worktree_base,
+        trust: row.trust,
+      },
+    });
+    return true;
   }
 
-  /** The folder a new session opens: the trigger's project, or a fresh worktree of it. */
-  private async prepareProjectDir(row: TriggerRow): Promise<string | null> {
-    const { project_dir: projectDir, worktree_base: baseBranch } = row;
-    if (!projectDir) {
+  private limitFor(id: string): number | null {
+    const row = this.getRow(id);
+    if (!row?.enabled) {
       return null;
     }
-    assertProjectDir(projectDir);
-    if (!baseBranch) {
-      return projectDir;
-    }
-    const { workspace } = this.deps;
-    const created = this.worktreeQueue.then(async () => {
-      await workspace.registerWorkspace(projectDir);
-      return await workspace.createGitWorktree({ workspacePath: projectDir, baseBranch, fromRemote: true });
-    });
-    this.worktreeQueue = created.catch(() => undefined);
-    return (await created).worktreePath;
+    // Runs in one chat share its turn, so they can only go one after another.
+    return row.session_id ? 1 : (row.max_concurrent ?? Number.POSITIVE_INFINITY);
   }
 
   private isDuplicate(id: string, key: string): boolean {
@@ -567,6 +554,7 @@ export class DaemonTriggerRuntime {
       sessionId: row.session_id,
       projectDir: row.project_dir,
       worktreeBase: row.worktree_base,
+      maxConcurrent: row.max_concurrent,
       trust: row.trust,
       enabled: row.enabled === 1,
       webhookPath,
@@ -593,12 +581,6 @@ export class DaemonTriggerRuntime {
 /** Undefined keeps the stored value; null or blank clears it. */
 function textOrNull(input: string | null | undefined, stored: string | null | undefined): string | null {
   return input === undefined ? (stored ?? null) : input?.trim() || null;
-}
-
-function assertProjectDir(projectDir: string): void {
-  if (!path.isAbsolute(projectDir) || !statSync(projectDir, { throwIfNoEntry: false })?.isDirectory()) {
-    throw new Error(`The project folder must be an existing absolute path on the daemon machine: ${projectDir}`);
-  }
 }
 
 function parseJson<T>(value: string | null | undefined, fallback: T): T {

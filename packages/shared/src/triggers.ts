@@ -86,6 +86,8 @@ export interface TriggerRecord {
   projectDir: string | null;
   /** Start each new session in its own git worktree of projectDir, branched from this branch on origin. */
   worktreeBase: string | null;
+  /** Most runs active at once; further events wait in a queue. Null: no limit. */
+  maxConcurrent: number | null;
   trust: TriggerTrust;
   enabled: boolean;
   webhookPath: string | null;
@@ -110,7 +112,51 @@ export interface TriggerUpsertInput {
   sessionId?: string | null;
   projectDir?: string | null;
   worktreeBase?: string | null;
+  /** Omit to keep the stored limit; null removes it. */
+  maxConcurrent?: number | null;
   trust?: TriggerTrust;
   enabled?: boolean;
   when?: TriggerWhen;
+}
+
+export const TRIGGER_RUN_STATUSES = [
+  "queued",
+  "starting",
+  "running",
+  /** The agent asked something and waits for an answer. */
+  "waiting",
+  "done",
+  "failed",
+  "cancelled",
+] as const;
+export type TriggerRunStatus = (typeof TRIGGER_RUN_STATUSES)[number];
+
+export interface TriggerRun {
+  id: string;
+  triggerId: string;
+  triggerName: string;
+  triggerType: TriggerType;
+  status: TriggerRunStatus;
+  /** What happened, in one line. Comes from the event, so it can be outside text. */
+  label: string;
+  /** The chat the run works in; null until it starts. */
+  sessionId: string | null;
+  error: string | null;
+  queuedAt: number;
+  startedAt: number | null;
+  finishedAt: number | null;
+}
+
+export interface TriggerRunCounts {
+  running: number;
+  waiting: number;
+  queued: number;
+  /** In the last 24 hours. */
+  failed: number;
+}
+
+export interface TriggerRunFilter {
+  triggerId?: string;
+  /** Only failed runs among the finished ones. */
+  failedOnly?: boolean;
 }

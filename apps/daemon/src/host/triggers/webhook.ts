@@ -139,11 +139,14 @@ export const webhookTrigger: TriggerTypeDefinition = {
           }
         }
 
-        context.emit({
+        const accepted = context.emit({
           type: "received",
           payload: { body, headers },
           dedupeKey: headers["x-github-delivery"],
         });
+        if (!accepted) {
+          return Response.json({ error: "queue_full" }, { status: 503 });
+        }
         return Response.json({ accepted: true }, { status: 202 });
       },
     };

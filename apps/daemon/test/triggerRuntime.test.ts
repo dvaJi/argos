@@ -28,9 +28,11 @@ function createHarness(options: { providerId?: string; boundProviderId?: string 
     providerExecutionPort: {
       sendMessage,
       getActiveGeneration: () => null,
+      cancelGeneration: vi.fn(async () => undefined),
     },
     resolveAgentModel: async () => ({ providerId: options.providerId ?? "openai", modelId: "model-1" }),
     workspace: { registerWorkspace: vi.fn(async () => undefined), createGitWorktree },
+    waitForTurn: async () => "done",
     dataDir,
   });
   return { runtime, create, sendMessage, publish, setRestricted, createGitWorktree };

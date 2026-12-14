@@ -5,7 +5,7 @@ import type { OrchestrationSendMode, OrchestrationWorktreeInput } from "./argosO
 import type { CommandReceiptStore } from "./commandReceipts";
 import type { SendOrQueueResult } from "./sessionBusy";
 import { sendOrQueue } from "./sessionBusy";
-import { summarizeAssistantBlocks, waitForSession } from "./orchestrationWait";
+import { createSessionWaitDeps, waitForSession } from "./orchestrationWait";
 
 /**
  * The session half of the orchestrator tools (docs/issues/orchestrator-tools):
@@ -158,36 +158,7 @@ export function createOrchestrationSessionActions(deps: OrchestrationSessionDeps
     },
 
     wait(sessionId: string, options: { timeoutMs?: number; signal?: AbortSignal }) {
-      return waitForSession(
-        {
-          subscribe: deps.subscribe,
-          isBusy: deps.isBusy,
-          getGenerationStatus: (id) =>
-            (
-              deps.db.prepare("SELECT generation_status AS status FROM daemon_sessions WHERE id = ?").get(id) as
-                | { status: string }
-                | undefined
-            )?.status ?? null,
-          pendingInputCount: (id) =>
-            (
-              deps.db
-                .prepare(
-                  "SELECT COUNT(*) AS count FROM daemon_pending_inputs WHERE session_id = ? AND state != 'claimed'",
-                )
-                .get(id) as { count: number } | undefined
-            )?.count ?? 0,
-          lastAssistant: (id) => {
-            const row = deps.db
-              .prepare(
-                "SELECT content FROM daemon_messages WHERE session_id = ? AND role = 'assistant' ORDER BY created_at DESC, rowid DESC LIMIT 1",
-              )
-              .get(id) as { content: string } | undefined;
-            return row ? summarizeAssistantBlocks(row.content) : null;
-          },
-        },
-        sessionId,
-        options,
-      );
+      return waitForSession(createSessionWaitDeps(deps), sessionId, options);
     },
   };
 }
