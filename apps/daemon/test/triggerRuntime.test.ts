@@ -69,7 +69,14 @@ describe("DaemonTriggerRuntime", () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
 
     expect(harness.create).toHaveBeenCalledWith(
-      { agentId: "argos", message: "", providerId: "openai", modelId: "model-1", restricted: true, permissionMode: "default" },
+      {
+        agentId: "argos",
+        message: "",
+        providerId: "openai",
+        modelId: "model-1",
+        restricted: true,
+        permissionMode: "default",
+      },
       -1,
     );
     expect(harness.sendMessage).toHaveBeenCalledWith(
