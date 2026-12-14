@@ -4,35 +4,36 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Database } from "bun:sqlite";
+import type { TriggerUpsertInput } from "@argos/shared/triggers";
 import { DaemonTriggerRuntime } from "../src/host/daemonTriggerRuntime";
 
-function createHarness() {
+function createHarness(options: { providerId?: string; boundProviderId?: string } = {}) {
   const db = new Database(":memory:");
   const create = vi.fn(async () => ({ id: "session-1" }));
   const sendMessage = vi.fn(async () => ({ requestId: "r", messageId: "m" }));
   const publish = vi.fn();
+  const setRestricted = vi.fn(async () => undefined);
+  const createGitWorktree = vi.fn(async () => ({ worktreePath: "/worktrees/argos-1" }));
   // Keep the runtime's per-trigger data directories out of the repo.
   const dataDir = path.join(tmpdir(), `argos-trigger-test-${crypto.randomUUID()}`);
   const runtime = new DaemonTriggerRuntime({
     db,
-    eventPublisher: { publish, subscribe: () => () => undefined } as never,
+    eventPublisher: { publish },
     sessionRepository: {
       create,
-      get: vi.fn(async () => ({ id: "session-1" })),
-      list: vi.fn(async () => []),
-      activate: vi.fn(),
-      deactivate: vi.fn(),
-      getActive: vi.fn(async () => null),
-      setRestricted: vi.fn(async () => undefined),
+      get: vi.fn(async () => ({ id: "session-1", providerId: options.boundProviderId ?? "openai" })),
+      setRestricted,
       queuePendingInput: vi.fn(async () => ({})),
-    } as never,
+    },
     providerExecutionPort: {
       sendMessage,
       getActiveGeneration: () => null,
-    } as never,
+    },
+    resolveAgentModel: async () => ({ providerId: options.providerId ?? "openai", modelId: "model-1" }),
+    workspace: { registerWorkspace: vi.fn(async () => undefined), createGitWorktree },
     dataDir,
   });
-  return { runtime, create, sendMessage, publish };
+  return { runtime, create, sendMessage, publish, setRestricted, createGitWorktree };
 }
 
 describe("DaemonTriggerRuntime", () => {
@@ -65,7 +66,10 @@ describe("DaemonTriggerRuntime", () => {
     expect(response.status).toBe(202);
     await new Promise((resolve) => setTimeout(resolve, 10));
 
-    expect(harness.create).toHaveBeenCalledWith({ agentId: "argos", message: "", restricted: true }, -1);
+    expect(harness.create).toHaveBeenCalledWith(
+      { agentId: "argos", message: "", providerId: "openai", modelId: "model-1", restricted: true },
+      -1,
+    );
     expect(harness.sendMessage).toHaveBeenCalledWith(
       "session-1",
       expect.objectContaining({
@@ -143,6 +147,98 @@ describe("DaemonTriggerRuntime", () => {
       await rm(folder, { recursive: true, force: true });
     }
   }, 5_000);
+});
+
+describe("Trigger sessions", () => {
+  type Harness = ReturnType<typeof createHarness>;
+  const fire = async (harness: Harness, input: Partial<TriggerUpsertInput>) => {
+    const trigger = harness.runtime.upsert({
+      name: "Hook",
+      type: "webhook",
+      config: {},
+      prompt: "Go",
+      agentId: "argos",
+      trust: "owner",
+      ...input,
+    });
+    await harness.runtime.handleWebhook(
+      trigger.id,
+      new Request(`http://localhost${trigger.webhookPath}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${trigger.secret}` },
+        body: "{}",
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    harness.runtime.stop();
+    return harness.runtime.list()[0];
+  };
+
+  it("opens the trigger's project folder with the agent's model", async () => {
+    const harness = createHarness();
+    const trigger = await fire(harness, { projectDir: tmpdir() });
+    expect(trigger).toMatchObject({ projectDir: tmpdir(), worktreeBase: null, lastError: null });
+    expect(harness.create).toHaveBeenCalledWith(
+      expect.objectContaining({ providerId: "openai", modelId: "model-1", projectDir: tmpdir() }),
+      -1,
+    );
+    expect(harness.createGitWorktree).not.toHaveBeenCalled();
+  });
+
+  it("starts each event in a new worktree when a base branch is set", async () => {
+    const harness = createHarness();
+    await fire(harness, { projectDir: tmpdir(), worktreeBase: "master" });
+    expect(harness.createGitWorktree).toHaveBeenCalledWith({
+      workspacePath: tmpdir(),
+      baseBranch: "master",
+      fromRemote: true,
+    });
+    expect(harness.create).toHaveBeenCalledWith(expect.objectContaining({ projectDir: "/worktrees/argos-1" }), -1);
+  });
+
+  it("reports a worktree failure and still runs the next event", async () => {
+    const harness = createHarness();
+    harness.createGitWorktree.mockRejectedValueOnce(new Error("Branch not found: nope"));
+    const failed = await fire(harness, { projectDir: tmpdir(), worktreeBase: "nope" });
+    expect(failed.lastError).toBe("Branch not found: nope");
+    expect(harness.create).not.toHaveBeenCalled();
+    harness.runtime.start();
+    await fire(harness, { id: failed.id });
+    expect(harness.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a missing project folder and a worktree without one", () => {
+    const { runtime } = createHarness();
+    const base = { name: "Hook", type: "webhook", config: {}, prompt: "Go", agentId: "argos" } as const;
+    expect(() => runtime.upsert({ ...base, projectDir: path.join(tmpdir(), crypto.randomUUID()) })).toThrow(
+      "existing absolute path",
+    );
+    expect(() => runtime.upsert({ ...base, projectDir: "relative" })).toThrow("existing absolute path");
+    expect(() => runtime.upsert({ ...base, worktreeBase: "master" })).toThrow("needs a project folder");
+  });
+
+  it("refuses to run an outside event on an ACP agent", async () => {
+    const harness = createHarness({ providerId: "acp" });
+    const trigger = await fire(harness, { trust: "outside", agentId: "claude" });
+    expect(trigger.lastError).toContain("cannot enforce on ACP agents");
+    expect(harness.create).not.toHaveBeenCalled();
+    expect(harness.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("refuses an outside event bound to an ACP session without restricting that session", async () => {
+    const harness = createHarness({ boundProviderId: "acp" });
+    const trigger = await fire(harness, { trust: "outside", sessionId: "session-1" });
+    expect(trigger.lastError).toContain("cannot enforce on ACP agents");
+    expect(harness.setRestricted).not.toHaveBeenCalled();
+    expect(harness.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("runs an owner event on an ACP agent", async () => {
+    const harness = createHarness({ providerId: "acp" });
+    const trigger = await fire(harness, { agentId: "claude" });
+    expect(trigger.lastError).toBeNull();
+    expect(harness.sendMessage).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("Trigger sources", () => {

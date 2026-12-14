@@ -1,0 +1,4 @@
+interface:
+  display_name: "Argos Triage"
+  short_description: "Triage an issue without changing anything"
+  default_prompt: "Use $argos-triage to triage this GitHub issue and report a verdict."

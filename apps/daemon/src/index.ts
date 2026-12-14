@@ -68,6 +68,7 @@ import {
   resolveWebRoot,
   watchParentControl,
 } from "./lifecycle";
+import { resolveAgentModel } from "./host/agentModel";
 import { createOrchestrationSessionActions } from "./host/orchestrationSessionActions";
 import { TurnCoordinator } from "./host/turnCoordinator";
 import { CommandReceiptStore } from "./host/commandReceipts";
@@ -1163,6 +1164,8 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
     eventPublisher,
     sessionRepository,
     providerExecutionPort,
+    resolveAgentModel: (agentId) => resolveAgentModel(configPresenter, agentId),
+    workspace: workspacePresenter,
     dataDir: paths.getDataDir(),
   });
   triggerRuntime.start();

@@ -130,4 +130,58 @@ describe("DEFAULT_PROVIDERS", () => {
       checkStrategy: "fetch-models",
     });
   });
+
+  it("includes DeepInfra with models from the bundled provider DB", () => {
+    const provider = DEFAULT_PROVIDERS.find((candidate) => candidate.id === "deepinfra");
+    expect(provider).toBeDefined();
+    expect(DEFAULT_PROVIDERS).toContainEqual(
+      expect.objectContaining({
+        id: "deepinfra",
+        name: "DeepInfra",
+        apiType: "openai-completions",
+        baseUrl: "https://api.deepinfra.com/v1/openai",
+        enable: false,
+        websites: expect.objectContaining({
+          official: "https://deepinfra.com/",
+          docs: "https://docs.deepinfra.com/",
+          defaultBaseUrl: "https://api.deepinfra.com/v1/openai",
+        }),
+      }),
+    );
+    const definition = resolveAiSdkProviderDefinition(provider!);
+    expect(definition).toMatchObject({
+      runtimeKind: "openai-compatible",
+      modelSource: "provider-db",
+      providerDbSourceId: "deepinfra",
+      checkStrategy: "generate-text",
+      checkModelId: "deepseek-ai/DeepSeek-V4-Flash",
+    });
+  });
+
+  it("includes WaveSpeed AI fetching its LLM models live", () => {
+    const provider = DEFAULT_PROVIDERS.find((candidate) => candidate.id === "wavespeed");
+    expect(provider).toBeDefined();
+    expect(DEFAULT_PROVIDERS).toContainEqual(
+      expect.objectContaining({
+        id: "wavespeed",
+        name: "WaveSpeed AI",
+        apiType: "openai-completions",
+        baseUrl: "https://llm.wavespeed.ai/v1",
+        enable: false,
+        websites: expect.objectContaining({
+          official: "https://wavespeed.ai/",
+          apiKey: "https://wavespeed.ai/accesskey",
+          docs: "https://wavespeed.ai/docs/llm-service-overview",
+          defaultBaseUrl: "https://llm.wavespeed.ai/v1",
+        }),
+      }),
+    );
+    const definition = resolveAiSdkProviderDefinition(provider!);
+    expect(definition).toMatchObject({
+      runtimeKind: "openai-compatible",
+      modelSource: "openai",
+      checkStrategy: "generate-text",
+      checkModelId: "deepseek/deepseek-v4-flash",
+    });
+  });
 });

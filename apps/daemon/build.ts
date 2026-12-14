@@ -211,6 +211,20 @@ if (existsSync(modelDbSrc)) {
   console.warn(`[build] Provider catalog not found at ${modelDbSrc}; daemon will rely on remote fetch.`);
 }
 
+// Bundle the ACP registry seed + bundled icons (single source: the desktop
+// built-in). Curated agents like Command Code have icon URLs that the ACP CDN
+// does not host yet, so the bundled icons are the only source; without them
+// the daemon falls back to letter tiles. Missing resources fail the build —
+// a silently broken icon/seed regression is worse than a failed release.
+const acpRegistrySrc = join(daemonDir, "..", "desktop", "resources", "acp-registry");
+if (!existsSync(acpRegistrySrc)) {
+  throw new Error(`Missing ACP registry resources at ${acpRegistrySrc}. Run from the argos repo checkout.`);
+}
+const acpRegistryDest = join(distDir, "resources", "acp-registry");
+mkdirSync(dirname(acpRegistryDest), { recursive: true });
+cpSync(acpRegistrySrc, acpRegistryDest, { recursive: true });
+console.log(`Bundled ACP registry resources -> ${acpRegistryDest}`);
+
 const args = [
   "build",
   "--compile",

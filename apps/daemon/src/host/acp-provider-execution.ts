@@ -31,6 +31,7 @@ import { createDaemonAcpPorts } from "./acpPorts";
 import { createDaemonAcpSqlitePresenter } from "./daemonAcpSqlite";
 import type { ToolchainService } from "./toolchains/service";
 import { DaemonAcpAuthRuntime } from "./acpAuthRuntime";
+import { RESTRICTED_ACP_ERROR } from "./agentModel";
 import { resolvePtyTerminalCtor } from "../terminal/daemonTerminalRuntime";
 import { isAuthRequiredError } from "@argos/acp-runtime/protocol/acpCapabilities";
 import { methods as acpMethods, PROTOCOL_VERSION } from "@agentclientprotocol/sdk/unstable";
@@ -299,6 +300,11 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     const session = await this.sessionRepository.get(sessionId);
     if (!session) {
       throw new Error(`Session not found: ${sessionId}`);
+    }
+    // An ACP agent runs its own tools; permission requests are up to the agent,
+    // so Argos cannot hold it to read-only. Refuse instead of running unrestricted.
+    if (await this.sessionRepository.getRestricted(sessionId)) {
+      throw new Error(RESTRICTED_ACP_ERROR);
     }
     // Single-flight: reject before writing any rows. The coordinator's
     // reservation is synchronous, so it also covers the awaits in startTurn.

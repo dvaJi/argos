@@ -1,4 +1,5 @@
 import path from "node:path";
+import { existsSync } from "node:fs";
 import type {
   AcpAgentConfig,
   AcpAgentInstallState,
@@ -17,9 +18,35 @@ export interface DaemonAcpConfigDeps {
   configDir: string;
   /** Directory for ACP registry cache + installed binaries (the daemon data dir). */
   dataDir: string;
+  /**
+   * Host app bundle root containing `resources/` (ACP registry seed + icons).
+   * Resolved automatically when omitted; see {@link resolveDaemonAppRoot}.
+   */
+  appPath?: () => string;
   isPrivacyModeEnabled?: () => boolean;
   /** Returns whether the agent still has recorded ACP conversations (uninstall guard). */
   hasAcpAgentSessions?: (agentId: string) => boolean;
+}
+
+/**
+ * Locates the daemon's built-in resource root (the directory containing
+ * `resources/acp-registry`). Compiled binaries ship the resources next to the
+ * executable; dev runs fall back to the repo's desktop resources. Returns null
+ * when no candidate exists, letting the registry service fall back to its cwd
+ * root and the icon cache.
+ */
+export function resolveDaemonAppRoot(): string | null {
+  const candidates = [
+    path.dirname(process.execPath),
+    // apps/daemon/src/host -> apps/daemon/src -> apps/daemon -> apps -> repo root
+    path.join(import.meta.dirname, "..", "..", "..", "..", "apps", "desktop"),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(path.join(candidate, "resources", "acp-registry"))) {
+      return candidate;
+    }
+  }
+  return null;
 }
 
 /**
@@ -43,6 +70,7 @@ export class DaemonAcpConfig {
     this.acpConfHelper = new AcpConfHelper({ storeFactory: createJsonStoreFactory(deps.configDir) });
     this.acpRegistryService = new AcpRegistryService({
       userDataDir: () => deps.dataDir,
+      appPath: deps.appPath ?? (() => resolveDaemonAppRoot() ?? process.cwd()),
       sanitizeSvg: (svg) => this.sanitizer.sanitize(svg),
       isPrivacyModeEnabled: deps.isPrivacyModeEnabled,
     });

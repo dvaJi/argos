@@ -76,8 +76,9 @@ const WATCH_POLL_INTERVAL_MS = 100;
 const READ_TEXT_MAX_BYTES = 2 * 1024 * 1024;
 const BINARY_SNIFF_BYTES = 8192;
 const SEARCH_MAX_RESULTS = 200;
-/** Cap untracked files synthesized into the full-workspace diff (perf guard). */
-const UNTRACKED_FULL_DIFF_MAX_FILES = 100;
+/** Limits on untracked files synthesized into one diff: a few data files can add up to hundreds of MB. */
+const UNTRACKED_DIFF_MAX_FILES = 100;
+const UNTRACKED_DIFF_MAX_BYTES = 4 * 1024 * 1024;
 
 const MIME_BY_EXTENSION: Record<string, string> = {
   md: "text/markdown",
@@ -769,32 +770,23 @@ export class DaemonWorkspacePresenter {
     const fileArgs = relativePath ? ["--", relativePath] : [];
     try {
       const [staged, unstaged] = await Promise.all([
-        execGit(workspacePath, ["diff", "--cached", "--find-renames", ...fileArgs]),
-        execGit(workspacePath, ["diff", "--find-renames", ...fileArgs]),
+        this.runGitDiff(workspacePath, ["--cached", ...fileArgs]),
+        this.runGitDiff(workspacePath, fileArgs),
       ]);
-      let resolvedUnstaged = unstaged ?? "";
-      if (relativePath && !staged && !resolvedUnstaged) {
-        const untracked = await execGit(workspacePath, [
-          "ls-files",
-          "--others",
-          "--exclude-standard",
-          "--",
-          relativePath,
-        ]);
-        if (untracked && untracked.trim()) {
-          resolvedUnstaged = await this.runGitDiffNoIndex(workspacePath, relativePath);
-        }
-      } else if (!relativePath) {
-        // Full-workspace diff: `git diff` omits untracked files, so synthesize
-        // "added" diffs for them so new files show up alongside modified/deleted.
-        resolvedUnstaged = await this.appendUntrackedDiffs(workspacePath, resolvedUnstaged);
-      }
+      // `git diff` omits untracked files, so new files are synthesized as added:
+      // always for the full diff, and for a selection git has no changes for
+      // (a new file, or a new folder, which `git status` lists as one entry).
+      const untracked =
+        relativePath && (staged || unstaged)
+          ? { patch: "", omittedFiles: 0 }
+          : await this.readUntrackedDiffs(workspacePath, fileArgs);
       return {
         workspacePath: repoRoot,
         filePath: filePath ? path.resolve(filePath) : null,
         relativePath,
-        staged: staged ?? "",
-        unstaged: resolvedUnstaged,
+        staged,
+        unstaged: unstaged + untracked.patch,
+        omittedFiles: untracked.omittedFiles,
       };
     } catch (error) {
       console.warn(`[DaemonWorkspace] Failed git diff for ${workspacePath}`, error);
@@ -802,26 +794,52 @@ export class DaemonWorkspacePresenter {
     }
   }
 
-  private async appendUntrackedDiffs(workspacePath: string, unstagedPatch: string): Promise<string> {
+  /** Patch text as git prints it: trimming would drop a hunk's trailing blank context line. */
+  private async runGitDiff(workspacePath: string, args: Array<string>): Promise<string> {
+    const result = await execFileAsync("git", ["diff", "--find-renames", ...args], {
+      cwd: workspacePath,
+      windowsHide: true,
+      maxBuffer: 8 * 1024 * 1024,
+    });
+    return result.stdout;
+  }
+
+  /** Untracked files as "added" diffs, up to the file and size limits; `omittedFiles` counts the rest. */
+  private async readUntrackedDiffs(
+    workspacePath: string,
+    pathArgs: Array<string>,
+  ): Promise<{ patch: string; omittedFiles: number }> {
     try {
-      const listing = await execGit(workspacePath, ["ls-files", "--others", "--exclude-standard"]);
-      const untrackedFiles = (listing ?? "")
-        .split(/\r?\n/)
-        .map((value) => value.trim())
-        .filter(Boolean)
-        .slice(0, UNTRACKED_FULL_DIFF_MAX_FILES);
-      if (untrackedFiles.length === 0) {
-        return unstagedPatch;
-      }
-      const diffs = await Promise.all(untrackedFiles.map((file) => this.runGitDiffNoIndex(workspacePath, file)));
-      const combined = diffs.filter(Boolean).join("\n");
-      if (!combined) {
-        return unstagedPatch;
-      }
-      return unstagedPatch ? `${unstagedPatch}\n${combined}` : combined;
+      const listing = await execGit(workspacePath, ["ls-files", "--others", "--exclude-standard", "-z", ...pathArgs]);
+      const files = (listing ?? "").split("\0").filter(Boolean);
+      const candidates = files.slice(0, UNTRACKED_DIFF_MAX_FILES);
+      const sizes = await Promise.all(
+        candidates.map((file) =>
+          fsp.stat(path.resolve(workspacePath, file)).then(
+            (stats) => stats.size,
+            () => 0,
+          ),
+        ),
+      );
+      let remainingBytes = UNTRACKED_DIFF_MAX_BYTES;
+      const included = candidates.filter((_, index) => {
+        if (sizes[index] > remainingBytes) {
+          return false;
+        }
+        remainingBytes -= sizes[index];
+        return true;
+      });
+      const diffs = await Promise.all(included.map((file) => this.runGitDiffNoIndex(workspacePath, file)));
+      return {
+        patch: diffs
+          .filter(Boolean)
+          .map((diff) => `${diff}\n`)
+          .join(""),
+        omittedFiles: files.length - included.length,
+      };
     } catch (error) {
       console.warn(`[DaemonWorkspace] Failed to enumerate untracked files for ${workspacePath}`, error);
-      return unstagedPatch;
+      return { patch: "", omittedFiles: 0 };
     }
   }
 

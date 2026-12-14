@@ -22,6 +22,13 @@ import { ProjectScreen } from "./screens/Project";
 import { ProjectsScreen } from "./screens/Projects";
 import { SearchScreen } from "./screens/Search";
 import { WorkspaceScreen } from "./screens/Workspace";
+import { AcpAgentsScreen } from "./screens/settings/AcpAgents";
+import { ArgosAgentScreen, ArgosAgentsScreen } from "./screens/settings/ArgosAgents";
+import { AddMcpServerScreen, McpServerScreen, McpServersScreen } from "./screens/settings/McpServers";
+import { AddProviderScreen, ProviderScreen, ProvidersScreen } from "./screens/settings/Providers";
+import { ServerScreen } from "./screens/settings/Server";
+import { SettingsScreen } from "./screens/settings/Settings";
+import { SkillScreen, SkillsScreen } from "./screens/settings/Skills";
 import type { Routes } from "./screens/routes";
 import { colors } from "./ui/theme";
 
@@ -90,6 +97,19 @@ export function App() {
           <Stack.Screen name="Automations" component={AutomationsScreen} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
           <Stack.Screen name="Workspace" component={WorkspaceScreen} />
+          <Stack.Screen name="Settings" component={SettingsScreen} />
+          <Stack.Screen name="Providers" component={ProvidersScreen} />
+          <Stack.Screen name="Provider" component={ProviderScreen} />
+          <Stack.Screen name="AddProvider" component={AddProviderScreen} />
+          <Stack.Screen name="ArgosAgents" component={ArgosAgentsScreen} />
+          <Stack.Screen name="ArgosAgent" component={ArgosAgentScreen} />
+          <Stack.Screen name="AcpAgents" component={AcpAgentsScreen} />
+          <Stack.Screen name="McpServers" component={McpServersScreen} />
+          <Stack.Screen name="McpServer" component={McpServerScreen} />
+          <Stack.Screen name="AddMcpServer" component={AddMcpServerScreen} />
+          <Stack.Screen name="Skills" component={SkillsScreen} />
+          <Stack.Screen name="Skill" component={SkillScreen} />
+          <Stack.Screen name="Server" component={ServerScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </ServerProvider>

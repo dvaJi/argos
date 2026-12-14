@@ -495,7 +495,8 @@ const ARGOS_LOOK_TOOLS = new Set(["manual_search", "submit_plan"]);
 /**
  * Pine's modes: Plan refuses anything that is not a look; Manual asks for every
  * change; Auto asks only for critical actions and writes outside the project;
- * Bypass never asks. Restricted (outside-triggered) runs only read.
+ * Bypass never asks. Restricted (outside-triggered) runs only read; the worker
+ * also limits where they read (see restrictedReads.ts).
  */
 export function decideToolCall(policy: ToolCallPolicy, toolName: string, input: unknown): ToolCallDecision {
   if (policy.restricted) {

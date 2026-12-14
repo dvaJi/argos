@@ -11,6 +11,7 @@ import {
   setSessionModel,
 } from "../lib/models";
 import type { AcpOption, ModelChoice, ModelGroup } from "../lib/models";
+import { updateArgosAgent } from "../lib/settings/agents";
 import { useServer } from "../lib/server";
 import { Field } from "../ui/Field";
 import { Icon } from "../ui/Icon";
@@ -38,7 +39,7 @@ export function ModelScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<ScreenNavigation<"Model">>();
   const route = useRoute<{ key: string; name: "Model"; params: Routes["Model"] }>();
-  const { sessionId, draft, agentType, current } = route.params;
+  const { sessionId, draft, agentType, current, agentId } = route.params;
   const { client } = useServer();
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [query, setQuery] = useState("");
@@ -85,6 +86,13 @@ export function ModelScreen() {
       setSaving(true);
       setError(null);
       try {
+        if (agentId) {
+          await updateArgosAgent(client, agentId, {
+            config: { defaultModelPreset: { providerId: choice.providerId, modelId: choice.modelId } },
+          });
+          navigation.goBack();
+          return;
+        }
         if (sessionId && loaded.state === "acp" && loaded.option) {
           await setAcpOption(client, sessionId, loaded.option.id, choice.modelId);
         } else if (sessionId) {
@@ -97,7 +105,7 @@ export function ModelScreen() {
         setSaving(false);
       }
     },
-    [client, draft, sessionId, loaded, navigation],
+    [client, agentId, draft, sessionId, loaded, navigation],
   );
 
   const dataSource = useMemo(
@@ -195,14 +203,20 @@ export function ModelScreen() {
           : groups.length === 0
             ? query
               ? "No models match."
-              : "No models are enabled. Enable some in Settings → Providers in Argos on your computer."
+              : "No models are on. Switch some on in Settings → Providers."
             : null;
 
   return (
     <View layout={{ flex: 1 }} style={{ background: colors.background }}>
       <ScreenHeader
         title="Model"
-        subtitle={draft || !sessionId ? "For this new chat" : "Applies from your next message"}
+        subtitle={
+          agentId
+            ? "For this agent's new chats"
+            : draft || !sessionId
+              ? "For this new chat"
+              : "Applies from your next message"
+        }
         onBack={() => navigation.goBack()}
       />
       <View layout={{ paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.sm }}>

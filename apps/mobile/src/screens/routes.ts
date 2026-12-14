@@ -1,6 +1,8 @@
 import type { StackNavigationProp } from "nitro-ui-navigation";
 import type { Artifact } from "../lib/artifacts";
 import type { ModelChoice } from "../lib/models";
+import type { Skill } from "../lib/settings/skills";
+import type { Notice } from "../lib/settings/useSettings";
 import type { GitChange } from "../lib/workspace";
 import type { WorkspaceSectionId } from "../workspace/types";
 
@@ -29,6 +31,20 @@ export type Routes = {
   Terminal: { cwd: string; name?: string };
   Automations: undefined;
   Notifications: undefined;
+  Settings: undefined;
+  /** `notice`: sent by the screens that add something, shown on arrival. */
+  Providers: { notice?: Notice } | undefined;
+  Provider: { providerId: string; name: string };
+  AddProvider: undefined;
+  ArgosAgents: undefined;
+  ArgosAgent: { agentId: string; name: string };
+  AcpAgents: undefined;
+  McpServers: { notice?: Notice } | undefined;
+  McpServer: { name: string };
+  AddMcpServer: undefined;
+  Skills: undefined;
+  Skill: { skill: Skill };
+  Server: undefined;
   /**
    * Full-screen workspace: artifacts now, with Changes/Files/Browser/Terminal as
    * future sections. `sessionId` scopes artifacts; `root` scopes the folder tools.
@@ -48,6 +64,8 @@ export type Routes = {
     draft?: boolean;
     agentType: "argos" | "acp";
     current: { providerId: string; modelId: string } | null;
+    /** Picks this Argos agent's default model instead, and goes back to its settings. */
+    agentId?: string;
   };
 };
 
