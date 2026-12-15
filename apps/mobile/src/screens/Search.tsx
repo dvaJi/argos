@@ -10,8 +10,8 @@ import { Field } from "../ui/Field";
 import { Icon } from "../ui/Icon";
 import { Pressable } from "../ui/Pressable";
 import { ScreenHeader } from "../ui/ScreenHeader";
+import { relativeTime } from "../lib/time";
 import { colors, size, space, typography } from "../ui/theme";
-import { relativeTime } from "./Chats";
 import type { ScreenNavigation } from "./routes";
 
 type Rows = { result: { result: SearchResult } };
