@@ -117,6 +117,8 @@ export interface Prompt {
   id: string;
   name: string;
   description: string;
+  category?: string;
+  tags?: Array<string>;
   content?: string;
   parameters?: Array<{
     name: string;

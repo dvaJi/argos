@@ -67,6 +67,7 @@ import {
   configGetSystemPromptsRoute,
   configGetThemeRoute,
   configGetVoiceAiConfigRoute,
+  configGeneratePromptTemplateRoute,
   configListAgentsRoute,
   configListCustomPromptsRoute,
   configResetDefaultSystemPromptRoute,
@@ -281,6 +282,18 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
 
   async function deleteCustomPrompt(promptId: string) {
     return await bridge.invoke(configDeleteCustomPromptRoute.name, { promptId });
+  }
+
+  async function generatePromptTemplate(input: { intent: string; providerId?: string; modelId?: string }) {
+    const result = await bridge.invoke(configGeneratePromptTemplateRoute.name, input);
+    return unsafeCoerce<{
+      name: string;
+      description: string;
+      category: string;
+      tags: Array<string>;
+      content: string;
+      parameters: Array<{ name: string; description: string; required: boolean }>;
+    }>(result.template);
   }
 
   async function getSystemPrompts(): Promise<Array<SystemPrompt>> {
@@ -700,6 +713,7 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
     addCustomPrompt,
     updateCustomPrompt,
     deleteCustomPrompt,
+    generatePromptTemplate,
     getSystemPrompts,
     createArgosAgent,
     updateArgosAgent,
