@@ -6,9 +6,19 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#shadcn/components/ui/t
 import { Input } from "#shadcn/components/ui/input";
 import { createDeviceClient } from "#api/DeviceClient";
 import { useAgentStore } from "#/stores/ui/agent";
-import { useSessionStore, getHasActiveSession } from "#/stores/ui/session";
+import { useSessionStore } from "#/stores/ui/session";
 import type { SessionGroup, UISession } from "#/stores/ui/session";
 import { useSpotlightStore } from "#/stores/ui/spotlight";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "#shadcn/components/ui/dropdown-menu";
+import AgentAvatar from "./icons/AgentAvatar";
+import { collectSidebarFilterAgents, resolveSessionAgent } from "./sidebarV1Logic";
 import WindowSideBarSessionItem from "./WindowSideBarSessionItem";
 import WorkspaceSelector from "./WorkspaceSelector";
 import ThreadSidebarList from "./threads/ThreadSidebarList";
@@ -191,22 +201,16 @@ export default function WindowSideBar() {
   const themeIcon = getThemeIcon(themeStore.themeMode);
   const themeModeLabel = getThemeModeLabel(themeStore.themeMode);
 
-  // The original (non-thread) sidebar still scopes by selected agent.
-  const sidebarSelectedAgentId = (() => {
-    const hasActive = getHasActiveSession();
-    const activeAgentId = sessionStore.activeSessionSummary?.agentId?.trim();
-    if (hasActive && activeAgentId) {
-      return activeAgentId;
-    }
-    const explicit = typeof agentStore.selectedAgentId === "string" ? agentStore.selectedAgentId.trim() : "";
-    return explicit || null;
-  })();
-  const selectedAgentName = (() => {
-    if (sidebarSelectedAgentId === null) {
-      return "All Agents";
-    }
-    return agentStore.enabledAgents.find((agent) => agent.id === sidebarSelectedAgentId)?.name ?? "All Agents";
-  })();
+  // The original sidebar shows every agent by default and filters by the
+  // explicit toolbar selection instead of following the active session.
+  const [filterAgentId, setFilterAgentId] = useState<string | null>(null);
+  const filterAgents = useMemo(
+    () => collectSidebarFilterAgents(agentStore.agents, sessionStore.sessions),
+    [agentStore.agents, sessionStore.sessions],
+  );
+  const activeFilterAgentId =
+    filterAgentId && filterAgents.some((agent) => agent.id === filterAgentId) ? filterAgentId : null;
+  const activeFilterAgent = activeFilterAgentId ? resolveSessionAgent(filterAgents, activeFilterAgentId) : null;
   const normalizedSearchQuery = sessionSearchQuery.trim().toLowerCase();
   const matchesSessionSearch = (session: UISession) => {
     if (!normalizedSearchQuery) {
@@ -214,9 +218,9 @@ export default function WindowSideBar() {
     }
     return session.title.toLowerCase().includes(normalizedSearchQuery);
   };
-  const pinnedSessions = sessionStore.getPinnedSessions(sidebarSelectedAgentId).filter(matchesSessionSearch);
+  const pinnedSessions = sessionStore.getPinnedSessions(activeFilterAgentId).filter(matchesSessionSearch);
   const filteredGroups = filterSessionGroupsBySearch(
-    sessionStore.getFilteredGroups(sidebarSelectedAgentId),
+    sessionStore.getFilteredGroups(activeFilterAgentId),
     matchesSessionSearch,
   );
   const getGroupIdentifier = (group: SessionGroup) => group.id;
@@ -456,7 +460,9 @@ export default function WindowSideBar() {
               )}
 
               <SidebarSessionToolbar
-                agentName={selectedAgentName}
+                filterAgents={filterAgents}
+                filterAgent={activeFilterAgent}
+                onFilterAgentChange={setFilterAgentId}
                 groupMode={sessionStore.groupMode}
                 onToggleGroupMode={() => sessionStore.toggleGroupMode()}
                 onNewChat={handleNewChat}
@@ -575,17 +581,26 @@ export default function WindowSideBar() {
   );
 }
 interface SidebarSessionToolbarProps {
-  agentName: string;
+  filterAgents: Array<ReturnType<typeof resolveSessionAgent>>;
+  filterAgent: ReturnType<typeof resolveSessionAgent> | null;
+  onFilterAgentChange: (agentId: string | null) => void;
   groupMode: string;
   onToggleGroupMode: () => void;
   onNewChat: () => void;
 }
 
-/** Agent name with the group-mode toggle and new-chat buttons. */
-function SidebarSessionToolbar({ agentName, groupMode, onToggleGroupMode, onNewChat }: SidebarSessionToolbarProps) {
+/** Agent filter with the group-mode toggle and new-chat buttons. */
+function SidebarSessionToolbar({
+  filterAgents,
+  filterAgent,
+  onFilterAgentChange,
+  groupMode,
+  onToggleGroupMode,
+  onNewChat,
+}: SidebarSessionToolbarProps) {
   return (
-    <div className="flex items-center justify-between px-3 h-10 shrink-0">
-      <span className="text-sm font-medium text-foreground truncate">{agentName}</span>
+    <div className="flex items-center justify-between gap-1 px-3 h-10 shrink-0">
+      <SidebarAgentFilter agents={filterAgents} selectedAgent={filterAgent} onChange={onFilterAgentChange} />
       <div className="flex items-center gap-0.5">
         <Tooltip>
           <TooltipTrigger
@@ -618,6 +633,72 @@ function SidebarSessionToolbar({ agentName, groupMode, onToggleGroupMode, onNewC
     </div>
   );
 }
+interface SidebarAgentFilterProps {
+  agents: Array<ReturnType<typeof resolveSessionAgent>>;
+  selectedAgent: ReturnType<typeof resolveSessionAgent> | null;
+  onChange: (agentId: string | null) => void;
+}
+
+/** Compact "All agents" / per-agent filter dropdown for the v1 sidebar. */
+function SidebarAgentFilter({ agents, selectedAgent, onChange }: SidebarAgentFilterProps) {
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            data-testid="sidebar-agent-filter"
+            data-agent-id={selectedAgent?.id ?? "all"}
+            className="group flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-sm font-medium text-foreground transition-colors duration-150 hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+            aria-label={`Filter sessions by agent: ${selectedAgent?.name ?? "All agents"}`}
+            aria-haspopup="menu"
+          />
+        }
+      >
+        {selectedAgent ? (
+          <AgentAvatar agent={selectedAgent} className="size-4 shrink-0" fallbackClassName="rounded-md" />
+        ) : (
+          <Icon icon="uil:layers" className="size-4 shrink-0 text-muted-foreground/80" />
+        )}
+        <span className="min-w-0 truncate">{selectedAgent?.name ?? "All agents"}</span>
+        <Icon
+          icon="lucide:chevron-down"
+          className="size-3 shrink-0 text-muted-foreground/70 transition-transform duration-150 group-data-[popup-open]:rotate-180"
+        />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="text-xs">Filter by agent</DropdownMenuLabel>
+          <DropdownMenuItem
+            data-testid="sidebar-agent-filter-option-all"
+            onClick={() => onChange(null)}
+            className={selectedAgent === null ? "bg-accent/60" : ""}
+          >
+            <Icon icon="uil:layers" className="size-4 shrink-0 text-muted-foreground/80" />
+            <span className="flex-1 truncate">All agents</span>
+            {selectedAgent === null && <Icon icon="lucide:check" className="size-3.5 text-muted-foreground" />}
+          </DropdownMenuItem>
+          {agents.map((agent) => {
+            const active = selectedAgent?.id === agent.id;
+            return (
+              <DropdownMenuItem
+                key={agent.id}
+                data-testid={`sidebar-agent-filter-option-${agent.id}`}
+                onClick={() => onChange(agent.id)}
+                className={active ? "bg-accent/60" : ""}
+              >
+                <AgentAvatar agent={agent} className="size-4 shrink-0" fallbackClassName="rounded-md" />
+                <span className="flex-1 truncate">{agent.name}</span>
+                {active && <Icon icon="lucide:check" className="size-3.5 text-muted-foreground" />}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 interface SidebarSearchBoxProps {
   query: string;
   onQueryChange: (query: string) => void;
