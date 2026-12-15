@@ -4,7 +4,7 @@ import type {
   ArgosAgentConfig,
   ArgosAgentModelSelection,
 } from "@argos/shared/types/agent-interface";
-import type { ArgosAgentDefinition, ArgosAgentProposal } from "@argos/shared/lib/argosAgentChat";
+import type { ArgosAgentDefinition } from "@argos/shared/lib/argosAgentChat";
 import { isChatSelectableModelType } from "@argos/shared/model";
 import type { ModelType } from "@argos/shared/model";
 import { buildAgentConfigFromForm, buildAvatarFromForm, buildFormFromAgent } from "./argosAgentForm";
@@ -71,7 +71,7 @@ export const resolveAgentChatModel = (
 
 type ChangeLineType = "same" | "add" | "remove";
 
-export type ArgosAgentChangeLine = {
+type ArgosAgentChangeLine = {
   type: ChangeLineType;
   text: string;
 };
@@ -310,10 +310,3 @@ export const computeAgentProposalChanges = (
       },
     ];
   });
-
-export const proposalChanges = (
-  before: AgentConfigForm,
-  proposal: ArgosAgentProposal,
-  getModelLabel?: ModelLabeler,
-): Array<ArgosAgentChange> =>
-  computeAgentProposalChanges(before, buildFormFromDefinition(proposal.definition), getModelLabel);
