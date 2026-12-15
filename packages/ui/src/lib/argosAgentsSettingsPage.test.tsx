@@ -23,10 +23,30 @@ const updateArgosAgent = vi.fn<(id: string, updates: Record<string, unknown>) =>
 
 let listedAgents: Array<Agent> = [agent, { id: "acp-1", name: "Claude Code", type: "acp", enabled: true } as Agent];
 
+const chatArgosAgent = vi.fn(async (..._args: Array<unknown>): Promise<{ reply: string; proposal: unknown }> => ({
+  reply: "",
+  proposal: null,
+}));
+const createArgosAgent = vi.fn(async (input: Record<string, unknown>) => {
+  const created = unsafeCoerce<Agent>({
+    id: "argos-new",
+    type: "argos",
+    name: String(input.name),
+    description: input.description,
+    enabled: input.enabled !== false,
+    config: input.config,
+  });
+  listedAgents = [...listedAgents, created];
+  return created;
+});
+
 vi.mock("#api/ConfigClient", () => ({
   createConfigClient: () => ({
     listAgents: async () => listedAgents,
     updateArgosAgent,
+    createArgosAgent,
+    chatArgosAgent,
+    getMcpServers: async () => ({}),
     getSetting: async () => false,
     getSystemPrompts: async () => [],
   }),
@@ -34,7 +54,11 @@ vi.mock("#api/ConfigClient", () => ({
 vi.mock("#api/SessionClient", () => ({ createSessionClient: () => ({}) }));
 vi.mock("#api/ToolClient", () => ({ createToolClient: () => ({ getAllToolDefinitions: async () => [] }) }));
 vi.mock("#/components/use-toast", () => ({ toast: vi.fn<() => void>() }));
-vi.mock("#/stores/modelStore", () => ({ useModelStore: () => ({ enabledModels: [] }) }));
+vi.mock("#/stores/modelStore", () => ({
+  useModelStore: () => ({
+    enabledModels: [{ providerId: "openai", models: [{ id: "gpt", name: "GPT", type: "chat" }] }],
+  }),
+}));
 vi.mock("#/components/ModelSelect", () => ({ default: () => null }));
 vi.mock("#/components/icons/ModelIcon", () => ({ default: () => null }));
 vi.mock("#/components/FolderPicker", () => ({ default: () => null }));
@@ -165,6 +189,141 @@ describe("ArgosAgentsSettings page", () => {
     // The in-flight edit survived and is pending as an unsaved change.
     expect(container.querySelector<HTMLInputElement>("#argos-agent-description")?.value).toBe("Edited during flight");
     expect(container.textContent).toContain("Unsaved changes");
+
+    await act(async () => root.unmount());
+    container.remove();
+  });
+
+  it("proposes an agent edit in chat and applies it to the form for review", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    listedAgents = [agent, { id: "acp-1", name: "Claude Code", type: "acp", enabled: true } as Agent];
+    updateArgosAgent.mockClear();
+    chatArgosAgent.mockReset();
+    chatArgosAgent.mockResolvedValue({
+      reply: "I made it ask before commands.",
+      proposal: {
+        summary: "Switch to supervised permissions",
+        definition: {
+          name: "Builder",
+          description: "",
+          enabled: true,
+          avatar: { kind: "lucide", icon: "bot", lightColor: "#0f172a", darkColor: "#e5e7eb" },
+          config: { systemPrompt: "Be terse", permissionMode: "default" },
+        },
+      },
+    });
+    const { default: ArgosAgentsSettings } = await import("#settings/components/ArgosAgentsSettings");
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<ArgosAgentsSettings />));
+    await flush();
+
+    const editChat = container.querySelector<HTMLButtonElement>("button[aria-label='Edit agent with chat']");
+    expect(editChat).toBeTruthy();
+    await act(async () => editChat!.click());
+    expect(container.querySelector("[data-testid='argos-agent-chat-panel']")).toBeTruthy();
+
+    const chatInput = container.querySelector<HTMLTextAreaElement>("textarea[aria-label='Chat message']");
+    await act(async () => typeInto(chatInput!, "Make it ask before running commands"));
+    const send = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Send");
+    await act(async () => send!.click());
+    await flush();
+
+    expect(chatArgosAgent).toHaveBeenCalledTimes(1);
+    const request = chatArgosAgent.mock.calls[0]?.[0] as {
+      mode: string;
+      messages: Array<{ role: string; content: string }>;
+      providerId: string;
+      modelId: string;
+      current: { config?: { systemPrompt?: string } };
+    };
+    expect(request.mode).toBe("edit");
+    expect(request.providerId).toBe("openai");
+    expect(request.modelId).toBe("gpt");
+    expect(request.messages.at(-1)).toEqual({ role: "user", content: "Make it ask before running commands" });
+    expect(request.current.config?.systemPrompt).toBe("Be terse");
+
+    const proposal = container.querySelector("[data-testid='argos-agent-chat-proposal']");
+    expect(proposal?.textContent).toContain("Permission mode");
+    expect(proposal?.textContent).toContain("Supervised");
+    const apply = Array.from(proposal!.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Apply to form"),
+    );
+    await act(async () => apply!.click());
+    await flush();
+    expect(container.textContent).toContain("Unsaved changes");
+    expect(container.textContent).toContain("in Behavior");
+
+    const save = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.startsWith("Save"));
+    await act(async () => save!.click());
+    await flush();
+    const [, payload] = updateArgosAgent.mock.calls.at(-1) as [string, { config: { permissionMode?: string } }];
+    expect(payload.config.permissionMode).toBe("default");
+
+    await act(async () => root.unmount());
+    container.remove();
+  });
+
+  it("creates a complete agent from a chat proposal", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    listedAgents = [];
+    createArgosAgent.mockClear();
+    chatArgosAgent.mockReset();
+    chatArgosAgent.mockResolvedValue({
+      reply: "Here is a research agent.",
+      proposal: {
+        summary: "Create a research agent with memory",
+        definition: {
+          name: "Researcher",
+          description: "Finds and summarizes sources",
+          enabled: true,
+          avatar: null,
+          config: {
+            systemPrompt: "You are a careful researcher.",
+            permissionMode: "default",
+            memoryEnabled: true,
+            memoryEmbedding: { providerId: "openai", modelId: "embed" },
+            disabledAgentTools: ["terminal"],
+          },
+        },
+      },
+    });
+    const { default: ArgosAgentsSettings } = await import("#settings/components/ArgosAgentsSettings");
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<ArgosAgentsSettings />));
+    await flush();
+
+    const createChat = container.querySelector<HTMLButtonElement>("button[aria-label='Create agent with chat']");
+    await act(async () => createChat!.click());
+    const chatInput = container.querySelector<HTMLTextAreaElement>("textarea[aria-label='Chat message']");
+    await act(async () => typeInto(chatInput!, "Set up a research agent with memory"));
+    const send = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Send");
+    await act(async () => send!.click());
+    await flush();
+
+    const proposal = container.querySelector("[data-testid='argos-agent-chat-proposal']");
+    expect(proposal?.textContent).toContain("System prompt");
+    expect(proposal?.textContent).toContain("Long-term memory");
+    const apply = Array.from(proposal!.querySelectorAll("button")).find((b) => b.textContent?.includes("Create agent"));
+    await act(async () => apply!.click());
+    await flush();
+
+    expect(createArgosAgent).toHaveBeenCalledTimes(1);
+    const createdInput = createArgosAgent.mock.calls[0]?.[0] as {
+      name: string;
+      description: string;
+      config: { systemPrompt: string; memoryEnabled: boolean; disabledAgentTools: Array<string> };
+    };
+    expect(createdInput.name).toBe("Researcher");
+    expect(createdInput.description).toBe("Finds and summarizes sources");
+    expect(createdInput.config.systemPrompt).toBe("You are a careful researcher.");
+    expect(createdInput.config.memoryEnabled).toBe(true);
+    expect(createdInput.config.disabledAgentTools).toEqual(["terminal"]);
+    expect(container.querySelector("[data-testid='argos-agent-chat-panel']")).toBeNull();
+    expect(container.querySelector<HTMLInputElement>("#argos-agent-name")?.value).toBe("Researcher");
 
     await act(async () => root.unmount());
     container.remove();

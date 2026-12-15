@@ -39,6 +39,7 @@ import {
   configGetAwsBedrockCredentialRoute,
   configCreateArgosAgentRoute,
   configUpdateArgosAgentRoute,
+  configChatArgosAgentRoute,
   configDeleteArgosAgentRoute,
   configGetUpdateChannelRoute,
   configSetUpdateChannelRoute,
@@ -104,6 +105,12 @@ import type {
   SystemPrompt,
 } from "@argos/shared/presenter";
 import type { Agent } from "@argos/shared/types/agent-interface";
+import type {
+  ArgosAgentChatContext,
+  ArgosAgentChatMessage,
+  ArgosAgentChatResult,
+  ArgosAgentDefinition,
+} from "@argos/shared/lib/argosAgentChat";
 import { getArgosBridge } from "./core";
 import { createSettingsClient } from "./SettingsClient";
 
@@ -301,6 +308,18 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
   async function deleteArgosAgent(agentId: string) {
     const result = await bridge.invoke(configDeleteArgosAgentRoute.name, { agentId });
     return result.removed;
+  }
+
+  async function chatArgosAgent(input: {
+    mode: "create" | "edit";
+    messages: Array<ArgosAgentChatMessage>;
+    current?: ArgosAgentDefinition | null;
+    context: ArgosAgentChatContext;
+    providerId?: string;
+    modelId?: string;
+  }): Promise<ArgosAgentChatResult> {
+    const result = await bridge.invoke(configChatArgosAgentRoute.name, input as never);
+    return unsafeCoerce<ArgosAgentChatResult>(result);
   }
 
   async function getDefaultSystemPromptId() {
@@ -704,6 +723,7 @@ export function createConfigClient(bridge: ArgosBridge = getArgosBridge()) {
     createArgosAgent,
     updateArgosAgent,
     deleteArgosAgent,
+    chatArgosAgent,
     getDefaultSystemPromptId,
     getDefaultSystemPrompt,
     setDefaultSystemPrompt,

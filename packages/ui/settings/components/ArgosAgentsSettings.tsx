@@ -45,6 +45,7 @@ import type { TransferDialogAgent } from "#/components/agent/AgentTransferDialog
 import { MemoryManagerDialog } from "./MemoryManagerDialog";
 import AgentExtensionPolicyPanel from "./AgentExtensionPolicyPanel";
 import PiPackagesPanel from "./PiPackagesPanel";
+import ArgosAgentChatPanel from "./ArgosAgentChatPanel";
 import { useModelStore } from "#/stores/modelStore";
 import type { Agent, AgentTransferImpact, ArgosSubagentSlot } from "@argos/shared/types/agent-interface";
 import type { RENDERER_MODEL_META, SystemPrompt } from "@argos/shared/presenter";
@@ -63,6 +64,12 @@ import {
   setModelField,
 } from "#/lib/argosAgentForm";
 import type { AgentConfigForm, ModelFieldKey } from "#/lib/argosAgentForm";
+import {
+  buildAgentDefinitionFromForm,
+  buildFormFromDefinition,
+  createArgosAgentInputFromDefinition,
+} from "#/lib/argosAgentChat";
+import type { ArgosAgentDefinition } from "@argos/shared/lib/argosAgentChat";
 
 const configClient = createConfigClient();
 const sessionClient = createSessionClient();
@@ -517,6 +524,7 @@ export default function ArgosAgentsSettings() {
   const powershell = usePowershellToolSetting();
   const codemode = useCodemodeSetting();
   const deleteFlow = useDeleteFlow(editor);
+  const modelStore = useModelStore();
   const getModelLabel = useModelLabel();
 
   const [tab, setTab] = useState<TabId>("general");
@@ -524,6 +532,8 @@ export default function ArgosAgentsSettings() {
   const [createOpen, setCreateOpen] = useState(false);
   const [memoryDialogOpen, setMemoryDialogOpen] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatMode, setChatMode] = useState<"create" | "edit">("edit");
 
   const { selectedAgent, form, updateForm } = editor;
 
@@ -595,6 +605,50 @@ export default function ArgosAgentsSettings() {
     enabled: agent.enabled,
   }));
 
+  const chatModels = (Array.isArray(modelStore.enabledModels) ? modelStore.enabledModels : []).map((group) => ({
+    providerId: group.providerId,
+    providerName: group.providerId,
+    models: (Array.isArray(group.models) ? group.models : []).map((model) => ({
+      id: model.id,
+      name: model.name,
+      type: model.type,
+    })),
+  }));
+  const chatTools = toolGroups.flatMap((group) =>
+    group.tools.map((tool) => ({
+      id: tool.function.name,
+      group: group.label,
+      description: tool.function.description,
+    })),
+  );
+  const chatAgents = editor.allAgents.map((agent) => ({
+    id: agent.id,
+    name: agent.name,
+    type: agent.type,
+    description: agent.description,
+  }));
+  const chatCurrentDefinition = chatMode === "edit" && selectedAgent ? buildAgentDefinitionFromForm(form) : null;
+  const openChat = (mode: "create" | "edit") => {
+    if (mode === "edit" && !selectedAgent) {
+      return;
+    }
+    setChatMode(mode);
+    setChatOpen(true);
+  };
+  const applyChatEdit = (definition: ArgosAgentDefinition) => {
+    const nextForm = buildFormFromDefinition(definition);
+    editor.patchForm(() => nextForm);
+  };
+  const applyChatCreate = async (definition: ArgosAgentDefinition) => {
+    const created = await configClient.createArgosAgent(createArgosAgentInputFromDefinition(definition));
+    if (!created?.id) {
+      throw new Error("Agent could not be created.");
+    }
+    setChatOpen(false);
+    setTab("general");
+    await editor.loadAgents({ selectId: created.id });
+  };
+
   return (
     <div data-testid="settings-argos-agents-page" className="flex size-full">
       <AgentSidebar
@@ -606,8 +660,25 @@ export default function ArgosAgentsSettings() {
         loadError={editor.loadError}
         search={search}
         onSearchChange={setSearch}
-        onSelect={(id) => id !== selectedAgent?.id && guardUnsaved(() => editor.selectAgent(id))}
-        onCreate={() => guardUnsaved(() => setCreateOpen(true))}
+        onSelect={(id) =>
+          id !== selectedAgent?.id &&
+          guardUnsaved(() => {
+            setChatOpen(false);
+            editor.selectAgent(id);
+          })
+        }
+        onCreate={() =>
+          guardUnsaved(() => {
+            setChatOpen(false);
+            setCreateOpen(true);
+          })
+        }
+        onCreateWithChat={() =>
+          guardUnsaved(() => {
+            setChatOpen(false);
+            openChat("create");
+          })
+        }
         onRetry={() => void editor.loadAgents()}
       />
 
@@ -624,6 +695,7 @@ export default function ArgosAgentsSettings() {
               avatarEdited={editor.dirtyKeys.some((key) => AVATAR_KEYS.has(key))}
               onEnabledChange={(value) => void editor.setEnabled(value)}
               onDelete={() => guardUnsaved(() => void deleteFlow.start(selectedAgent))}
+              onChat={() => openChat("edit")}
             />
 
             <Tabs
@@ -688,6 +760,22 @@ export default function ArgosAgentsSettings() {
           </>
         )}
       </main>
+
+      {chatOpen && (
+        <ArgosAgentChatPanel
+          key={`${chatMode}:${chatMode === "edit" ? (selectedAgent?.id ?? "none") : "new"}`}
+          mode={chatMode}
+          currentDefinition={chatCurrentDefinition}
+          currentForm={form}
+          models={chatModels}
+          tools={chatTools}
+          agents={chatAgents}
+          getModelLabel={getModelLabel}
+          onClose={() => setChatOpen(false)}
+          onApplyEdit={applyChatEdit}
+          onApplyCreate={applyChatCreate}
+        />
+      )}
 
       <CreateAgentDialog
         open={createOpen}
@@ -767,6 +855,7 @@ const AgentSidebar = ({
   onSearchChange,
   onSelect,
   onCreate,
+  onCreateWithChat,
   onRetry,
 }: {
   agents: Array<Agent>;
@@ -779,6 +868,7 @@ const AgentSidebar = ({
   onSearchChange: (value: string) => void;
   onSelect: (id: string) => void;
   onCreate: () => void;
+  onCreateWithChat: () => void;
   onRetry: () => void;
 }) => (
   <aside className="flex w-64 shrink-0 flex-col border-r">
@@ -789,10 +879,16 @@ const AgentSidebar = ({
           {loaded ? `${totalCount} agent${totalCount === 1 ? "" : "s"}` : "Loading…"}
         </p>
       </div>
-      <Button size="sm" onClick={onCreate}>
-        <Icon icon="lucide:plus" />
-        New
-      </Button>
+      <div className="flex shrink-0 items-center gap-1">
+        <Button size="sm" variant="outline" aria-label="Create agent with chat" onClick={onCreateWithChat}>
+          <Icon icon="lucide:sparkles" />
+          Chat
+        </Button>
+        <Button size="sm" onClick={onCreate}>
+          <Icon icon="lucide:plus" />
+          New
+        </Button>
+      </div>
     </div>
 
     {totalCount > 4 && (
@@ -894,6 +990,7 @@ const EditorHeader = ({
   avatarEdited,
   onEnabledChange,
   onDelete,
+  onChat,
 }: {
   agent: Agent;
   form: AgentConfigForm;
@@ -901,6 +998,7 @@ const EditorHeader = ({
   avatarEdited: boolean;
   onEnabledChange: (value: boolean) => void;
   onDelete: () => void;
+  onChat: () => void;
 }) => {
   // Description first; the raw ID is dev detail and only a fallback.
   const subtitle = form.description.trim() || agent.description?.trim() || "";
@@ -934,6 +1032,10 @@ const EditorHeader = ({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-3">
+        <Button size="sm" variant="outline" aria-label="Edit agent with chat" onClick={onChat}>
+          <Icon icon="lucide:sparkles" />
+          Chat
+        </Button>
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
           {form.enabled ? "Enabled" : "Disabled"}
           <Switch checked={form.enabled} onCheckedChange={onEnabledChange} aria-label="Enable agent" />

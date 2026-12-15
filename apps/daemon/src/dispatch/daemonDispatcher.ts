@@ -34,6 +34,7 @@ import type { DaemonTerminalRuntime } from "../terminal/daemonTerminalRuntime";
 import { diagnoseDaemonSchema, repairDaemonSchema } from "../host/daemonSchemaDiagnostics";
 import { settleSessionForOwnershipChange } from "../host/sessionSettlement";
 import { TITLE_SYSTEM_PROMPT } from "../host/sessionTitle";
+import { buildArgosAgentChatSystemPrompt, parseArgosAgentChatResponse } from "@argos/shared/lib/argosAgentChat";
 import type { SettleSessionHost } from "../host/sessionSettlement";
 import type { ToolchainService } from "../host/toolchains/service";
 import { getPiToolDefinitions } from "../host/piToolCatalog";
@@ -344,6 +345,7 @@ import {
   knowledgeResetRoute,
   configGetKnowledgeConfigsRoute,
   configSetKnowledgeConfigsRoute,
+  configChatArgosAgentRoute,
   startupGetBootstrapRoute,
   tabNotifyRendererReadyRoute,
   systemConsumePendingProviderInstallRoute,
@@ -2550,6 +2552,39 @@ export function createDaemonDispatcher(
     if (isDesktopOnlyRoute(route)) {
       // Routes that are truly desktop-only (open windows, file dialogs) throw.
       throw new Error(`Route not available in headless mode: ${route}`);
+    }
+
+    if (route === configChatArgosAgentRoute.name) {
+      const input = configChatArgosAgentRoute.input.parse(rawInput);
+      const current = input.current ?? null;
+      const agentModel = current?.config?.defaultModelPreset;
+      const defaultModel =
+        typeof (configPresenter as any).getDefaultModel === "function"
+          ? (configPresenter as any).getDefaultModel()
+          : undefined;
+      const providerId = input.providerId?.trim() || agentModel?.providerId?.trim() || defaultModel?.providerId?.trim();
+      const modelId = input.modelId?.trim() || agentModel?.modelId?.trim() || defaultModel?.modelId?.trim();
+      if (!providerId || !modelId) {
+        throw new Error("Choose a chat model before using agent chat.");
+      }
+      const raw = await runtime.providerExecutionPort.generateCompletion({
+        providerId,
+        modelId,
+        temperature: 0.2,
+        maxTokens: 4096,
+        messages: [
+          {
+            role: "system",
+            content: buildArgosAgentChatSystemPrompt({ mode: input.mode, context: input.context, current }),
+          },
+          ...input.messages.map((message) => ({ role: message.role, content: message.content })),
+        ],
+      });
+      const parsed = parseArgosAgentChatResponse(raw, {
+        context: input.context,
+        current,
+      });
+      return configChatArgosAgentRoute.output.parse(parsed);
     }
 
     if (route.startsWith("config.")) {

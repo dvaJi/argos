@@ -585,6 +585,97 @@ export const configDeleteArgosAgentRoute = defineRouteContract({
   }),
 });
 
+const ArgosAgentChatDefinitionSchema = zod.object({
+  name: zod.string(),
+  description: zod.string().optional(),
+  enabled: zod.boolean().optional(),
+  avatar: ArgosAgentAvatarSchema,
+  config: ArgosAgentConfigSchema.nullable().optional(),
+});
+
+const ArgosAgentChatContextSchema = zod.object({
+  models: zod
+    .array(
+      zod.object({
+        providerId: zod.string(),
+        providerName: zod.string().optional(),
+        models: zod.array(
+          zod.object({
+            id: zod.string(),
+            name: zod.string().optional(),
+            type: zod.string().optional(),
+          }),
+        ),
+      }),
+    )
+    .default([]),
+  mcpServers: zod
+    .array(
+      zod.object({
+        id: zod.string(),
+        name: zod.string().optional(),
+        description: zod.string().optional(),
+        enabled: zod.boolean().optional(),
+      }),
+    )
+    .default([]),
+  tools: zod
+    .array(
+      zod.object({
+        id: zod.string(),
+        group: zod.string().optional(),
+        description: zod.string().optional(),
+      }),
+    )
+    .default([]),
+  agents: zod
+    .array(
+      zod.object({
+        id: zod.string(),
+        name: zod.string(),
+        type: zod.string().optional(),
+        description: zod.string().optional(),
+      }),
+    )
+    .default([]),
+  promptTemplates: zod
+    .array(
+      zod.object({
+        name: zod.string(),
+        description: zod.string().optional(),
+      }),
+    )
+    .optional(),
+});
+
+export const configChatArgosAgentRoute = defineRouteContract({
+  name: "config.chatArgosAgent",
+  input: zod.object({
+    mode: zod.enum(["create", "edit"]).default("edit"),
+    messages: zod
+      .array(
+        zod.object({
+          role: zod.enum(["user", "assistant"]),
+          content: zod.string().min(1),
+        }),
+      )
+      .min(1),
+    current: ArgosAgentChatDefinitionSchema.nullable().optional(),
+    context: ArgosAgentChatContextSchema,
+    providerId: zod.string().optional(),
+    modelId: zod.string().optional(),
+  }),
+  output: zod.object({
+    reply: zod.string(),
+    proposal: zod
+      .object({
+        summary: zod.string(),
+        definition: ArgosAgentChatDefinitionSchema,
+      })
+      .nullable(),
+  }),
+});
+
 export const configGetAgentMcpSelectionsRoute = defineRouteContract({
   name: "config.getAgentMcpSelections",
   input: zod.object({
