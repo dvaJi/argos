@@ -4,10 +4,10 @@ import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-re
 import type { ListRenderers } from "nitro-ui-renderer";
 import type { Project } from "../lib/projects";
 import { useServer } from "../lib/server";
+import { relativeTime } from "../lib/time";
 import { Pressable } from "../ui/Pressable";
 import { Pill, ScreenHeader } from "../ui/ScreenHeader";
 import { colors, space, typography } from "../ui/theme";
-import { relativeTime } from "./Chats";
 import type { ScreenNavigation } from "./routes";
 
 type Rows = { project: Project; archivedToggle: { open: boolean; count: number } };

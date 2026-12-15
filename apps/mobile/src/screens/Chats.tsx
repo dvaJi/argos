@@ -4,9 +4,10 @@ import { listenForLinks } from "../lib/device";
 import { chatFromLink } from "../lib/push";
 import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
+import { buildChatRows, sameChatRow } from "../lib/chatRows";
+import type { ChatBadge, ChatRowData } from "../lib/chatRows";
 import { describeConnection } from "../lib/connection";
 import { pinnedFirst } from "../lib/conversations";
-import { projectLabel } from "../lib/projects";
 import { useServer } from "../lib/server";
 import { useConnection, useNow } from "../lib/useConnection";
 import { useConversations } from "../lib/useConversations";
@@ -19,7 +20,13 @@ import { HeaderActions, IconButton, Pill } from "../ui/ScreenHeader";
 import { colors, radius, size, space, typography } from "../ui/theme";
 import type { ScreenNavigation } from "./routes";
 
-type Rows = { chat: Conversation; more: { loading: boolean } };
+type Rows = { chat: ChatRowData; more: { loading: boolean } };
+
+const BADGES: Record<ChatBadge, { label: string; color: string }> = {
+  attention: { label: "Needs you", color: colors.attention },
+  online: { label: "Working…", color: colors.online },
+  danger: { label: "Error", color: colors.danger },
+};
 
 export function ChatsScreen() {
   const insets = useSafeAreaInsets();
@@ -50,8 +57,19 @@ export function ChatsScreen() {
   );
 
   const agentNames = useMemo(() => new Map(agents.map((agent) => [agent.id, agent.name])), [agents]);
+  // Derive displayed strings once per refresh instead of inside each bound native row.
+  const rows = useMemo(
+    () => buildChatRows(pinnedFirst(conversations), agentNames, projects),
+    [agentNames, conversations, projects],
+  );
   const dataSource = useMemo(
-    () => new ListDataSource<Rows>({ isContentEqualByType: { chat: (a, b) => a.data === b.data } }),
+    () =>
+      new ListDataSource<Rows>({
+        isContentEqualByType: {
+          chat: (a, b) => sameChatRow(a.data, b.data),
+          more: (a, b) => a.data.loading === b.data.loading,
+        },
+      }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);
@@ -69,27 +87,25 @@ export function ChatsScreen() {
   );
   useEffect(() => {
     dataSource.replaceData([
-      ...pinnedFirst(conversations).map((chat) => ({ key: chat.id, type: "chat" as const, data: chat })),
+      ...rows.map((row) => ({ key: row.chat.id, type: "chat" as const, data: row })),
       ...(hasMore ? [{ key: "more", type: "more" as const, data: { loading: false } }] : []),
     ]);
-  }, [dataSource, conversations, hasMore]);
+  }, [dataSource, rows, hasMore]);
 
   const renderers = useMemo<ListRenderers<Rows>>(
     () => ({
       chat: ({ item }) => (
         <ChatRow
-          chat={item.data}
-          agentName={agentNames.get(item.data.agentId) ?? item.data.agentId}
-          projectName={projectLabel(item.data.projectDir, projects)}
+          row={item.data}
           onOpen={() =>
             navigation.push("Chat", {
-              sessionId: item.data.id,
-              title: item.data.title,
-              agentName: agentNames.get(item.data.agentId),
-              projectDir: item.data.projectDir,
+              sessionId: item.data.chat.id,
+              title: item.data.chat.title,
+              agentName: item.data.agentName,
+              projectDir: item.data.chat.projectDir,
             })
           }
-          onLongPress={() => setActionsFor(item.data)}
+          onLongPress={() => setActionsFor(item.data.chat)}
         />
       ),
       more: () => (
@@ -100,7 +116,7 @@ export function ChatsScreen() {
         </Pressable>
       ),
     }),
-    [agentNames, navigation, loadMore, projects],
+    [navigation, loadMore],
   );
 
   return (
@@ -183,28 +199,16 @@ export function ChatsScreen() {
 }
 
 export function ChatRow({
-  chat,
-  agentName,
-  projectName,
+  row,
   onOpen,
   onLongPress,
 }: {
-  chat: Conversation;
-  agentName: string;
-  /** Project shown in the details line; empty to leave it out. */
-  projectName: string;
+  row: ChatRowData;
   onOpen: () => void;
   /** Opens the chat's actions (rename, pin, archive, delete). */
   onLongPress?: () => void;
 }) {
-  const badge =
-    chat.status === "blocked"
-      ? { label: "Needs you", color: colors.attention }
-      : chat.status === "generating"
-        ? { label: "Working…", color: colors.online }
-        : chat.status === "error"
-          ? { label: "Error", color: colors.danger }
-          : null;
+  const badge = row.badge ? BADGES[row.badge] : null;
   return (
     <Pressable
       onPress={onOpen}
@@ -212,9 +216,9 @@ export function ChatRow({
       layout={{ paddingHorizontal: space.lg, paddingVertical: space.md, gap: 4 }}
     >
       <View layout={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        {chat.pinned ? <Icon name="pin" size={size.icon.xs} color={colors.textMuted} /> : null}
+        {row.pinned ? <Icon name="pin" size={size.icon.xs} color={colors.textMuted} /> : null}
         <Text {...typography.body} fontWeight="medium" color={colors.text} numberOfLines={1} layout={{ flexShrink: 1 }}>
-          {chat.title.trim() || "Untitled chat"}
+          {row.title}
         </Text>
         {badge ? (
           <Text {...typography.caption} fontWeight="semibold" color={badge.color} layout={{ flexShrink: 0 }}>
@@ -223,27 +227,8 @@ export function ChatRow({
         ) : null}
       </View>
       <Text {...typography.footnote} color={colors.textMuted} numberOfLines={1}>
-        {[agentName, projectName, relativeTime(chat.updatedAt)].filter(Boolean).join(" · ")}
+        {row.details}
       </Text>
     </Pressable>
   );
-}
-
-export function relativeTime(timestamp: number): string {
-  const minutes = Math.round((Date.now() - timestamp) / 60_000);
-  if (minutes < 1) {
-    return "now";
-  }
-  if (minutes < 60) {
-    return `${minutes}m`;
-  }
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) {
-    return `${hours}h`;
-  }
-  const days = Math.round(hours / 24);
-  if (days < 7) {
-    return `${days}d`;
-  }
-  return new Date(timestamp).toLocaleDateString();
 }

@@ -13,10 +13,10 @@ import {
 } from "../lib/automations";
 import type { ScheduledTask, Trigger } from "../lib/automations";
 import { useServer } from "../lib/server";
+import { relativeTime } from "../lib/time";
 import { HeaderActions, IconButton, Pill, ScreenHeader } from "../ui/ScreenHeader";
 import { Toggle } from "../ui/Toggle";
 import { colors, radius, space, typography } from "../ui/theme";
-import { relativeTime } from "./Chats";
 import type { ScreenNavigation } from "./routes";
 
 type Loaded =

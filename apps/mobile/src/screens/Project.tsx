@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
 import { ListDataSource, List, Text, View, useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
+import { buildChatRow, sameChatRow } from "../lib/chatRows";
+import type { ChatRowData } from "../lib/chatRows";
 import { baseName, projectKey, updateProject } from "../lib/projects";
 import type { Project, ProjectPatch } from "../lib/projects";
 import { useServer } from "../lib/server";
 import { useConversations } from "../lib/useConversations";
-import type { Conversation } from "../lib/useConversations";
 import { Field } from "../ui/Field";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/Icon";
@@ -16,7 +17,7 @@ import { colors, radius, size, space, typography } from "../ui/theme";
 import { ChatRow } from "./Chats";
 import type { Routes, ScreenNavigation } from "./routes";
 
-type Rows = { chat: Conversation; more: { loading: boolean } };
+type Rows = { chat: ChatRowData; more: { loading: boolean } };
 
 /** One project: its chats, a new chat in it, and its name, pin and archive settings. */
 export function ProjectScreen() {
@@ -60,31 +61,39 @@ export function ProjectScreen() {
   }
 
   const agentNames = useMemo(() => new Map(agents.map((agent) => [agent.id, agent.name])), [agents]);
+  const rows = useMemo(
+    () => conversations.map((chat) => buildChatRow(chat, agentNames.get(chat.agentId) ?? chat.agentId, "")),
+    [agentNames, conversations],
+  );
   const dataSource = useMemo(
-    () => new ListDataSource<Rows>({ isContentEqualByType: { chat: (a, b) => a.data === b.data } }),
+    () =>
+      new ListDataSource<Rows>({
+        isContentEqualByType: {
+          chat: (a, b) => sameChatRow(a.data, b.data),
+          more: (a, b) => a.data.loading === b.data.loading,
+        },
+      }),
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);
   useEffect(() => {
     dataSource.replaceData([
-      ...conversations.map((chat) => ({ key: chat.id, type: "chat" as const, data: chat })),
+      ...rows.map((row) => ({ key: row.chat.id, type: "chat" as const, data: row })),
       ...(hasMore ? [{ key: "more", type: "more" as const, data: { loading: false } }] : []),
     ]);
-  }, [dataSource, conversations, hasMore]);
+  }, [dataSource, rows, hasMore]);
 
   const renderers = useMemo<ListRenderers<Rows>>(
     () => ({
       chat: ({ item }) => (
         <ChatRow
-          chat={item.data}
-          agentName={agentNames.get(item.data.agentId) ?? item.data.agentId}
-          projectName=""
+          row={item.data}
           onOpen={() =>
             navigation.push("Chat", {
-              sessionId: item.data.id,
-              title: item.data.title,
-              agentName: agentNames.get(item.data.agentId),
-              projectDir: item.data.projectDir,
+              sessionId: item.data.chat.id,
+              title: item.data.chat.title,
+              agentName: item.data.agentName,
+              projectDir: item.data.chat.projectDir,
             })
           }
         />
@@ -97,7 +106,7 @@ export function ProjectScreen() {
         </Pressable>
       ),
     }),
-    [agentNames, navigation, loadMore],
+    [navigation, loadMore],
   );
 
   return (
