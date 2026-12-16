@@ -43,11 +43,12 @@ import AgentAvatar from "#/components/icons/AgentAvatar";
 import AgentTransferDialog from "#/components/agent/AgentTransferDialog";
 import type { TransferDialogAgent } from "#/components/agent/AgentTransferDialog";
 import { MemoryManagerDialog } from "./MemoryManagerDialog";
+import PromptTemplatePicker from "./prompt/PromptTemplatePicker";
 import AgentExtensionPolicyPanel from "./AgentExtensionPolicyPanel";
 import PiPackagesPanel from "./PiPackagesPanel";
 import { useModelStore } from "#/stores/modelStore";
 import type { Agent, AgentTransferImpact, ArgosSubagentSlot } from "@argos/shared/types/agent-interface";
-import type { RENDERER_MODEL_META, SystemPrompt } from "@argos/shared/presenter";
+import type { RENDERER_MODEL_META } from "@argos/shared/presenter";
 import { ModelType } from "@argos/shared/model";
 import type { MCPToolDefinition } from "@argos/shared/types/core/mcp";
 import { ARGOS_SUBAGENT_SLOT_LIMIT } from "@argos/shared/lib/argosSubagents";
@@ -1273,25 +1274,6 @@ const GeneralTab = ({
   updateForm: UpdateFormFn;
   onRestoreLogo: () => void;
 }) => {
-  const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [templates, setTemplates] = useState<Array<SystemPrompt> | null>(null);
-  const openTemplates = async () => {
-    setTemplatesOpen(true);
-    setTemplates(null);
-    try {
-      const prompts = await configClient.getSystemPrompts();
-      setTemplates(
-        Array.isArray(prompts)
-          ? prompts.toSorted(
-              (a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)) || a.name.localeCompare(b.name),
-            )
-          : [],
-      );
-    } catch (error) {
-      showError("Templates could not be loaded", error);
-      setTemplates([]);
-    }
-  };
   return (
     <>
       <Card title="Identity">
@@ -1327,10 +1309,15 @@ const GeneralTab = ({
         title="Instructions"
         description="The system prompt that shapes how this agent behaves in every conversation."
         action={
-          <Button size="sm" variant="outline" onClick={() => void openTemplates()}>
-            <Icon icon="lucide:library-big" />
-            Use template
-          </Button>
+          <PromptTemplatePicker
+            title="Prompt templates"
+            description={
+              form.systemPrompt.trim()
+                ? "Choosing a template replaces the current instructions."
+                : "Start from a saved prompt template."
+            }
+            onSelect={(template) => updateForm("systemPrompt", template.content)}
+          />
         }
       >
         <Textarea
@@ -1366,17 +1353,6 @@ const GeneralTab = ({
           )}
         </div>
       </Card>
-
-      <SystemPromptTemplatesDialog
-        open={templatesOpen}
-        onOpenChange={setTemplatesOpen}
-        templates={templates}
-        hasCurrentPrompt={Boolean(form.systemPrompt.trim())}
-        onSelect={(prompt) => {
-          updateForm("systemPrompt", prompt.content ?? "");
-          setTemplatesOpen(false);
-        }}
-      />
     </>
   );
 };
@@ -2166,54 +2142,3 @@ const CreateAgentDialog = ({
     </Dialog>
   );
 };
-
-const SystemPromptTemplatesDialog = ({
-  open,
-  onOpenChange,
-  templates,
-  hasCurrentPrompt,
-  onSelect,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  templates: Array<SystemPrompt> | null;
-  hasCurrentPrompt: boolean;
-  onSelect: (prompt: SystemPrompt) => void;
-}) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="sm:max-w-xl">
-      <DialogHeader>
-        <DialogTitle>System prompt templates</DialogTitle>
-        <DialogDescription>
-          {hasCurrentPrompt ? "Choosing a template replaces the current prompt." : "Start from a saved prompt."}
-        </DialogDescription>
-      </DialogHeader>
-      {templates === null ? (
-        <div className="flex justify-center py-8">
-          <Spinner />
-        </div>
-      ) : templates.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">No saved system prompts.</p>
-      ) : (
-        <div className="flex max-h-[420px] flex-col gap-2 overflow-y-auto pr-1">
-          {templates.map((prompt) => (
-            <button
-              key={prompt.id}
-              type="button"
-              className="rounded-lg border px-3 py-2.5 text-left transition-colors hover:bg-accent/50"
-              onClick={() => onSelect(prompt)}
-            >
-              <div className="flex items-center gap-2 text-sm font-medium">
-                {prompt.name}
-                {prompt.isDefault && <Badge variant="secondary">Default</Badge>}
-              </div>
-              <div className="mt-1 line-clamp-3 text-xs whitespace-pre-wrap text-muted-foreground">
-                {prompt.content}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-    </DialogContent>
-  </Dialog>
-);

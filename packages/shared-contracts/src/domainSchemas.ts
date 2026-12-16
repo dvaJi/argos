@@ -148,6 +148,8 @@ export const PromptSchema = zod.looseObject({
   id: zod.string().min(1),
   name: zod.string(),
   description: zod.string(),
+  category: zod.string().optional(),
+  tags: zod.array(zod.string()).optional(),
   content: zod.string().optional(),
   parameters: zod.array(PromptParameterSchema).optional(),
   files: zod.array(FileItemSchema).optional(),

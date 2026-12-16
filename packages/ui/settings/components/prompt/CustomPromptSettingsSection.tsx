@@ -1,7 +1,10 @@
 import { useState, useEffect, useImperativeHandle, forwardRef } from "react";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
+import { Badge } from "#shadcn/components/ui/badge";
+import { Input } from "#shadcn/components/ui/input";
 import { Label } from "#shadcn/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#shadcn/components/ui/select";
 import { useToast } from "#/components/use-toast";
 import {
   promptsStore as promptsStoreInstance,
@@ -23,6 +26,16 @@ import {
   AlertDialogTrigger,
 } from "#shadcn/components/ui/alert-dialog";
 import { downloadBlob } from "#/lib/download";
+import {
+  ALL_CATEGORIES,
+  ALL_TAGS,
+  UNCATEGORIZED_CATEGORY,
+  collectPromptCategories,
+  collectPromptTags,
+  filterPromptTemplates,
+  getPromptCategory,
+  parsePromptTagsInput,
+} from "#/lib/promptTemplates";
 import PromptEditorSheet from "./PromptEditorSheet";
 import type { PromptForm } from "./PromptEditorSheet";
 import type { Prompt } from "@argos/shared/presenter";
@@ -97,22 +110,22 @@ function CustomPromptSectionHeader({ onAdd }: CustomPromptSectionHeaderProps) {
 }
 interface CustomPromptCardProps {
   prompt: PromptItem;
-  index: number;
   isExpanded: boolean;
   onToggleShowMore: (id: string) => void;
-  onToggleEnabled: (index: number) => void;
-  onEdit: (index: number) => void;
-  onDelete: (index: number) => void;
+  onToggleEnabled: (id: string) => void;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
 }
 function CustomPromptCard({
   prompt,
-  index,
   isExpanded,
   onToggleShowMore,
   onToggleEnabled,
   onEdit,
   onDelete,
 }: CustomPromptCardProps) {
+  const category = getPromptCategory(prompt);
+  const tags = parsePromptTagsInput(prompt.tags ?? []);
   return (
     <div className="rounded-lg border border-border bg-muted p-4 transition-colors duration-200 hover:border-primary/50">
       <div className="mb-3 flex items-start justify-between">
@@ -132,11 +145,21 @@ function CustomPromptCard({
                 type="button"
                 className={`cursor-pointer rounded-md px-2 py-0.5 text-xs transition-colors ${prompt.enabled ? "bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50" : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700"}`}
                 title={prompt.enabled ? "Click to disable" : "Click to enable"}
-                onClick={() => onToggleEnabled(index)}
+                onClick={() => onToggleEnabled(prompt.id)}
               >
                 {prompt.enabled ? "Active" : "Inactive"}
               </button>
             </div>
+            {(category || tags.length > 0) && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {category && <Badge variant="secondary">{category}</Badge>}
+                {tags.map((tag) => (
+                  <Badge key={tag} variant="outline">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            )}
           </div>
         </div>
         <div className="ml-2 flex shrink-0 items-center gap-1">
@@ -145,7 +168,7 @@ function CustomPromptCard({
             size="icon"
             className="h-7 w-7 text-muted-foreground hover:bg-muted hover:text-foreground"
             title="Edit"
-            onClick={() => onEdit(index)}
+            onClick={() => onEdit(prompt.id)}
           >
             <Icon icon="lucide:pencil" className="h-3.5 w-3.5" />
           </Button>
@@ -169,7 +192,7 @@ function CustomPromptCard({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => onDelete(index)}>Confirm</AlertDialogAction>
+                <AlertDialogAction onClick={() => onDelete(prompt.id)}>Confirm</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -211,6 +234,92 @@ function CustomPromptCard({
     </div>
   );
 }
+interface CustomPromptFiltersProps {
+  search: string;
+  category: string;
+  tag: string;
+  categories: Array<string>;
+  tags: Array<string>;
+  hasUncategorized: boolean;
+  visibleCount: number;
+  totalCount: number;
+  onSearchChange: (value: string) => void;
+  onCategoryChange: (value: string) => void;
+  onTagChange: (value: string) => void;
+  onClear: () => void;
+}
+
+/** Search plus category/tag filters for the prompt template list. */
+function CustomPromptFilters({
+  search,
+  category,
+  tag,
+  categories,
+  tags,
+  hasUncategorized,
+  visibleCount,
+  totalCount,
+  onSearchChange,
+  onCategoryChange,
+  onTagChange,
+  onClear,
+}: CustomPromptFiltersProps) {
+  const hasActiveFilters = Boolean(search.trim()) || category !== ALL_CATEGORIES || tag !== ALL_TAGS;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-48 flex-1">
+        <Icon
+          icon="lucide:search"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          value={search}
+          placeholder="Search prompt templates..."
+          className="pl-9"
+          aria-label="Search prompt templates"
+          onChange={(e) => onSearchChange(e.target.value)}
+        />
+      </div>
+      <Select value={category} onValueChange={(value) => onCategoryChange(value || ALL_CATEGORIES)}>
+        <SelectTrigger className="w-44" aria-label="Filter by category">
+          <SelectValue placeholder="All categories" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL_CATEGORIES}>All categories</SelectItem>
+          {categories.map((item) => (
+            <SelectItem key={item} value={item}>
+              {item}
+            </SelectItem>
+          ))}
+          {hasUncategorized && <SelectItem value={UNCATEGORIZED_CATEGORY}>Uncategorized</SelectItem>}
+        </SelectContent>
+      </Select>
+      <Select value={tag} onValueChange={(value) => onTagChange(value || ALL_TAGS)}>
+        <SelectTrigger className="w-36" aria-label="Filter by tag">
+          <SelectValue placeholder="All tags" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL_TAGS}>All tags</SelectItem>
+          {tags.map((item) => (
+            <SelectItem key={item} value={item}>
+              {item}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {hasActiveFilters && (
+        <Button variant="ghost" size="sm" onClick={onClear}>
+          <Icon icon="lucide:x" className="mr-1 h-3.5 w-3.5" />
+          Clear
+        </Button>
+      )}
+      <span className="text-xs text-muted-foreground">
+        {visibleCount} of {totalCount}
+      </span>
+    </div>
+  );
+}
+
 const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle>(
   function CustomPromptSettingsSection(_props, ref) {
     const { toast } = useToast();
@@ -218,6 +327,9 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
     const [expandedPrompts, setExpandedPrompts] = useState<Set<string>>(new Set());
     const [editorOpen, setEditorOpen] = useState(false);
     const [editingPrompt, setEditingPrompt] = useState<PromptForm | null>(null);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORIES);
+    const [selectedTag, setSelectedTag] = useState(ALL_TAGS);
     const loadPrompts = async () => {
       await loadCustomPrompts();
       setPrompts(
@@ -238,12 +350,15 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
         return next;
       });
     };
-    const togglePromptEnabled = async (index: number, updatedAt: number) => {
-      const prompt = prompts[index];
+    const togglePromptEnabled = async (promptId: string) => {
+      const prompt = prompts.find((item) => item.id === promptId);
+      if (!prompt) {
+        return;
+      }
       const newEnabled = !(prompt.enabled ?? true);
       setPrompts((prev) =>
-        prev.map((p, i) =>
-          i === index
+        prev.map((p) =>
+          p.id === promptId
             ? {
                 ...p,
                 enabled: newEnabled,
@@ -254,7 +369,7 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
       try {
         await updatePrompt(prompt.id, {
           enabled: newEnabled,
-          updatedAt,
+          updatedAt: Date.now(),
         });
         toast({
           title: newEnabled ? "Prompt enabled" : "Prompt disabled",
@@ -268,10 +383,9 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
         });
       }
     };
-    const handleDeletePrompt = async (index: number) => {
-      const prompt = prompts[index];
+    const handleDeletePrompt = async (promptId: string) => {
       try {
-        await deletePrompt(prompt.id as any);
+        await deletePrompt(promptId);
         await loadPrompts();
         toast({
           title: "Prompt deleted",
@@ -288,6 +402,8 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
       id: prompt.id,
       name: prompt.name,
       description: prompt.description,
+      category: prompt.category ?? "",
+      tags: parsePromptTagsInput(prompt.tags ?? []),
       content: prompt.content ?? "",
       parameters: prompt.parameters
         ? prompt.parameters.map((p) => ({
@@ -300,8 +416,12 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
       createdAt: prompt.createdAt,
       updatedAt: prompt.updatedAt,
     });
-    const editPrompt = (index: number) => {
-      setEditingPrompt(toPromptForm(prompts[index]));
+    const editPrompt = (promptId: string) => {
+      const prompt = prompts.find((item) => item.id === promptId);
+      if (!prompt) {
+        return;
+      }
+      setEditingPrompt(toPromptForm(prompt));
       setEditorOpen(true);
     };
     const handleEditorSubmit = async (prompt: PromptForm) => {
@@ -391,6 +511,8 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
               if (!item.createdAt) {
                 item.createdAt = timestamp;
               }
+              item.category = typeof item.category === "string" ? item.category.trim() : "";
+              item.tags = parsePromptTagsInput(item.tags);
               item.updatedAt = timestamp;
               if (currentMap.has(item.id)) {
                 const idx = current.findIndex((p) => p.id === item.id);
@@ -451,6 +573,26 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
         cancelled = true;
       };
     }, []);
+    const categories = collectPromptCategories(prompts);
+    const tags = collectPromptTags(prompts);
+    const hasUncategorized = prompts.some((prompt) => !getPromptCategory(prompt));
+    const effectiveCategory =
+      selectedCategory === ALL_CATEGORIES ||
+      (selectedCategory === UNCATEGORIZED_CATEGORY && hasUncategorized) ||
+      categories.includes(selectedCategory)
+        ? selectedCategory
+        : ALL_CATEGORIES;
+    const effectiveTag = selectedTag === ALL_TAGS || tags.includes(selectedTag) ? selectedTag : ALL_TAGS;
+    const filteredPrompts = filterPromptTemplates(prompts, {
+      search: searchQuery,
+      category: effectiveCategory,
+      tag: effectiveTag,
+    });
+    const clearFilters = () => {
+      setSearchQuery("");
+      setSelectedCategory(ALL_CATEGORIES);
+      setSelectedTag(ALL_TAGS);
+    };
     return (
       <div className="space-y-4 rounded-lg border border-border bg-card p-4">
         <CustomPromptSectionHeader
@@ -467,20 +609,46 @@ const CustomPromptSettingsSection = forwardRef<CustomPromptSettingsSectionHandle
             <p className="mt-1 text-sm">Create a custom prompt to get started.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {prompts.map((prompt, index) => (
-              <CustomPromptCard
-                key={prompt.id}
-                prompt={prompt}
-                index={index}
-                isExpanded={isExpanded(prompt.id)}
-                onToggleShowMore={toggleShowMore}
-                onToggleEnabled={(cardIndex) => void togglePromptEnabled(cardIndex, Date.now())}
-                onEdit={editPrompt}
-                onDelete={(cardIndex) => void handleDeletePrompt(cardIndex)}
-              />
-            ))}
-          </div>
+          <>
+            <CustomPromptFilters
+              search={searchQuery}
+              category={effectiveCategory}
+              tag={effectiveTag}
+              categories={categories}
+              tags={tags}
+              hasUncategorized={hasUncategorized}
+              visibleCount={filteredPrompts.length}
+              totalCount={prompts.length}
+              onSearchChange={setSearchQuery}
+              onCategoryChange={setSelectedCategory}
+              onTagChange={setSelectedTag}
+              onClear={clearFilters}
+            />
+            {filteredPrompts.length === 0 ? (
+              <div className="py-12 text-center text-muted-foreground">
+                <Icon icon="lucide:search-x" className="mx-auto mb-4 h-10 w-10 opacity-50" />
+                <p className="text-base font-medium">No matching prompts</p>
+                <p className="mt-1 text-sm">Try a different search or clear the filters.</p>
+                <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {filteredPrompts.map((prompt) => (
+                  <CustomPromptCard
+                    key={prompt.id}
+                    prompt={prompt}
+                    isExpanded={isExpanded(prompt.id)}
+                    onToggleShowMore={toggleShowMore}
+                    onToggleEnabled={(promptId) => void togglePromptEnabled(promptId)}
+                    onEdit={editPrompt}
+                    onDelete={(promptId) => void handleDeletePrompt(promptId)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
 
         <PromptEditorSheet
