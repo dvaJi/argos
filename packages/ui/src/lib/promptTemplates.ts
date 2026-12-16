@@ -11,7 +11,7 @@ export interface PromptTemplateFilters {
   tag?: string;
 }
 
-export type PromptTemplateSource = "custom" | "system";
+type PromptTemplateSource = "custom" | "system";
 
 export interface PromptTemplateOption {
   id: string;
