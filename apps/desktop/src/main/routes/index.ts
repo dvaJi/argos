@@ -37,6 +37,7 @@ import {
   chatStopStreamRoute,
   configAddCustomPromptRoute,
   configAddSystemPromptRoute,
+  configChatArgosAgentRoute,
   configClearDefaultSystemPromptRoute,
   configDeleteCustomPromptRoute,
   configDeleteSystemPromptRoute,
@@ -1058,6 +1059,11 @@ export async function dispatchArgosRoute(
   }
 
   switch (routeName) {
+    case configChatArgosAgentRoute.name: {
+      const input = configChatArgosAgentRoute.input.parse(rawInput);
+      return configChatArgosAgentRoute.output.parse(await invokeDaemonRoute(configChatArgosAgentRoute.name, input));
+    }
+
     case windowGetCurrentStateRoute.name: {
       windowGetCurrentStateRoute.input.parse(rawInput);
       return windowGetCurrentStateRoute.output.parse({
