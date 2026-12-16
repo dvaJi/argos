@@ -1,4 +1,4 @@
-import type { Prompt } from "@argos/shared/presenter";
+import type { Prompt, SystemPrompt } from "@argos/shared/presenter";
 import { normalizePromptTags } from "@argos/shared/promptTemplate";
 
 export const ALL_CATEGORIES = "__all__";
@@ -9,6 +9,26 @@ export interface PromptTemplateFilters {
   search?: string;
   category?: string;
   tag?: string;
+}
+
+export type PromptTemplateSource = "custom" | "system";
+
+export interface PromptTemplateOption {
+  id: string;
+  name: string;
+  description: string;
+  content: string;
+  category?: string;
+  tags?: Array<string>;
+  source: PromptTemplateSource;
+}
+
+interface FilterablePromptTemplate {
+  name: string;
+  description: string;
+  content?: string;
+  category?: string;
+  tags?: Array<string>;
 }
 
 export function parsePromptTagsInput(value: unknown): Array<string> {
@@ -44,41 +64,134 @@ export function collectPromptTags(prompts: Array<Prompt>): Array<string> {
   return [...tags].sort((a, b) => a.localeCompare(b));
 }
 
-export function filterPromptTemplates(prompts: Array<Prompt>, filters: PromptTemplateFilters): Array<Prompt> {
+function matchesPromptTemplate(template: FilterablePromptTemplate, filters: PromptTemplateFilters): boolean {
   const search = filters.search?.trim().toLowerCase() ?? "";
   const categoryFilter = filters.category ?? ALL_CATEGORIES;
   const tagFilter = filters.tag ?? ALL_TAGS;
-  return prompts.filter((prompt) => {
-    if (categoryFilter === UNCATEGORIZED_CATEGORY) {
-      if (getPromptCategory(prompt)) {
-        return false;
-      }
-    } else if (categoryFilter !== ALL_CATEGORIES) {
-      if (getPromptCategory(prompt).toLowerCase() !== categoryFilter.toLowerCase()) {
-        return false;
-      }
+  const category = template.category?.trim() ?? "";
+  if (categoryFilter === UNCATEGORIZED_CATEGORY) {
+    if (category) {
+      return false;
     }
-    if (tagFilter !== ALL_TAGS) {
-      const tags = normalizePromptTags(prompt.tags).map((tag) => tag.toLowerCase());
-      if (!tags.includes(tagFilter.toLowerCase())) {
-        return false;
-      }
+  } else if (categoryFilter !== ALL_CATEGORIES) {
+    if (category.toLowerCase() !== categoryFilter.toLowerCase()) {
+      return false;
     }
-    if (!search) {
-      return true;
+  }
+  if (tagFilter !== ALL_TAGS) {
+    const tags = normalizePromptTags(template.tags).map((tag) => tag.toLowerCase());
+    if (!tags.includes(tagFilter.toLowerCase())) {
+      return false;
     }
-    const haystack = [
-      prompt.name,
-      prompt.description,
-      prompt.content ?? "",
-      getPromptCategory(prompt),
-      ...normalizePromptTags(prompt.tags),
-    ]
-      .join(" ")
-      .toLowerCase();
-    return search
-      .split(/\s+/)
-      .filter(Boolean)
-      .every((token) => haystack.includes(token));
+  }
+  if (!search) {
+    return true;
+  }
+  const haystack = [
+    template.name,
+    template.description,
+    template.content ?? "",
+    category,
+    ...normalizePromptTags(template.tags),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return search
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((token) => haystack.includes(token));
+}
+
+export function filterPromptTemplates(prompts: Array<Prompt>, filters: PromptTemplateFilters): Array<Prompt> {
+  return prompts.filter((prompt) => matchesPromptTemplate(prompt, filters));
+}
+
+export function filterPromptTemplateOptions(
+  options: Array<PromptTemplateOption>,
+  filters: PromptTemplateFilters,
+): Array<PromptTemplateOption> {
+  const categoryFilter = filters.category ?? ALL_CATEGORIES;
+  return options.filter((option) => {
+    // Category filters only describe custom prompt templates; system prompts have no category.
+    if (option.source === "system" && categoryFilter !== ALL_CATEGORIES) {
+      return false;
+    }
+    return matchesPromptTemplate(option, filters);
   });
+}
+
+export function buildPromptTemplateOptions(
+  customPrompts: Array<Prompt>,
+  systemPrompts: Array<SystemPrompt>,
+  options: {
+    includeCustom?: boolean;
+    includeSystem?: boolean;
+    includeDisabled?: boolean;
+  } = {},
+): Array<PromptTemplateOption> {
+  const includeCustom = options.includeCustom ?? true;
+  const includeSystem = options.includeSystem ?? true;
+  const includeDisabled = options.includeDisabled ?? false;
+  const result: Array<PromptTemplateOption> = [];
+  if (includeCustom) {
+    for (const prompt of customPrompts) {
+      if (!includeDisabled && prompt.enabled === false) {
+        continue;
+      }
+      const content = prompt.content ?? "";
+      if (!content.trim()) {
+        continue;
+      }
+      const option: PromptTemplateOption = {
+        id: `custom:${prompt.id}`,
+        name: prompt.name,
+        description: prompt.description ?? "",
+        content,
+        tags: normalizePromptTags(prompt.tags),
+        source: "custom",
+      };
+      const category = getPromptCategory(prompt);
+      if (category) {
+        option.category = category;
+      }
+      result.push(option);
+    }
+  }
+  if (includeSystem) {
+    for (const prompt of systemPrompts) {
+      const content = prompt.content ?? "";
+      if (!content.trim()) {
+        continue;
+      }
+      result.push({
+        id: `system:${prompt.id}`,
+        name: prompt.name,
+        description: prompt.isDefault ? "Default system prompt" : "Saved system prompt",
+        content,
+        source: "system",
+      });
+    }
+  }
+  return result;
+}
+
+export function collectPromptTemplateCategories(options: Array<PromptTemplateOption>): Array<string> {
+  const categories = new Set<string>();
+  for (const option of options) {
+    const category = option.category?.trim() ?? "";
+    if (category) {
+      categories.add(category);
+    }
+  }
+  return [...categories].sort((a, b) => a.localeCompare(b));
+}
+
+export function collectPromptTemplateTags(options: Array<PromptTemplateOption>): Array<string> {
+  const tags = new Set<string>();
+  for (const option of options) {
+    for (const tag of normalizePromptTags(option.tags)) {
+      tags.add(tag);
+    }
+  }
+  return [...tags].sort((a, b) => a.localeCompare(b));
 }

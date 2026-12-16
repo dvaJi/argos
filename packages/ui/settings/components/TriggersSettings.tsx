@@ -19,6 +19,7 @@ import type { Agent, SessionWithState } from "@argos/shared/types/agent-interfac
 import { TRIGGER_TYPES, TRIGGER_TYPE_INFO } from "@argos/shared/triggers";
 import type { TriggerRecord, TriggerType, TriggerUpsertInput } from "@argos/shared/triggers";
 import SettingsPageShell from "./control-center/SettingsPageShell";
+import PromptTemplatePicker from "./prompt/PromptTemplatePicker";
 
 const triggersClient = createTriggersClient();
 const configClient = createConfigClient();
@@ -753,9 +754,14 @@ export default function TriggersSettings() {
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="trigger-prompt" className="text-xs text-muted-foreground">
-              Prompt
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="trigger-prompt" className="text-xs text-muted-foreground">
+                Prompt
+              </Label>
+              <PromptTemplatePicker
+                onSelect={(template) => setDraft((prev) => ({ ...prev, prompt: template.content }))}
+              />
+            </div>
             <textarea
               id="trigger-prompt"
               className="min-h-24 w-full rounded-md border bg-background p-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

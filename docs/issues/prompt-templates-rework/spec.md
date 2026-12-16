@@ -19,10 +19,13 @@ with an editable template.
   review/edit before saving.
 - AI failures show a destructive toast and leave the form editable; no template is saved automatically.
 - Imported prompts normalize `category`/`tags`; exported prompts include them.
+- The same template picker (search, category/tag filters, system/custom sources, and Create with AI) is available
+  from other prompt fields: agent Instructions, system prompts, scheduled task System Prompt/Message, trigger Prompt,
+  and skill Content.
 
 ## Non-goals
 
-- Reworking system prompts or MCP prompt listing.
+- Reworking system prompt management or MCP prompt listing beyond exposing the shared template picker.
 - Moving prompt storage to a new daemon database table or adding server-side filtering.
 - Choosing a dedicated provider/model picker for generation (the configured default model is used).
 

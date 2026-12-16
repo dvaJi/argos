@@ -16,6 +16,7 @@ import { createScheduledTasksClient } from "#api/ScheduledTasksClient";
 import AgentCombobox from "#/components/AgentCombobox";
 import SessionPickerDialog from "#/components/SessionPickerDialog";
 import SettingsPageShell from "./control-center/SettingsPageShell";
+import PromptTemplatePicker from "./prompt/PromptTemplatePicker";
 import type {
   ScheduledTask,
   ScheduledTaskAction,
@@ -366,9 +367,24 @@ function PromptActionFields({
   return (
     <>
       <div className="space-y-1.5">
-        <Label htmlFor={`task-prompt-message-${task.id}`} className="text-xs text-muted-foreground">
-          Message
-        </Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={`task-prompt-message-${task.id}`} className="text-xs text-muted-foreground">
+            Message
+          </Label>
+          <PromptTemplatePicker
+            onSelect={(template) => {
+              const next = updateTaskField(settings, index, (t) => ({
+                ...t,
+                action: {
+                  ...t.action,
+                  message: template.content,
+                },
+              }));
+              setSettings(next);
+              void commitTask(index, next.tasks[index]);
+            }}
+          />
+        </div>
         <textarea
           id={`task-prompt-message-${task.id}`}
           value={(task.action as PromptAction).message}
@@ -516,9 +532,24 @@ function PromptActionFields({
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`task-system-prompt-${task.id}`} className="text-xs text-muted-foreground">
-          System Prompt
-        </Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={`task-system-prompt-${task.id}`} className="text-xs text-muted-foreground">
+            System Prompt
+          </Label>
+          <PromptTemplatePicker
+            onSelect={(template) => {
+              const next = updateTaskField(settings, index, (t) => ({
+                ...t,
+                action: {
+                  ...t.action,
+                  systemPrompt: template.content,
+                },
+              }));
+              setSettings(next);
+              void commitTask(index, next.tasks[index]);
+            }}
+          />
+        </div>
         <textarea
           id={`task-system-prompt-${task.id}`}
           value={(task.action as PromptAction).systemPrompt ?? ""}

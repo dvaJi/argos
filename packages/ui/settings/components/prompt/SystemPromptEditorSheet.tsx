@@ -13,6 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "#shadcn/components/ui/sheet";
+import PromptTemplatePicker from "./PromptTemplatePicker";
 
 interface SystemPromptForm {
   id: string;
@@ -76,9 +77,14 @@ export default function SystemPromptEditorSheet({ open, prompt, onUpdateOpen, on
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="system-prompt-content" className="text-sm font-medium">
-                Prompt Content
-              </Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="system-prompt-content" className="text-sm font-medium">
+                  Prompt Content
+                </Label>
+                <PromptTemplatePicker
+                  onSelect={(template) => setForm((prev) => ({ ...prev, content: template.content }))}
+                />
+              </div>
               <Textarea
                 id="system-prompt-content"
                 value={form.content}

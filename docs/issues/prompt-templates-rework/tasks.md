@@ -9,4 +9,6 @@
 - [x] Add category/tags fields and Create with AI action to the editor sheet.
 - [x] Normalize category/tags on import and preserve them on export.
 - [x] Add unit tests for filtering/tag parsing and generated-template parsing.
+- [x] Add a reusable Use template picker and wire it into agent Instructions, system prompts, scheduled task
+      System Prompt/Message, trigger Prompt, and skill Content.
 - [x] Run format and check, then open PR.
