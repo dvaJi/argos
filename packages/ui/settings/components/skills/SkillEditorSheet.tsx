@@ -22,6 +22,7 @@ import type {
   SkillScriptDescriptor,
 } from "@argos/shared/types/skill";
 import SkillFolderTree from "./SkillFolderTree";
+import PromptTemplatePicker from "../prompt/PromptTemplatePicker";
 const skillClient = createSkillClient();
 type EnvRow = {
   id: string;
@@ -290,7 +291,10 @@ const SkillEditorForm = function SkillEditorForm({ skill, onSaved, onClose }: Sk
         />
       </div>
       <div className="space-y-1.5">
-        <Label>Content</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label>Content</Label>
+          <PromptTemplatePicker onSelect={(template) => setEditContent(template.content)} />
+        </div>
         <Textarea
           value={editContent}
           onChange={(e) => setEditContent(e.target.value)}

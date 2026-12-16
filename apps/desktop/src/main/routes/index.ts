@@ -41,6 +41,7 @@ import {
   configClearDefaultSystemPromptRoute,
   configDeleteCustomPromptRoute,
   configDeleteSystemPromptRoute,
+  configGeneratePromptTemplateRoute,
   configResetDefaultSystemPromptRoute,
   configResetShortcutKeysRoute,
   configSetAcpSharedMcpSelectionsRoute,
@@ -1812,6 +1813,13 @@ export async function dispatchArgosRoute(
       const input = sessionsGetViewLineageRoute.input.parse(rawInput);
       const lineage = await invokeDaemonRoute(sessionsGetViewLineageRoute.name, input);
       return sessionsGetViewLineageRoute.output.parse({ lineage });
+    }
+
+    case configGeneratePromptTemplateRoute.name: {
+      const input = configGeneratePromptTemplateRoute.input.parse(rawInput);
+      return configGeneratePromptTemplateRoute.output.parse(
+        await invokeDaemonRoute(configGeneratePromptTemplateRoute.name, input),
+      );
     }
 
     case sessionsTranslateTextRoute.name: {

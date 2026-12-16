@@ -1,6 +1,7 @@
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { arch, cpus, homedir, platform, release, totalmem, tmpdir } from "node:os";
 import { normalizeProjectKey } from "@argos/shared/projectKey";
+import { buildPromptTemplateGenerationMessages, parseGeneratedPromptTemplate } from "@argos/shared/promptTemplate";
 import { readdirSync, statSync, mkdirSync, existsSync } from "node:fs";
 import { sep, dirname, resolve, isAbsolute, join, basename, extname, relative } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -399,6 +400,7 @@ import {
   pluginsDisableRoute,
   pluginsInvokeActionRoute,
   configUpdateEntriesRoute,
+  configGeneratePromptTemplateRoute,
 } from "@argos/shared-contracts/routes";
 
 type RouteDispatcher = (route: ArgosRouteName, input: unknown) => Promise<unknown>;
@@ -2585,6 +2587,28 @@ export function createDaemonDispatcher(
         current,
       });
       return configChatArgosAgentRoute.output.parse(parsed);
+    }
+
+    if (route === configGeneratePromptTemplateRoute.name) {
+      const input = configGeneratePromptTemplateRoute.input.parse(rawInput);
+      const defaultModel = daemonConfig.getDefaultModel();
+      const providerId = input.providerId?.trim() || defaultModel?.providerId?.trim();
+      const modelId = input.modelId?.trim() || defaultModel?.modelId?.trim();
+      if (!providerId || !modelId) {
+        throw new Error(
+          "No default model configured. Configure a provider and default model before using Create with AI.",
+        );
+      }
+      const rawTemplate = await runtime.providerExecutionPort.generateCompletion({
+        providerId,
+        modelId,
+        temperature: 0.4,
+        maxTokens: 2000,
+        messages: buildPromptTemplateGenerationMessages(input.intent),
+      });
+      return configGeneratePromptTemplateRoute.output.parse({
+        template: parseGeneratedPromptTemplate(rawTemplate),
+      });
     }
 
     if (route.startsWith("config.")) {

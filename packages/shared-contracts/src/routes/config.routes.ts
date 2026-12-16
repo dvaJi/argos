@@ -12,6 +12,7 @@ import {
   LanguageDirectionSchema,
   McpServerConfigSchema,
   ModelSelectionSchema,
+  PromptParameterSchema,
   PromptSchema,
   ShortcutKeySettingSchema,
   SystemPromptSchema,
@@ -403,6 +404,27 @@ export const configDeleteCustomPromptRoute = defineRouteContract({
   }),
   output: zod.object({
     prompts: zod.array(PromptSchema),
+  }),
+});
+
+const GeneratedPromptTemplateSchema = zod.object({
+  name: zod.string().min(1),
+  description: zod.string(),
+  category: zod.string(),
+  tags: zod.array(zod.string()),
+  content: zod.string().min(1),
+  parameters: zod.array(PromptParameterSchema),
+});
+
+export const configGeneratePromptTemplateRoute = defineRouteContract({
+  name: "config.generatePromptTemplate",
+  input: zod.object({
+    intent: zod.string().trim().min(1).max(4000),
+    providerId: zod.string().min(1).optional(),
+    modelId: zod.string().min(1).optional(),
+  }),
+  output: zod.object({
+    template: GeneratedPromptTemplateSchema,
   }),
 });
 

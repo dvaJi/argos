@@ -25,6 +25,7 @@ import {
   setDefaultSystemPromptId,
 } from "#/stores/systemPromptStore";
 import SystemPromptEditorSheet from "./SystemPromptEditorSheet";
+import PromptTemplatePicker from "./PromptTemplatePicker";
 interface SystemPromptItem {
   id: string;
   name: string;
@@ -332,6 +333,18 @@ function SystemPromptContentEditor({
 }: SystemPromptContentEditorProps) {
   return (
     <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <Label className="text-xs text-muted-foreground">Prompt Content</Label>
+        <PromptTemplatePicker
+          title="Prompt templates"
+          description={
+            prompt.content.trim()
+              ? "Choosing a template replaces the current prompt content."
+              : "Start from a saved prompt template."
+          }
+          onSelect={(template) => onContentChange(template.content)}
+        />
+      </div>
       <Textarea
         value={prompt.content}
         className="h-48 w-full"

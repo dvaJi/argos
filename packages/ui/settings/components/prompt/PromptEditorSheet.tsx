@@ -17,9 +17,11 @@ import {
   SheetTitle,
 } from "#shadcn/components/ui/sheet";
 import { useToast } from "#/components/use-toast";
+import { createConfigClient } from "#api/ConfigClient";
 import { createFileClient } from "#api/FileClient";
 import { nanoid } from "nanoid";
 import { getMimeTypeIcon } from "#/lib/utils";
+import { formatPromptTagsInput, parsePromptTagsInput } from "#/lib/promptTemplates";
 import type { FileItem } from "@argos/shared/presenter";
 import type { MessageFile } from "@argos/shared/chat";
 interface PromptParameter {
@@ -36,6 +38,8 @@ export interface PromptForm {
   id: string;
   name: string;
   description: string;
+  category?: string;
+  tags?: Array<string>;
   content: string;
   parameters: Array<PromptParameter>;
   files: Array<FileItem>;
@@ -57,6 +61,8 @@ const defaultForm: EditablePromptForm = {
   id: "",
   name: "",
   description: "",
+  category: "",
+  tags: [],
   content: "",
   parameters: [],
   files: [],
@@ -67,25 +73,34 @@ const defaultForm: EditablePromptForm = {
 };
 export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit }: PromptEditorSheetProps) {
   const { toast } = useToast();
+  const configClient = createConfigClient();
   const fileClient = createFileClient();
   const [form, setForm] = useState<EditablePromptForm>({
     ...defaultForm,
   });
+  const [tagsInput, setTagsInput] = useState("");
+  const [aiIntent, setAiIntent] = useState("");
+  const [aiGenerating, setAiGenerating] = useState(false);
   const isEditing = Boolean(form.id);
   const resetForm = () => {
     setForm({
       ...defaultForm,
     });
+    setTagsInput("");
   };
   const applyPrompt = (p: PromptForm | null) => {
     if (!p) {
       setForm({
         ...defaultForm,
       });
+      setTagsInput("");
       return;
     }
+    setTagsInput(formatPromptTagsInput(p.tags));
     setForm({
       ...p,
+      category: p.category ?? "",
+      tags: parsePromptTagsInput(p.tags ?? []),
       parameters:
         p.parameters?.map((param) => ({
           ...param,
@@ -114,6 +129,44 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
     onUpdateOpen(value);
     if (!value) {
       resetForm();
+      setAiIntent("");
+    }
+  };
+  const generateWithAi = async () => {
+    const intent = aiIntent.trim();
+    if (!intent || aiGenerating) {
+      return;
+    }
+    setAiGenerating(true);
+    try {
+      const generated = await configClient.generatePromptTemplate({ intent });
+      const generatedTags = parsePromptTagsInput(generated.tags);
+      setTagsInput(formatPromptTagsInput(generatedTags));
+      setForm((prev) => ({
+        ...prev,
+        name: generated.name,
+        description: generated.description,
+        category: generated.category,
+        tags: generatedTags,
+        content: generated.content,
+        parameters: generated.parameters.map((param) => ({
+          ...param,
+          id: nanoid(6),
+        })),
+      }));
+      setAiGenerating(false);
+      toast({
+        title: "Template generated",
+        description: "Review and edit the generated fields before saving.",
+      });
+    } catch (error) {
+      setAiGenerating(false);
+      console.error("Failed to generate prompt template:", error);
+      toast({
+        title: "Generation failed",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
+      });
     }
   };
   const addParameter = () => {
@@ -205,6 +258,8 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
   const submit = () => {
     onSubmit({
       ...form,
+      category: form.category?.trim() ?? "",
+      tags: parsePromptTagsInput(tagsInput),
       // Strip the transient list keys; the persisted shape stays PromptParameter[]
       parameters: form.parameters.map(({ id: _id, ...param }) => ({
         ...param,
@@ -227,9 +282,18 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
 
         <ScrollArea className="flex-1 px-6">
           <div className="space-y-6 py-6">
+            <PromptAiSection
+              intent={aiIntent}
+              generating={aiGenerating}
+              onIntentChange={setAiIntent}
+              onGenerate={() => void generateWithAi()}
+            />
+
             <PromptBasicInfoSection
               name={form.name}
               description={form.description}
+              category={form.category ?? ""}
+              tags={tagsInput}
               enabled={form.enabled}
               onNameChange={(name) =>
                 setForm((prev) => ({
@@ -243,6 +307,13 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
                   description,
                 }))
               }
+              onCategoryChange={(category) =>
+                setForm((prev) => ({
+                  ...prev,
+                  category,
+                }))
+              }
+              onTagsChange={setTagsInput}
               onEnabledChange={(enabled) =>
                 setForm((prev) => ({
                   ...prev,
@@ -308,22 +379,67 @@ const formatFileSize = (bytes: number) => {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 };
+interface PromptAiSectionProps {
+  intent: string;
+  generating: boolean;
+  onIntentChange: (intent: string) => void;
+  onGenerate: () => void;
+}
+
+/** Rough-intent input plus the Create with AI action. */
+function PromptAiSection({ intent, generating, onIntentChange, onGenerate }: PromptAiSectionProps) {
+  return (
+    <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
+      <div className="flex items-center gap-2 border-b border-border pb-2">
+        <Icon icon="lucide:sparkles" className="h-4 w-4 text-primary" />
+        <Label className="text-sm font-medium text-muted-foreground">Create with AI</Label>
+      </div>
+      <Textarea
+        value={intent}
+        className="min-h-20 w-full resize-y"
+        placeholder="Describe what you want this prompt template to do, e.g. review a pull request for bugs and style issues..."
+        onChange={(e) => onIntentChange(e.target.value)}
+      />
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          Generates editable fields using your default model. Existing fields will be replaced.
+        </p>
+        <Button disabled={!intent.trim() || generating} onClick={onGenerate}>
+          <Icon
+            icon={generating ? "lucide:loader-2" : "lucide:sparkles"}
+            className={`mr-1 h-4 w-4 ${generating ? "animate-spin" : ""}`}
+          />
+          {generating ? "Generating..." : "Create with AI"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 interface PromptBasicInfoSectionProps {
   name: string;
   description: string;
+  category: string;
+  tags: string;
   enabled: boolean;
   onNameChange: (name: string) => void;
   onDescriptionChange: (description: string) => void;
+  onCategoryChange: (category: string) => void;
+  onTagsChange: (tags: string) => void;
   onEnabledChange: (enabled: boolean) => void;
 }
 
-/** Name / description fields plus the enabled toggle. */
+/** Name / description / category / tags fields plus the enabled toggle. */
 function PromptBasicInfoSection({
   name,
   description,
+  category,
+  tags,
   enabled,
   onNameChange,
   onDescriptionChange,
+  onCategoryChange,
+  onTagsChange,
   onEnabledChange,
 }: PromptBasicInfoSectionProps) {
   return (
@@ -349,6 +465,26 @@ function PromptBasicInfoSection({
             className="mt-2"
             onChange={(e) => onDescriptionChange(e.target.value)}
           />
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <Label className="text-sm font-medium">Category</Label>
+            <Input
+              value={category}
+              placeholder="e.g. Engineering, Writing"
+              className="mt-2"
+              onChange={(e) => onCategoryChange(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label className="text-sm font-medium">Tags</Label>
+            <Input
+              value={tags}
+              placeholder="Comma-separated tags"
+              className="mt-2"
+              onChange={(e) => onTagsChange(e.target.value)}
+            />
+          </div>
         </div>
       </div>
       <div className="flex items-center gap-2 pt-2">
