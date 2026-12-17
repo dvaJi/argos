@@ -15,6 +15,8 @@ size, supply-chain surface and upgrade churn.
   non-2xx with the status and body. The npm registry probe keeps its proxy: Bun's `fetch({ proxy })` in the daemon,
   an undici `ProxyAgent` in Electron.
 - `glob` is replaced by Node's `fs.promises.glob` (Node 24 in Electron 45).
+- `xml2js` is replaced by `extractXmlText` in `@argos/file-adapters/xmlText`. PPTX and OpenDocument text is now read
+  paragraph by paragraph, so inline runs (`<a:r>`, `<text:span>`) stay on one line instead of being split.
 
 ## Constraints
 
