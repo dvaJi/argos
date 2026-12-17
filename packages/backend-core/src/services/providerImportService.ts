@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import type { IConfigPresenter, LLM_PROVIDER, MODEL_META } from "@argos/shared/presenter";
 import type { SqliteReaderFactory } from "../host/interfaces";
 import { ModelType } from "@argos/shared/model";
@@ -507,7 +507,7 @@ export class ProviderImportService {
     providers = rawProviders.map((provider) => this.toPreview(provider)),
   ): ScanSession {
     const session: ScanSession = {
-      sessionId: nanoid(),
+      sessionId: randomId(),
       sourceOrder: [...PROVIDER_IMPORT_SOURCE_IDS],
       sources,
       providers,

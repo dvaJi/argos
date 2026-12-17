@@ -1,4 +1,4 @@
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import type {
   Agent,
   AgentAvatar,
@@ -152,7 +152,7 @@ export class AgentRepository {
   }
 
   createArgosAgent(input: CreateArgosAgentInput): Agent {
-    const id = `argos-${nanoid(8)}`;
+    const id = `argos-${randomId(8)}`;
     const now = Date.now();
     this.agents.set(id, {
       id,

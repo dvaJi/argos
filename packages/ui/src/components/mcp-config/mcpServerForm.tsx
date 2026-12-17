@@ -14,7 +14,7 @@ import { useToast } from "#/components/use-toast";
 import { Icon } from "@iconify/react";
 import { X } from "lucide-react";
 import { createDeviceClient } from "#api/DeviceClient";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { Checkbox } from "#shadcn/components/ui/checkbox";
 type MCPServerTypeOption = "sse" | "stdio" | "inmemory" | "http";
 const VALID_MCP_TYPES: ReadonlySet<MCPServerTypeOption> = new Set(["stdio", "sse", "http", "inmemory"]);
@@ -90,7 +90,7 @@ const maskSensitiveValue = (value: string): string =>
   });
 const createArgsRows = (values: Array<string>) =>
   values.map((value) => ({
-    id: nanoid(),
+    id: randomId(),
     value,
   }));
 type McpServerFormState = {
@@ -284,7 +284,7 @@ const McpServerForm: FC<McpServerFormProps> = ({
   const showArgsInput = showCommandFields || (isInMemoryType && !isBuildInFileSystem);
   const showFolderSelector = isBuildInFileSystem;
   const showNpmRegistryInput = form.type === "stdio" && ["npx", "node"].includes(form.command.toLowerCase());
-  const addArgsRow = () => dispatchForm({ type: "ADD_ARGS_ROW", id: nanoid() });
+  const addArgsRow = () => dispatchForm({ type: "ADD_ARGS_ROW", id: randomId() });
   const removeArgsRow = (id: string) => dispatchForm({ type: "REMOVE_ARGS_ROW", id });
   const handleArgsRowChange = (id: string, value: string) => dispatchForm({ type: "UPDATE_ARGS_ROW", id, value });
   const addFolder = async () => {

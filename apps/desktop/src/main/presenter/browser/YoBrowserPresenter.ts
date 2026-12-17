@@ -1,7 +1,7 @@
 import { BrowserWindow, WebContentsView } from "electron";
 import type { Rectangle, WebContents } from "electron";
 import { is } from "@electron-toolkit/utils";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { eventBus, SendTarget } from "#/eventbus";
 import { YO_BROWSER_EVENTS } from "#/events";
 import { publishArgosEvent } from "#/routes/publishArgosEvent";
@@ -800,7 +800,7 @@ export class YoBrowserPresenter implements IYoBrowserPresenter {
     descriptor: BrowserActivityDescriptor,
     run: () => Promise<T>,
   ): Promise<T> {
-    const activityId = nanoid(10);
+    const activityId = randomId(10);
     this.emitBrowserActivity(sessionId, activityId, descriptor, "started");
 
     try {

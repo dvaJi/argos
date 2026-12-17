@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import type { FSWatcher } from "chokidar";
 import { watch } from "chokidar";
-import matter from "gray-matter";
+import { parseFrontmatter } from "@argos/shared/frontmatter";
 import { unzipSync } from "fflate";
 import type { IConfigPresenter } from "@argos/shared/presenter";
 import type {
@@ -469,7 +469,7 @@ export class SkillPresenter implements ISkillPresenter {
   ): Promise<SkillMetadata | null> {
     try {
       const content = fs.readFileSync(skillPath, "utf8");
-      const { data } = matter(content);
+      const { data } = parseFrontmatter(content);
 
       // Validate required fields
       if (!data.name || !data.description) {
@@ -483,8 +483,8 @@ export class SkillPresenter implements ISkillPresenter {
       }
 
       return {
-        name: data.name || dirName,
-        description: data.description || "",
+        name: String(data.name),
+        description: String(data.description),
         path: skillPath,
         skillRoot: path.dirname(skillPath),
         category: this.deriveSkillCategory(path.dirname(skillPath)),
@@ -587,7 +587,7 @@ export class SkillPresenter implements ISkillPresenter {
       }
 
       const rawContent = fs.readFileSync(metadata.path, "utf8");
-      const { content } = matter(rawContent);
+      const { content } = parseFrontmatter(rawContent);
       const renderedContent = this.replacePathVariables(content, metadata);
       const runtimeInstructions = await this.buildRuntimeInstructions(metadata);
 
@@ -701,7 +701,7 @@ export class SkillPresenter implements ISkillPresenter {
       }
 
       const rawContent = fs.readFileSync(metadata.path, "utf8");
-      const { content } = matter(rawContent);
+      const { content } = parseFrontmatter(rawContent);
       let nextIsPinned = isPinned;
 
       if (options?.conversationId && !isPinned) {
@@ -1250,7 +1250,7 @@ export class SkillPresenter implements ISkillPresenter {
       }
 
       const content = fs.readFileSync(skillMdPath, "utf8");
-      const { data } = matter(content);
+      const { data } = parseFrontmatter(content);
       const skillName = typeof data.name === "string" ? data.name.trim() : "";
       const skillDescription = typeof data.description === "string" ? data.description.trim() : "";
 
@@ -2235,7 +2235,7 @@ export class SkillPresenter implements ISkillPresenter {
       };
     }
 
-    const { data, content: body } = matter(content);
+    const { data, content: body } = parseFrontmatter(content);
     const skillName = typeof data.name === "string" ? data.name.trim() : "";
     const description = typeof data.description === "string" ? data.description.trim() : "";
     if (!skillName) {

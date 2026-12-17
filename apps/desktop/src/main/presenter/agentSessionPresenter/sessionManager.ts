@@ -1,4 +1,4 @@
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import type {
   ArgosSubagentMeta,
   SessionKind,
@@ -36,7 +36,7 @@ export class NewSessionManager {
       subagentMeta?: ArgosSubagentMeta | null;
     },
   ): string {
-    const id = nanoid();
+    const id = randomId();
     const now = Date.now();
     this.sessions.set(id, {
       id,

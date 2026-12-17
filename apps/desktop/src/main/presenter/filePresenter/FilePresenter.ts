@@ -10,7 +10,7 @@ import type { IFilePresenter } from "@argos/shared/presenter";
 import type { MessageFile } from "@argos/shared/chat";
 import { estimateTokenCount } from "tokenx";
 import type { ImageFileAdapter } from "@argos/file-adapters/ImageFileAdapter";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { DirectoryAdapter } from "@argos/file-adapters/DirectoryAdapter";
 import { UnsupportFileAdapter } from "@argos/file-adapters/UnsupportFileAdapter";
 import { FileValidationService } from "@argos/file-adapters/FileValidationService";
@@ -295,7 +295,7 @@ export class FilePresenter implements IFilePresenter {
 
   async writeTemp(file: { name: string; content: string | Buffer | ArrayBuffer }): Promise<string> {
     const ext = path.extname(file.name);
-    const tempName = `${nanoid()}${ext || ".tmp"}`; // Add .tmp extension if original name has none
+    const tempName = `${randomId()}${ext || ".tmp"}`; // Add .tmp extension if original name has none
     const tempPath = path.join(this.tempDir, tempName);
     // Check if content is binary (Buffer or ArrayBuffer) or string
     if (typeof file.content === "string") {
@@ -331,7 +331,7 @@ export class FilePresenter implements IFilePresenter {
     const ext = mimeMatch ? `.${mimeMatch[1].toLowerCase()}` : ".png";
 
     // Generate temporary filename
-    const tempName = `${nanoid()}${ext}`;
+    const tempName = `${randomId()}${ext}`;
     const tempPath = path.join(this.tempDir, tempName);
 
     // Write file

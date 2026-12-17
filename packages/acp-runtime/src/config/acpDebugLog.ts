@@ -1,4 +1,4 @@
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import type { AcpDebugEventEntry, AcpDebugEventKind } from "@argos/shared/presenter";
 
 const MAX_DEBUG_EVENTS_PER_AGENT = 300;
@@ -9,7 +9,7 @@ export class AcpDebugLog {
   append(agentId: string, entry: Omit<AcpDebugEventEntry, "id" | "timestamp" | "agentId">): AcpDebugEventEntry {
     const event: AcpDebugEventEntry = {
       ...entry,
-      id: nanoid(),
+      id: randomId(),
       timestamp: Date.now(),
       agentId,
     };

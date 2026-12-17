@@ -11,7 +11,6 @@ import { validateGlobPattern, validateRegexPattern } from "@argos/shared/regexVa
 import { getLanguageFromFilename } from "@argos/shared/utils/codeLanguage";
 import { spawn } from "node:child_process";
 import { RuntimeHelper } from "../../../lib/runtimeHelper";
-import { glob } from "glob";
 
 // Auto-truncate threshold for read to avoid triggering tool output offload
 const READ_FILE_AUTO_TRUNCATE_THRESHOLD = 4500;
@@ -1282,17 +1281,21 @@ export class AgentFileSystemHandler {
     const defaultExclusions = ["**/node_modules/**", "**/.git/**", "**/dist/**", "**/build/**", "**/.next/**"];
     const allExclusions = [...defaultExclusions, ...excludePatterns];
 
-    // Use glob library for fast file matching
-    const globOptions = {
-      cwd: searchRoot,
-      ignore: allExclusions,
-      absolute: true,
-      nodir: true,
-      maxResults: maxResults + 100, // Get extra results for filtering
-    };
+    // Also exclude the directories themselves so the walk never enters them.
+    const exclude = allExclusions.flatMap((p) => (p.endsWith("/**") ? [p, p.slice(0, -3)] : [p]));
+    const matchLimit = maxResults + 100; // Get extra results for filtering
 
     try {
-      const matches = await glob(pattern, globOptions);
+      const matches: Array<string> = [];
+      for await (const entry of fs.glob(pattern, { cwd: searchRoot, exclude, withFileTypes: true })) {
+        if (!entry.isFile()) {
+          continue;
+        }
+        matches.push(path.join(entry.parentPath, entry.name));
+        if (matches.length >= matchLimit) {
+          break;
+        }
+      }
 
       // Preserve matches without allowlist filtering for read operations.
       const validMatches = await Promise.all(

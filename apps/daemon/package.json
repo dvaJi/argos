@@ -32,8 +32,6 @@
     "ai": "catalog:",
     "chokidar": "^6.0.0",
     "fflate": "catalog:",
-    "gray-matter": "^4.0.3",
-    "nanoid": "catalog:",
     "quickjs-wasi": "3.6.2",
     "zod": "catalog:"
   },

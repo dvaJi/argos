@@ -24,7 +24,7 @@ import type {
   KnowledgeTaskStatus,
 } from "@argos/shared/presenter";
 
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 
 const extensionSuffix = ".duckdb_extension";
 
@@ -384,7 +384,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
       await this.safeRun(
         `INSERT INTO ${this.vectorTable} (id, embedding, file_id, chunk_id)
          VALUES (?, ?::FLOAT[], ?, ?);`,
-        [nanoid(), vec, opts.fileId, opts.chunkId],
+        [randomId(), vec, opts.fileId, opts.chunkId],
       );
     });
   }
@@ -398,7 +398,7 @@ export class DuckDBKnowledgeDatabase implements IVectorDatabasePresenter {
     const sql = `INSERT INTO ${this.vectorTable} (id, embedding, file_id, chunk_id) VALUES ${valuesSql};`;
     const params: Array<any> = [];
     for (const r of records) {
-      params.push(nanoid(), arrayValue(Array.from(r.vector)), r.fileId, r.chunkId);
+      params.push(randomId(), arrayValue(Array.from(r.vector)), r.fileId, r.chunkId);
     }
     await this.executeInTransaction(async () => {
       await this.safeRun(sql, params);

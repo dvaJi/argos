@@ -11,7 +11,7 @@
  * - No description field (can be embedded as blockquote)
  */
 
-import matter from "gray-matter";
+import { parseFrontmatter } from "@argos/shared/frontmatter";
 import type {
   IFormatAdapter,
   CanonicalSkill,
@@ -31,7 +31,7 @@ export class KiroAdapter implements IFormatAdapter {
    * Parse Kiro steering file format to CanonicalSkill
    */
   parse(content: string, context: ParseContext): CanonicalSkill {
-    const { data, content: body } = matter(content);
+    const { data, content: body } = parseFrontmatter(content);
 
     // Extract name from title or filename
     const name = this.extractName(data, context);
@@ -108,7 +108,7 @@ export class KiroAdapter implements IFormatAdapter {
     }
 
     try {
-      const { data } = matter(content);
+      const { data } = parseFrontmatter(content);
 
       // Check for Kiro-specific fields
       const hasKiroFields =

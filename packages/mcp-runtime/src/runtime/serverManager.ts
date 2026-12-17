@@ -1,7 +1,6 @@
 import type { IConfigPresenter, MCPServerConfig } from "@argos/shared/presenter";
 import { McpClient } from "./mcpClient";
 import { ArgosOAuthClientProvider } from "./oauthProvider";
-import axios from "axios";
 import type { McpHostPorts } from "../host/ports";
 
 const MCP_EVENTS = {
@@ -98,14 +97,12 @@ export class ServerManager {
 
     // Get proxy configuration
     const proxyUrl = this.ports.proxy.getProxyUrl();
-    const proxyOptions = (() => {
-      if (!proxyUrl) return {};
-      const u = new URL(proxyUrl);
-      const host = u.hostname;
-      const port = u.port ? parseInt(u.port, 10) : u.protocol === "https:" ? 443 : 80;
-      const auth = u.username ? { username: u.username, password: u.password ?? "" } : undefined;
-      return { proxy: { host, port, ...(auth ? { auth } : {}) } };
-    })();
+    // Bun's fetch accepts `proxy` directly; Node (Electron) needs an undici dispatcher.
+    const proxyOptions: Record<string, unknown> = !proxyUrl
+      ? {}
+      : "Bun" in globalThis
+        ? { proxy: proxyUrl }
+        : { dispatcher: new (await import("undici")).ProxyAgent(proxyUrl) };
 
     const results = await Promise.all(
       NPM_REGISTRY_LIST.map(async (registry) => {
@@ -117,14 +114,15 @@ export class ServerManager {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), timeout);
         try {
-          const response = await axios.get(`${registry}${testPackage}`, {
+          const response = await fetch(`${registry}${testPackage}`, {
             ...proxyOptions,
             signal: controller.signal,
-          });
-          success = response.status >= 200 && response.status < 300;
+          } as RequestInit);
+          await response.body?.cancel();
+          success = response.ok;
         } catch (error) {
           isTimeout =
-            (error instanceof Error && (error.name === "AbortError" || error.name === "CanceledError")) ||
+            (error instanceof Error && error.name === "AbortError") ||
             Date.now() - start >= timeout;
         } finally {
           clearTimeout(timeoutId);

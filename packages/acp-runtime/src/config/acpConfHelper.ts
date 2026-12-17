@@ -1,5 +1,5 @@
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import type {
   AcpAgentConfig,
   AcpAgentInstallState,
@@ -117,7 +117,7 @@ const normalizeManualAgent = (
   agent: Partial<AcpManualAgent> & { id?: string },
   defaults?: { enabled?: boolean },
 ): AcpManualAgent | null => {
-  const id = agent.id?.toString().trim() || nanoid(8);
+  const id = agent.id?.toString().trim() || randomId(8);
   const name = agent.name?.toString().trim();
   const command = agent.command?.toString().trim();
 
@@ -314,7 +314,7 @@ export class AcpConfHelper {
     const normalized = normalizeManualAgent(
       {
         ...agent,
-        id: agent.id ?? nanoid(8),
+        id: agent.id ?? randomId(8),
       },
       { enabled: agent.enabled },
     );

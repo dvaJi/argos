@@ -1,7 +1,7 @@
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import fs from "node:fs";
-import matter from "gray-matter";
+import { parseFrontmatter } from "@argos/shared/frontmatter";
 import { SkillPresenter } from "@argos/skills-runtime";
 import type { SkillHostPorts } from "@argos/skills-runtime";
 import type { SkillMetadata } from "@argos/shared/types/skill";
@@ -123,7 +123,7 @@ async function discoverSkillsInline(input: {
         const skillMd = path.join(fullPath, "SKILL.md");
         if (fs.existsSync(skillMd)) {
           try {
-            const parsed = matter(await Bun.file(skillMd).text());
+            const parsed = parseFrontmatter(await Bun.file(skillMd).text());
             skills.push({
               name: entry,
               description: String(parsed.data.description ?? parsed.content.slice(0, 120) ?? ""),
@@ -132,7 +132,10 @@ async function discoverSkillsInline(input: {
               source: "global",
               sourceLabel: "Argos",
               allowedTools: Array.isArray(parsed.data.allowedTools) ? parsed.data.allowedTools : undefined,
-              metadata: parsed.data.metadata,
+              metadata:
+                parsed.data.metadata && typeof parsed.data.metadata === "object"
+                  ? (parsed.data.metadata as Record<string, unknown>)
+                  : undefined,
               platforms: Array.isArray(parsed.data.platforms) ? parsed.data.platforms : undefined,
             });
           } catch (error) {
