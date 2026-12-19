@@ -39,7 +39,8 @@ const CDN_ICON_PREFIX = "https://cdn.agentclientprotocol.com/registry/";
 
 // The bundled registry.json is a refreshed snapshot of the upstream ACP
 // registry (agents come and go), so assertions here must hold for any
-// snapshot: structural invariants only — never a specific agent.
+// snapshot: structural invariants, plus explicit guards for retired entries
+// that must not reappear.
 
 describe("Bundled ACP registry manifest", () => {
   it("parses and has unique agent ids", () => {
@@ -48,6 +49,12 @@ describe("Bundled ACP registry manifest", () => {
     expect(manifest.agents.length).toBeGreaterThan(0);
     const ids = manifest.agents.map((agent) => agent.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("does not include the retired agoragentic-acp agent", async () => {
+    expect(manifest.agents.some((agent) => agent.id === "agoragentic-acp")).toBe(false);
+    const fs = await importRealFs();
+    expect(fs.existsSync(path.join(iconsDir, "agoragentic-acp.svg"))).toBe(false);
   });
 
   it("gives every agent an id, name, version, and a distribution entry", () => {
