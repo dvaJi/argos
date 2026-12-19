@@ -1288,7 +1288,7 @@ export class AgentFileSystemHandler {
     try {
       const matches: Array<string> = [];
       for await (const entry of fs.glob(pattern, { cwd: searchRoot, exclude, withFileTypes: true })) {
-        if (!entry.isFile()) {
+        if (!entry.isFile() && !entry.isSymbolicLink()) {
           continue;
         }
         matches.push(path.join(entry.parentPath, entry.name));

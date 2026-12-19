@@ -29,6 +29,25 @@ describe("parseFrontmatter", () => {
     expect(splitFrontmatter("---\nname: demo\n")).toEqual({ matter: "name: demo\n", content: "" });
   });
 
+  it("only treats delimiter lines as frontmatter delimiters", () => {
+    expect(parseFrontmatter("---not frontmatter\nbody")).toEqual({
+      data: {},
+      content: "---not frontmatter\nbody",
+    });
+    expect(splitFrontmatter("---\nname: demo\n---foo\nbody")).toEqual({
+      matter: "name: demo\n---foo\nbody",
+      content: "",
+    });
+    expect(parseFrontmatter("---\nname: demo\n---\n---foo\nbody")).toEqual({
+      data: { name: "demo" },
+      content: "---foo\nbody",
+    });
+    expect(splitFrontmatter("---\nname: demo\n---   \nbody")).toEqual({
+      matter: "name: demo",
+      content: "body",
+    });
+  });
+
   it("throws on invalid YAML", () => {
     expect(() => parseFrontmatter("---\nname: [unclosed\n---\nbody")).toThrow();
   });

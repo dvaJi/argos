@@ -97,46 +97,61 @@ export class ServerManager {
 
     // Get proxy configuration
     const proxyUrl = this.ports.proxy.getProxyUrl();
-    // Bun's fetch accepts `proxy` directly; Node (Electron) needs an undici dispatcher.
-    const proxyOptions: Record<string, unknown> = !proxyUrl
-      ? {}
-      : "Bun" in globalThis
-        ? { proxy: proxyUrl }
-        : { dispatcher: new (await import("undici")).ProxyAgent(proxyUrl) };
+    // Bun's fetch accepts `proxy` directly. Node's built-in fetch uses its
+    // bundled undici, which rejects an undici 8 ProxyAgent dispatcher, so use
+    // undici's own fetch with the ProxyAgent on Node (Electron).
+    const proxyOptions: Record<string, unknown> = {};
+    let fetchImpl: typeof fetch = fetch;
+    let proxyAgent: import("undici").ProxyAgent | undefined;
+    if (proxyUrl) {
+      if ("Bun" in globalThis) {
+        proxyOptions.proxy = proxyUrl;
+      } else {
+        const undici = await import("undici");
+        proxyAgent = new undici.ProxyAgent(proxyUrl);
+        proxyOptions.dispatcher = proxyAgent;
+        fetchImpl = undici.fetch as unknown as typeof fetch;
+      }
+    }
 
-    const results = await Promise.all(
-      NPM_REGISTRY_LIST.map(async (registry) => {
-        const start = Date.now();
-        let success = false;
-        let isTimeout = false;
-        let time = 0;
+    let results: Array<{ registry: string; success: boolean; time: number; isTimeout: boolean }>;
+    try {
+      results = await Promise.all(
+        NPM_REGISTRY_LIST.map(async (registry) => {
+          const start = Date.now();
+          let success = false;
+          let isTimeout = false;
+          let time = 0;
 
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), timeout);
-        try {
-          const response = await fetch(`${registry}${testPackage}`, {
-            ...proxyOptions,
-            signal: controller.signal,
-          } as RequestInit);
-          await response.body?.cancel();
-          success = response.ok;
-        } catch (error) {
-          isTimeout =
-            (error instanceof Error && error.name === "AbortError") ||
-            Date.now() - start >= timeout;
-        } finally {
-          clearTimeout(timeoutId);
-          time = Date.now() - start;
-        }
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), timeout);
+          try {
+            const response = await fetchImpl(`${registry}${testPackage}`, {
+              ...proxyOptions,
+              signal: controller.signal,
+            } as RequestInit);
+            await response.body?.cancel();
+            success = response.ok;
+          } catch (error) {
+            isTimeout =
+              (error instanceof Error && error.name === "AbortError") ||
+              Date.now() - start >= timeout;
+          } finally {
+            clearTimeout(timeoutId);
+            time = Date.now() - start;
+          }
 
-        return {
-          registry,
-          success,
-          time,
-          isTimeout,
-        };
-      }),
-    );
+          return {
+            registry,
+            success,
+            time,
+            isTimeout,
+          };
+        }),
+      );
+    } finally {
+      await proxyAgent?.close();
+    }
 
     // Filter successful requests and sort by response time
     const successfulResults = results.filter((result) => result.success).sort((a, b) => a.time - b.time);
