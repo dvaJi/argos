@@ -1,4 +1,4 @@
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { z } from "zod";
 import type { MCPToolDefinition } from "@argos/shared/presenter";
 import type { ArgosSubagentSlot } from "@argos/shared/types/agent-interface";
@@ -776,7 +776,7 @@ export class SubagentOrchestratorTool {
       };
     });
 
-    const runId = nanoid();
+    const runId = randomId();
     const toolCallId = options?.toolCallId || "";
     const sessionTaskMap = new Map<string, MutableTaskState>();
     const abortController = new AbortController();

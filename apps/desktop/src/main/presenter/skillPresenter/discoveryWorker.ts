@@ -1,5 +1,6 @@
 import type { SkillMetadata } from "@argos/shared/types/skill";
 import { runInlineJsonWorker } from "#/lib/runInlineJsonWorker";
+import { splitFrontmatter } from "@argos/shared/frontmatter";
 
 type SkillDiscoveryWarning =
   | {
@@ -45,7 +46,13 @@ const requireFromBundle = globalThis.__inlineWorkerRequire || require
 const { parentPort, workerData } = requireFromBundle('node:worker_threads')
 const fs = requireFromBundle('fs')
 const path = requireFromBundle('path')
-const matter = requireFromBundle('gray-matter')
+const { parse: parseYaml } = requireFromBundle('yaml')
+${splitFrontmatter.toString()}
+function matter(content) {
+  const split = splitFrontmatter(content)
+  const parsed = split.matter && split.matter.trim() ? parseYaml(split.matter) : null
+  return { data: parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}, content: split.content }
+}
 
 function shouldIgnoreSkillsRootEntry(entryName, sidecarDirName) {
   return (

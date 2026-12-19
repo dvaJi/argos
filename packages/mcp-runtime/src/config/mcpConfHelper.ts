@@ -1,7 +1,7 @@
 import { PROJECT_DIR_PLACEHOLDER } from "@argos/shared/mcpProjectScope";
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import type { BuiltinKnowledgeConfig, MCPServerConfig } from "@argos/shared/presenter";
-import { compare } from "compare-versions";
+import { compareVersions } from "@argos/shared/semver";
 import type { StoreLike, StoreFactory } from "@argos/backend-core";
 
 // NPM Registry cache interface
@@ -961,7 +961,7 @@ export class McpConfHelper {
 
     // Migrate filesystem/buildInFileSystem servers - these are now provided via Agent tools
     // Remove for all versions < 0.6.0
-    if (oldVersion && compare(oldVersion, "0.6.0", "<")) {
+    if (oldVersion && (compareVersions(oldVersion, "0.6.0") ?? 0) < 0) {
       try {
         const mcpServers = this.mcpStore.get<Record<string, MCPServerConfig>>("mcpServers", {}) ?? {};
         let hasChanges = false;
@@ -999,7 +999,7 @@ export class McpConfHelper {
     }
 
     // Remove custom-prompts-server service (version < 0.3.5)
-    if (oldVersion && compare(oldVersion, "0.3.5", "<")) {
+    if (oldVersion && (compareVersions(oldVersion, "0.3.5") ?? 0) < 0) {
       try {
         const mcpServers = this.mcpStore.get<Record<string, MCPServerConfig>>("mcpServers", {}) ?? {};
         const customPromptsServerName = "argos-inmemory/custom-prompts-server";

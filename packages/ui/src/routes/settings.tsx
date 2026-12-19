@@ -28,7 +28,7 @@ import { ensureIconsLoaded } from "../lib/iconLoader";
 import { markStartupInteractive } from "../lib/startupDeferred";
 import type { LLM_PROVIDER, ProviderInstallPreview } from "@argos/shared/presenter";
 import ProviderDeeplinkImportDialog from "#settings/components/ProviderDeeplinkImportDialog";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import {
   getSettingsNavigationGroups,
   getSettingsRouteItems,
@@ -272,7 +272,7 @@ function useProviderImportController(input: ProviderImportControllerInput) {
         await refreshProviderModels(preview.id);
         await navigateToProviderSettings(preview.id);
       } else {
-        const providerId = nanoid();
+        const providerId = randomId();
         const newProvider: LLM_PROVIDER = {
           id: providerId,
           name: preview.name,

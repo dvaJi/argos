@@ -34,8 +34,7 @@
         "mammoth",
         "pdf-parse-new",
         "turndown",
-        "xlsx",
-        "xml2js"
+        "xlsx"
       ],
       "paths": {
         "#/*": ["src/main/*"]

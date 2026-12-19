@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { isSafeAgentId } from "./types";
 import type {
   AgentMemoryRow,
@@ -720,7 +720,7 @@ export class MemoryPresenter {
     provenanceKey: string,
     options: { sourceSession?: string | null; sourceEntryIds?: Array<number> | null },
   ): string | null {
-    const id = `mem-${nanoid()}`;
+    const id = `mem-${randomId()}`;
     try {
       this.deps.repository.insert({
         id,
@@ -1111,7 +1111,7 @@ export class MemoryPresenter {
 
     const reflectionIds: Array<string> = [];
     for (const insight of insights) {
-      const id = `mem-${nanoid()}`;
+      const id = `mem-${randomId()}`;
       const provenanceKey = buildMemoryProvenanceKey(agentId, "semantic", insight);
       try {
         this.deps.repository.insert({
@@ -1207,7 +1207,7 @@ export class MemoryPresenter {
         return null;
       }
 
-      const draftId = `persona-${nanoid()}`;
+      const draftId = `persona-${randomId()}`;
       const provenanceKey = buildMemoryProvenanceKey(agentId, "persona", newSelfModel);
 
       try {

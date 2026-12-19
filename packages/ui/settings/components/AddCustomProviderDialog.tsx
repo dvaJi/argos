@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import {
   Dialog,
   DialogContent,
@@ -86,7 +86,7 @@ export default function AddCustomProviderDialog({ open, onOpenChange, onProvider
     e.preventDefault();
     try {
       setIsSubmitting(true);
-      const submittedProvider = { ...formData, id: nanoid() };
+      const submittedProvider = { ...formData, id: randomId() };
       closeDialog();
       await providerStore.addCustomProvider(submittedProvider);
       onProviderAdded?.(submittedProvider);

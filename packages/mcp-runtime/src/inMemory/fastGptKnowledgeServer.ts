@@ -3,7 +3,7 @@ import { Server } from "@modelcontextprotocol/server";
 import zod from "zod";
 import type { Transport } from "@modelcontextprotocol/client";
 import { ToolsCallParamsSchema, ToolsListParamsSchema } from "../protocol/v2-schemas";
-import axios from "axios";
+import { HttpError, requestJson } from "./httpJson";
 
 // Schema definitions
 const FastGptKnowledgeSearchArgsSchema = zod.object({
@@ -204,9 +204,8 @@ export class FastGptKnowledgeServer {
     try {
       const url = `${config.endpoint.replace(/\/$/, "")}/core/dataset/searchTest`;
 
-      const response = await axios.post<FastGptSearchResponse>(
-        url,
-        {
+      const data = await requestJson<FastGptSearchResponse>(url, {
+        body: {
           datasetId: config.datasetId,
           text: query,
           limit: 20_000,
@@ -214,20 +213,15 @@ export class FastGptKnowledgeServer {
           searchMode: "embedding",
           usingReRank: false,
         },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${config.apiKey}`,
-          },
-        },
-      );
+        headers: { Authorization: `Bearer ${config.apiKey}` },
+      });
 
-      if (response.data.code !== 200) {
-        throw new Error(`FastGPT API error: ${response.data.statusText}`);
+      if (data.code !== 200) {
+        throw new Error(`FastGPT API error: ${data.statusText}`);
       }
 
       // Process the response data
-      const results = response.data.data.list.slice(0, topK).map((record) => {
+      const results = data.data.list.slice(0, topK).map((record) => {
         return {
           title: record.sourceName || "Unknown document",
           documentId: record.sourceId,
@@ -260,8 +254,8 @@ export class FastGptKnowledgeServer {
       };
     } catch (error) {
       console.error("FastGPT API request failed:", error);
-      if (axios.isAxiosError(error) && error.response) {
-        throw new Error(`FastGPT API error (${error.response.status}): ${JSON.stringify(error.response.data)}`);
+      if (error instanceof HttpError) {
+        throw new Error(`FastGPT API error (${error.status}): ${JSON.stringify(error.data)}`);
       }
       throw error;
     }

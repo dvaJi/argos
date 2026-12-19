@@ -1,6 +1,6 @@
 import { session as electronSession } from "electron";
 import type { DownloadItem, Session, WebContents } from "electron";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import type { DownloadInfo } from "@argos/shared/types/browser";
 
 type PendingDownloadRequest = {
@@ -146,7 +146,7 @@ export class DownloadManager {
   }
 
   private startTrackingDownload(item: DownloadItem, pendingRequest: PendingDownloadRequest): void {
-    const id = nanoid(10);
+    const id = randomId(10);
     const info: DownloadInfo = {
       id,
       url: item.getURL(),

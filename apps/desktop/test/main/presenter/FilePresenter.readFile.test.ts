@@ -28,7 +28,6 @@ vi.mock("@argos/file-adapters/DirectoryAdapter");
 vi.mock("@argos/file-adapters/UnsupportFileAdapter");
 vi.mock("@argos/file-adapters/ImageFileAdapter");
 vi.mock("tokenx");
-vi.mock("nanoid");
 
 describe("FilePresenter.readFile", () => {
   const mockConfigPresenter = {

@@ -14,8 +14,7 @@
   "dependencies": {
     "@argos/shared": "workspace:*",
     "@argos/shared-contracts": "workspace:*",
-    "@duckdb/node-api": "2.0.1-r.1",
-    "nanoid": "catalog:"
+    "@duckdb/node-api": "2.0.1-r.1"
   },
   "devDependencies": {
     "@types/node": "catalog:",

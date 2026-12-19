@@ -11,7 +11,7 @@
  * - Tool names need mapping (read ↔ Read, runCommands ↔ Bash)
  */
 
-import matter from "gray-matter";
+import { parseFrontmatter } from "@argos/shared/frontmatter";
 import type { IFormatAdapter, CanonicalSkill, ParseContext, FormatCapabilities } from "@argos/shared/types/skillSync";
 
 /**
@@ -45,7 +45,7 @@ export class CopilotAdapter implements IFormatAdapter {
    * Parse Copilot prompt file format to CanonicalSkill
    */
   parse(content: string, context: ParseContext): CanonicalSkill {
-    const { data, content: body } = matter(content);
+    const { data, content: body } = parseFrontmatter(content);
 
     // Extract name from filename (remove .prompt.md extension)
     const name = this.extractName(context);
@@ -64,7 +64,7 @@ export class CopilotAdapter implements IFormatAdapter {
       description,
       instructions: processedBody.trim(),
       allowedTools,
-      model: data.model,
+      model: typeof data.model === "string" ? data.model : undefined,
       source: {
         tool: this.id,
         originalPath: context.filePath,
@@ -128,7 +128,7 @@ export class CopilotAdapter implements IFormatAdapter {
     }
 
     try {
-      const { data } = matter(content);
+      const { data } = parseFrontmatter(content);
 
       // Check for Copilot-specific fields
       const hasCopilotFields =

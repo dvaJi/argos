@@ -39,7 +39,7 @@ import fs from "node:fs";
 import { CONFIG_EVENTS, SYSTEM_EVENTS, FLOATING_BUTTON_EVENTS, SESSION_EVENTS, MCP_EVENTS } from "#/events";
 import { McpConfHelper } from "@argos/mcp-runtime";
 import { presenter } from "#/presenter";
-import { compare } from "compare-versions";
+import { compareVersions } from "@argos/shared/semver";
 import type { ShortcutKeySetting } from "./shortcutKeySettings";
 import { defaultShortcutKey } from "./shortcutKeySettings";
 import { ModelConfigHelper } from "./modelConfig";
@@ -960,7 +960,7 @@ export class ConfigPresenter implements IConfigPresenter {
 
   private migrateConfigData(oldVersion: string | undefined): void {
     // Before version 0.2.4, minimax's baseUrl was incorrect and needs to be fixed
-    if (oldVersion && compare(oldVersion, "0.2.4", "<")) {
+    if (oldVersion && (compareVersions(oldVersion, "0.2.4") ?? 0) < 0) {
       const providers = this.getProviders();
       for (const provider of providers) {
         if (provider.id === "minimax") {
@@ -970,7 +970,7 @@ export class ConfigPresenter implements IConfigPresenter {
       }
     }
     // Before version 0.0.10, model data was stored in app-settings.json
-    if (oldVersion && compare(oldVersion, "0.0.10", "<")) {
+    if (oldVersion && (compareVersions(oldVersion, "0.0.10") ?? 0) < 0) {
       // Migrate old model data
       const providers = this.getProviders();
 
@@ -1025,7 +1025,7 @@ export class ConfigPresenter implements IConfigPresenter {
     }
 
     // Before version 0.0.17, need to remove qwenlm provider
-    if (oldVersion && compare(oldVersion, "0.0.17", "<")) {
+    if (oldVersion && (compareVersions(oldVersion, "0.0.17") ?? 0) < 0) {
       // Get all current providers
       const providers = this.getProviders();
 
@@ -1039,7 +1039,7 @@ export class ConfigPresenter implements IConfigPresenter {
     }
 
     // Before version 0.3.5, handle migration and settings of default system prompt
-    if (oldVersion && compare(oldVersion, "0.3.5", "<")) {
+    if (oldVersion && (compareVersions(oldVersion, "0.3.5") ?? 0) < 0) {
       try {
         const currentPrompt = this.getSetting<string>("default_system_prompt");
         if (!currentPrompt || currentPrompt.trim() === "") {
@@ -1079,7 +1079,7 @@ export class ConfigPresenter implements IConfigPresenter {
     }
 
     // Before version 0.5.8, split OpenAI Responses and OpenAI Completions semantics
-    if (oldVersion && compare(oldVersion, "0.5.8", "<")) {
+    if (oldVersion && (compareVersions(oldVersion, "0.5.8") ?? 0) < 0) {
       const providers = this.getProviders();
       let hasChanges = false;
 

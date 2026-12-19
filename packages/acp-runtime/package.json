@@ -17,8 +17,7 @@
     "@argos/shared": "workspace:*",
     "@argos/shared-contracts": "workspace:*",
     "@modelcontextprotocol/server": "catalog:",
-    "fflate": "catalog:",
-    "nanoid": "catalog:"
+    "fflate": "catalog:"
   },
   "devDependencies": {
     "typescript": "catalog:"
