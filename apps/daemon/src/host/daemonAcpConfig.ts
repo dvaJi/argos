@@ -433,15 +433,15 @@ export class DaemonAcpConfig {
     if (!this.acpConfHelper.getGlobalEnabled()) {
       return [];
     }
-    const [registryAgents, manualAgents] = await Promise.all([
+    const { registryAgents, manualAgents } = await Promise.allKeyed({
       // A registry fetch failure must not break agent listing (manual + argos
       // agents should still be enumerable).
-      this.listAcpRegistryAgents().catch((error) => {
+      registryAgents: this.listAcpRegistryAgents().catch((error) => {
         logger.warn("[ACP] Failed to list registry agents:", error);
         return [] as Array<AcpRegistryAgent>;
       }),
-      this.listManualAcpAgents(),
-    ]);
+      manualAgents: this.listManualAcpAgents(),
+    });
 
     const registryConfigs = registryAgents
       .filter((agent) => agent.enabled && agent.installState?.status === "installed")

@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.4
+FROM oven/bun:1.5.0
 
 # Configure npm registry mirror (used by electron-builder and other tools that still invoke npm)
 RUN npm config set registry https://registry.npmmirror.com

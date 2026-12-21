@@ -38,23 +38,25 @@ Keep on `node:fs` — Bun's own recommendation — for **directory** operations:
 `Bun.file(p).json()` parses JSON. `Buffer.from(await Bun.file(p).bytes())` where
 Buffer methods are genuinely needed.
 
-## Archives (fflate vs Bun.Archive)
+## Archives (Bun.Archive)
 
-`Bun.Archive` (available since Bun 1.3.6) handles **tar/tar.gz only** — it throws
-"Unrecognized archive format" on ZIP. Every `fflate` use in this repo handles ZIP,
-so **fflate stays**:
+`Bun.Archive` handles tar, tar.gz and (since Bun 1.5) ZIP archives, with
+per-entry modes (`{ data, mode }`) and multi-threaded ZIP compression. In
+Bun-runtime code (`apps/daemon/src`, bun-run `scripts/*.ts`), use
+`Bun.Archive` instead of `fflate` for ZIP create/read/extract:
 
-- `.dcplugin` plugin/skill packages — container format written by bun scripts and
-  read by both the daemon (Bun) and desktop (Node). Cross-runtime contract.
-- Sync backups (`backup-*.zip`) — read/written by both `daemonSyncRuntime` and the
-  desktop `SyncPresenter`; users have existing zips on disk.
-- pptx/odt file adapters — OOXML/ODF are ZIP containers by specification.
+- daemon backups (`daemonSyncRuntime.ts`), `.dcplugin` packages
+  (`daemonPluginPresenter.ts`), toolchain ZIP extraction
+  (`toolchains/install.ts`), and plugin scripts (`scripts/package-plugin.ts`,
+  `scripts/build-cua-plugin-runtime.ts`).
 
-Do not convert these to `Bun.Archive`, and do not migrate the container formats to
-tar without a cross-version compatibility plan for on-disk artifacts. Shared
-packages (`skills-runtime`, `acp-runtime`) additionally cannot use `Bun.*` at all;
-their tar extraction path (`acpLaunchSpecService`) uses system `tar` with manual
-entry validation and stays that way unless the daemon injects an archive port.
+`fflate` stays where code must run outside Bun or cannot touch `Bun.*`:
+
+- desktop main (`pluginPresenter`), shared packages (`skills-runtime`,
+  `acp-runtime`, `file-adapters`) and the `acp-runtime` launch-spec extraction.
+
+Do not migrate the container formats (`.dcplugin`, backups, pptx/odt) to tar
+without a cross-version compatibility plan for on-disk artifacts.
 
 ## Runtime utilities (probed on Bun 1.3.14)
 

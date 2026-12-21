@@ -5,7 +5,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { promisify } from "node:util";
-import { unzipSync } from "fflate";
 import type { IConfigPresenter, MCPServerConfig } from "@argos/shared/presenter";
 import type {
   ArgosPluginManifest,
@@ -1064,7 +1063,11 @@ export class DaemonPluginPresenter {
   }
 
   private async readPluginPackage(packagePath: string): Promise<Record<string, Uint8Array>> {
-    const files = unzipSync(await Bun.file(packagePath).bytes());
+    const archive = new Bun.Archive(await Bun.file(packagePath).bytes(), { format: "zip" });
+    const files: Record<string, Uint8Array> = {};
+    for (const [filePath, entry] of await archive.files()) {
+      files[filePath] = await entry.bytes();
+    }
     this.verifyPackageChecksums(packagePath, files);
     return files;
   }

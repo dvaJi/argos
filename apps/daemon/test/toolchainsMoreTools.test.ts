@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import { zipSync } from "fflate";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "bun:test";
@@ -199,7 +198,8 @@ describe("archive install hooks", () => {
 describe("archive extraction", () => {
   it.skipIf(WIN)("extracts a Bun ZIP and keeps the executable runnable on POSIX", async () => {
     const dataDir = tempRoot();
-    const payload = Buffer.from(zipSync({ "bun-install/bun": new TextEncoder().encode("test binary") }));
+    const archive = new Bun.Archive({ "bun-install/bun": new TextEncoder().encode("test binary") }, { format: "zip" });
+    const payload = Buffer.from(await archive.bytes());
     await installToolchain("bun", {
       dataDir,
       fetchImpl: (async () => new Response(payload)) as unknown as typeof fetch,

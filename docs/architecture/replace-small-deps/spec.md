@@ -25,6 +25,7 @@ size, supply-chain surface and upgrade churn.
 
 ## Non-goals
 
-- `fflate`, `yaml` and `chokidar` stay: zip handling, a YAML parser and a cross-platform watcher are not worth
-  owning.
+- `yaml` and `chokidar` stay: a YAML parser and a cross-platform watcher are not worth owning.
+- `fflate` stays only where code runs outside Bun or cannot use `Bun.*` (desktop main, shared packages); Bun-runtime
+  daemon and script ZIP paths use Bun 1.5's `Bun.Archive`.
 - `@argos/ui` keeps its `axios` entry (referenced by its Vite `optimizeDeps`).

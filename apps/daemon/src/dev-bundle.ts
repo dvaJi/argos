@@ -87,6 +87,7 @@ async function buildBundle(): Promise<void> {
       naming: "[name].[ext]",
       target: "bun",
       format: "esm",
+      development: true,
       sourcemap: "linked",
       metafile: true,
       external: EXTERNALS,

@@ -6,9 +6,9 @@
   "author": "dvaJi",
   "type": "module",
   "engines": {
-    "bun": ">=1.4.4"
+    "bun": ">=1.5.0"
   },
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.5.0",
   "workspaces": {
     "packages": [
       "apps/*",
@@ -24,6 +24,7 @@
       "@ai-sdk/openai": "^4.0.130",
       "@ai-sdk/openai-compatible": "^3.0.100",
       "@aws-sdk/client-bedrock": "^3.1186.0",
+      "@earendil-works/pi-ai": "1.9.0",
       "@earendil-works/pi-codemode": "1.9.0",
       "@earendil-works/pi-coding-agent": "1.9.0",
       "@earendil-works/pi-schema": "1.9.0",
@@ -83,7 +84,7 @@
     "e2e:remote-machine": "bun scripts/smoke-remote-machine-lifecycle.ts",
     "format:check": "bun fmt --check",
     "format": "bun fmt",
-    "lint": "bun run lint:agent-cleanup && bun run lint:architecture && bun run lint:route-catalog && bun run lint:sdd && oxlint --deny-warnings .",
+    "lint": "bun run lint:agent-cleanup && bun run lint:architecture && bun run lint:route-catalog && bun run lint:sdd && bun lint --no-script --deny-warnings .",
     "lint:architecture": "bun scripts/architecture-guard.ts",
     "lint:agent-cleanup": "bun scripts/agent-cleanup-guard.ts",
     "lint:route-catalog": "bun scripts/route-catalog-drift-guard.ts",
@@ -98,7 +99,7 @@
     "typecheck:node": "turbo run typecheck:node --filter=@argos/desktop",
     "typecheck:web": "turbo run typecheck:web --filter=@argos/desktop --filter=@argos/ui",
     "typecheck": "turbo run typecheck",
-    "typecheck:scripts": "tsc --noEmit -p scripts/tsconfig.json",
+    "typecheck:scripts": "bun check --no-script -p scripts/tsconfig.json",
     "start": "bun run --filter @argos/desktop start",
     "dev": "bun scripts/dev.ts",
     "dev:trace": "bun run --filter @argos/desktop dev",
@@ -152,12 +153,11 @@
     "@duckdb/node-api": "2.0.1-r.1",
     "@interfere/landmines": "0.4.0",
     "@shadcn/lint": "0.2.5",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@electron/notarize": "^3.1.2",
     "@electron/rebuild": "^4.2.1",
     "electron": "catalog:",
     "electron-builder": "catalog:",
-    "fflate": "catalog:",
     "knip": "^6.53.0",
     "oxlint": "catalog:",
     "tiny-runtime-injector": "^1.2.0",

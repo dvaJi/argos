@@ -2,7 +2,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
-import { zipSync } from 'fflate'
 import { readCuaToolCatalog } from './cua-tool-catalog-contract.ts'
 import { CUA_DARWIN_ALLOWED_ENTITLEMENTS } from './cua-macos-contract.ts'
 
@@ -571,13 +570,10 @@ function buildChecksums(files: Record<string, PackagedFile>) {
 
 function createZipInput(files: Record<string, PackagedFile>) {
   return Object.fromEntries(
-    Object.entries(files).map(([filePath, file]) => {
-      const mode = file.mode & 0o777
-      if ((mode & 0o111) !== 0) {
-        return [filePath, [file.content, { os: 3, attrs: mode << 16 }]]
-      }
-      return [filePath, file.content]
-    })
+    Object.entries(files).map(([filePath, file]) => [
+      filePath,
+      { data: file.content, mode: file.mode & 0o777 }
+    ])
   )
 }
 
@@ -750,7 +746,7 @@ async function packagePlugin(pluginDir: string, outDir: string, manifest: any, a
 
   fs.mkdirSync(outDir, { recursive: true })
   const outPath = path.join(outDir, artifactFileName(manifest, args.targetPlatform, args.targetArch))
-  await Bun.write(outPath, zipSync(createZipInput(files), { level: 6 }))
+  await Bun.write(outPath, new Bun.Archive(createZipInput(files), { format: 'zip', level: 6 }))
   return outPath
 }
 

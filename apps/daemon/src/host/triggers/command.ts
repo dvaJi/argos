@@ -100,11 +100,11 @@ export const commandTrigger: TriggerTypeDefinition = {
         }
       }, timeout);
       try {
-        const [stdout, stderr, code] = await Promise.all([
-          readAll(proc.stdout as ReadableStream<Uint8Array>, MAX_OUTPUT),
-          readAll(proc.stderr as ReadableStream<Uint8Array>, 20_000),
-          proc.exited,
-        ]);
+        const { stdout, stderr, code } = await Promise.allKeyed({
+          stdout: readAll(proc.stdout as ReadableStream<Uint8Array>, MAX_OUTPUT),
+          stderr: readAll(proc.stderr as ReadableStream<Uint8Array>, 20_000),
+          code: proc.exited,
+        });
         if (timedOut) {
           throw new Error(`Command timed out after ${timeout} ms.`);
         }

@@ -422,12 +422,12 @@ export class DaemonWorkspacePresenter {
     if (!repoRoot) {
       return null;
     }
-    const [headPath, indexPath, packedRefsPath, refsPath] = await Promise.all([
-      this.resolveGitPath(workspacePath, "HEAD"),
-      this.resolveGitPath(workspacePath, "index"),
-      this.resolveGitPath(workspacePath, "packed-refs"),
-      this.resolveGitPath(workspacePath, "refs"),
-    ]);
+    const { headPath, indexPath, packedRefsPath, refsPath } = await Promise.allKeyed({
+      headPath: this.resolveGitPath(workspacePath, "HEAD"),
+      indexPath: this.resolveGitPath(workspacePath, "index"),
+      packedRefsPath: this.resolveGitPath(workspacePath, "packed-refs"),
+      refsPath: this.resolveGitPath(workspacePath, "refs"),
+    });
     const paths = Array.from(
       new Set(
         [headPath, indexPath, packedRefsPath, refsPath].filter((value): value is string => typeof value === "string"),
@@ -769,10 +769,10 @@ export class DaemonWorkspacePresenter {
     const relativePath = filePath ? this.toRelativeWorkspacePath(repoRoot, filePath) : null;
     const fileArgs = relativePath ? ["--", relativePath] : [];
     try {
-      const [staged, unstaged] = await Promise.all([
-        this.runGitDiff(workspacePath, ["--cached", ...fileArgs]),
-        this.runGitDiff(workspacePath, fileArgs),
-      ]);
+      const { staged, unstaged } = await Promise.allKeyed({
+        staged: this.runGitDiff(workspacePath, ["--cached", ...fileArgs]),
+        unstaged: this.runGitDiff(workspacePath, fileArgs),
+      });
       // `git diff` omits untracked files, so new files are synthesized as added:
       // always for the full diff, and for a selection git has no changes for
       // (a new file, or a new folder, which `git status` lists as one entry).
@@ -1054,10 +1054,10 @@ export class DaemonWorkspacePresenter {
     try {
       // Run against the main checkout (repo root) so `%(HEAD)` reflects the
       // user's checked-out branch, not some worktree.
-      const [refsOutput, worktrees] = await Promise.all([
-        execGit(repoRoot, ["for-each-ref", "--format=%(refname)%09%(HEAD)", "refs/heads", "refs/remotes"]),
-        this.listGitWorktrees(repoRoot),
-      ]);
+      const { refsOutput, worktrees } = await Promise.allKeyed({
+        refsOutput: execGit(repoRoot, ["for-each-ref", "--format=%(refname)%09%(HEAD)", "refs/heads", "refs/remotes"]),
+        worktrees: this.listGitWorktrees(repoRoot),
+      });
       if (refsOutput == null) {
         return { isRepo: false, defaultBranch: null, branches: [] };
       }

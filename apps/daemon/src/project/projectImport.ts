@@ -212,10 +212,10 @@ export async function getSourceControlStatus(
   runner: CommandRunner,
   recentProjectPaths: ReadonlyArray<string>,
 ): Promise<SourceControlStatus> {
-  const [git, gh] = await Promise.all([
-    runner("git", ["--version"]),
-    runner("gh", ["api", "user", "--jq", ".login"], { timeoutMs: 10_000 }),
-  ]);
+  const { git, gh } = await Promise.allKeyed({
+    git: runner("git", ["--version"]),
+    gh: runner("gh", ["api", "user", "--jq", ".login"], { timeoutMs: 10_000 }),
+  });
   const ghInstalled = !gh.notFound;
   const login = gh.code === 0 ? gh.stdout.trim() || null : null;
   const home = homedir();

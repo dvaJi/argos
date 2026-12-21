@@ -13,6 +13,12 @@ const targetArch = process.env.ARGOS_TARGET_ARCH || arch();
 const isWin = targetOS === "win32";
 const isNativeTarget = targetOS === platform() && targetArch === arch();
 
+// Bun 1.5 AOT compilation type-checks the program and only builds for the host
+// platform. The pi worker loads user extensions and worker scripts from disk,
+// so allow runtime code loading when AOT is enabled; cross-target builds keep
+// the JIT-compiled executable format.
+const aotFlags = isNativeTarget ? ["--aot", "--aot-allow-code-from-disk"] : [];
+
 const duckDbBindings = [
   { os: "linux", arch: "x64", module: "@duckdb/node-bindings-linux-x64/duckdb.node" },
   { os: "linux", arch: "x64", module: "@duckdb/node-bindings-linux-x64-musl/duckdb.node" },
@@ -44,7 +50,7 @@ const duckDbBindingScope = dirname(realpathSync(duckDbScope));
 
 const workerBootstrap = `import embeddedPiWorker from "./${generatedWorker}" with { type: "file" };
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { ${isWin ? "existsSync" : "chmodSync, existsSync"}, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -92,7 +98,8 @@ import glibcLibrary from "./${generatedDuckDbGlibc}" with { type: "file" };
 import muslLibrary from "./${generatedDuckDbMusl}" with { type: "file" };
 import { dlopen } from "bun:ffi";
 
-const isMusl = !process.report?.getReport()?.header?.glibcVersionRuntime;
+const glibcReport = process.report?.getReport() as { header?: { glibcVersionRuntime?: string } } | undefined;
+const isMusl = !glibcReport?.header?.glibcVersionRuntime;
 const embeddedLibrary = isMusl ? muslLibrary : glibcLibrary;
 const nativeDirectory = join(
   tmpdir(),
@@ -179,6 +186,7 @@ const worker = spawnSync(
   [
     "build",
     "--compile",
+    ...aotFlags,
     "--define",
     `__DAEMON_VERSION__=${JSON.stringify(version)}`,
     "src/host/piWorker.ts",
@@ -228,6 +236,10 @@ console.log(`Bundled ACP registry resources -> ${acpRegistryDest}`);
 const args = [
   "build",
   "--compile",
+  ...aotFlags,
+  // AOT executables skip .env autoloading by default; keep the daemon's
+  // previous compiled-binary behavior.
+  ...(isNativeTarget ? ["--compile-autoload-dotenv"] : []),
   "--define",
   `__DAEMON_VERSION__=${JSON.stringify(version)}`,
   ...unsupportedDuckDbBindings,
