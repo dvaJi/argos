@@ -2,7 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { approvePlan, fetchAgentMode, fetchPlan, setAgentMode } from "./agentMode";
 import type { AgentMode, SessionPlan } from "./agentMode";
 import type { ArgosClient } from "./argos";
-import { listPendingInputs, queuedMessages, queueMessage, removeQueued, steerQueued } from "./pendingInputs";
+import {
+  createRequestVersion,
+  listPendingInputs,
+  queuedMessages,
+  queueMessage,
+  removeQueued,
+  steerQueued,
+} from "./pendingInputs";
 import type { PendingInput, QueuedMessage } from "./pendingInputs";
 import { fetchUndoState, redoTurn, undoTurn } from "./sessionActions";
 import type { UndoResult, UndoState } from "./sessionActions";
@@ -32,6 +39,9 @@ export function useChatExtras(
   const [undo, setUndo] = useState<UndoState | null>(null);
   // Only the newest load may apply its results.
   const loadId = useRef(0);
+  // Queue results are also invalidated by direct `pendingInputs.changed` pushes,
+  // so an older in-flight list response cannot resurrect a claimed/sent item.
+  const queueVersion = useRef(createRequestVersion());
 
   const reload = useCallback(() => {
     if (!sessionId || !agentType) {
@@ -39,6 +49,7 @@ export function useChatExtras(
     }
     loadId.current += 1;
     const id = loadId.current;
+    const queueId = queueVersion.current.begin();
     const keep =
       <T>(apply: (value: T) => void) =>
       (value: T) => {
@@ -55,7 +66,11 @@ export function useChatExtras(
       }
     }
     listPendingInputs(client, sessionId)
-      .then(keep((items: Array<PendingInput>) => setQueue(queuedMessages(items))))
+      .then((items: Array<PendingInput>) => {
+        if (queueVersion.current.isCurrent(queueId)) {
+          setQueue(queuedMessages(items));
+        }
+      })
       .catch(warn("listPendingInputs"));
   }, [client, sessionId, agentType, busy]);
 
@@ -64,6 +79,7 @@ export function useChatExtras(
     reload();
     return () => {
       loadId.current += 1;
+      queueVersion.current.invalidate();
     };
   }, [reload]);
 
@@ -71,9 +87,10 @@ export function useChatExtras(
     if (!sessionId) {
       return;
     }
-    return client.onEvent((name, payload) => {
+    const offEvents = client.onEvent((name, payload) => {
       if (name === "sessions.pendingInputs.changed" && payload?.sessionId === sessionId) {
         if (Array.isArray(payload.items)) {
+          queueVersion.current.invalidate();
           setQueue(queuedMessages(payload.items as Array<PendingInput>));
         } else {
           reload();
@@ -86,6 +103,16 @@ export function useChatExtras(
         reload();
       }
     });
+    // Reconcile after a reconnect: a delete/drain event during the gap was missed.
+    const offStatus = client.onStatus((next) => {
+      if (next === "online") {
+        reload();
+      }
+    });
+    return () => {
+      offEvents();
+      offStatus();
+    };
   }, [client, sessionId, reload]);
 
   const changeMode = useCallback(
@@ -134,6 +161,7 @@ export function useChatExtras(
   const removeQueuedItem = useCallback(
     async (itemId: string) => {
       if (sessionId) {
+        queueVersion.current.invalidate();
         setQueue((items) => items.filter((item) => item.id !== itemId));
         await removeQueued(client, sessionId, itemId);
       }

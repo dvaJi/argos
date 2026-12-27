@@ -880,6 +880,10 @@ export class BunSessionRepository implements SessionRepository {
       throw error;
     }
     this.deletePendingRow(itemId);
+    // The claim event already hides the row, but a late event after the delete
+    // is the correction when the claim event was missed or a stale list response
+    // raced it.
+    this.emitPendingInputsUpdated(sessionId);
   }
 
   /**

@@ -1,11 +1,14 @@
 import { Store } from "@tanstack/store";
 import { useSelector } from "@tanstack/react-store";
+import { createChatClient } from "#api/ChatClient";
+import { subscribeRuntimeConnectionState } from "#api/runtime";
 import { createSessionClient } from "#api/SessionClient";
 import type { PendingSessionInputRecord, SendMessageInput } from "@argos/shared/types/agent-interface";
 
 const MAX_PENDING_INPUTS = 5;
 
 const sessionClient = createSessionClient();
+const chatClient = createChatClient();
 
 const pendingInputStore = new Store({
   currentSessionId: null as string | null,
@@ -13,6 +16,10 @@ const pendingInputStore = new Store({
   loading: false,
   error: null as string | null,
 });
+
+// Bumped by every load and by clear: an older response must not apply over a
+// newer one or repopulate a cleared/session-switched store.
+let loadGeneration = 0;
 
 const steerItems = (items = pendingInputStore.state.items) => items.filter((item) => item.mode === "steer");
 
@@ -32,6 +39,8 @@ export function usePendingInputLanes() {
 
 export async function loadPendingInputs(sessionId: string): Promise<void> {
   const requestedId = sessionId;
+  const generation = ++loadGeneration;
+  const isCurrent = () => requestedId === pendingInputStore.state.currentSessionId && generation === loadGeneration;
   pendingInputStore.setState((prev) => ({
     ...prev,
     currentSessionId: requestedId,
@@ -40,12 +49,12 @@ export async function loadPendingInputs(sessionId: string): Promise<void> {
   }));
   try {
     const loadedItems = await sessionClient.listPendingInputs(requestedId);
-    if (requestedId !== pendingInputStore.state.currentSessionId) {
+    if (!isCurrent()) {
       return;
     }
     pendingInputStore.setState((prev) => ({ ...prev, items: loadedItems }));
   } catch (error) {
-    if (requestedId !== pendingInputStore.state.currentSessionId) {
+    if (!isCurrent()) {
       return;
     }
     pendingInputStore.setState((prev) => ({
@@ -53,7 +62,7 @@ export async function loadPendingInputs(sessionId: string): Promise<void> {
       error: `Failed to load pending inputs: ${error}`,
     }));
   } finally {
-    if (requestedId === pendingInputStore.state.currentSessionId) {
+    if (isCurrent()) {
       pendingInputStore.setState((prev) => ({ ...prev, loading: false }));
     }
   }
@@ -147,6 +156,7 @@ export async function steerPendingInput(sessionId: string, itemId: string): Prom
 }
 
 export function clear(): void {
+  loadGeneration += 1;
   pendingInputStore.setState(() => ({
     currentSessionId: null,
     items: [],
@@ -155,13 +165,34 @@ export function clear(): void {
   }));
 }
 
+const reloadCurrentPendingInputs = (sessionId?: string): void => {
+  const currentSessionId = pendingInputStore.state.currentSessionId;
+  if (!currentSessionId || (sessionId && sessionId !== currentSessionId)) {
+    return;
+  }
+  void loadPendingInputs(currentSessionId);
+};
+
 // The daemon consumes queued inputs on its own (queue drain, steer conversion,
 // cancellation) and publishes a version bump; reload the open session's queue so
-// the lanes reflect what is still pending. Module scope on purpose: the listener
-// lives as long as the renderer, so the unsubscribe function is not kept.
+// the lanes reflect what is still pending. Turn completion/failure and reconnect
+// also reconcile, so a missed pending-input event cannot leave a stale row.
+// Module scope on purpose: these listeners live as long as the renderer, so the
+// unsubscribe functions are not kept.
 void sessionClient.onPendingInputsChanged((payload) => {
   if (!payload.sessionId || payload.sessionId !== pendingInputStore.state.currentSessionId) {
     return;
   }
   void loadPendingInputs(payload.sessionId);
+});
+void chatClient.onStreamCompleted((payload) => {
+  reloadCurrentPendingInputs(payload.sessionId);
+});
+void chatClient.onStreamFailed((payload) => {
+  reloadCurrentPendingInputs(payload.sessionId);
+});
+void subscribeRuntimeConnectionState((state) => {
+  if (state.connected) {
+    reloadCurrentPendingInputs();
+  }
 });

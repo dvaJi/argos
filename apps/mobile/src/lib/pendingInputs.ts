@@ -14,6 +14,26 @@ export type PendingInput = {
 
 export type QueuedMessage = { id: string; text: string };
 
+/**
+ * Orders async queue loads against direct event pushes: work started under an
+ * older version is discarded once a newer load starts or an event applies.
+ */
+export function createRequestVersion() {
+  let version = 0;
+  return {
+    begin(): number {
+      version += 1;
+      return version;
+    },
+    invalidate(): void {
+      version += 1;
+    },
+    isCurrent(id: number): boolean {
+      return id === version;
+    },
+  };
+}
+
 /** Queue items still waiting to run, in run order. */
 export function queuedMessages(items: Array<PendingInput>): Array<QueuedMessage> {
   return items

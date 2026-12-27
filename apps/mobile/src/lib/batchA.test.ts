@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { fromAgentMode, planCardState, toAgentMode } from "./agentMode";
 import type { SessionPlan } from "./agentMode";
 import { acpOptionKind, acpOptionValue, sortAcpOptions } from "./models";
-import { queuedMessages } from "./pendingInputs";
+import { createRequestVersion, queuedMessages } from "./pendingInputs";
 import type { PendingInput } from "./pendingInputs";
 import { cleanSnippet, groupHits } from "./search";
 import { describeUndo } from "./sessionActions";
@@ -73,6 +73,16 @@ describe("queued messages", () => {
     queueOrder: null,
     createdAt: 0,
     ...overrides,
+  });
+
+  test("a direct queue update discards older in-flight loads", () => {
+    const version = createRequestVersion();
+    const stale = version.begin();
+    version.invalidate();
+    expect(version.isCurrent(stale)).toBe(false);
+    const fresh = version.begin();
+    expect(version.isCurrent(stale)).toBe(false);
+    expect(version.isCurrent(fresh)).toBe(true);
   });
 
   test("keep pending queue items in run order", () => {
