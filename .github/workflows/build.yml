@@ -29,6 +29,7 @@ on:
       - packages/*/turbo.json
       - apps/desktop/electron-builder.yml
       - .github/actions/setup-build/**
+      - scripts/installRuntime.ts
       - .github/workflows/build.yml
   schedule:
     - cron: "17 6 * * 1"
@@ -37,8 +38,6 @@ permissions:
   contents: read
 
 env:
-  RTK_INSTALL_GITHUB_TOKEN: ${{ secrets.RTK_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
-  RTK_INSTALL_GITHUB_TOKEN_SOURCE: ${{ secrets.RTK_GITHUB_TOKEN != '' && 'RTK_GITHUB_TOKEN' || 'GITHUB_TOKEN' }}
   TURBO_API: ${{ secrets.TURBO_API }}
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
@@ -49,6 +48,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 jobs:
+  # Runs beside the platform builds rather than before them.
   preflight:
     runs-on: ubuntu-22.04
     steps:
@@ -71,7 +71,6 @@ jobs:
 
   build-windows:
     name: build-windows(${{ matrix.arch }})
-    needs: preflight
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'windows')
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -91,24 +90,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-build
-      - name: Restore Windows runtime cache
-        id: runtime-cache
-        uses: actions/cache@v6
-        with:
-          path: runtime
-          key: runtime-v2-win32-${{ matrix.arch }}-${{ hashFiles('package.json', 'scripts/**') }}
-
-      - name: Report RTK install token source
-        if: matrix.arch == 'x64'
-        shell: bash
-        run: |
-          echo "RTK runtime install token source: ${RTK_INSTALL_GITHUB_TOKEN_SOURCE}"
-
-      - name: Install Windows runtimes
-        if: steps.runtime-cache.outputs.cache-hit != 'true'
-        run: bun run installRuntime:win:${{ matrix.arch }}
-        env:
-          GITHUB_TOKEN: ${{ env.RTK_INSTALL_GITHUB_TOKEN }}
 
       - name: Inspect Windows build toolchain
         shell: pwsh
@@ -125,9 +106,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          bun run build
-          bun run packaging:validate
-          bun run build:daemon
+          bun x turbo run build packaging:validate --filter=@argos/desktop --filter=@argos/daemon
           bun run plugin:cua:build:win:${{ matrix.arch }}
           bun run plugin:bundle -- --name cua --platform win32 --arch ${{ matrix.arch }}
           bun x electron-builder --config apps/desktop/electron-builder.yml --win --${{ matrix.arch }} --publish=never
@@ -149,13 +128,13 @@ jobs:
         with:
           name: argos-${{ matrix.platform }}
           retention-days: 7
+          compression-level: 0
           path: |
             dist/*
             !dist/win-unpacked
             !dist/win-arm64-unpacked
 
   build-linux:
-    needs: preflight
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'linux')
     runs-on: ubuntu-22.04
     strategy:
@@ -170,23 +149,10 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-build
-      - name: Restore Linux runtime cache
-        id: runtime-cache
-        uses: actions/cache@v6
-        with:
-          path: runtime
-          key: runtime-v2-linux-${{ matrix.arch }}-${{ hashFiles('package.json', 'scripts/**') }}
-
-      - name: Install Linux runtimes
-        if: steps.runtime-cache.outputs.cache-hit != 'true'
-        run: bun run installRuntime:linux:${{ matrix.arch }}
-        env:
-          GITHUB_TOKEN: ${{ env.RTK_INSTALL_GITHUB_TOKEN }}
 
       - name: Build Linux
         run: |
-          bun run build
-          bun run build:daemon
+          bun x turbo run build --filter=@argos/desktop --filter=@argos/daemon
           bun run plugin:cua:build:linux:${{ matrix.arch }}
           bun run plugin:bundle -- --name cua --platform linux --arch ${{ matrix.arch }}
           bun x electron-builder --config apps/desktop/electron-builder.yml --linux --${{ matrix.arch }} --publish=never
@@ -211,12 +177,12 @@ jobs:
         with:
           name: argos-${{ matrix.platform }}
           retention-days: 7
+          compression-level: 0
           path: |
             dist/*
             !dist/linux-unpacked
 
   build-mac:
-    needs: preflight
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.platform == 'all' || contains(github.event.inputs.platform, 'mac')
     runs-on: macos-15
     strategy:
@@ -231,28 +197,10 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-build
-      - name: Restore macOS runtime cache
-        id: runtime-cache
-        uses: actions/cache@v6
-        with:
-          path: runtime
-          key: runtime-v2-darwin-${{ matrix.arch }}-${{ hashFiles('package.json', 'scripts/**') }}
-
-      - name: Report RTK install token source
-        shell: bash
-        run: |
-          echo "RTK runtime install token source: ${RTK_INSTALL_GITHUB_TOKEN_SOURCE}"
-
-      - name: Install Node Runtime
-        if: steps.runtime-cache.outputs.cache-hit != 'true'
-        run: bun run installRuntime:mac:${{ matrix.arch }}
-        env:
-          GITHUB_TOKEN: ${{ env.RTK_INSTALL_GITHUB_TOKEN }}
 
       - name: Build Mac
         run: |
-          bun run build
-          bun run build:daemon
+          bun x turbo run build --filter=@argos/desktop --filter=@argos/daemon
           bun run plugin:cua:build:mac:${{ matrix.arch }}
           bun run plugin:bundle -- --name cua --platform darwin --arch ${{ matrix.arch }}
           bun x electron-builder --config apps/desktop/electron-builder.yml --mac --${{ matrix.arch }} --publish=never
@@ -267,6 +215,8 @@ jobs:
           VITE_PROVIDER_DB_URL: ${{ secrets.CDN_PROVIDER_DB_URL }}
           ARGOS_TARGET_OS: darwin
           ARGOS_TARGET_ARCH: ${{ matrix.arch }}
+          # Applies to the zip target (7-Zip level 7 by default).
+          ELECTRON_BUILDER_COMPRESSION_LEVEL: "5"
 
       - name: Verify bundled plugins
         shell: bash
@@ -287,6 +237,7 @@ jobs:
         with:
           name: argos-${{ matrix.platform }}
           retention-days: 7
+          compression-level: 0
           path: |
             dist/*
             !dist/mac/*

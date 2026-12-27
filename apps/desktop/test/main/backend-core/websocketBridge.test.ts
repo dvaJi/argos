@@ -227,6 +227,24 @@ describe("WebSocketBridge", () => {
     expect((bridge as any).reconnectTimer).toBeNull();
   });
 
+  it("rejects requests immediately once the bridge is closed", async () => {
+    const bridge = new WebSocketBridge("ws://localhost:9527/api/v1/events");
+    await bridge.connect();
+    bridge.close();
+
+    await expect(bridge.invoke("daemon.getUpdateStatus", {} as never)).rejects.toThrow("connection closed");
+  });
+
+  it("rejects requests immediately after the session is revoked", async () => {
+    const bridge = new WebSocketBridge("ws://localhost:9527/api/v1/events");
+    await bridge.connect();
+    const socket = (bridge as any).ws as MockWebSocket;
+    socket.readyState = MockWebSocket.CLOSED;
+    socket.onclose?.(new CloseEvent("close", { code: 4001 }));
+
+    await expect(bridge.invoke("daemon.getUpdateStatus", {} as never)).rejects.toThrow("Remote session revoked");
+  });
+
   it("reports an unexpected daemon disconnect while reconnecting", async () => {
     const bridge = new WebSocketBridge("ws://localhost:9527/api/v1/events");
     const states: Array<{

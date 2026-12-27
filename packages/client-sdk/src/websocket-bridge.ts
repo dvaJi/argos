@@ -305,6 +305,11 @@ export class WebSocketBridge implements ArgosBridge {
       throw new Error(`Unknown route: ${routeName}`);
     }
 
+    // A closed bridge never reconnects, so a queued request could only time out.
+    if (this.closed && this.ws?.readyState !== WebSocket.OPEN) {
+      throw new Error(this.lastError ?? "WebSocket closed");
+    }
+
     const contract = getArgosRouteContract(routeName);
     const normalizedInput = contract.input.parse(input);
 

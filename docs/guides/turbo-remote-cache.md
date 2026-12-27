@@ -2,8 +2,7 @@
 
 Argos builds share Turborepo task results (typecheck, build, test, lint) through a
 self-hosted remote cache instead of only local `.turbo` folders and GitHub caches.
-This is why a fresh PR check finishes in ~1.5 minutes: `prcheck.yml` restores every
-uncached-by-PR result from the shared cache.
+PR checks restore every result the PR did not change from the shared cache.
 
 ## Infrastructure
 

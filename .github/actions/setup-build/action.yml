@@ -1,5 +1,5 @@
 name: Setup Argos build
-description: Install Bun, restore dependency/Electron caches, and install dependencies.
+description: Install Bun, restore packaging caches, and install dependencies.
 
 inputs:
   include-landing:
@@ -7,7 +7,7 @@ inputs:
     required: false
     default: "false"
   electron-cache:
-    description: Restore (and on master, save) Electron and electron-builder downloads. Turn off in jobs that don't package; otherwise a non-packaging job on master can save the key first without the installer tooling, and the packaging job then hits it and never saves.
+    description: Restore (and on master, save) the packaging caches - Electron and electron-builder downloads, bundled runtimes, and the compiled classic-level binding. Turn off in jobs that don't package; otherwise a non-packaging job on master can save the key first without the installer tooling, and the packaging job then hits it and never saves.
     required: false
     default: "true"
 
@@ -21,32 +21,17 @@ runs:
         bun-version-file: package.json
 
     # Turbo task results are cached remotely (see docs/guides/turbo-remote-cache.md),
-    # so no actions/cache for .turbo here. The caches below are written only from
-    # master. GitHub scopes a cache to the ref that saved it, and a run can read
-    # only its own ref's caches and the default branch's. Caches saved by a tag or
-    # PR run are never read again: release tags always started cold, and each PR
-    # stored ~600 MB of duplicates that pushed the repo toward its cache quota.
-    # Every other ref restores master's caches (refreshed by build.yml on master)
-    # and skips the post-job save. Keep the two variants of each cache identical
-    # apart from the action.
-    - name: Restore Bun install cache
-      if: github.ref == 'refs/heads/master'
-      uses: actions/cache@v6
-      with:
-        path: ~/.bun/install/cache
-        # Keyed by arch like the Electron cache below: Bun installs different
-        # native packages per architecture, and Windows builds both x64 and arm64.
-        key: bun-install-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
-        restore-keys: |
-          bun-install-${{ runner.os }}-${{ runner.arch }}-
-    - name: Restore Bun install cache (read-only)
-      if: github.ref != 'refs/heads/master'
-      uses: actions/cache/restore@v6
-      with:
-        path: ~/.bun/install/cache
-        key: bun-install-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
-        restore-keys: |
-          bun-install-${{ runner.os }}-${{ runner.arch }}-
+    # so no actions/cache for .turbo here. Bun's package cache is not cached
+    # either: unpacking that archive of small files took longer than downloading
+    # the packages on every runner (Windows arm64: 405s to restore, 18s to
+    # download and install; Linux: about 30s against 7s).
+    #
+    # The caches below are written only from master. GitHub scopes a cache to the
+    # ref that saved it, and a run can read only its own ref's caches and the
+    # default branch's. Caches saved by a tag or PR run are never read again, and
+    # push the repo toward its cache quota. Every other ref restores master's
+    # caches (refreshed by build.yml on master) and skips the post-job save. Keep
+    # the two variants of each cache identical apart from the action.
 
     # Electron zips plus electron-builder tooling (NSIS, 7zip, AppImage,
     # dmgbuild). Only a real packaging run fills the tooling part, which is why
@@ -80,6 +65,22 @@ runs:
         restore-keys: |
           electron-v2-${{ runner.os }}-${{ runner.arch }}-
 
+    # uv and ripgrep. Restored before the install because the root postinstall
+    # (scripts/installRuntime.ts) downloads whatever is missing and skips the rest.
+    # That script pins the versions, so it is the whole key.
+    - name: Restore bundled runtimes
+      if: inputs.electron-cache == 'true' && github.ref == 'refs/heads/master'
+      uses: actions/cache@v6
+      with:
+        path: runtime
+        key: runtime-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/installRuntime.ts') }}
+    - name: Restore bundled runtimes (read-only)
+      if: inputs.electron-cache == 'true' && github.ref != 'refs/heads/master'
+      uses: actions/cache/restore@v6
+      with:
+        path: runtime
+        key: runtime-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/installRuntime.ts') }}
+
     - name: Install dependencies
       shell: bash
       # TODO(include-landing): bun install has no exclusion filter, so the full
@@ -88,5 +89,46 @@ runs:
       #
       # Linux: the daemon embeds both the glibc and the musl DuckDB binding, but
       # Bun installs only the optional dependency matching the host's libc, so
-      # ask for every variant there (see apps/daemon/build.mjs).
-      run: bun install --frozen-lockfile ${{ runner.os == 'Linux' && '--libc=*' || '' }}
+      # ask for every variant there (see apps/daemon/build.ts).
+      #
+      # Windows: Bun's cache and temp default to C:, the workspace is on D:.
+      # Keeping all three on one drive lets Bun hardlink instead of copying.
+      #
+      # Windows arm64: classic-level has no prebuilt binary there, so its install
+      # script compiles one for Node (over 2 minutes) that electron-builder then
+      # replaces with an Electron build. Skip install scripts and run the one
+      # packaging needs.
+      run: |
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          export BUN_INSTALL_CACHE_DIR="$RUNNER_TEMP/bun-cache"
+          export TEMP="$RUNNER_TEMP/bun-tmp" TMP="$RUNNER_TEMP/bun-tmp"
+          mkdir -p "$BUN_INSTALL_CACHE_DIR" "$TEMP"
+        fi
+        if [ "$RUNNER_OS-$RUNNER_ARCH" = "Windows-ARM64" ]; then
+          bun install --frozen-lockfile --ignore-scripts
+          bun run installRuntime
+          exit 0
+        fi
+        bun install --frozen-lockfile ${{ runner.os == 'Linux' && '--libc=*' || '' }}
+
+    # electron-builder compiles classic-level from source on every run (20-90s).
+    # @electron/rebuild leaves a .forge-meta marker with the platform, arch and ABI
+    # next to the binary and skips the compile when it matches. Restored after the
+    # install so Bun lays the package down first, and so the key can hash the two
+    # installed versions: bun.lock also changes with every unrelated dependency bump.
+    - name: Restore classic-level build
+      if: inputs.electron-cache == 'true' && github.ref == 'refs/heads/master'
+      uses: actions/cache@v6
+      with:
+        path: |
+          node_modules/.bun/classic-level@*/node_modules/classic-level/build
+          node_modules/.bun/classic-level@*/node_modules/classic-level/bin
+        key: classic-level-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.bun/classic-level@*/node_modules/classic-level/package.json', 'node_modules/.bun/electron@*/node_modules/electron/package.json') }}
+    - name: Restore classic-level build (read-only)
+      if: inputs.electron-cache == 'true' && github.ref != 'refs/heads/master'
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          node_modules/.bun/classic-level@*/node_modules/classic-level/build
+          node_modules/.bun/classic-level@*/node_modules/classic-level/bin
+        key: classic-level-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.bun/classic-level@*/node_modules/classic-level/package.json', 'node_modules/.bun/electron@*/node_modules/electron/package.json') }}

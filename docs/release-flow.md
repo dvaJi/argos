@@ -156,16 +156,19 @@ These settings are not stored in the repository and must be configured manually 
 
 ## CI Guardrails
 
-- Routine feature, bugfix, docs, and test PRs target `master` and run the PR checks in [`.github/workflows/prcheck.yml`](../.github/workflows/prcheck.yml) (lint, format, typecheck/build of affected packages, daemon unit tests).
+- Routine feature, bugfix, docs, and test PRs target `master` and run the PR checks in [`.github/workflows/prcheck.yml`](../.github/workflows/prcheck.yml) (`static`: lint, format, guardrails, knip; `build`: typecheck/build of affected packages; `daemon`: unit tests, standalone server build and lifecycle smoke). The three jobs run in parallel.
 - Release review PRs (`release/<version>` → `master`) exist for review and CI only; do not click "Update branch" on them.
-- Release tags must point to commits that are already reachable from `origin/master`. This is enforced by the `validate-main-ancestor` job in [`.github/workflows/release.yml`](../.github/workflows/release.yml).
+- Release tags must point to commits that are already reachable from `origin/master`. This is enforced by the `resolve-tag` job in [`.github/workflows/release.yml`](../.github/workflows/release.yml).
 - Turbo task results are shared through the self-hosted remote cache (TurboCache on
   Coolify, backed by Cloudflare R2); every run with the `TURBO_*` credentials reads
   and writes it. See [`docs/guides/turbo-remote-cache.md`](guides/turbo-remote-cache.md).
-- The remaining build caches (bun packages, Electron, electron-builder tooling) are
-  saved only from `master`, by [`.github/workflows/build.yml`](../.github/workflows/build.yml)
+- Platform builds run beside `preflight`; the `release` job needs both, so nothing is
+  published when either fails.
+- The remaining build caches (Electron, electron-builder tooling, uv/ripgrep runtimes,
+  the compiled `classic-level` binding) are saved only from `master`, by [`.github/workflows/build.yml`](../.github/workflows/build.yml)
   on dependency/packaging changes and weekly; release tags and PRs restore them
-  read-only.
+  read-only. Bun packages are deliberately not cached: restoring that archive is slower
+  than downloading the packages, most of all on Windows.
 
 These rules keep the documented flow and the automation aligned.
 
