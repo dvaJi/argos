@@ -323,6 +323,10 @@ export class BunSessionRepository implements SessionRepository {
       CREATE INDEX IF NOT EXISTS idx_daemon_messages_session ON daemon_messages(session_id)
     `);
     this.db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_daemon_messages_session_created
+        ON daemon_messages(session_id, created_at)
+    `);
+    this.db.exec(`
       CREATE TABLE IF NOT EXISTS daemon_pending_inputs (
         id TEXT PRIMARY KEY,
         session_id TEXT NOT NULL,
@@ -2220,21 +2224,76 @@ export class BunSessionRepository implements SessionRepository {
     },
   ): Promise<ChatMessagePageResult> {
     const limit = Math.min(Math.max(Math.floor(options?.limit ?? 100), 1), 500);
-    const messages = await this.listMessages(sessionId);
     const cursor = options?.cursor ?? null;
-    const filtered = cursor
-      ? messages.filter(
-          (message) =>
-            message.orderSeq < cursor.orderSeq || (message.orderSeq === cursor.orderSeq && message.id < cursor.id),
+    let rows: Array<any>;
+    let hasMore = false;
+
+    if (!cursor) {
+      rows = this.db
+        .prepare(
+          `SELECT rowid AS __rowid, *
+           FROM daemon_messages
+           WHERE session_id = ?
+           ORDER BY created_at DESC, rowid DESC
+           LIMIT ?`,
         )
-      : messages;
-    const hasMore = filtered.length > limit;
-    const page = (hasMore ? filtered.slice(-limit) : filtered).sort(
-      (a, b) => a.orderSeq - b.orderSeq || a.id.localeCompare(b.id),
-    );
+        .all(sessionId, limit + 1) as Array<any>;
+      hasMore = rows.length > limit;
+      rows = rows.slice(0, limit).reverse();
+    } else {
+      const anchor = this.db
+        .prepare("SELECT created_at, rowid FROM daemon_messages WHERE id = ? AND session_id = ?")
+        .get(cursor.id, sessionId) as { created_at: number; rowid: number } | undefined;
+      if (anchor) {
+        rows = this.db
+          .prepare(
+            `SELECT rowid AS __rowid, *
+             FROM daemon_messages
+             WHERE session_id = ? AND (created_at, rowid) < (?, ?)
+             ORDER BY created_at DESC, rowid DESC
+             LIMIT ?`,
+          )
+          .all(sessionId, anchor.created_at, anchor.rowid, limit + 1) as Array<any>;
+        hasMore = rows.length > limit;
+        rows = rows.slice(0, limit).reverse();
+      } else {
+        // The cursor's row was deleted between pages. Fall back to its positional
+        // meaning so the next page still starts where the old implementation did.
+        const total = (
+          this.db.prepare("SELECT COUNT(*) AS count FROM daemon_messages WHERE session_id = ?").get(sessionId) as {
+            count: number;
+          }
+        ).count;
+        const preceding = Math.max(0, Math.min(Math.floor(cursor.orderSeq) - 1, Number(total)));
+        hasMore = preceding > limit;
+        const take = Math.min(limit, preceding);
+        const offset = Math.max(preceding - limit, 0);
+        rows = take
+          ? (this.db
+              .prepare(
+                `SELECT rowid AS __rowid, *
+                 FROM daemon_messages
+                 WHERE session_id = ?
+                 ORDER BY created_at ASC, rowid ASC
+                 LIMIT ? OFFSET ?`,
+              )
+              .all(sessionId, take, offset) as Array<any>)
+          : [];
+      }
+    }
+
+    let firstOrderSeq = 1;
+    if (rows.length > 0) {
+      const first = rows[0];
+      const { count } = this.db
+        .prepare("SELECT COUNT(*) AS count FROM daemon_messages WHERE session_id = ? AND (created_at, rowid) <= (?, ?)")
+        .get(sessionId, first.created_at, first.__rowid) as { count: number };
+      firstOrderSeq = Number(count);
+    }
+    const messages = rows.map((row, index) => this.toChatMessageRecord(row, firstOrderSeq + index));
     return {
-      messages: page,
-      nextCursor: hasMore && page.length > 0 ? { orderSeq: page[0].orderSeq, id: page[0].id } : null,
+      messages,
+      nextCursor: hasMore && messages.length > 0 ? { orderSeq: messages[0].orderSeq, id: messages[0].id } : null,
       hasMore,
     };
   }
