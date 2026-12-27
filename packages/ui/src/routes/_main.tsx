@@ -8,10 +8,17 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { createConfigClient } from "#api/ConfigClient";
 import { createOnboardingClient } from "#api/OnboardingClient";
 import { createWindowClient } from "#api/WindowClient";
-import { subscribeRuntimeConnectionState } from "#api/runtime";
+import { startSessionReconciliation } from "../lib/sessionReconciliation";
 import { SelectedTextContextMenu } from "../components/message/SelectedTextContextMenu";
 import { artifactStore } from "../stores/artifact";
-import { sessionStore, fetchSessions, closeSession, startNewConversation, selectSession } from "../stores/ui/session";
+import {
+  sessionStore,
+  fetchSessions,
+  reconcileSessions,
+  closeSession,
+  startNewConversation,
+  selectSession,
+} from "../stores/ui/session";
 import { agentStore } from "../stores/ui/agent";
 import { draftStore } from "../stores/ui/draft";
 import type { StartDeeplinkPayload } from "../stores/ui/draft";
@@ -352,6 +359,9 @@ function createAppIpcRuntimeHandlers(input: {
       // toggle it while the main window is unfocused, and the daemon emits no
       // change event for config entries.
       void loadThreadSidebarEnabled();
+      // Sessions created outside the app (triggers/scheduled/remote) may have
+      // fired their update event while the window was unfocused.
+      void reconcileSessions();
     },
     showErrorToast: input.showErrorToast,
     handleDatabaseRepairSuggested: input.handleDatabaseRepairSuggested,
@@ -540,16 +550,19 @@ function useAppBootstrapEffects(input: {
     void loadThreadSidebarEnabled();
     const cleanupMcpDeeplinkListeners = setupMcpDeeplinkRef.current();
 
-    // When the daemon bridge comes back after a failed startup, re-run the
-    // critical store hydration so the UI actually recovers instead of staying
-    // broken-but-alive.
-    const unsubscribeConnection = subscribeRuntimeConnectionState((state) => {
-      if (state.connected) {
+    // When the daemon bridge comes back after a failed startup or reconnect
+    // gap, re-run critical store hydration and refetch sessions so the UI
+    // recovers and picks up anything created while the socket was down. The
+    // visible-window poll is the fallback for events lost without a disconnect.
+    const stopSessionReconciliation = startSessionReconciliation({
+      onReconnect: () => {
         void retryHydrateStores();
-      }
+        return fetchSessions();
+      },
+      onReconcile: reconcileSessions,
     });
     return () => {
-      unsubscribeConnection();
+      stopSessionReconciliation();
       window.removeEventListener("keydown", handleEscKey);
       window.removeEventListener(GUIDED_ONBOARDING_RESUME_REQUESTED_EVENT, handleResumeRequested);
       cleanupMcpDeeplinkListeners();

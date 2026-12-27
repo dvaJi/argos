@@ -214,6 +214,7 @@ let hasLoadedGroupMode = false;
 let groupModeUpdateVersion = 0;
 let initialPageRequestId = 0;
 let nextPageRequestId = 0;
+let reconcileInFlight: Promise<void> | null = null;
 
 export const sessionStore = new Store({
   sessions: [] as Array<UISession>,
@@ -543,6 +544,52 @@ export async function fetchSessions(): Promise<void> {
     reset: true,
     prioritizeSessionId: sessionStore.state.activeSessionId ?? sessionStore.state.bootstrapActiveSession?.id ?? null,
   });
+}
+
+/**
+ * Reconciles the newest page into the loaded list without resetting pagination
+ * or toggling the loading state. Recovers sessions created outside this window
+ * when their `sessions.updated` event was missed (startup/reconnect gaps or a
+ * backgrounded renderer), and is safe to call from focus/polling hooks.
+ */
+export function reconcileSessions(): Promise<void> {
+  if (reconcileInFlight) {
+    return reconcileInFlight;
+  }
+
+  reconcileInFlight = (async () => {
+    await ensureGroupModeLoaded();
+    const result = await sessionClient.listLightweight({
+      limit: DEFAULT_SESSION_PAGE_SIZE,
+      cursor: null,
+      includeSubagents: true,
+      prioritizeSessionId:
+        sessionStore.state.activeSessionId ?? sessionStore.state.bootstrapActiveSession?.id ?? undefined,
+    });
+    const fetched = result.items.map(mapToUISession);
+    sessionStore.setState((prev) => {
+      const hasLoadedPage = prev.hasLoadedInitialPage;
+      return {
+        ...prev,
+        sessions: mergeSessions(prev.sessions, fetched),
+        hasLoadedInitialPage: true,
+        hasMore: hasLoadedPage ? prev.hasMore : result.hasMore,
+        nextCursor: hasLoadedPage ? prev.nextCursor : result.nextCursor,
+        error: null,
+      };
+    });
+    // Do not resync the selected agent here: background reconciliation can run
+    // while the user is composing a new thread with a different agent, and the
+    // active session has not changed.
+  })()
+    .catch((reconcileError) => {
+      console.warn("[sessionStore] Failed to reconcile sessions:", reconcileError);
+    })
+    .finally(() => {
+      reconcileInFlight = null;
+    });
+
+  return reconcileInFlight;
 }
 
 async function loadNextPage(): Promise<void> {
@@ -1061,6 +1108,7 @@ export function useSessionStore() {
     ...state,
     getState: () => sessionStore.state,
     fetchSessions,
+    reconcileSessions,
     loadNextPage,
     refreshSessionsByIds,
     createSession,
