@@ -578,7 +578,9 @@ export function reconcileSessions(): Promise<void> {
         error: null,
       };
     });
-    syncSelectedAgentToSession(sessionStore.state.activeSessionId);
+    // Do not resync the selected agent here: background reconciliation can run
+    // while the user is composing a new thread with a different agent, and the
+    // active session has not changed.
   })()
     .catch((reconcileError) => {
       console.warn("[sessionStore] Failed to reconcile sessions:", reconcileError);

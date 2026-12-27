@@ -16,4 +16,4 @@ backgrounded was lost, and nothing reconciled the list afterward.
 - A visible window runs a lightweight `sessions.listLightweight` reconciliation every 30 seconds as a fallback for
   events lost without a disconnect.
 - Background reconciliation merges new/updated sessions into the loaded list without resetting pagination, showing the
-  loading skeleton, or clearing the list on failure.
+  loading skeleton, clearing the list on failure, or overwriting the user's selected agent.

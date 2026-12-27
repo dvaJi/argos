@@ -4,6 +4,10 @@ import type { SessionListItem } from "@argos/shared/types/agent-interface";
 
 const daemon = vi.hoisted(() => ({
   listLightweight: vi.fn(),
+  selectedAgentId: null as string | null,
+  setSelectedAgent: vi.fn((id: string | null) => {
+    daemon.selectedAgentId = id;
+  }),
 }));
 
 vi.mock("../../../api/SessionClient", () => ({
@@ -40,8 +44,12 @@ vi.mock("#/lib/onboardingResume", () => ({
   requestGuidedOnboardingResume: () => undefined,
 }));
 vi.mock("./agent", () => ({
-  agentStore: { state: { selectedAgentId: null } },
-  setSelectedAgent: () => undefined,
+  agentStore: {
+    get state() {
+      return { selectedAgentId: daemon.selectedAgentId };
+    },
+  },
+  setSelectedAgent: daemon.setSelectedAgent,
 }));
 vi.mock("./pageRouter", () => ({
   goToChat: () => undefined,
@@ -83,6 +91,8 @@ describe("session list reconciliation", () => {
   beforeEach(() => {
     vi.resetModules();
     daemon.listLightweight.mockReset();
+    daemon.selectedAgentId = null;
+    daemon.setSelectedAgent.mockClear();
   });
 
   it("merges newly created external sessions into the list without resetting pagination", async () => {
@@ -108,6 +118,27 @@ describe("session list reconciliation", () => {
     expect(sessionStore.state.loading).toBe(false);
     expect(sessionStore.state.hasMore).toBe(true);
     expect(sessionStore.state.nextCursor).toEqual({ updatedAt: 2, id: "older-page" });
+  });
+
+  it("does not overwrite the user's selected agent during background reconciliation", async () => {
+    daemon.selectedAgentId = "agent-b";
+    const { sessionStore, reconcileSessions } = await importSessionStore();
+    sessionStore.setState((prev) => ({
+      ...prev,
+      sessions: [{ id: "active-a", title: "Session A", agentId: "agent-a", updatedAt: 1 } as never],
+      activeSessionId: "active-a",
+      hasLoadedInitialPage: true,
+    }));
+    daemon.listLightweight.mockResolvedValue({
+      items: [makeListItem("active-a", 1)],
+      hasMore: false,
+      nextCursor: null,
+    });
+
+    await reconcileSessions();
+
+    expect(daemon.selectedAgentId).toBe("agent-b");
+    expect(daemon.setSelectedAgent).not.toHaveBeenCalled();
   });
 
   it("hydrates the first page if the initial fetch never completed", async () => {

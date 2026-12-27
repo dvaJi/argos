@@ -2,7 +2,7 @@
 
 - Add `reconcileSessions()` in `packages/ui/src/stores/ui/session.ts`: fetch the newest lightweight page, merge it via
   the existing archived-aware merge, preserve loaded pagination when the first page was already loaded, and dedupe
-  concurrent calls.
+  concurrent calls. Do not resync the selected agent because the active session did not change.
 - Add `startSessionReconciliation()` in `packages/ui/src/lib/sessionReconciliation.ts` to wire reconnect refetch and the
   30 s visible-window poll; `_main.tsx` keeps existing `retryHydrateStores()` on reconnect and adds `fetchSessions()`.
 - Reconcile in `handleWindowFocused` alongside the existing thread-sidebar flag reload.
