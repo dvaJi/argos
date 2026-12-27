@@ -114,7 +114,8 @@ runs:
     # electron-builder compiles classic-level from source on every run (20-90s).
     # @electron/rebuild leaves a .forge-meta marker with the platform, arch and ABI
     # next to the binary and skips the compile when it matches. Restored after the
-    # install so Bun lays the package down first.
+    # install so Bun lays the package down first, and so the key can hash the two
+    # installed versions: bun.lock also changes with every unrelated dependency bump.
     - name: Restore classic-level build
       if: inputs.electron-cache == 'true' && github.ref == 'refs/heads/master'
       uses: actions/cache@v6
@@ -122,7 +123,7 @@ runs:
         path: |
           node_modules/.bun/classic-level@*/node_modules/classic-level/build
           node_modules/.bun/classic-level@*/node_modules/classic-level/bin
-        key: classic-level-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+        key: classic-level-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.bun/classic-level@*/node_modules/classic-level/package.json', 'node_modules/.bun/electron@*/node_modules/electron/package.json') }}
     - name: Restore classic-level build (read-only)
       if: inputs.electron-cache == 'true' && github.ref != 'refs/heads/master'
       uses: actions/cache/restore@v6
@@ -130,4 +131,4 @@ runs:
         path: |
           node_modules/.bun/classic-level@*/node_modules/classic-level/build
           node_modules/.bun/classic-level@*/node_modules/classic-level/bin
-        key: classic-level-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+        key: classic-level-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.bun/classic-level@*/node_modules/classic-level/package.json', 'node_modules/.bun/electron@*/node_modules/electron/package.json') }}

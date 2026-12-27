@@ -31,7 +31,8 @@ platform builds reuse preflight's output when it finishes first and build it oth
 ## Compatibility
 
 - `@electron/rebuild` checks its `.forge-meta` marker (platform, arch, ABI) before
-  reusing a restored binding, and the cache key includes `bun.lock`.
+  reusing a restored binding, and the cache key hashes the installed `classic-level` and
+  `electron` manifests.
 - Installs now depend on the npm registry being reachable. `bun.lock` pins integrity
   hashes, so the installed contents do not change.
 - A failing preflight no longer stops the platform builds early, only the release.
