@@ -120,4 +120,15 @@ describe("extractXmlText", () => {
       "yes",
     ]);
   });
+
+  it("matches namespaced elements by local name", () => {
+    const xml = `<o:document-content><o:body><t:p>Hello <t:span>world</t:span><t:tab/>next</t:p></o:body></o:document-content>`;
+    expect(
+      extractXmlText(xml, {
+        root: "office:body",
+        blocks: new Set(["text:p"]),
+        inline: { "text:tab": "\t" },
+      }),
+    ).toEqual(["Hello world\tnext"]);
+  });
 });

@@ -15,6 +15,43 @@ const TOKEN =
 
 const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
+const localName = (name: string): string => name.slice(name.lastIndexOf(":") + 1);
+
+const tagMatches = (expected: string, actual: string): boolean =>
+  expected === actual || localName(expected) === localName(actual);
+
+const matchesAny = (names: ReadonlySet<string> | undefined, name: string): boolean => {
+  if (!names) {
+    return false;
+  }
+  if (names.has(name)) {
+    return true;
+  }
+  const local = localName(name);
+  for (const candidate of names) {
+    if (localName(candidate) === local) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const findInline = (inline: Readonly<Record<string, string>> | undefined, name: string): string | undefined => {
+  if (!inline) {
+    return undefined;
+  }
+  if (Object.prototype.hasOwnProperty.call(inline, name)) {
+    return inline[name];
+  }
+  const local = localName(name);
+  for (const [candidate, value] of Object.entries(inline)) {
+    if (localName(candidate) === local) {
+      return value;
+    }
+  }
+  return undefined;
+};
+
 const decodeEntities = (text: string): string =>
   text.replaceAll(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (match, entity: string) => {
     if (entity[0] !== "#") {
@@ -59,11 +96,11 @@ export function extractXmlText(xml: string, options: XmlTextOptions): Array<stri
 
     const isClose = closing === "/";
     const isEmpty = selfClosing === "/";
-    if (options.blocks.has(name)) {
+    if (matchesAny(options.blocks, name)) {
       flush();
     }
     // Inline replacements sit between text runs (e.g. <a:br> next to <a:t>), so only the root gates them.
-    const replacement = isClose ? undefined : options.inline?.[name];
+    const replacement = isClose ? undefined : findInline(options.inline, name);
     if (replacement !== undefined && rootDepth > 0) {
       current += replacement;
     }
@@ -71,10 +108,10 @@ export function extractXmlText(xml: string, options: XmlTextOptions): Array<stri
       continue;
     }
     const delta = isClose ? -1 : 1;
-    if (name === options.root) {
+    if (options.root && tagMatches(options.root, name)) {
       rootDepth += delta;
     }
-    if (options.textElements?.has(name)) {
+    if (matchesAny(options.textElements, name)) {
       textDepth += delta;
     }
   }

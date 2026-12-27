@@ -47,9 +47,9 @@ const { parentPort, workerData } = requireFromBundle('node:worker_threads')
 const fs = requireFromBundle('fs')
 const path = requireFromBundle('path')
 const { parse: parseYaml } = requireFromBundle('yaml')
-${splitFrontmatter.toString()}
+const __splitFrontmatter = ${splitFrontmatter.toString()}
 function matter(content) {
-  const split = splitFrontmatter(content)
+  const split = __splitFrontmatter(content)
   const parsed = split.matter && split.matter.trim() ? parseYaml(split.matter) : null
   return { data: parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}, content: split.content }
 }
