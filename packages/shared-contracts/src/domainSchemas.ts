@@ -422,6 +422,8 @@ export const ArgosAgentConfigSchema = zod.looseObject({
   imageGenerationModel: ModelSelectionSchema.nullable().optional(),
   systemPrompt: zod.string().optional(),
   permissionMode: zod.enum(["default", "full_access"]).optional(),
+  permissionAutoApproval: zod.boolean().optional(),
+  decisionModel: ModelSelectionSchema.nullable().optional(),
   disabledAgentTools: zod.array(zod.string()).optional(),
   enabledMcpServerIds: zod.array(zod.string()).nullish(),
   enabledPluginIds: zod.array(zod.string()).optional(),
