@@ -22,16 +22,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-build
-      - name: Restore Windows arm64 runtime cache
-        id: runtime-cache
-        uses: actions/cache@v6
-        with:
-          path: runtime
-          key: runtime-v2-win32-arm64-${{ hashFiles('package.json', 'scripts/**') }}
-
-      - name: Install Windows arm64 runtimes
-        if: steps.runtime-cache.outputs.cache-hit != 'true'
-        run: bun run installRuntime:win:arm64
 
       - name: Verify DuckDB and VSS on Windows arm64
         run: bun run smoke:duckdb:vss

@@ -5,6 +5,9 @@ on:
     branches:
       - master
 
+permissions:
+  contents: read
+
 env:
   TURBO_API: ${{ secrets.TURBO_API }}
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
@@ -14,8 +17,9 @@ concurrency:
   group: prcheck-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# setup-build takes about 15s here, so each independent group gets its own runner.
 jobs:
-  build-check:
+  static:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
@@ -27,23 +31,60 @@ jobs:
         with:
           electron-cache: "false"
 
-      - name: lint
-        run: bun run lint
+      # These only read the checkout, so they run at once, each with its own log.
+      # A check added here must not write a file another one reads.
+      # HEAD is the PR's merge commit, so HEAD^1 is the master commit it was built on.
+      - name: Lint, format, guardrails, knip
+        run: |
+          log_dir=$(mktemp -d)
+          pids=() titles=()
+          start() {
+            titles+=("$1")
+            shift
+            "$@" > "$log_dir/${#pids[@]}" 2>&1 &
+            pids+=($!)
+          }
+
+          start "lint" bun run lint
+          start "format:check" bun run format:check
+          start "typecheck:scripts" bun run typecheck:scripts
+          start "agent docs" bun run lint:agent-docs
+          start "repo hygiene" bun run lint:repo-hygiene
+          start "daemon tests guard" bun run lint:daemon-tests -- --base HEAD^1
+          start "sdd guard" bun run lint:sdd -- --base HEAD^1
+          # Unused files/exports/dependencies and undeclared imports. Bun hoists
+          # every workspace's deps, so a missing declaration only fails in the
+          # packaged app - this catches it at PR time.
+          start "knip" bun run knip
+
+          failed=0
+          for i in "${!pids[@]}"; do
+            status=0
+            wait "${pids[$i]}" || status=$?
+            echo "::group::${titles[$i]} (exit $status)"
+            cat "$log_dir/$i"
+            echo "::endgroup::"
+            if [ "$status" -ne 0 ]; then
+              echo "::error::${titles[$i]} failed with exit code $status"
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - uses: ./.github/actions/setup-build
+        with:
+          electron-cache: "false"
 
       - name: fetch base
         run: git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
-
-      - name: guardrails
-        run: bun run lint:agent-docs && bun run lint:repo-hygiene && bun run lint:daemon-tests -- --base FETCH_HEAD && bun run lint:sdd -- --base FETCH_HEAD && bun run typecheck:scripts
-
-      - name: format:check
-        run: bun run format:check
-
-      # Unused files/exports/dependencies and undeclared imports. Bun hoists
-      # every workspace's deps, so a missing declaration only fails in the
-      # packaged app — this catches it at PR time.
-      - name: knip
-        run: bun run knip
 
       - name: Typecheck and build affected packages
         run: bun x turbo run typecheck build --affected --output-logs=new-only
@@ -52,10 +93,24 @@ jobs:
           ARGOS_TARGET_OS: linux
           ARGOS_TARGET_ARCH: x64
 
+  daemon:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+        with:
+          electron-cache: "false"
+
+      # Not one turbo run with the build: some tests are timing-sensitive and fail
+      # when they compete with it for CPU.
       - name: Daemon unit tests
         run: bun x turbo run test --filter=@argos/daemon --output-logs=new-only
 
       - name: Build standalone Argos Server
         run: bun run build:daemon
+
       - name: Standalone remote-machine lifecycle smoke
         run: bun run e2e:remote-machine

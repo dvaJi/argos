@@ -15,8 +15,6 @@ permissions:
   contents: read
 
 env:
-  RTK_INSTALL_GITHUB_TOKEN: ${{ secrets.RTK_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
-  RTK_INSTALL_GITHUB_TOKEN_SOURCE: ${{ secrets.RTK_GITHUB_TOKEN != '' && 'RTK_GITHUB_TOKEN' || 'GITHUB_TOKEN' }}
   TURBO_API: ${{ secrets.TURBO_API }}
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
@@ -63,6 +61,7 @@ jobs:
               return sha
             }
 
+            let resolvedSha
             if (isDispatch) {
               try {
                 const { data } = await github.rest.git.getRef({
@@ -70,17 +69,15 @@ jobs:
                   repo,
                   ref: refName
                 })
-                const sha = await resolveTagSha(data)
-                core.setOutput('sha', sha)
+                resolvedSha = await resolveTagSha(data)
               } catch (error) {
-                const sha = context.sha
+                resolvedSha = context.sha
                 await github.rest.git.createRef({
                   owner,
                   repo,
                   ref: `refs/${refName}`,
-                  sha
+                  sha: resolvedSha
                 })
-                core.setOutput('sha', sha)
               }
             } else {
               try {
@@ -89,40 +86,32 @@ jobs:
                   repo,
                   ref: refName
                 })
-                const sha = await resolveTagSha(data)
-                core.setOutput('sha', sha)
+                resolvedSha = await resolveTagSha(data)
               } catch (error) {
                 core.setFailed(`Tag ${tag} not found`)
                 return
               }
             }
 
+            // The commit is on master when master is at it or ahead of it.
+            const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
+              owner,
+              repo,
+              basehead: `master...${resolvedSha}`,
+              per_page: 1
+            })
+            if (!['behind', 'identical'].includes(comparison.status)) {
+              core.setFailed('Release tags must point to commits already reachable from origin/master.')
+              return
+            }
+
+            core.setOutput('sha', resolvedSha)
             core.setOutput('tag', tag)
 
-  validate-main-ancestor:
-    needs: resolve-tag
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          ref: ${{ needs.resolve-tag.outputs.sha }}
-          fetch-depth: 0
-
-      - name: Validate tagged commit is reachable from master
-        env:
-          RELEASE_SHA: ${{ needs.resolve-tag.outputs.sha }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          git config --global url."https://x-access-token:${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
-          git fetch origin master --prune
-          if ! git merge-base --is-ancestor "${RELEASE_SHA}" origin/master; then
-            echo "Release tags must point to commits already reachable from origin/master." >&2
-            exit 1
-          fi
-
+  # Nothing is published until every job passes, so this runs beside the platform
+  # builds and gates only the `release` job.
   preflight:
-    needs: [resolve-tag, validate-main-ancestor]
+    needs: resolve-tag
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
@@ -149,7 +138,7 @@ jobs:
 
   build-windows:
     name: build-windows(${{ matrix.arch }})
-    needs: [resolve-tag, preflight]
+    needs: resolve-tag
     runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
@@ -172,23 +161,6 @@ jobs:
           fetch-depth: 1
 
       - uses: ./.github/actions/setup-build
-      - name: Restore Windows runtime cache
-        id: runtime-cache
-        uses: actions/cache@v6
-        with:
-          path: runtime
-          key: runtime-v2-win32-${{ matrix.arch }}-${{ hashFiles('package.json', 'scripts/**') }}
-
-      - name: Report RTK install token source
-        shell: bash
-        run: |
-          echo "RTK runtime install token source: ${RTK_INSTALL_GITHUB_TOKEN_SOURCE}"
-
-      - name: Install Node Runtime
-        if: steps.runtime-cache.outputs.cache-hit != 'true'
-        run: bun run installRuntime:win:${{ matrix.arch }}
-        env:
-          GITHUB_TOKEN: ${{ env.RTK_INSTALL_GITHUB_TOKEN }}
 
       - name: Inspect Windows build toolchain
         shell: pwsh
@@ -205,9 +177,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          bun run build
-          bun run packaging:validate
-          bun run build:daemon
+          bun x turbo run build packaging:validate --filter=@argos/desktop --filter=@argos/daemon
           bun run plugin:cua:build:win:${{ matrix.arch }}
           bun run plugin:bundle -- --name cua --platform win32 --arch ${{ matrix.arch }}
           bun x electron-builder --config apps/desktop/electron-builder.yml --win --${{ matrix.arch }} --publish=never
@@ -250,6 +220,7 @@ jobs:
         with:
           name: argos-${{ matrix.platform }}
           retention-days: 7
+          compression-level: 1
           path: |
             dist/*
             !dist/win-unpacked
@@ -257,7 +228,7 @@ jobs:
             dist/daemon/**
 
   build-linux:
-    needs: [resolve-tag, preflight]
+    needs: resolve-tag
     runs-on: ubuntu-22.04
     strategy:
       matrix:
@@ -274,23 +245,10 @@ jobs:
           fetch-depth: 1
 
       - uses: ./.github/actions/setup-build
-      - name: Restore Linux runtime cache
-        id: runtime-cache
-        uses: actions/cache@v6
-        with:
-          path: runtime
-          key: runtime-v2-linux-${{ matrix.arch }}-${{ hashFiles('package.json', 'scripts/**') }}
-
-      - name: Install Linux runtimes
-        if: steps.runtime-cache.outputs.cache-hit != 'true'
-        run: bun run installRuntime:linux:${{ matrix.arch }}
-        env:
-          GITHUB_TOKEN: ${{ env.RTK_INSTALL_GITHUB_TOKEN }}
 
       - name: Build Linux
         run: |
-          bun run build
-          bun run build:daemon
+          bun x turbo run build --filter=@argos/desktop --filter=@argos/daemon
           bun run plugin:cua:build:linux:${{ matrix.arch }}
           bun run plugin:bundle -- --name cua --platform linux --arch ${{ matrix.arch }}
           bun x electron-builder --config apps/desktop/electron-builder.yml --linux --${{ matrix.arch }} --publish=never
@@ -354,13 +312,14 @@ jobs:
         with:
           name: argos-${{ matrix.platform }}
           retention-days: 7
+          compression-level: 1
           path: |
             dist/*
             !dist/linux-unpacked
             dist/daemon/**
 
   build-mac:
-    needs: [resolve-tag, preflight]
+    needs: resolve-tag
     runs-on: macos-15
     strategy:
       matrix:
@@ -377,28 +336,10 @@ jobs:
           fetch-depth: 1
 
       - uses: ./.github/actions/setup-build
-      - name: Restore macOS runtime cache
-        id: runtime-cache
-        uses: actions/cache@v6
-        with:
-          path: runtime
-          key: runtime-v2-darwin-${{ matrix.arch }}-${{ hashFiles('package.json', 'scripts/**') }}
-
-      - name: Report RTK install token source
-        shell: bash
-        run: |
-          echo "RTK runtime install token source: ${RTK_INSTALL_GITHUB_TOKEN_SOURCE}"
-
-      - name: Install Node Runtime
-        if: steps.runtime-cache.outputs.cache-hit != 'true'
-        run: bun run installRuntime:mac:${{ matrix.arch }}
-        env:
-          GITHUB_TOKEN: ${{ env.RTK_INSTALL_GITHUB_TOKEN }}
 
       - name: Build Mac
         run: |
-          bun run build
-          bun run build:daemon
+          bun x turbo run build --filter=@argos/desktop --filter=@argos/daemon
           bun run plugin:cua:build:mac:${{ matrix.arch }}
           bun run plugin:bundle -- --name cua --platform darwin --arch ${{ matrix.arch }}
           bun x electron-builder --config apps/desktop/electron-builder.yml --mac --${{ matrix.arch }} --publish=never
@@ -414,6 +355,8 @@ jobs:
           VITE_PROVIDER_DB_URL: ${{ secrets.CDN_PROVIDER_DB_URL }}
           ARGOS_TARGET_OS: darwin
           ARGOS_TARGET_ARCH: ${{ matrix.arch }}
+          # Applies to the zip target (7-Zip level 7 by default).
+          ELECTRON_BUILDER_COMPRESSION_LEVEL: "5"
 
       - name: Verify bundled plugins
         shell: bash
@@ -450,6 +393,7 @@ jobs:
         with:
           name: argos-${{ matrix.platform }}
           retention-days: 7
+          compression-level: 1
           path: |
             dist/*
             !dist/mac/*
@@ -459,6 +403,7 @@ jobs:
   release:
     needs:
       - resolve-tag
+      - preflight
       - build-windows
       - build-linux
       - build-mac
