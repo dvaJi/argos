@@ -41,7 +41,10 @@ export function useChatExtras(
   const loadId = useRef(0);
   // Queue results are also invalidated by direct `pendingInputs.changed` pushes,
   // so an older in-flight list response cannot resurrect a claimed/sent item.
-  const queueVersion = useRef(createRequestVersion());
+  const queueVersion = useRef<ReturnType<typeof createRequestVersion> | null>(null);
+  if (queueVersion.current === null) {
+    queueVersion.current = createRequestVersion();
+  }
 
   const reload = useCallback(() => {
     if (!sessionId || !agentType) {
@@ -49,7 +52,7 @@ export function useChatExtras(
     }
     loadId.current += 1;
     const id = loadId.current;
-    const queueId = queueVersion.current.begin();
+    const queueId = queueVersion.current!.begin();
     const keep =
       <T>(apply: (value: T) => void) =>
       (value: T) => {
@@ -67,7 +70,7 @@ export function useChatExtras(
     }
     listPendingInputs(client, sessionId)
       .then((items: Array<PendingInput>) => {
-        if (queueVersion.current.isCurrent(queueId)) {
+        if (queueVersion.current!.isCurrent(queueId)) {
           setQueue(queuedMessages(items));
         }
       })
@@ -79,7 +82,7 @@ export function useChatExtras(
     reload();
     return () => {
       loadId.current += 1;
-      queueVersion.current.invalidate();
+      queueVersion.current!.invalidate();
     };
   }, [reload]);
 
@@ -90,7 +93,7 @@ export function useChatExtras(
     const offEvents = client.onEvent((name, payload) => {
       if (name === "sessions.pendingInputs.changed" && payload?.sessionId === sessionId) {
         if (Array.isArray(payload.items)) {
-          queueVersion.current.invalidate();
+          queueVersion.current!.invalidate();
           setQueue(queuedMessages(payload.items as Array<PendingInput>));
         } else {
           reload();
@@ -161,7 +164,7 @@ export function useChatExtras(
   const removeQueuedItem = useCallback(
     async (itemId: string) => {
       if (sessionId) {
-        queueVersion.current.invalidate();
+        queueVersion.current!.invalidate();
         setQueue((items) => items.filter((item) => item.id !== itemId));
         await removeQueued(client, sessionId, itemId);
       }
