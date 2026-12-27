@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useReducer } from "react";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import * as yaml from "yaml";
 import { Icon } from "@iconify/react";
 import { Button } from "#shadcn/components/ui/button";
@@ -61,7 +61,7 @@ const blankEnvRow = (id: string): EnvRow => ({
 const createInitialSkillRuntimeState = (): SkillRuntimeState => ({
   pythonRuntime: "auto",
   nodeRuntime: "auto",
-  envRows: [blankEnvRow(nanoid(6))],
+  envRows: [blankEnvRow(randomId(6))],
   scriptRows: [],
   loaded: false,
 });
@@ -182,7 +182,7 @@ const SkillEditorForm = function SkillEditorForm({ skill, onSaved, onClose }: Sk
         scriptOverrides: {},
       };
       const rows = Object.entries(ext.env).map(([k, v]) => ({
-        id: nanoid(6),
+        id: randomId(6),
         key: k,
         value: v,
       }));
@@ -190,7 +190,7 @@ const SkillEditorForm = function SkillEditorForm({ skill, onSaved, onClose }: Sk
         type: "LOADED",
         pythonRuntime: ext.runtimePolicy.python,
         nodeRuntime: ext.runtimePolicy.node,
-        envRows: rows.length ? rows : [blankEnvRow(nanoid(6))],
+        envRows: rows.length ? rows : [blankEnvRow(randomId(6))],
         scriptRows: (skillsStoreRef.current.skillScripts[name] ?? []).map((s) => ({
           ...s,
           description: s.description ?? "",
@@ -201,8 +201,8 @@ const SkillEditorForm = function SkillEditorForm({ skill, onSaved, onClose }: Sk
       loadRequestId.current++;
     };
   }, [skill.name]);
-  const addEnvRow = () => dispatchRuntime({ type: "ADD_ENV_ROW", id: nanoid(6) });
-  const removeEnvRow = (id: string) => dispatchRuntime({ type: "REMOVE_ENV_ROW", id, fallbackId: nanoid(6) });
+  const addEnvRow = () => dispatchRuntime({ type: "ADD_ENV_ROW", id: randomId(6) });
+  const removeEnvRow = (id: string) => dispatchRuntime({ type: "REMOVE_ENV_ROW", id, fallbackId: randomId(6) });
   const buildSkillContent = (): string => {
     const frontmatter: Record<string, unknown> = {
       name: editName,

@@ -19,7 +19,7 @@ import {
 import { useToast } from "#/components/use-toast";
 import { createConfigClient } from "#api/ConfigClient";
 import { createFileClient } from "#api/FileClient";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { getMimeTypeIcon } from "#/lib/utils";
 import { formatPromptTagsInput, parsePromptTagsInput } from "#/lib/promptTemplates";
 import type { FileItem } from "@argos/shared/presenter";
@@ -104,7 +104,7 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
       parameters:
         p.parameters?.map((param) => ({
           ...param,
-          id: nanoid(6),
+          id: randomId(6),
         })) || [],
       files: p.files ? [...p.files] : [],
       enabled: p.enabled ?? true,
@@ -151,7 +151,7 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
         content: generated.content,
         parameters: generated.parameters.map((param) => ({
           ...param,
-          id: nanoid(6),
+          id: randomId(6),
         })),
       }));
       setAiGenerating(false);
@@ -175,7 +175,7 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
       parameters: [
         ...prev.parameters,
         {
-          id: nanoid(6),
+          id: randomId(6),
           name: "",
           description: "",
           required: true,
@@ -220,7 +220,7 @@ export default function PromptEditorSheet({ open, prompt, onUpdateOpen, onSubmit
             const mimeType = await fileClient.getMimeType(path);
             const fileInfo = unsafeCoerce<MessageFile>(await fileClient.prepareFile(path, mimeType));
             newFiles.push({
-              id: nanoid(8),
+              id: randomId(8),
               name: fileInfo.name,
               type: fileInfo.mimeType,
               size: fileInfo.metadata.fileSize,

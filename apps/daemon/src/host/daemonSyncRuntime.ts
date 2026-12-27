@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { zipSync, unzipSync } from "fflate";
 import type { IEventPublisher } from "@argos/backend-core";
 import { BunS3CloudStorageService } from "./bunS3CloudStorageService";
 import type { DaemonResolvedCloudSyncConfig } from "./bunS3CloudStorageService";
@@ -101,7 +100,7 @@ export class DaemonSyncRuntime {
         // skip missing files
       }
     }
-    await Bun.write(target, zipSync(entries));
+    await Bun.write(target, new Bun.Archive(entries, { format: "zip" }));
     return { timestamp };
   }
 
@@ -110,11 +109,11 @@ export class DaemonSyncRuntime {
     if (!fs.existsSync(target)) {
       throw new Error(`Backup not found: ${name}`);
     }
-    const extracted = unzipSync(await Bun.file(target).bytes());
-    for (const [file, data] of Object.entries(extracted)) {
+    const archive = new Bun.Archive(await Bun.file(target).bytes(), { format: "zip" });
+    for (const [file, entry] of await archive.files()) {
       const dest = path.join(this.configDirRoot(), file);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
-      await Bun.write(dest, data as Uint8Array);
+      await Bun.write(dest, entry);
     }
   }
 

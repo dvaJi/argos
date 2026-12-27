@@ -1,11 +1,14 @@
 import { BaseFileAdapter } from "./BaseFileAdapter";
 import fs from "node:fs/promises";
 import { unzip } from "fflate";
-import { parseStringPromise } from "xml2js";
+import { extractXmlText } from "./xmlText";
+import type { XmlTextOptions } from "./xmlText";
 
-// Define a type for XML content structure
-type XMLContent = {
-  [key: string]: string | Array<string> | XMLContent | Array<XMLContent>;
+// Slide text lives in <a:t> runs, grouped into <a:p> paragraphs.
+const SLIDE_TEXT: XmlTextOptions = {
+  blocks: new Set(["a:p"]),
+  textElements: new Set(["a:t"]),
+  inline: { "a:br": "\n" },
 };
 
 export class PptFileAdapter extends BaseFileAdapter {
@@ -46,49 +49,6 @@ export class PptFileAdapter extends BaseFileAdapter {
     });
   }
 
-  /**
-   * Extract text from a slide section recursively
-   */
-  private async parseSlideSection(
-    slideSection: XMLContent | Array<XMLContent> | string | Array<string>,
-    collectedText: Array<string> = [],
-  ): Promise<Array<string>> {
-    // If it's an array, process each element
-    if (Array.isArray(slideSection)) {
-      for (const element of slideSection) {
-        if (typeof element === "string" && element !== "") {
-          collectedText.push(element);
-        } else {
-          await this.parseSlideSection(element, collectedText);
-        }
-      }
-      return collectedText;
-    }
-
-    // If it's an object, process its properties
-    if (typeof slideSection === "object" && slideSection !== null) {
-      for (const property of Object.keys(slideSection)) {
-        const value = slideSection[property];
-
-        // The PPTX format stores text inside 'a:t' or '_' properties
-        if (typeof value === "string") {
-          if ((property === "a:t" || property === "_") && value !== "") {
-            collectedText.push(value);
-          }
-        } else if (Array.isArray(value) && value.length > 0 && typeof value[0] === "string") {
-          if ((property === "a:t" || property === "_") && value[0] !== "") {
-            collectedText.push(value[0]);
-          }
-        } else {
-          await this.parseSlideSection(value, collectedText);
-        }
-      }
-      return collectedText;
-    }
-
-    return collectedText;
-  }
-
   async getContent(): Promise<string | undefined> {
     if (this.fileContent === undefined) {
       try {
@@ -104,8 +64,7 @@ export class PptFileAdapter extends BaseFileAdapter {
         for (let i = 0; i < slideFiles.length; i++) {
           const file = slideFiles[i];
           const contents = this.textDecoder.decode(file.content);
-          const slideData = await parseStringPromise(contents);
-          const textLines = await this.parseSlideSection(slideData);
+          const textLines = extractXmlText(contents, SLIDE_TEXT);
 
           slidesText.push(`Slide ${i + 1}:\n${textLines.join("\n")}`);
         }
@@ -146,8 +105,7 @@ export class PptFileAdapter extends BaseFileAdapter {
       const slidesContent = await Promise.all(
         slideFiles.map(async (file, index) => {
           const contents = this.textDecoder.decode(file.content);
-          const slideData = await parseStringPromise(contents);
-          const textLines = await this.parseSlideSection(slideData);
+          const textLines = extractXmlText(contents, SLIDE_TEXT);
 
           return `### Slide ${index + 1}
 \`\`\`

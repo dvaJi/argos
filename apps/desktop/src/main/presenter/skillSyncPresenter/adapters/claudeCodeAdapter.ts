@@ -10,7 +10,7 @@
  * - Field name: allowed-tools (with hyphen)
  */
 
-import matter from "gray-matter";
+import { parseFrontmatter } from "@argos/shared/frontmatter";
 import type { IFormatAdapter, CanonicalSkill, ParseContext, FormatCapabilities } from "@argos/shared/types/skillSync";
 
 /**
@@ -24,7 +24,7 @@ export class ClaudeCodeAdapter implements IFormatAdapter {
    * Parse Claude Code SKILL.md format to CanonicalSkill
    */
   parse(content: string, context: ParseContext): CanonicalSkill {
-    const { data, content: body } = matter(content);
+    const { data, content: body } = parseFrontmatter(content);
 
     // Extract name from frontmatter or fallback to directory name
     const name = this.extractName(data, context);
@@ -40,8 +40,8 @@ export class ClaudeCodeAdapter implements IFormatAdapter {
       description,
       instructions: body.trim(),
       allowedTools,
-      model: data.model,
-      tags: data.tags,
+      model: typeof data.model === "string" ? data.model : undefined,
+      tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === "string") : undefined,
       source: {
         tool: this.id,
         originalPath: context.filePath,
@@ -99,7 +99,7 @@ export class ClaudeCodeAdapter implements IFormatAdapter {
     }
 
     try {
-      const { data } = matter(content);
+      const { data } = parseFrontmatter(content);
       // Must have name and description in frontmatter
       return typeof data.name === "string" && typeof data.description === "string";
     } catch {

@@ -34,7 +34,7 @@ import { useFontManager } from "../src/composables/useFontManager";
 import { markStartupInteractive } from "../src/lib/startupDeferred";
 import type { DatabaseRepairSuggestedPayload, LLM_PROVIDER, ProviderInstallPreview } from "@argos/shared/presenter";
 import ProviderDeeplinkImportDialog from "./components/ProviderDeeplinkImportDialog";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import {
   getSettingsNavigationGroups,
   getSettingsRouteItems,
@@ -353,7 +353,7 @@ const useProviderDeeplinkImport = (deps: {
         await refreshProviderModels(preview.id);
         await navigateToProviderSettings(preview.id);
       } else {
-        const providerId = nanoid();
+        const providerId = randomId();
         const newProvider: LLM_PROVIDER = {
           id: providerId,
           name: preview.name,

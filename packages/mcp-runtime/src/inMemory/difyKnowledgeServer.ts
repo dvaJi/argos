@@ -3,7 +3,7 @@ import { Server } from "@modelcontextprotocol/server";
 import zod from "zod";
 import type { Transport } from "@modelcontextprotocol/client";
 import { ToolsCallParamsSchema, ToolsListParamsSchema } from "../protocol/v2-schemas";
-import axios from "axios";
+import { HttpError, requestJson } from "./httpJson";
 
 // Schema definitions
 const DifyKnowledgeSearchArgsSchema = zod.object({
@@ -236,22 +236,16 @@ export class DifyKnowledgeServer {
         retrieval_model: retrievalModel,
       });
 
-      const response = await axios.post<DifySearchResponse>(
-        url,
-        {
+      const data = await requestJson<DifySearchResponse>(url, {
+        body: {
           query,
           retrieval_model: retrievalModel,
         },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${config.apiKey}`,
-          },
-        },
-      );
+        headers: { Authorization: `Bearer ${config.apiKey}` },
+      });
 
       // Process the response data
-      const results = response.data.records.map((record) => {
+      const results = data.records.map((record) => {
         const docName = record.segment.document?.name || "Unknown document";
         const docId = record.segment.document_id;
         const content = record.segment.content;
@@ -294,8 +288,8 @@ export class DifyKnowledgeServer {
       };
     } catch (error) {
       console.error("Dify API request failed:", error);
-      if (axios.isAxiosError(error) && error.response) {
-        throw new Error(`Dify API error (${error.response.status}): ${JSON.stringify(error.response.data)}`);
+      if (error instanceof HttpError) {
+        throw new Error(`Dify API error (${error.status}): ${JSON.stringify(error.data)}`);
       }
       throw error;
     }

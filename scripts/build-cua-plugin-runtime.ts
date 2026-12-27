@@ -5,7 +5,6 @@ import fsSync from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { unzipSync } from 'fflate'
 import {
   CUA_DARWIN_HELPER_APP_NAME,
   CUA_DARWIN_HELPER_BUNDLE_IDENTIFIER,
@@ -182,9 +181,8 @@ async function downloadFile(url: string, outputPath: string) {
     if (!response.ok) {
       throw new Error(`Failed to download ${url}: ${response.status} ${response.statusText}`)
     }
-    const buffer = Buffer.from(await response.arrayBuffer())
     await fs.mkdir(path.dirname(outputPath), { recursive: true })
-    await Bun.write(outputPath, buffer)
+    await Bun.write(outputPath, response)
   } catch (error) {
     await fs.rm(outputPath, { force: true })
     throw error
@@ -234,11 +232,8 @@ async function extractArchive(archivePath: string, outputDir: string) {
   await fs.rm(outputDir, { recursive: true, force: true })
   await fs.mkdir(outputDir, { recursive: true })
   if (archivePath.endsWith('.zip')) {
-    const files = unzipSync(await Bun.file(archivePath).bytes())
-    for (const [relativePath, content] of Object.entries(files)) {
-      if (relativePath.endsWith('/')) {
-        continue
-      }
+    const archive = new Bun.Archive(await Bun.file(archivePath).bytes(), { format: 'zip' })
+    for (const [relativePath, file] of await archive.files()) {
       const normalized = relativePath.replace(/\\/g, '/')
       if (normalized.startsWith('/') || normalized.includes('..') || /^[A-Za-z]:/.test(normalized)) {
         throw new Error(`Unsafe CUA release archive path: ${relativePath}`)
@@ -249,7 +244,7 @@ async function extractArchive(archivePath: string, outputDir: string) {
         throw new Error(`CUA release archive path escapes extraction root: ${relativePath}`)
       }
       await fs.mkdir(path.dirname(outputPath), { recursive: true })
-      await Bun.write(outputPath, content)
+      await Bun.write(outputPath, file)
     }
     return
   }

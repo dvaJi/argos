@@ -3,7 +3,7 @@ import { Server } from "@modelcontextprotocol/server";
 import zod from "zod";
 import type { Transport } from "@modelcontextprotocol/client";
 import { ToolsCallParamsSchema, ToolsListParamsSchema } from "../protocol/v2-schemas";
-import axios from "axios";
+import { HttpError, requestJson } from "./httpJson";
 
 // Schema definitions
 const BochaWebSearchArgsSchema = zod.object({
@@ -169,24 +169,18 @@ export class BochaSearchServer {
             const { query, count, freshness } = parsed.data;
 
             // Call the Bocha API
-            const response = await axios.post(
+            const searchResponse = await requestJson<BochaWebSearchResponse>(
               "https://api.bochaai.com/v1/web-search", // keep original endpoint; adjust if officially recommended
               {
-                query,
-                summary: true,
-                freshness, // include freshness
-                count,
-              },
-              {
-                headers: {
-                  Authorization: `Bearer ${this.apiKey}`,
-                  "Content-Type": "application/json",
+                body: {
+                  query,
+                  summary: true,
+                  freshness, // include freshness
+                  count,
                 },
+                headers: { Authorization: `Bearer ${this.apiKey}` },
               },
             );
-
-            // Process the response data
-            const searchResponse = response.data as BochaWebSearchResponse;
 
             if (!searchResponse.data?.webPages?.value || searchResponse.data.webPages.value.length === 0) {
               return {
@@ -243,25 +237,20 @@ export class BochaSearchServer {
             const { query, count, freshness } = parsed.data;
 
             // Call the Bocha AI Search API
-            const response = await axios.post(
+            const aiSearchResponse = await requestJson<BochaAiSearchResponse>(
               "https://api.bochaai.com/v1/ai-search", // AI Search endpoint
               {
-                query,
-                freshness,
-                count,
-                answer: false, // matches the Python version
-                stream: false, // matches the Python version
-              },
-              {
-                headers: {
-                  Authorization: `Bearer ${this.apiKey}`,
-                  "Content-Type": "application/json",
+                body: {
+                  query,
+                  freshness,
+                  count,
+                  answer: false, // matches the Python version
+                  stream: false, // matches the Python version
                 },
-                timeout: 10_000, // timeout, matches the Python version
+                headers: { Authorization: `Bearer ${this.apiKey}` },
+                timeoutMs: 10_000, // timeout, matches the Python version
               },
             );
-
-            const aiSearchResponse = response.data as BochaAiSearchResponse;
             const contentResults: Array<{ type: string; text?: string; resource?: McpResource }> = [];
 
             if (aiSearchResponse.messages && aiSearchResponse.messages.length > 0) {
@@ -339,11 +328,10 @@ export class BochaSearchServer {
         const errorMessage =
           error instanceof Error ? error.message : typeof error === "string" ? error : "An unknown error occurred";
 
-        // Check for specific Axios errors
-        if (axios.isAxiosError(error)) {
-          const status = error.response?.status;
-          const details = error.response?.data ? JSON.stringify(error.response.data) : error.message;
-          const finalMessage = `Bocha API request failed: ${status ? `Status ${status}` : ""} - ${details}`;
+        // Check for HTTP errors from the Bocha API
+        if (error instanceof HttpError) {
+          const details = error.data ? JSON.stringify(error.data) : error.message;
+          const finalMessage = `Bocha API request failed: Status ${error.status} - ${details}`;
           return {
             content: [{ type: "text", text: `Error: ${finalMessage}` }],
             isError: true,

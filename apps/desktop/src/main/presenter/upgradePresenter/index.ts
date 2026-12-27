@@ -6,7 +6,7 @@ import { presenter } from "#/presenter";
 import { publishArgosEvent } from "#/routes/publishArgosEvent";
 import electronUpdater from "electron-updater";
 import type { UpdateInfo } from "electron-updater";
-import { compare } from "compare-versions";
+import { isNewerVersion } from "@argos/shared/semver";
 import fs from "node:fs";
 import path from "node:path";
 import { createLogger } from "@argos/shared/logger";
@@ -195,7 +195,7 @@ export class UpgradePresenter implements IUpgradePresenter {
       try {
         if (!remoteVersion) {
           isDowngradeOrSame = true;
-        } else if (compare(remoteVersion, currentVersion, "<=")) {
+        } else if (!isNewerVersion(remoteVersion, currentVersion)) {
           isDowngradeOrSame = true;
         }
       } catch (error) {

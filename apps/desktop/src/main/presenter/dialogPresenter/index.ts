@@ -8,7 +8,7 @@ import type { DialogRequest, DialogRequestParams, DialogResponse, IDialogPresent
 import { eventBus, SendTarget } from "#/eventbus";
 import { DIALOG_EVENTS } from "#/events";
 import { publishArgosEvent } from "#/routes/publishArgosEvent";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 
 export class DialogPresenter implements IDialogPresenter {
   private pendingDialogs = new Map<
@@ -34,7 +34,7 @@ export class DialogPresenter implements IDialogPresenter {
     return new Promise((resolve, reject) => {
       try {
         const finalRequest: DialogRequest = {
-          id: nanoid(8), // Better to use current DEFAULT_TAB id to control max one dialog per window, but currently lacks access method
+          id: randomId(8), // Better to use current DEFAULT_TAB id to control max one dialog per window, but currently lacks access method
           title: request.title,
           description: request.description,
           icon: request.icon,

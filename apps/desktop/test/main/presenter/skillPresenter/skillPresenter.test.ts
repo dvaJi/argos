@@ -116,8 +116,8 @@ vi.mock("chokidar", () => ({
   })),
 }));
 
-vi.mock("gray-matter", () => ({
-  default: vi.fn<(...args: any[]) => any>(),
+vi.mock("@argos/shared/frontmatter", () => ({
+  parseFrontmatter: vi.fn<(...args: any[]) => any>(),
 }));
 
 vi.mock("fflate", () => ({
@@ -158,7 +158,7 @@ vi.mock("../../../../src/main/presenter/skillPresenter/discoveryWorker", () => d
 // Import mocked modules
 import fs from "fs";
 import path from "path";
-import matter from "gray-matter";
+import { parseFrontmatter } from "@argos/shared/frontmatter";
 import { watch } from "chokidar";
 import { unzipSync } from "fflate";
 import { randomUUID } from "node:crypto";
@@ -263,7 +263,7 @@ describe("SkillPresenter", () => {
       size: 1024,
     });
     (fs.promises.readFile as Mock).mockResolvedValue("test");
-    (matter as unknown as Mock).mockReturnValue({
+    (parseFrontmatter as unknown as Mock).mockReturnValue({
       data: { name: "test-skill", description: "Test skill" },
       content: "# Test content",
     });
@@ -392,7 +392,7 @@ describe("SkillPresenter", () => {
       });
       mockSkillTree(["skill-one", "skill-two"]);
       (fs.readFileSync as Mock).mockReturnValue("---\nname: test\ndescription: test\n---\n# Content");
-      (matter as unknown as Mock).mockImplementation((raw: string) => {
+      (parseFrontmatter as unknown as Mock).mockImplementation((raw: string) => {
         if (raw.includes("skill-one")) {
           return {
             data: { name: "skill-one", description: "Skill one description" },
@@ -425,7 +425,7 @@ describe("SkillPresenter", () => {
       });
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "skill-one", description: "Test" },
         content: "",
       });
@@ -484,7 +484,7 @@ describe("SkillPresenter", () => {
         return [];
       });
       (fs.readFileSync as Mock).mockImplementation((target: string) => target);
-      (matter as unknown as Mock).mockImplementation((raw: string) => ({
+      (parseFrontmatter as unknown as Mock).mockImplementation((raw: string) => ({
         data: {
           name: raw.includes("working-skill") ? "working-skill" : "broken-skill",
           description: "Skill description",
@@ -569,7 +569,7 @@ describe("SkillPresenter", () => {
       discoveryWorkerMock.discoverSkillMetadataInWorker.mockRejectedValue(new Error("worker failed"));
       mockSkillTree(["fallback-skill"]);
       (fs.readFileSync as Mock).mockImplementation((target: string) => target);
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "fallback-skill", description: "Fallback skill description" },
         content: "# Fallback skill",
       });
@@ -595,7 +595,7 @@ describe("SkillPresenter", () => {
       mockSkillTree(["test"]);
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "test", description: "Test" },
         content: "",
       });
@@ -614,7 +614,7 @@ describe("SkillPresenter", () => {
       (fs.readFileSync as Mock).mockImplementation((target: string) =>
         target.includes("plugin-skill") ? "plugin-skill" : "regular-skill",
       );
-      (matter as unknown as Mock).mockImplementation((content: string) => {
+      (parseFrontmatter as unknown as Mock).mockImplementation((content: string) => {
         if (content === "plugin-skill") {
           return {
             data: { name: "plugin-skill", description: "Plugin skill" },
@@ -673,7 +673,7 @@ describe("SkillPresenter", () => {
       mockSkillTree(["my-skill"]);
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "my-skill", description: "My skill description" },
         content: "",
       });
@@ -691,7 +691,7 @@ describe("SkillPresenter", () => {
       mockSkillTree(["test-skill"]);
       (fs.existsSync as Mock).mockImplementation((target: string) => !target.includes("/scripts"));
       (fs.readFileSync as Mock).mockReturnValue("test content");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "test-skill", description: "Test" },
         content: "# Skill content here",
       });
@@ -732,7 +732,7 @@ describe("SkillPresenter", () => {
     });
 
     it("should replace path variables in content", async () => {
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "test-skill", description: "Test" },
         content: "Root: ${SKILL_ROOT} Dir: ${SKILLS_DIR}",
       });
@@ -781,7 +781,7 @@ describe("SkillPresenter", () => {
         }
         return "---\nname: test-skill\ndescription: Test\nplatforms:\n  - macos\n---\n\n# Skill body";
       });
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: {
           name: "test-skill",
           description: "Test",
@@ -958,7 +958,7 @@ describe("SkillPresenter", () => {
 
   describe("manageDraftSkill", () => {
     it("creates a draft skill under the temp draft root", async () => {
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "draft-skill", description: "Draft" },
         content: "# Draft body",
       });
@@ -988,7 +988,7 @@ describe("SkillPresenter", () => {
     });
 
     it("rejects invalid draft frontmatter", async () => {
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { description: "Draft only" },
         content: "# Draft body",
       });
@@ -1006,7 +1006,7 @@ describe("SkillPresenter", () => {
     });
 
     it("rejects draft file writes outside allowed folders", async () => {
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "draft-skill", description: "Draft" },
         content: "# Draft body",
       });
@@ -1031,7 +1031,7 @@ describe("SkillPresenter", () => {
     });
 
     it("refreshes the draft activity marker after successful draft file writes", async () => {
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "draft-skill", description: "Draft" },
         content: "# Draft body",
       });
@@ -1063,7 +1063,7 @@ describe("SkillPresenter", () => {
     });
 
     it("rejects invalid conversation ids when creating draft directories", async () => {
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "draft-skill", description: "Draft" },
         content: "# Draft body",
       });
@@ -1095,7 +1095,7 @@ describe("SkillPresenter", () => {
     });
 
     it("views draft content without exposing draft paths", async () => {
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "draft-skill", description: "Draft" },
         content: "# Draft body",
       });
@@ -1124,7 +1124,7 @@ describe("SkillPresenter", () => {
     });
 
     it("installs draft content and removes the temp draft", async () => {
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "draft-skill", description: "Draft" },
         content: "# Draft body",
       });
@@ -1286,7 +1286,7 @@ describe("SkillPresenter", () => {
     it("should fail if skill name is missing in frontmatter", async () => {
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { description: "Test" },
         content: "",
       });
@@ -1300,7 +1300,7 @@ describe("SkillPresenter", () => {
     it("should fail if skill description is missing", async () => {
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "test-skill" },
         content: "",
       });
@@ -1314,7 +1314,7 @@ describe("SkillPresenter", () => {
     it("should fail if skill name contains invalid characters", async () => {
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "invalid/name", description: "Test" },
         content: "",
       });
@@ -1328,7 +1328,7 @@ describe("SkillPresenter", () => {
     it("should fail if skill already exists without overwrite option", async () => {
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "existing-skill", description: "Test" },
         content: "",
       });
@@ -1363,7 +1363,7 @@ describe("SkillPresenter", () => {
       });
       (fs.readFileSync as Mock).mockReturnValue("test");
       (fs.readdirSync as Mock).mockReturnValue([]);
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "new-skill", description: "New skill description" },
         content: "# Content",
       });
@@ -1451,7 +1451,7 @@ describe("SkillPresenter", () => {
       mockSkillTree(["test-skill"]);
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "test-skill", description: "Test" },
         content: "",
       });
@@ -1498,7 +1498,7 @@ describe("SkillPresenter", () => {
         }
         return "test";
       });
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "test-skill", description: "Test" },
         content: "",
       });
@@ -1568,7 +1568,7 @@ describe("SkillPresenter", () => {
       mockSkillTree(["test-skill"]);
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "test-skill", description: "Test" },
         content: "",
       });
@@ -1623,7 +1623,7 @@ describe("SkillPresenter", () => {
       });
       (fs.existsSync as Mock).mockImplementation((target: string) => !target.includes("/scripts"));
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "test-skill", description: "Test" },
         content: "",
       });
@@ -1751,7 +1751,7 @@ describe("SkillPresenter", () => {
       mockSkillTree(["skill-1"]);
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "skill-1", description: "Test" },
         content: "",
       });
@@ -1770,7 +1770,7 @@ describe("SkillPresenter", () => {
       mockSkillTree(["exists"]);
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "exists", description: "Test" },
         content: "",
       });
@@ -1788,7 +1788,7 @@ describe("SkillPresenter", () => {
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
       let callIndex = 0;
-      (matter as unknown as Mock).mockImplementation(() => {
+      (parseFrontmatter as unknown as Mock).mockImplementation(() => {
         callIndex++;
         if (callIndex === 1) {
           return { data: { name: "skill-1", description: "Test 1" }, content: "" };
@@ -1822,7 +1822,7 @@ describe("SkillPresenter", () => {
       mockSkillTree(["exists"]);
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "exists", description: "Test" },
         content: "",
       });
@@ -1849,7 +1849,7 @@ describe("SkillPresenter", () => {
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
       let callIndex = 0;
-      (matter as unknown as Mock).mockImplementation(() => {
+      (parseFrontmatter as unknown as Mock).mockImplementation(() => {
         callIndex++;
         return {
           data: {
@@ -1897,7 +1897,7 @@ describe("SkillPresenter", () => {
       mockSkillTree(["skill-1"]);
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "skill-1", description: "Test" },
         content: "",
       });
@@ -1934,7 +1934,7 @@ describe("SkillPresenter", () => {
       mockSkillTree(["valid-skill"]);
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: { name: "valid-skill", description: "Test" },
         content: "",
       });
@@ -1959,7 +1959,7 @@ describe("SkillPresenter", () => {
       mockSkillTree(["skill-with-tools"]);
       (fs.existsSync as Mock).mockReturnValue(true);
       (fs.readFileSync as Mock).mockReturnValue("test");
-      (matter as unknown as Mock).mockReturnValue({
+      (parseFrontmatter as unknown as Mock).mockReturnValue({
         data: {
           name: "skill-with-tools",
           description: "Test",

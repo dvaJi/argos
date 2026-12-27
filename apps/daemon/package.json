@@ -26,19 +26,17 @@
     "@argos/shared-contracts": "workspace:*",
     "@argos/skills-runtime": "workspace:*",
     "@duckdb/node-api": "2.0.1-r.1",
+    "@earendil-works/pi-ai": "catalog:",
     "@earendil-works/pi-codemode": "catalog:",
     "@earendil-works/pi-coding-agent": "catalog:",
     "@earendil-works/pi-schema": "catalog:",
     "ai": "catalog:",
     "chokidar": "^6.0.0",
-    "fflate": "catalog:",
-    "gray-matter": "^4.0.3",
-    "nanoid": "catalog:",
     "quickjs-wasi": "3.6.2",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "typescript": "catalog:"
   }
 }

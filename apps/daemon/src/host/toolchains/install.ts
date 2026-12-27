@@ -1,6 +1,5 @@
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import { createHash } from "node:crypto";
-import { unzipSync } from "fflate";
 import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { archiveFor, pinFor } from "./catalog";
@@ -69,21 +68,17 @@ export function tarCommand(env: NodeJS.ProcessEnv = process.env): string {
 
 async function defaultExtract(archivePath: string, destinationDir: string): Promise<void> {
   if (process.platform !== "win32" && archivePath.toLowerCase().endsWith(".zip")) {
-    const zip = unzipSync(await Bun.file(archivePath).bytes());
-    for (const [entry, content] of Object.entries(zip)) {
+    const archive = new Bun.Archive(await Bun.file(archivePath).bytes(), { format: "zip" });
+    for (const [entry, file] of await archive.files()) {
       const output = path.resolve(destinationDir, entry.replaceAll("\\", "/"));
       const relative = path.relative(destinationDir, output);
       if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) || !relative) {
         throw new ToolchainInstallError("Invalid ZIP entry path");
       }
-      if (entry.endsWith("/")) {
-        mkdirSync(output, { recursive: true });
-      } else {
-        mkdirSync(path.dirname(output), { recursive: true });
-        await Bun.write(output, content);
-        if (path.basename(output) === "bun") {
-          chmodSync(output, 0o755);
-        }
+      mkdirSync(path.dirname(output), { recursive: true });
+      await Bun.write(output, file);
+      if (path.basename(output) === "bun") {
+        chmodSync(output, 0o755);
       }
     }
     return;
@@ -92,7 +87,10 @@ async function defaultExtract(archivePath: string, destinationDir: string): Prom
     stdout: "ignore",
     stderr: "pipe",
   });
-  const [exitCode, stderr] = await Promise.all([proc.exited, new Response(proc.stderr).text()]);
+  const { exitCode, stderr } = await Promise.allKeyed({
+    exitCode: proc.exited,
+    stderr: new Response(proc.stderr).text(),
+  });
   if (exitCode !== 0) {
     throw new ToolchainInstallError(`Archive extraction failed (tar exit ${exitCode}): ${stderr.slice(0, 400)}`);
   }

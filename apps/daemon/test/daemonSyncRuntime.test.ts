@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, mock, vi } from "bun:test";
 
 const cloudMocks = {
@@ -162,13 +161,9 @@ describe("DaemonSyncRuntime cloud sync", () => {
     cloudMocks.downloadLatest.mockImplementation(async (targetDir: string) => {
       const fileName = "backup-123.zip";
       fs.mkdirSync(targetDir, { recursive: true });
-      fs.writeFileSync(
+      await Bun.write(
         path.join(targetDir, fileName),
-        Buffer.from(
-          zipSync({
-            "config.json": Buffer.from(JSON.stringify({ restored: true })),
-          }),
-        ),
+        new Bun.Archive({ "config.json": JSON.stringify({ restored: true }) }, { format: "zip" }),
       );
       return fileName;
     });

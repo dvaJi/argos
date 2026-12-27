@@ -20,6 +20,9 @@ import type {
   ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import { unsafe } from "@earendil-works/pi-schema";
+import { bedrockProviderModule } from "@earendil-works/pi-ai/bedrock-provider";
+import { registerBunOAuthFlows } from "@earendil-works/pi-ai/bun-oauth";
+import { setBedrockProviderModule } from "@earendil-works/pi-ai/compat";
 // Codemode's QuickJS VM. Bun embeds a `type: "file"` import in the compiled
 // worker and evaluates it to a readable path; pi's own Bun entry hands that
 // path to pi the same way. `setEmbeddedQuickJSWasmPath` lives in pi's
@@ -30,6 +33,8 @@ import { createArgosOrchestratorExtension } from "@argos/pi-orchestrator-extensi
 import type { PiWorkerCommand, PiWorkerEvent, PiWorkerInit } from "./piWorkerProtocol";
 
 setEmbeddedQuickJSWasmPath(quickjsWasmPath);
+registerBunOAuthFlows();
+setBedrockProviderModule(bedrockProviderModule);
 
 declare const __DAEMON_VERSION__: string | undefined;
 

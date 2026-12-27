@@ -10,7 +10,7 @@ import type {
   KnowledgeFileResult,
   KnowledgeChunkMessage,
 } from "@argos/shared/presenter";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { RecursiveCharacterTextSplitter } from "./textSplitters";
 import { sanitizeText } from "@argos/shared/strings";
 import { getMetric, normalizeDistance } from "@argos/shared/vector";
@@ -95,7 +95,7 @@ export class KnowledgeStorePresenter {
       const mimeType = await this.ports.detectMime(filePath);
       // Insert basic file info into the database first
       const fileMessage = {
-        id: fileId ?? nanoid(),
+        id: fileId ?? randomId(),
         name: path.basename(filePath) || "unknown",
         path: filePath,
         mimeType,

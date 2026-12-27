@@ -7,7 +7,7 @@ import type { AcpDebugEventEntry, AcpDebugRequest } from "@argos/shared/presente
 import { createProviderClient } from "#api/ProviderClient";
 import { createConfigClient } from "#api/ConfigClient";
 import { useToast } from "#/components/use-toast";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 interface AcpDebugDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -15,7 +15,7 @@ interface AcpDebugDialogProps {
   agentName: string;
 }
 function createDebugSessionId() {
-  return `debug-${nanoid(6)}`;
+  return `debug-${randomId(6)}`;
 }
 const methodOptions: Array<{
   value: AcpDebugRequest["action"];

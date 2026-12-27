@@ -1,6 +1,6 @@
 import { methods as acpMethods } from "@agentclientprotocol/sdk/unstable";
 import type * as schema from "@agentclientprotocol/sdk/unstable";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { resolveAcpAgentAlias } from "@argos/backend-core";
 import { isAuthRequiredError } from "../protocol/acpCapabilities";
 import { fingerprintMessage } from "../session/acpMessageFingerprint";
@@ -120,7 +120,7 @@ async function executeAcpDebugAction(deps: RunAcpDebugActionDeps): Promise<AcpDe
   const pushEvent = (entry: Omit<AcpDebugEventEntry, "id" | "timestamp" | "agentId">): void => {
     const record: AcpDebugEventEntry = processManager.appendDebugEvent?.(agent.id, entry) ?? {
       ...entry,
-      id: nanoid(),
+      id: randomId(),
       timestamp: Date.now(),
       agentId: agent.id,
     };

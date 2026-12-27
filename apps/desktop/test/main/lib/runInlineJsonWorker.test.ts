@@ -30,11 +30,10 @@ describe("runInlineJsonWorker", () => {
       source: `
 const requireFromBundle = globalThis.__inlineWorkerRequire || require
 const { parentPort } = requireFromBundle('node:worker_threads')
-const matter = requireFromBundle('gray-matter')
-const result = matter('---\\nname: demo\\ndescription: ok\\n---\\nbody')
+const { parse } = requireFromBundle('yaml')
 parentPort.postMessage({
   ok: true,
-  data: result.data.name
+  data: parse('name: demo\\ndescription: ok').name
 })
 `,
       input: null,

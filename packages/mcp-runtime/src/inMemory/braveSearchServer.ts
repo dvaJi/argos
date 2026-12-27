@@ -3,7 +3,7 @@ import { Server } from "@modelcontextprotocol/server";
 import zod from "zod";
 import type { Transport } from "@modelcontextprotocol/client";
 import { ToolsCallParamsSchema, ToolsListParamsSchema } from "../protocol/v2-schemas";
-import axios from "axios";
+import { requestJson } from "./httpJson";
 import type { InMemoryServerSharedState } from "./sharedState";
 
 // Schema definitions
@@ -135,20 +135,14 @@ export class BraveSearchServer {
     this.checkRateLimit();
 
     try {
-      const response = await axios.get("https://api.search.brave.com/res/v1/web/search", {
+      const data = await requestJson<BraveWeb>("https://api.search.brave.com/res/v1/web/search", {
         params: {
           q: query,
           count: Math.min(count, 20).toString(), // API limit
           offset: offset.toString(),
         },
-        headers: {
-          Accept: "application/json",
-          "Accept-Encoding": "gzip",
-          "X-Subscription-Token": this.apiKey,
-        },
+        headers: { "X-Subscription-Token": this.apiKey },
       });
-
-      const data = response.data as BraveWeb;
 
       // Extract web results
       const results = (data.web?.results || []).map((result) => ({
@@ -187,21 +181,15 @@ export class BraveSearchServer {
 
     try {
       // Initial search to obtain location IDs
-      const webResponse = await axios.get("https://api.search.brave.com/res/v1/web/search", {
+      const webData = await requestJson<BraveWeb>("https://api.search.brave.com/res/v1/web/search", {
         params: {
           q: query,
           search_lang: "en",
           result_filter: "locations",
           count: Math.min(count, 20).toString(),
         },
-        headers: {
-          Accept: "application/json",
-          "Accept-Encoding": "gzip",
-          "X-Subscription-Token": this.apiKey,
-        },
+        headers: { "X-Subscription-Token": this.apiKey },
       });
-
-      const webData = webResponse.data as BraveWeb;
       const locationIds =
         webData.locations?.results?.filter((r): r is { id: string; title?: string } => r.id != null).map((r) => r.id) ||
         [];
@@ -263,19 +251,9 @@ export class BraveSearchServer {
     const url = new URL("https://api.search.brave.com/res/v1/local/pois");
     ids.filter(Boolean).forEach((id) => url.searchParams.append("ids", id));
 
-    const response = await axios.get(url.toString(), {
-      headers: {
-        Accept: "application/json",
-        "Accept-Encoding": "gzip",
-        "X-Subscription-Token": this.apiKey,
-      },
+    return requestJson<BravePoiResponse>(url.toString(), {
+      headers: { "X-Subscription-Token": this.apiKey },
     });
-
-    if (response.status !== 200) {
-      throw new Error(`Brave API error: ${response.status} ${response.statusText}`);
-    }
-
-    return response.data as BravePoiResponse;
   }
 
   // Fetch description data
@@ -285,19 +263,9 @@ export class BraveSearchServer {
     const url = new URL("https://api.search.brave.com/res/v1/local/descriptions");
     ids.filter(Boolean).forEach((id) => url.searchParams.append("ids", id));
 
-    const response = await axios.get(url.toString(), {
-      headers: {
-        Accept: "application/json",
-        "Accept-Encoding": "gzip",
-        "X-Subscription-Token": this.apiKey,
-      },
+    return requestJson<BraveDescription>(url.toString(), {
+      headers: { "X-Subscription-Token": this.apiKey },
     });
-
-    if (response.status !== 200) {
-      throw new Error(`Brave API error: ${response.status} ${response.statusText}`);
-    }
-
-    return response.data as BraveDescription;
   }
 
   // Set up request handlers

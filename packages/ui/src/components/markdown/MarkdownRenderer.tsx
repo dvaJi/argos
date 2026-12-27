@@ -9,7 +9,7 @@ import { showArtifact } from "#/stores/artifact";
 import { showReference, hideReference } from "#/stores/reference";
 import { useThemeStore } from "#/stores/theme";
 import { useUiSettingsStore, getFormattedCodeFontFamily } from "#/stores/uiSettingsStore";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { LinkNode } from "./LinkNode";
 import { CodeBlock } from "./CodeBlock";
 import type { CodeBlockNodeData } from "./CodeBlock";
@@ -75,8 +75,8 @@ export function MarkdownRenderer({
   const uiSettingsStore = useUiSettingsStore();
   const sessionClient = createSessionClient();
   const referenceNodeRef = useRef<HTMLElement | null>(null);
-  const [fallbackMessageId] = useState(() => `artifact-msg-${nanoid()}`);
-  const [fallbackThreadId] = useState(() => `artifact-thread-${nanoid()}`);
+  const [fallbackMessageId] = useState(() => `artifact-msg-${randomId()}`);
+  const [fallbackThreadId] = useState(() => `artifact-thread-${randomId()}`);
   const effectiveMessageId = messageId ?? fallbackMessageId;
   const effectiveThreadId = threadId ?? fallbackThreadId;
   const effectiveLinkContext = ((): MarkdownLinkContext => {
@@ -162,7 +162,7 @@ export function MarkdownRenderer({
   const handlePreviewCode = (nodeData: CodeBlockNodeData) => {
     showArtifact(
       {
-        id: `code-${effectiveMessageId}-${nanoid()}`,
+        id: `code-${effectiveMessageId}-${randomId()}`,
         type: "text/plain",
         title: nodeData.language ?? "Code",
         language: nodeData.language,

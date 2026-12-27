@@ -18,10 +18,8 @@
     "@modelcontextprotocol/client": "catalog:",
     "@modelcontextprotocol/core": "catalog:",
     "@modelcontextprotocol/server": "catalog:",
-    "axios": "^1.22.0",
-    "compare-versions": "^6.1.1",
     "jsonrepair": "^3.15.0",
-    "nanoid": "catalog:",
+    "undici": "^8.14.1",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -1,5 +1,5 @@
 import type { WebContents } from "electron";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { BrowserPageStatus } from "@argos/shared/types/browser";
 import type { BrowserPageInfo, ScreenshotOptions } from "@argos/shared/types/browser";
 import type { CDPManager } from "./CDPManager";
@@ -28,7 +28,7 @@ export class BrowserTab {
   private fullReady = false;
 
   constructor(webContents: WebContents, cdpManager: CDPManager, screenshotManager: ScreenshotManager) {
-    this.pageId = nanoid(12);
+    this.pageId = randomId(12);
     this.createdAt = Date.now();
     this.updatedAt = this.createdAt;
     this.webContents = webContents;

@@ -1,7 +1,7 @@
 import { unsafeCoerce } from "@argos/shared/lib/coerce";
 import fs from "node:fs";
 import path from "node:path";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { RequestError } from "@agentclientprotocol/sdk/unstable";
 import type * as schema from "@agentclientprotocol/sdk/unstable";
 
@@ -102,7 +102,7 @@ export class AcpTerminalManager {
    */
   async createTerminal(params: schema.CreateTerminalRequest): Promise<schema.CreateTerminalResponse> {
     const bun = resolveBunPtyApi();
-    const id = `term_${nanoid(12)}`;
+    const id = `term_${randomId(12)}`;
     const maxOutputBytes = params.outputByteLimit ?? this.defaultMaxOutputBytes;
     const cwd = this.resolveTerminalCwd(params.cwd);
 

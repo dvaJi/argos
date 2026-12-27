@@ -7,8 +7,8 @@ import { Server } from "@modelcontextprotocol/server";
 import zod from "zod";
 import type { Transport } from "@modelcontextprotocol/client";
 import { ToolsCallParamsSchema, ToolsListParamsSchema } from "../protocol/v2-schemas";
-import axios from "axios";
-import { nanoid } from "nanoid";
+import { requestJson } from "./httpJson";
+import { randomId } from "@argos/shared/id";
 import type { InMemoryServerSharedState } from "./sharedState";
 
 // === Schema definitions ===
@@ -287,7 +287,7 @@ export class DeepResearchServer {
     if (!this.ownsSessions) {
       this.cleanupExpiredSessions();
     }
-    const sessionId = nanoid(); // Generate a unique session ID
+    const sessionId = randomId(); // Generate a unique session ID
     const session: ResearchSession = {
       session_id: sessionId,
       question,
@@ -440,9 +440,9 @@ export class DeepResearchServer {
       };
       return { content: [{ type: "text", text: JSON.stringify(response, null, 2) }] };
     } catch (error) {
-      const axiosError = error as { message?: string };
-      console.error("Single web search error:", axiosError.message);
-      throw new Error(`Single web search failed: ${axiosError.message}`);
+      const message = error instanceof Error ? error.message : String(error);
+      console.error("Single web search error:", message);
+      throw new Error(`Single web search failed: ${message}`);
     }
   }
 
@@ -641,24 +641,19 @@ Please ensure:
   // Perform a single Bocha web search
   private async performSingleBochaSearch(query: string, maxResults: number): Promise<QuerySearchResult> {
     try {
-      const response = await axios.post(
+      const searchResponse = await requestJson<BochaWebSearchResponse>(
         "https://api.bochaai.com/v1/web-search", // Bocha API URL
         {
-          query,
-          summary: true, // Request summary
-          freshness: "noLimit", // No time restriction
-          count: maxResults, // Number of results
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${this.bochaApiKey}`,
-            "Content-Type": "application/json",
+          body: {
+            query,
+            summary: true, // Request summary
+            freshness: "noLimit", // No time restriction
+            count: maxResults, // Number of results
           },
-          timeout: 30_000, // 30-second timeout
+          headers: { Authorization: `Bearer ${this.bochaApiKey}` },
+          timeoutMs: 30_000, // 30-second timeout
         },
       );
-
-      const searchResponse = response.data as BochaWebSearchResponse;
       const results = searchResponse.data?.webPages?.value || []; // Extract web page results
 
       return {

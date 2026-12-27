@@ -860,8 +860,8 @@ async function initializeDaemon(options: StartDaemonOptions | undefined, early: 
   // window, so open settings pages and composers refresh without a reload.
   configPresenter.onMcpConfigChanged(() => {
     mcpPorts.events.broadcast("mcp:config-changed", undefined);
-    void Promise.all([configPresenter.getMcpServers(), configPresenter.getMcpEnabled()])
-      .then(([mcpServers, mcpEnabled]) =>
+    void Promise.allKeyed({ mcpServers: configPresenter.getMcpServers(), mcpEnabled: configPresenter.getMcpEnabled() })
+      .then(({ mcpServers, mcpEnabled }) =>
         eventPublisher.publish(mcpConfigChangedEvent.name, { mcpServers, mcpEnabled, version: Date.now() }),
       )
       .catch((error) => logger.warn("[daemon] Failed to publish MCP config change:", error));

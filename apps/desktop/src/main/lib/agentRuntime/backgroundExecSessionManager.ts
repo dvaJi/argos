@@ -3,7 +3,7 @@ import type { ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import type { UtilityProcess } from "electron";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import logger from "./backgroundExecLogger";
 import { createUtf8OutputDecoderPair, prepareShellCommandForUtf8Output } from "./shellOutputEncoding";
 import { describeSpawnFailure, resolveUsableSpawnCwd } from "./spawnGuard";
@@ -170,7 +170,7 @@ export class BackgroundExecSessionManager {
     },
   ): Promise<StartSessionResult> {
     const config = getConfig();
-    const sessionId = `bg_${nanoid(12)}`;
+    const sessionId = `bg_${randomId(12)}`;
     const { shell, args } = getUserShell();
     const shellCommand = prepareShellCommandForUtf8Output(shell, command);
     const spawnCwd = resolveUsableSpawnCwd(cwd);

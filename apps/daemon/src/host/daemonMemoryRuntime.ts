@@ -1,6 +1,6 @@
 import path from "node:path";
 import fs from "node:fs";
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 import { MemoryPresenter, MemoryVectorStore } from "@argos/memory-runtime";
 import type {
   MemoryRepositoryPort,
@@ -124,7 +124,7 @@ export class DaemonMemoryRuntime {
           input.sourceSession ?? null,
           input.sourceEntryIds ? JSON.stringify(input.sourceEntryIds) : null,
           input.userScope ?? null,
-          input.provenanceKey ?? `auto-${nanoid(8)}`,
+          input.provenanceKey ?? `auto-${randomId(8)}`,
           input.isAnchor ? 1 : 0,
           now,
           input.conflictState ?? null,
@@ -282,7 +282,7 @@ export class DaemonMemoryRuntime {
     category?: string | null,
   ): Promise<{ id: string }> {
     const row = this.repository.insert({
-      id: nanoid(),
+      id: randomId(),
       agentId,
       kind: kind as AgentMemoryKind,
       content,

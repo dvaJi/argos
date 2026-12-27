@@ -44,7 +44,7 @@ const duckDbBindingScope = dirname(realpathSync(duckDbScope));
 
 const workerBootstrap = `import embeddedPiWorker from "./${generatedWorker}" with { type: "file" };
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { ${isWin ? "existsSync" : "chmodSync, existsSync"}, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -92,7 +92,8 @@ import glibcLibrary from "./${generatedDuckDbGlibc}" with { type: "file" };
 import muslLibrary from "./${generatedDuckDbMusl}" with { type: "file" };
 import { dlopen } from "bun:ffi";
 
-const isMusl = !process.report?.getReport()?.header?.glibcVersionRuntime;
+const glibcReport = process.report?.getReport() as { header?: { glibcVersionRuntime?: string } } | undefined;
+const isMusl = !glibcReport?.header?.glibcVersionRuntime;
 const embeddedLibrary = isMusl ? muslLibrary : glibcLibrary;
 const nativeDirectory = join(
   tmpdir(),

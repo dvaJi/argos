@@ -3,7 +3,7 @@ import { Server } from "@modelcontextprotocol/server";
 import zod from "zod";
 import type { Transport } from "@modelcontextprotocol/client";
 import { ToolsCallParamsSchema, ToolsListParamsSchema } from "../protocol/v2-schemas";
-import axios from "axios";
+import { HttpError, requestJson } from "./httpJson";
 
 // Schema definitions
 const RagflowKnowledgeSearchArgsSchema = zod.object({
@@ -228,9 +228,8 @@ export class RagflowKnowledgeServer {
         highlight,
       });
 
-      const response = await axios.post<RagflowSearchResponse>(
-        url,
-        {
+      const data = await requestJson<RagflowSearchResponse>(url, {
+        body: {
           question: query,
           dataset_ids: config.datasetIds,
           page_size: topK,
@@ -238,20 +237,15 @@ export class RagflowKnowledgeServer {
           keyword,
           highlight,
         },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${config.apiKey}`,
-          },
-        },
-      );
+        headers: { Authorization: `Bearer ${config.apiKey}` },
+      });
 
-      if (response.data.code !== 0) {
-        throw new Error(`RAGFlow API error: ${response.data.code}`);
+      if (data.code !== 0) {
+        throw new Error(`RAGFlow API error: ${data.code}`);
       }
 
       // Process the response data
-      const results = response.data.data.chunks.map((chunk) => {
+      const results = data.data.chunks.map((chunk) => {
         const docName = chunk.document_keyword || "Unknown document";
         const docId = chunk.document_id;
         const content = highlight && chunk.highlight ? chunk.highlight : chunk.content;
@@ -294,8 +288,8 @@ export class RagflowKnowledgeServer {
       };
     } catch (error) {
       console.error("RAGFlow API request failed:", error);
-      if (axios.isAxiosError(error) && error.response) {
-        throw new Error(`RAGFlow API error (${error.response.status}): ${JSON.stringify(error.response.data)}`);
+      if (error instanceof HttpError) {
+        throw new Error(`RAGFlow API error (${error.status}): ${JSON.stringify(error.data)}`);
       }
       throw error;
     }

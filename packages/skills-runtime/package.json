@@ -15,8 +15,7 @@
     "@argos/shared": "workspace:*",
     "@argos/shared-contracts": "workspace:*",
     "chokidar": "^6.0.0",
-    "fflate": "catalog:",
-    "gray-matter": "^4.0.3"
+    "fflate": "catalog:"
   },
   "devDependencies": {
     "typescript": "catalog:"

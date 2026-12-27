@@ -3962,12 +3962,12 @@ export function createDaemonDispatcher(
     if (route === sessionsGetAgentModeRoute.name) {
       const input = sessionsGetAgentModeRoute.input.parse(rawInput);
       const repo = (runtime as any).sessionRepository;
-      const [planMode, restricted, manualApproval, permissionMode] = await Promise.all([
-        repo.getPlanMode(input.sessionId),
-        repo.getRestricted(input.sessionId),
-        repo.getManualApproval(input.sessionId),
-        repo.getPermissionMode(input.sessionId),
-      ]);
+      const { planMode, restricted, manualApproval, permissionMode } = await Promise.allKeyed({
+        planMode: repo.getPlanMode(input.sessionId),
+        restricted: repo.getRestricted(input.sessionId),
+        manualApproval: repo.getManualApproval(input.sessionId),
+        permissionMode: repo.getPermissionMode(input.sessionId),
+      });
       return sessionsGetAgentModeRoute.output.parse({ planMode, restricted, manualApproval, permissionMode });
     }
 

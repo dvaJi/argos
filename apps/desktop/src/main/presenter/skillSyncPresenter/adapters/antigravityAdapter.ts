@@ -10,7 +10,7 @@
  * - Single file per workflow (no subfolder support)
  */
 
-import matter from "gray-matter";
+import { parseFrontmatter } from "@argos/shared/frontmatter";
 import type { IFormatAdapter, CanonicalSkill, ParseContext, FormatCapabilities } from "@argos/shared/types/skillSync";
 
 /**
@@ -24,7 +24,7 @@ export class AntigravityAdapter implements IFormatAdapter {
    * Parse Antigravity workflow format to CanonicalSkill
    */
   parse(content: string, context: ParseContext): CanonicalSkill {
-    const { data, content: body } = matter(content);
+    const { data, content: body } = parseFrontmatter(content);
 
     // Extract name from filename
     const name = this.extractName(context);
@@ -76,7 +76,7 @@ export class AntigravityAdapter implements IFormatAdapter {
 
     if (hasFrontmatter) {
       try {
-        const { data, content: body } = matter(content);
+        const { data, content: body } = parseFrontmatter(content);
 
         // Antigravity frontmatter only has description (no name, tools, etc.)
         const hasDescriptionOnly =

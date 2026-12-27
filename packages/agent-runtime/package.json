@@ -12,8 +12,7 @@
     "typecheck": "bun check"
   },
   "dependencies": {
-    "@argos/shared": "workspace:*",
-    "nanoid": "catalog:"
+    "@argos/shared": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:"

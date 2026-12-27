@@ -1,4 +1,4 @@
-import { nanoid } from "nanoid";
+import { randomId } from "@argos/shared/id";
 
 export type AcpPromptTurnStatus = "active" | "completed" | "cancelled" | "error";
 
@@ -24,7 +24,7 @@ export class AcpPromptController {
     }
 
     const turn: AcpPromptTurn = {
-      id: nanoid(),
+      id: randomId(),
       sessionId: input.sessionId,
       conversationId: input.conversationId,
       userMessageId: input.userMessageId ?? null,

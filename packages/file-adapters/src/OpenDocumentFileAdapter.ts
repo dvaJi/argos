@@ -2,9 +2,15 @@ import { BaseFileAdapter } from "./BaseFileAdapter";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { unzip } from "fflate";
-import { parseStringPromise } from "xml2js";
+import { extractXmlText } from "./xmlText";
+import type { XmlTextOptions } from "./xmlText";
 
-type XmlNode = string | number | boolean | null | Array<XmlNode> | { [key: string]: XmlNode };
+// Text paragraphs, headings and list items under <office:body>; spreadsheet cells hold <text:p> too.
+const BODY_TEXT: XmlTextOptions = {
+  root: "office:body",
+  blocks: new Set(["text:p", "text:h"]),
+  inline: { "text:s": " ", "text:tab": "\t", "text:line-break": "\n" },
+};
 
 export class OpenDocumentFileAdapter extends BaseFileAdapter {
   private fileContent: string | undefined;
@@ -46,36 +52,6 @@ export class OpenDocumentFileAdapter extends BaseFileAdapter {
     });
   }
 
-  private collectText(node: XmlNode, collectedText: Array<string> = []): Array<string> {
-    if (typeof node === "string") {
-      const value = node.trim();
-      if (value) {
-        collectedText.push(value);
-      }
-      return collectedText;
-    }
-
-    if (!node || typeof node !== "object") {
-      return collectedText;
-    }
-
-    if (Array.isArray(node)) {
-      for (const item of node) {
-        this.collectText(item, collectedText);
-      }
-      return collectedText;
-    }
-
-    for (const [key, value] of Object.entries(node)) {
-      if (key === "$") {
-        continue;
-      }
-      this.collectText(value, collectedText);
-    }
-
-    return collectedText;
-  }
-
   async getContent(): Promise<string | undefined> {
     if (this.fileContent === undefined) {
       try {
@@ -84,11 +60,7 @@ export class OpenDocumentFileAdapter extends BaseFileAdapter {
           return undefined;
         }
 
-        const parsed = await parseStringPromise(contentXml);
-        const body = parsed?.["office:document-content"]?.["office:body"] ?? parsed;
-        this.fileContent = this.collectText(body)
-          .join("\n")
-          .replaceAll(/\n{3,}/g, "\n\n");
+        this.fileContent = extractXmlText(contentXml, BODY_TEXT).join("\n");
       } catch (error) {
         console.error("Error extracting text from OpenDocument file:", error);
         this.fileContent = `Error processing OpenDocument file: ${(error as Error).message}`;

@@ -5,8 +5,7 @@ import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import { app, dialog } from "electron";
-import { nanoid } from "nanoid";
-import axios from "axios";
+import { randomId } from "@argos/shared/id";
 import { is } from "@electron-toolkit/utils";
 import { eventBus, SendTarget } from "../../eventbus";
 import { NOTIFICATION_EVENTS } from "../../events";
@@ -183,7 +182,7 @@ export class DevicePresenter implements IDevicePresenter {
 
     // Generate unique filename
     const timestamp = Date.now();
-    const uniqueId = nanoid(8);
+    const uniqueId = randomId(8);
     const fileName = `img_${timestamp}_${uniqueId}`;
 
     // Determine image type
@@ -208,22 +207,18 @@ export class DevicePresenter implements IDevicePresenter {
    */
   private async cacheImageFromUrl(url: string, cacheDir: string, fileName: string): Promise<string> {
     try {
-      // Download image using axios
-      const response = await axios({
-        method: "get",
-        url,
-        responseType: "arraybuffer",
-        timeout: 10_000, // 10s timeout
-      });
+      const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
 
-      // Handle string or string[] content-type headers consistently.
-      const extension = getImageExtensionFromMimeType(response.headers["content-type"]);
+      const extension = getImageExtensionFromMimeType(response.headers.get("content-type") ?? undefined);
 
       const saveFileName = `${fileName}.${extension}`;
       const fullPath = path.join(cacheDir, saveFileName);
 
       // Write downloaded data to file
-      await fs.promises.writeFile(fullPath, Buffer.from(response.data));
+      await fs.promises.writeFile(fullPath, Buffer.from(await response.arrayBuffer()));
 
       // Return imgcache protocol URL
       return `imgcache://${saveFileName}`;

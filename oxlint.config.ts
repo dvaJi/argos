@@ -88,6 +88,11 @@ export default defineConfig({
         "shadcn/no-restyle": "off",
         "shadcn/no-unknown-classes": "off",
         "shadcn/require-static-classes": "off",
+        // bun lint (Bun 1.5 engine) false-positives on `ref={controller.setView}`
+        // in Terminal.tsx: TerminalController.view is a plain class field, not a
+        // React ref, so assigning it from a callback ref is legal (oxlint 1.97
+        // had no react/refs rule and passed clean).
+        "react/refs": "off",
       },
     },
     {
