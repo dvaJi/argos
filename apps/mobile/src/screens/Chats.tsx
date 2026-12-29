@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigation } from "nitro-ui-navigation";
 import { listenForLinks } from "../lib/device";
 import { chatFromLink } from "../lib/push";
-import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
-import { buildChatRows, sameChatRow } from "../lib/chatRows";
-import type { ChatBadge, ChatRowData } from "../lib/chatRows";
+import { buildChatRows, matchesFilter, sameChatRow, sectionChatRows } from "../lib/chatRows";
+import type { ChatBadge, ChatFilter, ChatRowData } from "../lib/chatRows";
 import { describeConnection } from "../lib/connection";
 import { pinnedFirst } from "../lib/conversations";
 import { useServer } from "../lib/server";
@@ -15,12 +14,14 @@ import type { Conversation } from "../lib/useConversations";
 import { ChatActionsSheet } from "../ui/ChatActionsSheet";
 import { ConnectionBanner, TONE_COLOR } from "../ui/ConnectionBanner";
 import { Icon } from "../ui/Icon";
+import { EmptyState, LoadingRows, Mark, RowTile, SectionTitle } from "../ui/ListParts";
 import { Pressable } from "../ui/Pressable";
-import { HeaderActions, IconButton, Pill } from "../ui/ScreenHeader";
+import { IconButton, Pill } from "../ui/ScreenHeader";
+import { TabHeader } from "../ui/TabHeader";
 import { colors, radius, size, space, typography } from "../ui/theme";
-import type { ScreenNavigation } from "./routes";
+import { useHomeNavigation } from "./useHomeNavigation";
 
-type Rows = { chat: ChatRowData; more: { loading: boolean } };
+type Rows = { section: string; chat: ChatRowData; more: { loading: boolean } };
 
 const BADGES: Record<ChatBadge, { label: string; color: string }> = {
   attention: { label: "Needs you", color: colors.attention },
@@ -28,9 +29,14 @@ const BADGES: Record<ChatBadge, { label: string; color: string }> = {
   danger: { label: "Error", color: colors.danger },
 };
 
+const FILTERS: Array<{ value: ChatFilter; label: string; empty: string }> = [
+  { value: "all", label: "All", empty: "" },
+  { value: "attention", label: "Needs you", empty: "No chat is waiting for you." },
+  { value: "working", label: "Working", empty: "No chat is running right now." },
+];
+
 export function ChatsScreen() {
-  const insets = useSafeAreaInsets();
-  const navigation = useNavigation<ScreenNavigation<"Chats">>();
+  const { tab, stack: navigation } = useHomeNavigation<"Chats">();
   const { client, connection, agents, projects, refreshProjects } = useServer();
   const { conversations, loaded, error, hasMore, refresh, loadMore } = useConversations(client);
   const connectionInfo = useConnection(client);
@@ -62,10 +68,16 @@ export function ChatsScreen() {
     () => buildChatRows(pinnedFirst(conversations), agentNames, projects),
     [agentNames, conversations, projects],
   );
+  const [filter, setFilter] = useState<ChatFilter>("all");
+  const shown = useMemo(() => rows.filter((row) => matchesFilter(row, filter)), [rows, filter]);
+  // The tab's badge counts the chats waiting for an answer.
+  const waiting = rows.filter((row) => row.badge === "attention").length;
+  useEffect(() => tab.setOptions({ tabBarBadge: waiting > 0 ? waiting : undefined }), [tab, waiting]);
   const dataSource = useMemo(
     () =>
       new ListDataSource<Rows>({
         isContentEqualByType: {
+          section: (a, b) => a.data === b.data,
           chat: (a, b) => sameChatRow(a.data, b.data),
           more: (a, b) => a.data.loading === b.data.loading,
         },
@@ -73,8 +85,8 @@ export function ChatsScreen() {
     [],
   );
   useEffect(() => () => dataSource.release(), [dataSource]);
-  // Tapping a push notification opens argos://chat/<id>; Chats is the stack's root, so it's
-  // always mounted to route those links.
+  // Tapping a push notification opens argos://chat/<id>; Chats is the first tab of the stack's
+  // root, so it's always mounted to route those links.
   useEffect(
     () =>
       listenForLinks((url) => {
@@ -87,13 +99,17 @@ export function ChatsScreen() {
   );
   useEffect(() => {
     dataSource.replaceData([
-      ...rows.map((row) => ({ key: row.chat.id, type: "chat" as const, data: row })),
+      ...sectionChatRows(shown).flatMap((section) => [
+        { key: section.title, type: "section" as const, data: section.title },
+        ...section.rows.map((row) => ({ key: row.chat.id, type: "chat" as const, data: row })),
+      ]),
       ...(hasMore ? [{ key: "more", type: "more" as const, data: { loading: false } }] : []),
     ]);
-  }, [dataSource, rows, hasMore]);
+  }, [dataSource, shown, hasMore]);
 
   const renderers = useMemo<ListRenderers<Rows>>(
     () => ({
+      section: ({ item }) => <SectionTitle title={item.data} />,
       chat: ({ item }) => (
         <ChatRow
           row={item.data}
@@ -121,41 +137,30 @@ export function ChatsScreen() {
 
   return (
     <View layout={{ flex: 1 }} style={{ background: colors.background }}>
-      <View
-        layout={{
-          paddingTop: insets.top + space.sm,
-          paddingHorizontal: space.lg,
-          paddingBottom: space.md,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <Pressable onPress={openConnection} layout={{ flexShrink: 1 }}>
-          <Text {...typography.largeTitle} fontWeight="bold" color={colors.text} numberOfLines={1}>
-            Chats
+      <TabHeader title="Chats" trailing={<IconButton icon="search" framed onPress={() => navigation.push("Search")} />}>
+        <Pressable
+          onPress={openConnection}
+          layout={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingVertical: 2 }}
+        >
+          <View
+            layout={{ width: size.statusDot, height: size.statusDot }}
+            style={{ cornerRadius: radius.pill, background: TONE_COLOR[connectionSummary.tone] }}
+          />
+          <Text {...typography.footnote} color={colors.textMuted} numberOfLines={1} layout={{ flexShrink: 1 }}>
+            {`${connection.serverName} · ${connectionSummary.label}`}
           </Text>
-          <View layout={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 }}>
-            <View
-              layout={{ width: size.statusDot, height: size.statusDot }}
-              style={{ cornerRadius: radius.pill, background: TONE_COLOR[connectionSummary.tone] }}
-            />
-            <Text {...typography.footnote} color={colors.textMuted} numberOfLines={1}>
-              {`${connection.serverName} · ${connectionSummary.label}`}
-            </Text>
-          </View>
         </Pressable>
-        <View layout={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexShrink: 0 }}>
-          <HeaderActions>
-            <IconButton icon="search" onPress={() => navigation.push("Search")} />
-            <IconButton icon="folder" onPress={() => navigation.push("Projects")} />
-            <IconButton icon="settings" onPress={() => navigation.push("Settings")} />
-          </HeaderActions>
-          <Pill label="New chat" active onPress={() => navigation.push("Chat", { sessionId: null })} />
-        </View>
-      </View>
+      </TabHeader>
 
       <ConnectionBanner onOpenDetails={openConnection} />
+
+      {conversations.length > 0 ? (
+        <View layout={{ flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.xs }}>
+          {FILTERS.map(({ value, label }) => (
+            <Pill key={value} label={label} active={filter === value} onPress={() => setFilter(value)} />
+          ))}
+        </View>
+      ) : null}
 
       {error ? (
         <Text
@@ -167,24 +172,49 @@ export function ChatsScreen() {
         </Text>
       ) : null}
 
-      {loaded && conversations.length === 0 ? (
-        <View layout={{ flex: 1, justifyContent: "center", alignItems: "center", padding: space.xl, gap: space.md }}>
-          <Text {...typography.title} fontWeight="semibold" color={colors.text}>
-            No chats yet
-          </Text>
-          <Text {...typography.callout} color={colors.textMuted} textAlign="center">
-            Start one here, or keep going with a chat from Argos on your computer: it shows up in this list.
-          </Text>
-        </View>
+      {!loaded ? (
+        <LoadingRows />
+      ) : conversations.length === 0 ? (
+        <EmptyState
+          picture={<Mark width={size.mark.empty} />}
+          title="No chats yet"
+          text="Start one here, or keep going with a chat from Argos on your computer: it shows up in this list."
+        />
+      ) : shown.length === 0 ? (
+        <EmptyState
+          picture={<RowTile icon="message" />}
+          title="All clear"
+          text={FILTERS.find((entry) => entry.value === filter)?.empty ?? ""}
+        />
       ) : (
         <List
           dataSource={dataSource}
           renderers={renderers}
           refreshControl={refreshControl}
-          contentPadding={{ bottom: insets.bottom + space.lg }}
+          contentPadding={{ bottom: size.button + space.xxl }}
           layout={{ flex: 1 }}
         />
       )}
+
+      <View layout={{ position: "absolute", right: space.lg, bottom: space.lg }}>
+        <Pressable
+          onPress={() => navigation.push("Chat", { sessionId: null })}
+          layout={{
+            height: size.button,
+            paddingLeft: space.lg,
+            paddingRight: space.xl - space.xs,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: space.sm,
+          }}
+          style={{ cornerRadius: radius.lg, background: colors.accent }}
+        >
+          <Icon name="plus" size={size.icon.md} color={colors.accentText} />
+          <Text {...typography.callout} fontWeight="semibold" color={colors.accentText}>
+            New chat
+          </Text>
+        </Pressable>
+      </View>
 
       {actionsFor ? (
         <ChatActionsSheet
@@ -213,22 +243,36 @@ export function ChatRow({
     <Pressable
       onPress={onOpen}
       onLongPress={onLongPress}
-      layout={{ paddingHorizontal: space.lg, paddingVertical: space.md, gap: 4 }}
+      layout={{
+        paddingHorizontal: space.lg,
+        paddingVertical: space.md,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
+      }}
     >
-      <View layout={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        {row.pinned ? <Icon name="pin" size={size.icon.xs} color={colors.textMuted} /> : null}
-        <Text {...typography.body} fontWeight="medium" color={colors.text} numberOfLines={1} layout={{ flexShrink: 1 }}>
-          {row.title}
-        </Text>
-        {badge ? (
-          <Text {...typography.caption} fontWeight="semibold" color={badge.color} layout={{ flexShrink: 0 }}>
-            {badge.label}
+      <RowTile icon="message" project={row.projectName} dot={badge?.color} />
+      <View layout={{ flex: 1, gap: 2 }}>
+        <View layout={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          <Text {...typography.body} fontWeight="medium" color={colors.text} numberOfLines={1} layout={{ flex: 1 }}>
+            {row.title}
           </Text>
-        ) : null}
+          {row.pinned ? <Icon name="pin" size={size.icon.xs} color={colors.textFaint} /> : null}
+          <Text {...typography.caption} color={colors.textFaint} layout={{ flexShrink: 0 }}>
+            {row.time}
+          </Text>
+        </View>
+        <View layout={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          <Text {...typography.footnote} color={colors.textMuted} numberOfLines={1} layout={{ flex: 1 }}>
+            {row.details}
+          </Text>
+          {badge ? (
+            <Text {...typography.caption} fontWeight="semibold" color={badge.color} layout={{ flexShrink: 0 }}>
+              {badge.label}
+            </Text>
+          ) : null}
+        </View>
       </View>
-      <Text {...typography.footnote} color={colors.textMuted} numberOfLines={1}>
-        {row.details}
-      </Text>
     </Pressable>
   );
 }

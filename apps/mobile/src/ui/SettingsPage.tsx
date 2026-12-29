@@ -6,6 +6,7 @@ import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
 import { Pressable } from "./Pressable";
 import { ScreenHeader } from "./ScreenHeader";
+import { TabHeader } from "./TabHeader";
 import { Toggle } from "./Toggle";
 import { colors, radius, size, space, typography } from "./theme";
 
@@ -23,7 +24,8 @@ export function SettingsPage({
 }: {
   title: string;
   subtitle?: string | null;
-  onBack: () => void;
+  /** Absent on the Settings tab itself, which has a large title instead. */
+  onBack?: () => void;
   trailing?: ReactNode;
   notice?: Notice | null;
   /** An open `ActionSheet`. */
@@ -34,7 +36,17 @@ export function SettingsPage({
   const keyboardInset = useKeyboardInset();
   return (
     <View layout={{ flex: 1 }} style={{ background: colors.background }}>
-      <ScreenHeader title={title} subtitle={subtitle} onBack={onBack} trailing={trailing} />
+      {onBack ? (
+        <ScreenHeader title={title} subtitle={subtitle} onBack={onBack} trailing={trailing} />
+      ) : (
+        <TabHeader title={title} trailing={trailing}>
+          {subtitle ? (
+            <Text {...typography.footnote} color={colors.textMuted} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </TabHeader>
+      )}
       {/* Above the scrolling part, so it shows wherever the tapped button was. */}
       {notice ? (
         <Text
@@ -49,6 +61,7 @@ export function SettingsPage({
       <ScrollView layout={{ flex: 1 }}>
         <ScrollViewContent
           layout={{
+            paddingTop: onBack ? 0 : space.sm,
             paddingHorizontal: space.lg,
             paddingBottom: insets.bottom + keyboardInset + space.xl,
             gap: space.xl,

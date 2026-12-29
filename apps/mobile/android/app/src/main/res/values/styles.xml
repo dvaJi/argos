@@ -7,5 +7,8 @@
     <item name="android:windowBackground">@color/app_background</item>
     <item name="android:colorBackground">@color/app_background</item>
     <item name="colorSurface">@color/app_background</item>
+    <!-- Android 12+ launch screen: the Argos mark on the app background. -->
+    <item name="android:windowSplashScreenBackground">@color/app_background</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
   </style>
 </resources>

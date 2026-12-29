@@ -6,8 +6,15 @@ import type { Notice } from "../lib/settings/useSettings";
 import type { GitChange } from "../lib/workspace";
 import type { WorkspaceSectionId } from "../workspace/types";
 
-export type Routes = {
+/** The bottom tabs, inside the stack's `Home` screen. */
+export type Tabs = {
   Chats: undefined;
+  Projects: undefined;
+  Settings: undefined;
+};
+
+export type Routes = {
+  Home: undefined;
   /** `sessionId: null` starts a new chat, in `projectDir` when given (for open chats it only labels the header). */
   Chat: {
     sessionId: string | null;
@@ -17,7 +24,6 @@ export type Routes = {
     /** Set by the Model screen: the pick for a new chat, or the one an open chat just switched to. */
     model?: ModelChoice | null;
   };
-  Projects: undefined;
   Project: { path: string; name?: string };
   AddProject: undefined;
   Connection: undefined;
@@ -31,7 +37,6 @@ export type Routes = {
   Terminal: { cwd: string; name?: string };
   Automations: undefined;
   Notifications: undefined;
-  Settings: undefined;
   /** `notice`: sent by the screens that add something, shown on arrival. */
   Providers: { notice?: Notice } | undefined;
   Provider: { providerId: string; name: string };

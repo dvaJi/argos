@@ -12,6 +12,7 @@ import { Arrive } from "./Arrive";
 import { InteractionCard } from "./InteractionCard";
 import { Markdown } from "./Markdown";
 import { Pressable } from "./Pressable";
+import { Pulse } from "./Pulse";
 import { colors, motion, radius, size, space, typography } from "./theme";
 
 const CATEGORY_ICON: Record<ToolCategory, IconName> = {
@@ -70,6 +71,7 @@ export function MessageRow({
         >
           <Pressable
             onPress={noop}
+            dims={onActions !== undefined}
             onLongPress={onActions}
             layout={{ maxWidth: "85%", paddingHorizontal: space.lg, paddingVertical: space.md }}
             style={{ cornerRadius: radius.lg, background: colors.userBubble }}
@@ -106,7 +108,11 @@ export function MessageRow({
       case "markdown":
         return <Markdown text={part.text} />;
       case "activity":
-        return <ActivityLine text={part.text} />;
+        return (
+          <Pulse active={isLiveTail}>
+            <ActivityLine text={part.text} live={isLiveTail} />
+          </Pulse>
+        );
       case "tools":
         return (
           <ToolGroup
@@ -159,9 +165,9 @@ export function MessageRow({
 
 function noop() {}
 
-function ActivityLine({ text }: { text: string }) {
+function ActivityLine({ text, live }: { text: string; live: boolean }) {
   return (
-    <Text {...typography.subhead} color={colors.textFaint}>
+    <Text {...typography.subhead} color={live ? colors.textMuted : colors.textFaint}>
       {text}
     </Text>
   );

@@ -1,0 +1,4 @@
+<!-- The navy tile of the desktop icon (apps/desktop/build/icon.png). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <gradient android:angle="270" android:startColor="#122E9A" android:centerColor="#0A1660" android:endColor="#040830" />
+</shape>

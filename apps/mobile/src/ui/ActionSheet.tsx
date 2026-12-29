@@ -84,7 +84,7 @@ export function ActionSheet({
         layout={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
         style={{ background: colors.scrim, opacity: 0 }}
       >
-        <Pressable onPress={onClose} layout={{ flex: 1 }}>
+        <Pressable onPress={onClose} dims={false} layout={{ flex: 1 }}>
           <View />
         </Pressable>
       </View>

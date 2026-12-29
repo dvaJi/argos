@@ -34,12 +34,24 @@ export const colors = {
   attentionSurface: "#2a2110",
   // Overlays: the dim layer behind a sheet (drawn at partial opacity).
   scrim: "#000000",
+  /** Behind the selected tab's icon. */
+  tabIndicator: "#2c2c33",
   // Diffs.
   diffAdded: "#4ade80",
   diffAddedSurface: "#0f2418",
   diffRemoved: "#f87171",
   diffRemovedSurface: "#2b1517",
 };
+
+/** Letter tiles of projects: each project keeps one of these, picked from its name. */
+export const tileTones: ReadonlyArray<{ surface: string; text: string }> = [
+  { surface: "#14264a", text: "#7db0ff" },
+  { surface: "#2b1d47", text: "#c3a2ff" },
+  { surface: "#0f2f2b", text: "#5eead4" },
+  { surface: "#3a2410", text: "#fdba74" },
+  { surface: "#3a1830", text: "#f9a8d4" },
+  { surface: "#1c3014", text: "#a3e635" },
+];
 
 export type TextStyle = {
   fontSize: number;
@@ -123,6 +135,10 @@ export const size = {
   sheetList: { full: 340, typing: 150 },
   icon: { xs: 14, sm: 16, md: 20, lg: 22 },
   statusDot: 7,
+  /** The icon tile that leads a list row. */
+  tile: 42,
+  /** The Argos mark on welcome and empty screens. */
+  mark: { hero: 92, empty: 60 },
   toggle: { width: 44, height: 26, knob: 20 },
 };
 
@@ -131,9 +147,13 @@ export const size = {
  * Durations in seconds. New content fades in and rises a few points; history renders still.
  */
 export const motion = {
+  /** A control dimming under the finger. */
+  press: 0.08,
   fast: 0.18,
   base: 0.24,
   slow: 0.32,
   /** How far arriving content rises into place, in points. */
   risePx: 6,
+  /** Half a breath of a waiting placeholder ("Thinking…", loading rows). */
+  pulse: 0.75,
 };

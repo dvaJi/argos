@@ -185,7 +185,7 @@ function ToolButton({ icon, label, onPress }: { icon: IconName; label: string; o
       style={{ cornerRadius: radius.md, background: colors.surface, borderColor: colors.border }}
     >
       <Icon name={icon} size={size.icon.md} color={colors.text} />
-      <Text {...typography.footnote} color={colors.textMuted}>
+      <Text {...typography.footnote} color={colors.textMuted} textAlign="center" layout={{ alignSelf: "stretch" }}>
         {label}
       </Text>
     </Pressable>

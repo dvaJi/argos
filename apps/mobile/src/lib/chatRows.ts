@@ -9,10 +9,15 @@ export type ChatBadge = "attention" | "online" | "danger";
 export type ChatRowData = {
   chat: Conversation;
   title: string;
+  /** Agent and project. */
   details: string;
+  /** Age of the last activity ("5m"), on the right. */
+  time: string;
   badge: ChatBadge | null;
   pinned: boolean;
   agentName: string;
+  /** Empty when the chat has no project. */
+  projectName: string;
 };
 
 function badgeFor(status: Conversation["status"]): ChatBadge | null {
@@ -37,10 +42,12 @@ export function buildChatRow(
   return {
     chat,
     title: chat.title.trim() || "Untitled chat",
-    details: [agentName, projectName, relativeTime(chat.updatedAt, now)].filter(Boolean).join(" · "),
+    details: [agentName, projectName].filter(Boolean).join(" · "),
+    time: relativeTime(chat.updatedAt, now),
     badge: badgeFor(chat.status),
     pinned: chat.pinned,
     agentName,
+    projectName,
   };
 }
 
@@ -88,8 +95,41 @@ export function sameChatRow(a: ChatRowData, b: ChatRowData): boolean {
     a.chat.pinned === b.chat.pinned &&
     a.title === b.title &&
     a.details === b.details &&
+    a.time === b.time &&
     a.badge === b.badge &&
     a.pinned === b.pinned &&
-    a.agentName === b.agentName
+    a.agentName === b.agentName &&
+    a.projectName === b.projectName
   );
+}
+
+/** What the chips above the list narrow it to. */
+export type ChatFilter = "all" | "attention" | "working";
+
+export function matchesFilter(row: ChatRowData, filter: ChatFilter): boolean {
+  switch (filter) {
+    case "attention":
+      return row.badge === "attention" || row.badge === "danger";
+    case "working":
+      return row.badge === "online";
+    default:
+      return true;
+  }
+}
+
+export type ChatSection = { title: string; rows: Array<ChatRowData> };
+
+const DAY_TITLES = ["Pinned", "Today", "Yesterday", "Previous 7 days", "Older"];
+
+/** Pinned chats, then the rest by calendar day in the phone's time zone. Keeps the given order; skips empty sections. */
+export function sectionChatRows(rows: Array<ChatRowData>, now = Date.now()): Array<ChatSection> {
+  const today = new Date(now);
+  const daysAgo = (days: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - days).getTime();
+  const starts = [daysAgo(0), daysAgo(1), daysAgo(7)];
+  const sections = DAY_TITLES.map((title): ChatSection => ({ title, rows: [] }));
+  for (const row of rows) {
+    const day = starts.findIndex((start) => row.chat.updatedAt >= start);
+    sections[row.pinned ? 0 : day === -1 ? sections.length - 1 : day + 1].rows.push(row);
+  }
+  return sections.filter((section) => section.rows.length > 0);
 }

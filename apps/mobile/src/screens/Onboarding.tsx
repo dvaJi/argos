@@ -5,6 +5,7 @@ import { ArgosError, pair } from "../lib/argos";
 import { parsePairingInput } from "../lib/pairing";
 import { saveConnection } from "../lib/storage";
 import type { StoredConnection } from "../lib/storage";
+import { Mark } from "../ui/ListParts";
 import { Button } from "../ui/Pressable";
 import { colors, radius, size, space, typography } from "../ui/theme";
 
@@ -29,7 +30,8 @@ function Welcome({ onContinue }: { onContinue: () => void }) {
       style={{ background: colors.background }}
     >
       <View layout={{ flex: 1, justifyContent: "center" }}>
-        <Text {...typography.display} fontWeight="bold" color={colors.text}>
+        <Mark width={size.mark.hero} />
+        <Text {...typography.display} fontWeight="bold" color={colors.text} layout={{ marginTop: space.lg }}>
           Argos
         </Text>
         <Text {...typography.title} color={colors.textMuted} layout={{ marginTop: space.md }}>

@@ -12,14 +12,13 @@ import { ChangesScreen } from "./screens/Changes";
 import { DiffScreen } from "./screens/Diff";
 import { FilesScreen } from "./screens/Files";
 import { FileViewScreen } from "./screens/FileView";
+import { HomeScreen } from "./screens/Home";
 import { TerminalScreen } from "./screens/Terminal";
-import { ChatsScreen } from "./screens/Chats";
 import { ConnectionScreen } from "./screens/Connection";
 import { ModelScreen } from "./screens/Model";
 import { NotificationsScreen } from "./screens/Notifications";
 import { Onboarding } from "./screens/Onboarding";
 import { ProjectScreen } from "./screens/Project";
-import { ProjectsScreen } from "./screens/Projects";
 import { SearchScreen } from "./screens/Search";
 import { WorkspaceScreen } from "./screens/Workspace";
 import { AcpAgentsScreen } from "./screens/settings/AcpAgents";
@@ -27,7 +26,6 @@ import { ArgosAgentScreen, ArgosAgentsScreen } from "./screens/settings/ArgosAge
 import { AddMcpServerScreen, McpServerScreen, McpServersScreen } from "./screens/settings/McpServers";
 import { AddProviderScreen, ProviderScreen, ProvidersScreen } from "./screens/settings/Providers";
 import { ServerScreen } from "./screens/settings/Server";
-import { SettingsScreen } from "./screens/settings/Settings";
 import { SkillScreen, SkillsScreen } from "./screens/settings/Skills";
 import type { Routes } from "./screens/routes";
 import { colors } from "./ui/theme";
@@ -80,10 +78,9 @@ export function App() {
     <ServerProvider client={client} connection={session.connection} onDisconnect={() => void signOut(true)}>
       <RevocationWatcher client={client} onRevoked={() => void signOut(false)} />
       <NavigationContainer>
-        <Stack.Navigator initialRouteName="Chats" screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Chats" component={ChatsScreen} />
+        <Stack.Navigator initialRouteName="Home" screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Home" component={HomeScreen} />
           <Stack.Screen name="Chat" component={ChatScreen} />
-          <Stack.Screen name="Projects" component={ProjectsScreen} />
           <Stack.Screen name="Project" component={ProjectScreen} />
           <Stack.Screen name="AddProject" component={AddProjectScreen} />
           <Stack.Screen name="Connection" component={ConnectionScreen} />
@@ -97,7 +94,6 @@ export function App() {
           <Stack.Screen name="Automations" component={AutomationsScreen} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
           <Stack.Screen name="Workspace" component={WorkspaceScreen} />
-          <Stack.Screen name="Settings" component={SettingsScreen} />
           <Stack.Screen name="Providers" component={ProvidersScreen} />
           <Stack.Screen name="Provider" component={ProviderScreen} />
           <Stack.Screen name="AddProvider" component={AddProviderScreen} />
