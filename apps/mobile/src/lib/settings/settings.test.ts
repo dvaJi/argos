@@ -8,7 +8,7 @@ import {
   toggleAgentServer,
 } from "./agents";
 import { addServer, buildServer, describeServer, setMcpEnabled, setServerEnabled, toServers } from "./mcp";
-import { sortProviders, toModels, toProvider } from "./providers";
+import { describeProvider, groupProviders, missesKey, sortProviders, toModels, toProvider } from "./providers";
 import type { RouteClient } from "./shared";
 import { parsePairs, splitCommand } from "./shared";
 import { installSkill, skillBody, toSkill } from "./skills";
@@ -67,6 +67,35 @@ describe("providers", () => {
       raw,
     ].map(toProvider);
     expect(sortProviders(providers).map(({ id }) => id)).toEqual(["a", "b", "z"]);
+  });
+
+  test("groups what's on, what only needs switching on, and the rest", () => {
+    const providers = [
+      raw,
+      { ...raw, id: "off-key", enable: false, apiKey: "k" },
+      { ...raw, id: "off-custom", enable: false, custom: true },
+      { ...raw, id: "off", enable: false },
+      { ...raw, id: "magpie", enable: false, apiKey: "magpie" },
+    ].map(toProvider);
+    expect(groupProviders(providers).map((group) => [group.title, group.providers.map(({ id }) => id)])).toEqual([
+      ["On", ["a"]],
+      ["Ready to switch on", ["off-key", "off-custom"]],
+      ["Not set up", ["off", "magpie"]],
+    ]);
+    expect(groupProviders([])).toEqual([]);
+  });
+
+  test("only warns about a missing key where one is needed", () => {
+    expect(missesKey(toProvider(raw))).toBe(true);
+    expect(describeProvider(toProvider(raw))).toContain("Needs");
+    const fine = [
+      { ...raw, apiKey: "k" },
+      { ...raw, enable: false },
+      { ...raw, custom: true },
+      { ...raw, id: "ollama", apiType: "ollama" },
+      { ...raw, apiType: "vertex" },
+    ];
+    expect(fine.map((provider) => missesKey(toProvider(provider)))).toEqual(fine.map(() => false));
   });
 
   test("stored models are off until switched on, custom ones on until switched off", () => {

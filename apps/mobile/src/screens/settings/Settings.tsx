@@ -16,6 +16,12 @@ export function SettingsScreen() {
           onPress={() => navigation.push("Providers")}
         />
         <SettingsRow
+          icon="chart"
+          title="Usage"
+          detail="Plan limits, cost and tokens"
+          onPress={() => navigation.push("Usage")}
+        />
+        <SettingsRow
           icon="bot"
           title="Argos agents"
           detail="Instructions, default model and MCP servers"

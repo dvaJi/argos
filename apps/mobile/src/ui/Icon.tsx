@@ -34,6 +34,7 @@ import mermaid from "../assets/icons/mermaid.svg";
 import react from "../assets/icons/react.svg";
 import bot from "../assets/icons/bot.svg";
 import box from "../assets/icons/box.svg";
+import chart from "../assets/icons/chart.svg";
 import gauge from "../assets/icons/gauge.svg";
 import sliders from "../assets/icons/sliders.svg";
 import settings from "../assets/icons/settings.svg";
@@ -75,6 +76,7 @@ export const ICONS = {
   react,
   bot,
   box,
+  chart,
   gauge,
   sliders,
   settings,

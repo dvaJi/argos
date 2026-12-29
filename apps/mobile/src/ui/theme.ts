@@ -104,6 +104,8 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 40 };
 /** Corner radii. `pill` rounds any height fully (buttons, chips, dots, toggles). */
 export const radius = {
   hairline: 2,
+  /** Chart bars. */
+  bar: 3,
   sm: 10,
   md: 14,
   /** Cards and message bubbles. */
@@ -139,6 +141,8 @@ export const size = {
   tile: 42,
   /** The Argos mark on welcome and empty screens. */
   mark: { hero: 92, empty: 60 },
+  /** A bar chart's height, and the thickness of a "how much is left" bar. */
+  chart: { height: 120, meter: 8 },
   toggle: { width: 44, height: 26, knob: 20 },
 };
 

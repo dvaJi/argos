@@ -27,6 +27,7 @@ import { AddMcpServerScreen, McpServerScreen, McpServersScreen } from "./screens
 import { AddProviderScreen, ProviderScreen, ProvidersScreen } from "./screens/settings/Providers";
 import { ServerScreen } from "./screens/settings/Server";
 import { SkillScreen, SkillsScreen } from "./screens/settings/Skills";
+import { UsageScreen } from "./screens/settings/Usage";
 import type { Routes } from "./screens/routes";
 import { colors } from "./ui/theme";
 
@@ -97,6 +98,7 @@ export function App() {
           <Stack.Screen name="Providers" component={ProvidersScreen} />
           <Stack.Screen name="Provider" component={ProviderScreen} />
           <Stack.Screen name="AddProvider" component={AddProviderScreen} />
+          <Stack.Screen name="Usage" component={UsageScreen} />
           <Stack.Screen name="ArgosAgents" component={ArgosAgentsScreen} />
           <Stack.Screen name="ArgosAgent" component={ArgosAgentScreen} />
           <Stack.Screen name="AcpAgents" component={AcpAgentsScreen} />

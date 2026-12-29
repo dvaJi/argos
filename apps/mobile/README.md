@@ -85,7 +85,9 @@ The app has three bottom tabs: **Chats** (badged with the chats that need you), 
     in a native WebView (Android). Changes, Files, Browser and Terminal are designed as
     later sections of the same screen. See `docs/features/mobile-workspace-viewer`.
 18. **Settings**: the *Settings* tab sets up the paired server.
-    - *Providers*: on/off, API key, base URL, connection test, model switches, and your own providers.
+    - *Usage*: how much is left of the Claude Code and Codex plans and when they reset, plus
+      cost (at API prices) and tokens by day, agent and model.
+    - *Providers*: grouped by what is on, ready and not set up; on/off, API key, base URL, connection test, model switches, and your own providers.
     - *Argos agents*: create, edit (instructions, default model, MCP servers), switch, delete.
     - *ACP agents*: install, update, repair, switch and uninstall, or add one by command.
     - *MCP servers*: switch, add, restart and remove servers, and see their tools.
@@ -121,6 +123,7 @@ The app has three bottom tabs: **Chats** (badged with the chats that need you), 
 | MCP servers | `mcp.getEnabled` / `setEnabled`, `getServers`, `getClients`, `addServer`, `removeServer`, `setServerEnabled`. The switches only save, so the app follows them with `startServer` / `stopServer` |
 | Skills | `skills.listMetadata` / `readSkillFile` / `installFromUrl` / `uninstall` |
 | Server | `daemon.getUpdateStatus` / `applyUpdate`, `toolchains.list` / `install`, `plugins.list` / `enable` / `disable` |
+| Usage | `usage.getLimits`, `usage.getStats { window }`; the server also reads the logs of Codex, Claude Code, OpenCode and Gemini on its machine |
 | Slow routes | installs, tests and server starts go over the event socket (`{ type: "route" }` → `route:response`), because an HTTP request that stays silent can be dropped |
 | Photos | `chat.sendMessage` with `content: { text, files: [{ name, path: "", mimeType, content: "data:image/jpeg;base64,…" }] }` (ACP agents only) |
 | Notifications | `push.getSettings` / `setSettings` / `sendTest`; the daemon posts to ntfy with `click: argos://chat/<id>` |
