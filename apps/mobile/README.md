@@ -154,7 +154,7 @@ The native view is **Android only**. On iOS the same block layout renders with p
 ## Run it (Android, from Windows/Linux/macOS)
 
 Requirements are listed in NitroUI's installation guide: Bun, JDK 17, Android SDK 36,
-NDK `29.0.14206865`, and CMake `3.22.1`.
+NDK `29.0.14206865`, and CMake `3.22.1` (`4.1.2` on Windows, with long paths enabled).
 
 ```sh
 cd apps/mobile
@@ -187,10 +187,10 @@ opt-in per preview and off for SVG.
 
 ## Known prototype limits
 
-- **Input text color is patched.** NitroUI's Android `TextInput` hard-codes black
-  text and exposes no color prop, so `patches/nitro-ui-renderer@0.4.0.patch` (a
-  `bun patch`) makes it light for this dark-only app. It's native: rebuild the app after
-  `bun install`. iOS needs no patch: its inputs use the system text color, which follows the forced dark appearance. Drop the patch once NitroUI exposes a text color.
+- **Input hint color is patched.** NitroUI's Android `TextInput` hard-codes a gray hint
+  and exposes no prop for it, so `patches/nitro-ui-renderer@0.8.0.patch` (a `bun patch`)
+  mutes it for this dark-only app. It's native: rebuild the app after `bun install`. Drop
+  the patch once NitroUI exposes a hint color.
 - **Inline markdown styling is Android-only** (see Rich text above). Code blocks wrap
   instead of scrolling horizontally.
 - **Artifact previews are Android-only.** iOS shows Source for HTML, SVG, Mermaid and React

@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 2416276c830cd3ce814298512e18e1af3bb6133f..5ad0363fa5dc5fc4aed43b44565a3193a3fbb387 100644
+index e3f49a73e386ffde84756e68f267c9c10a1e71bf..3c5c5b0df0ba68d5137d52d6dfc72b4b13a97c4f 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -1,6 +1,8 @@
@@ -31,16 +31,18 @@ index 2416276c830cd3ce814298512e18e1af3bb6133f..5ad0363fa5dc5fc4aed43b44565a3193
  class HybridNavigationStack
  private constructor(
    private val content: FragmentContainerView,
-@@ -452,8 +462,22 @@ private constructor(
+@@ -462,9 +472,22 @@ private constructor(
        } else {
          null
        }
--    if (animated && content.isAttachedToWindow)
--      transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+-    if (animated && content.isAttachedToWindow) {
+-      val exit = if (animateExit) android.R.anim.fade_out else 0
+-      transaction.setCustomAnimations(android.R.anim.fade_in, exit)
 +    // Push slides the new screen in from the end edge over the old one, which dims out;
 +    // pop slides the top screen back out over the one below. Both are short, like platform navigation.
++    // Without animateExit a sheet needs the outgoing fragment right after the commit, so nothing animates.
 +    val pushing = previous != null && previous in screens
-+    val motion = animated && sharedTransition == null && content.isAttachedToWindow &&
++    val motion = animateExit && sharedTransition == null && content.isAttachedToWindow &&
 +      previous != null && next != null && previous !== next
 +    val incomingFragment = next?.fragment
 +    val outgoingFragment = previous?.fragment
@@ -52,11 +54,10 @@ index 2416276c830cd3ce814298512e18e1af3bb6133f..5ad0363fa5dc5fc4aed43b44565a3193
 +        incomingFragment.enterTransition = fade(POP_DURATION_MS)
 +        outgoingFragment.exitTransition = slide(POP_DURATION_MS)
 +      }
-+    }
+     }
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
-     }
-@@ -478,6 +502,9 @@ private constructor(
+@@ -490,6 +513,9 @@ private constructor(
        updateScreenHeaders(cards)
      } finally {
        active?.sharedElementEnterTransition = null
@@ -64,9 +65,9 @@ index 2416276c830cd3ce814298512e18e1af3bb6133f..5ad0363fa5dc5fc4aed43b44565a3193
 +      incomingFragment?.enterTransition = null
 +      outgoingFragment?.exitTransition = null
      }
-     updateModals(manager, animated)
+     updateModals(manager, modals, animated)
    }
-@@ -522,6 +549,12 @@ private constructor(
+@@ -534,6 +560,12 @@ private constructor(
      notifyPop(removed.size)
    }
  
