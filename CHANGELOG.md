@@ -1,5 +1,40 @@
 # Changelog
 
+## v0.15.0 (2026-12-29)
+
+### Agents: create and edit agents through chat
+- You can now create and edit Argos agents by chatting with Argos: the chat is aware of your agent settings and applies the changes for you.
+
+### Agents: decision model as a tool
+- Agent sessions can consult their configured decision model mid-run through the new `argos_decide` tool: bounded go/no-go questions answered with typed answers and probabilities. Agents without a decision model never see the tool, and the Behavior tab now always shows the Decision model picker.
+
+### Desktop sidebar: all agents
+- The sidebar now shows all agents with filtering, icons and hover details, so you can jump to any agent instead of scrolling through sessions.
+
+### Prompt templates: reworked
+- Prompt templates gain filters, categories and Create with AI, and the template picker is now reused across prompt fields.
+
+### Triggers
+- Existing triggers can be edited from Settings.
+- Trigger sessions inherit the agent's permission mode instead of a fixed default.
+
+### Performance
+- Message history pages load faster: the daemon pages it with SQL keyset queries instead of offset scans.
+- Android chat lists prepare rows before the native binding attaches, so scrolling starts smooth.
+
+### Fixes
+- Chat: a sent message no longer stays stuck in the queued state.
+- Desktop: the session list reconciles on reconnect, window focus and polling, keeping the selected agent.
+- ACP: the desktop registry seed refreshes without Agoragentic.
+
+### Downloads
+**Argos Desktop (recommended):** pick the installer for your platform.
+- **Windows:** `argos-0.15.0-windows-x64.exe` / `argos-0.15.0-windows-arm64.exe`
+- **macOS (Apple Silicon):** `argos-0.15.0-mac-arm64.dmg` (unsigned build)
+- **Linux:** `argos-0.15.0-linux-x86_64.AppImage` / `argos-0.15.0-linux-x64.tar.gz`
+
+**Argos Server (advanced/headless):** use the matching `argos-daemon-<os>-<arch>` binary and its SHA-256 checksum for a remote host. Desktop and Server pair using protocol version 1. Keep both on the same release. [Remote-machine setup and pairing](https://github.com/dvaJi/argos/blob/master/docs/guides/remote-machines.md)
+
 ## v0.14.0 (2026-12-14)
 
 ### Triggers: run queue and the Triggers page
