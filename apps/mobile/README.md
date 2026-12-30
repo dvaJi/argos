@@ -191,6 +191,10 @@ opt-in per preview and off for SVG.
   and exposes no prop for it, so `patches/nitro-ui-renderer@0.8.0.patch` (a `bun patch`)
   mutes it for this dark-only app. It's native: rebuild the app after `bun install`. Drop
   the patch once NitroUI exposes a hint color.
+- **Sideways scrolling is patched.** NitroUI's layout engine caps a row `ScrollView`'s
+  content at the viewport width, so it never scrolls. `patches/nitro-ui-layout-starlight@0.8.0.patch`
+  carries the upstream fix (margelo/nitro-ui#1215). It's native: rebuild the app after
+  `bun install`. Drop the patch once a NitroUI release includes it.
 - **Inline markdown styling is Android-only** (see Rich text above). Code blocks wrap
   instead of scrolling horizontally.
 - **Artifact previews are Android-only.** iOS shows Source for HTML, SVG, Mermaid and React
