@@ -15,7 +15,7 @@ import { ChatActionsSheet } from "../ui/ChatActionsSheet";
 import { ConnectionBanner, TONE_COLOR } from "../ui/ConnectionBanner";
 import { Icon } from "../ui/Icon";
 import { EmptyState, LoadingRows, Mark, RowTile, SectionTitle } from "../ui/ListParts";
-import { Pressable } from "../ui/Pressable";
+import { Button, Pressable } from "../ui/Pressable";
 import { IconButton, Pill } from "../ui/ScreenHeader";
 import { TabHeader } from "../ui/TabHeader";
 import { colors, radius, size, space, typography } from "../ui/theme";
@@ -183,8 +183,13 @@ export function ChatsScreen() {
       ) : shown.length === 0 ? (
         <EmptyState
           picture={<RowTile icon="message" />}
-          title="All clear"
-          text={FILTERS.find((entry) => entry.value === filter)?.empty ?? ""}
+          title={hasMore ? "Nothing here yet" : "All clear"}
+          text={
+            hasMore
+              ? "None of the chats loaded so far match. Older ones might."
+              : (FILTERS.find((entry) => entry.value === filter)?.empty ?? "")
+          }
+          action={hasMore ? <Button label="Load older chats" variant="quiet" onPress={() => void loadMore()} /> : null}
         />
       ) : (
         <List

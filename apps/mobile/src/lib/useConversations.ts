@@ -109,7 +109,8 @@ export function useConversations(client: ArgosClient, projectFolders: Array<stri
       timer = setTimeout(() => void refresh(), delay);
     };
     const offEvents = client.onEvent((name) => {
-      if (name === "sessions.updated") {
+      // A status change (working, needs you, finished) changes the row, too.
+      if (name === "sessions.updated" || name === "sessions.status.changed") {
         scheduleRefresh();
       }
     });
@@ -118,7 +119,7 @@ export function useConversations(client: ArgosClient, projectFolders: Array<stri
         scheduleRefresh();
       }
     });
-    // Bursts of `sessions.updated` (one per streamed turn) collapse into one reload.
+    // Bursts of events (several per turn) collapse into one reload.
     scheduleRefresh(0);
     return () => {
       if (timer) {

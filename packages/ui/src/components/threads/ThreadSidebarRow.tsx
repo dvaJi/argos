@@ -1,3 +1,4 @@
+import { isSessionBusy } from "#/stores/ui/sessionMapping";
 import { memo, useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { Icon } from "@iconify/react";
@@ -453,7 +454,7 @@ function ThreadSidebarRow({
               Settle
             </ContextMenuItem>
           )}
-          {session.status !== "working" && (
+          {!isSessionBusy(session.status) && (
             <ContextMenuItem onClick={() => onArchive(session)}>
               <Icon icon="lucide:archive" className="size-3.5" />
               Archive

@@ -108,6 +108,11 @@ export const AppErrorSchema = zod.object({
 
 export const PermissionModeSchema = zod.enum(["default", "full_access"]);
 export const SessionStatusSchema = zod.enum(["idle", "generating", "blocked", "done", "error"]);
+
+/** A turn is open: the agent is working (`generating`) or waiting for the user mid-turn (`blocked`). */
+export function isRunningSessionStatus(status: unknown): boolean {
+  return status === "generating" || status === "blocked";
+}
 export const SessionKindSchema = zod.enum(["regular", "subagent"]);
 export const AgentTypeSchema = zod.enum(["argos", "acp"]);
 export const AgentSourceSchema = zod.enum(["builtin", "manual", "registry"]);

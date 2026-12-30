@@ -15,4 +15,10 @@
 ## Risks
 
 - `Device` gained a native method: rebuild the app; a JS-only reload on an older build fails.
-- The tab badge counts loaded chats only, not every page on the server.
+- The tab badge counts loaded chats only, not every page on the server. For the same reason an empty
+  filter offers *Load older chats* and only says "All clear" once every page is loaded.
+- The badge and *Needs you* read the session status `blocked`, which the daemon had defined but never
+  wrote. `TurnCoordinator.setWaitingForUser` now writes it while a prompt (permission, question, form)
+  is open, for Pi and ACP turns, and goes back to `generating` once the last one is answered. Code that
+  asks "is a turn open?" uses `isRunningSessionStatus` (UI: `isSessionBusy`), so queueing, moving,
+  deleting and stopping treat a waiting chat like a working one.

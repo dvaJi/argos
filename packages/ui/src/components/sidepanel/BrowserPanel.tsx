@@ -1,3 +1,4 @@
+import { isSessionBusy } from "#/stores/ui/sessionMapping";
 import { useEffect, useRef, useReducer } from "react";
 import type { FormEvent } from "react";
 import type { Rectangle } from "electron";
@@ -267,7 +268,7 @@ export function BrowserPanel({ sessionId }: BrowserPanelProps) {
   const flushPendingSessionDestroys = async () => {
     await Promise.all(
       Array.from(pendingBrowserDestroySessionIds.current).map(async (sid) => {
-        if (getSessionUiStatus(sid) === "working") {
+        if (isSessionBusy(getSessionUiStatus(sid))) {
           return;
         }
         pendingBrowserDestroySessionIds.current.delete(sid);

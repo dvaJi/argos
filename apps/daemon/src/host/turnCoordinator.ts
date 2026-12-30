@@ -36,7 +36,8 @@ export class KeyedLock {
 
 /**
  * Lifecycle of one turn. `starting`: reserved, rows/worker being prepared.
- * `running`: the provider is producing output (status `generating`).
+ * `running`: the provider is producing output (status `generating`) or has a
+ * prompt open for the user (status `blocked`).
  * `settling`: the final status is being written; the turn is removed after.
  */
 export type TurnState = "starting" | "running" | "settling";
@@ -55,6 +56,8 @@ export interface TurnHandle {
 interface TurnRecord {
   handle: TurnHandle;
   state: TurnState;
+  /** A prompt (permission, question, form) is open. */
+  waitingForUser: boolean;
   /** STOP or steer: this turn's settle must not drain the pending queue. */
   suppressDrain: boolean;
 }
@@ -63,7 +66,7 @@ type SettledHandler = (sessionId: string) => void | Promise<void>;
 
 export interface TurnCoordinatorDeps {
   sessionRepository: {
-    setSessionStatus?(sessionId: string, status: "idle" | "generating" | "done" | "error"): unknown;
+    setSessionStatus?(sessionId: string, status: "idle" | "generating" | "blocked" | "done" | "error"): unknown;
     isActiveSession?(sessionId: string): unknown;
   };
   eventPublisher: Pick<IEventPublisher, "publish">;
@@ -127,7 +130,7 @@ export class TurnCoordinator {
       throw new SessionBusyError(sessionId);
     }
     const handle: TurnHandle = { sessionId, turnId: randomUUID() };
-    this.turns.set(sessionId, { handle, state: "starting", suppressDrain: false });
+    this.turns.set(sessionId, { handle, state: "starting", waitingForUser: false, suppressDrain: false });
     return handle;
   }
 
@@ -153,6 +156,24 @@ export class TurnCoordinator {
       return;
     }
     await this.writeStatus(handle.sessionId, "generating", "generation-started");
+  }
+
+  /**
+   * A prompt opened (`blocked`) or the last open one was answered (back to
+   * `generating`). Ignored unless the turn is running, so a prompt closed by
+   * STOP can't overwrite the final status.
+   */
+  async setWaitingForUser(handle: TurnHandle, waiting: boolean): Promise<void> {
+    const record = this.turns.get(handle.sessionId);
+    if (record?.handle !== handle || record.state !== "running" || record.waitingForUser === waiting) {
+      return;
+    }
+    record.waitingForUser = waiting;
+    await this.writeStatus(
+      handle.sessionId,
+      waiting ? "blocked" : "generating",
+      waiting ? "waiting-for-user" : "user-answered",
+    );
   }
 
   /** A start that failed before the provider ran: drop the reservation, no status write. */
@@ -260,7 +281,7 @@ export class TurnCoordinator {
 
   private async writeStatus(
     sessionId: string,
-    status: "idle" | "generating" | "done" | "error",
+    status: "idle" | "generating" | "blocked" | "done" | "error",
     reason: string,
   ): Promise<void> {
     await this.deps.sessionRepository.setSessionStatus?.(sessionId, status);

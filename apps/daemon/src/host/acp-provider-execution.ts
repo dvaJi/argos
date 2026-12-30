@@ -84,6 +84,7 @@ type PendingAcpElicitation = {
 const SNAPSHOT_PERSIST_MIN_INTERVAL_MS = 1000;
 
 interface AcpTurnState {
+  handle: TurnHandle;
   sessionId: string;
   requestId: string;
   messageId: string;
@@ -694,6 +695,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
       sessionId,
       requestId,
       messageId: assistantMessageId,
+      handle,
       userMessageId: turn?.userMessageId ?? null,
       agentName: agent.name || agent.id,
       blocks: [],
@@ -1118,6 +1120,7 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     if (turnState) {
       turnState.blocks.push(block);
       this.publishTurnSnapshot(turnState, { persistNow: true });
+      this.updateWaitingForUser(turnState);
       return block;
     }
     // No live turn state (should not happen): fall back to a standalone snapshot.
@@ -1146,7 +1149,16 @@ export class AcpProviderExecutionPort implements ProviderExecutionPort {
     const turnState = this.turnStates.get(messageId);
     if (turnState?.blocks.includes(block)) {
       this.publishTurnSnapshot(turnState, { persistNow: true });
+      this.updateWaitingForUser(turnState);
     }
+  }
+
+  /** The session reads `blocked` while any prompt of the turn is unanswered. */
+  private updateWaitingForUser(turnState: AcpTurnState): void {
+    const waiting = turnState.blocks.some((block) => block.type === "action" && block.status === "pending");
+    this.turns
+      .setWaitingForUser(turnState.handle, waiting)
+      .catch((error: unknown) => console.warn(`[acp:${turnState.sessionId.slice(0, 8)}] status write failed`, error));
   }
 
   /**

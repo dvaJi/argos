@@ -1,3 +1,4 @@
+import { isSessionBusy } from "#/stores/ui/sessionMapping";
 import { useState, useRef } from "react";
 import type { FC, HTMLAttributes, KeyboardEvent, RefObject } from "react";
 import { Icon } from "@iconify/react";
@@ -70,7 +71,7 @@ const ChatTopBar: FC<ChatTopBarProps> = ({
   const currentAgentName = currentAgent?.name ?? currentSession?.agentId ?? "";
   const transferAgents = toTransferAgents(agentStore.enabledAgents);
   const canMoveConversation =
-    !isReadOnly && currentSession?.sessionKind === "regular" && currentSession?.status !== "working";
+    !isReadOnly && currentSession?.sessionKind === "regular" && !isSessionBusy(currentSession?.status);
   const canManageMemory = !isReadOnly && Boolean(currentSession?.agentId) && currentAgent?.type === "argos";
   const openMemoryDialog = async () => {
     const agentId = currentSession?.agentId;

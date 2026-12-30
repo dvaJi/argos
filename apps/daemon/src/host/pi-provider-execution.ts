@@ -16,6 +16,7 @@ import type { MCPToolCall, MCPToolDefinition, MCPToolResponse } from "@argos/sha
 import { SessionBusyError } from "./sessionBusy";
 import { deliveryMetadata } from "./deliveryTags";
 import { TurnCoordinator } from "./turnCoordinator";
+import type { TurnHandle } from "./turnCoordinator";
 import type { LLM_PROVIDER, MODEL_META } from "@argos/shared/presenter";
 import type { BunSessionRepository } from "./bun-session-repository";
 import { usageDateKey } from "./bun-session-repository";
@@ -51,6 +52,7 @@ interface PendingInteraction {
 }
 
 interface ActiveTurn {
+  handle: TurnHandle;
   commandId: string;
   requestId: string;
   messageId: string;
@@ -329,6 +331,7 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
 
       completed = new Promise<void>((resolve, reject) => {
         activeTurn = {
+          handle,
           commandId: requestId,
           requestId,
           messageId,
@@ -1298,6 +1301,11 @@ export class PiProviderExecutionPort implements ProviderExecutionPort {
     this.lastSnapshotPersistAt.set(sessionId, Date.now());
     this.persistSnapshotBlocks(turn);
     this.publishSnapshot(sessionId, turn);
+    // The session reads `blocked` while any prompt of the turn is unanswered.
+    const waiting = turn.blocks.some((block) => block.type === "action" && block.status === "pending");
+    this.turns
+      .setWaitingForUser(turn.handle, waiting)
+      .catch((error: unknown) => console.warn(`[pi:${sessionId.slice(0, 8)}] status write failed`, error));
   }
 
   private publishSnapshot(sessionId: string, turn: ActiveTurn): void {

@@ -37,6 +37,11 @@ export interface UISession {
   archivedAt?: number | null;
 }
 
+/** A turn is open: working, or waiting for the user mid-turn. */
+export function isSessionBusy(status: UISessionStatus | null | undefined): boolean {
+  return status === "working" || status === "blocked";
+}
+
 export function mapSessionStatus(status: string): UISessionStatus {
   switch (status) {
     case "generating":
