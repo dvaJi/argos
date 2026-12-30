@@ -6,4 +6,4 @@
   `src/ui/ProviderTile.tsx`, `src/screens/settings/Providers.tsx`
 - [x] 4. Emulator check with made-up Codex and Claude Code logs
 - [ ] 5. Phone check with real plans: limits match the providers' own pages
-- [ ] 6. Server: count Claude Code's cached tokens as input when estimating cost
+- [x] 6. Server: correct Claude Code's cost, in its own pull request - `docs/issues/claude-usage-cost`

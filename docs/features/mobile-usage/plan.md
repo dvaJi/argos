@@ -9,6 +9,5 @@
 
 ## Risks
 
-- The server treats Claude Code's input tokens as if they included cached ones. They don't, so Claude's
-  estimated cost is too low, on the desktop too. The phone adds up the agents' totals to avoid the
-  same gap in its token count; the cost needs a server fix.
+- Without the server fix in `docs/issues/claude-usage-cost` (a separate pull request), Claude Code's
+  cost shows far too high: its replies are counted several times, at outdated prices.
