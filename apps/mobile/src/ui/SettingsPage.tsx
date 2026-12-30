@@ -127,17 +127,22 @@ export function SettingsNote({ text, tone = "muted" }: { text: string; tone?: "m
  */
 export function SettingsRow({
   icon,
+  tile,
   title,
   detail,
   detailLines = 2,
+  detailTone = "muted",
   tone = "normal",
   onPress,
   toggle,
 }: {
   icon?: IconName;
+  /** A larger picture in place of the icon (a provider's logo). */
+  tile?: ReactNode;
   title: string;
   detail?: string | null;
   detailLines?: number;
+  detailTone?: "muted" | "attention";
   tone?: "normal" | "danger" | "action";
   onPress?: () => void;
   toggle?: { on: boolean; disabled?: boolean; onToggle: () => void };
@@ -146,12 +151,17 @@ export function SettingsRow({
   const text = (
     <>
       {icon ? <Icon name={icon} size={size.icon.md} color={colors.textMuted} /> : null}
+      {tile}
       <View layout={{ flex: 1, gap: 2 }}>
         <Text {...typography.body} color={color} numberOfLines={2}>
           {title}
         </Text>
         {detail ? (
-          <Text {...typography.footnote} color={colors.textMuted} numberOfLines={detailLines}>
+          <Text
+            {...typography.footnote}
+            color={detailTone === "attention" ? colors.attention : colors.textMuted}
+            numberOfLines={detailLines}
+          >
             {detail}
           </Text>
         ) : null}

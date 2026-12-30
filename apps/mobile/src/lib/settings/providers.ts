@@ -26,12 +26,17 @@ export type Provider = {
   keyUrl: string | null;
   /** Signs in with an account or several credentials, which only the desktop can set up. */
   desktopSetup: boolean;
+  /** Runs on your own machine, so it needs no key. */
+  local: boolean;
 };
 
 export type ProviderModel = { id: string; name: string; enabled: boolean; custom: boolean };
 export type ProviderPatch = { enable?: boolean; apiKey?: string; baseUrl?: string };
 
 const DESKTOP_SETUP = new Set(["vertex", "aws-bedrock", "github-copilot"]);
+
+/** Run on your own machine: they work without a key (Magpie even ships with a stand-in one). */
+const LOCAL = new Set(["ollama", "lmstudio", "litellm", "magpie"]);
 
 /** API formats for a provider added by hand, as on the desktop. */
 export const API_TYPES = [
@@ -54,6 +59,7 @@ export function toProvider(raw: RawProvider): Provider {
     hasKey: Boolean(raw.apiKey?.trim()),
     keyUrl: raw.websites?.apiKey?.trim() || null,
     desktopSetup: DESKTOP_SETUP.has(raw.apiType),
+    local: LOCAL.has(raw.id),
   };
 }
 
@@ -64,7 +70,30 @@ export function sortProviders(providers: Array<Provider>): Array<Provider> {
     .sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.name.localeCompare(b.name));
 }
 
+/** Switched on, but it can't answer: it needs a key and has none. */
+export function missesKey(provider: Provider): boolean {
+  return provider.enabled && !provider.hasKey && !provider.desktopSetup && !provider.custom && !provider.local;
+}
+
+export type ProviderGroup = { title: string; providers: Array<Provider> };
+
+/** What's in use, what only needs switching on, then the rest. Empty groups are left out. */
+export function groupProviders(providers: Array<Provider>): Array<ProviderGroup> {
+  const ready = (provider: Provider) => (provider.hasKey && !provider.local) || provider.custom;
+  return [
+    { title: "On", providers: providers.filter((provider) => provider.enabled) },
+    { title: "Ready to switch on", providers: providers.filter((provider) => !provider.enabled && ready(provider)) },
+    { title: "Not set up", providers: providers.filter((provider) => !provider.enabled && !ready(provider)) },
+  ].filter((group) => group.providers.length > 0);
+}
+
 export function describeProvider(provider: Provider): string {
+  if (missesKey(provider)) {
+    return "Needs an API key to work";
+  }
+  if (provider.local) {
+    return "Runs on your own machine";
+  }
   if (provider.desktopSetup) {
     return "Set up in Argos on your computer";
   }

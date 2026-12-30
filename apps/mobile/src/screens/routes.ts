@@ -41,6 +41,7 @@ export type Routes = {
   Providers: { notice?: Notice } | undefined;
   Provider: { providerId: string; name: string };
   AddProvider: undefined;
+  Usage: undefined;
   ArgosAgents: undefined;
   ArgosAgent: { agentId: string; name: string };
   AcpAgents: undefined;

@@ -7,20 +7,23 @@ import {
   API_TYPES,
   addProvider,
   describeProvider,
+  groupProviders,
   listModels,
   listProviders,
+  missesKey,
   refreshModels,
   removeProvider,
   setModelEnabled,
   testProvider,
   updateProvider,
 } from "../../lib/settings/providers";
-import type { Provider, ProviderModel } from "../../lib/settings/providers";
+import type { ProviderModel } from "../../lib/settings/providers";
 import { count } from "../../lib/settings/shared";
 import { useSettings } from "../../lib/settings/useSettings";
 import { ActionSheet } from "../../ui/ActionSheet";
 import { Field } from "../../ui/Field";
 import { Button } from "../../ui/Pressable";
+import { ProviderTile } from "../../ui/ProviderTile";
 import { HeaderActions, IconButton, Pill } from "../../ui/ScreenHeader";
 import {
   SettingsForm,
@@ -52,20 +55,6 @@ export function ProvidersScreen() {
   const [query, setQuery] = useState("");
 
   const found = (data ?? []).filter((provider) => matches(query, provider.name));
-  const section = (title: string, providers: Array<Provider>) =>
-    providers.length > 0 ? (
-      <SettingsSection title={title}>
-        {providers.map((provider) => (
-          <SettingsRow
-            key={provider.id}
-            title={provider.name}
-            detail={describeProvider(provider)}
-            onPress={() => navigation.push("Provider", { providerId: provider.id, name: provider.name })}
-          />
-        ))}
-      </SettingsSection>
-    ) : null;
-
   return (
     <SettingsPage
       title="Providers"
@@ -79,14 +68,25 @@ export function ProvidersScreen() {
     >
       <Field label="Search" placeholder="OpenAI, Anthropic…" onChange={setQuery} />
       {data ? null : <SettingsStatus failure={failure} />}
-      {section(
-        "On",
-        found.filter((provider) => provider.enabled),
-      )}
-      {section(
-        "Off",
-        found.filter((provider) => !provider.enabled),
-      )}
+      {groupProviders(found).map((group) => (
+        <SettingsSection key={group.title} title={group.title}>
+          {group.providers.map((provider) => (
+            <SettingsRow
+              key={provider.id}
+              tile={<ProviderTile id={provider.id} name={provider.name} />}
+              title={provider.name}
+              // A title already says "Not set up"; only what isn't obvious gets a line of its own.
+              detail={
+                group.title === "Not set up" && !provider.desktopSetup && !provider.local
+                  ? null
+                  : describeProvider(provider)
+              }
+              detailTone={missesKey(provider) ? "attention" : "muted"}
+              onPress={() => navigation.push("Provider", { providerId: provider.id, name: provider.name })}
+            />
+          ))}
+        </SettingsSection>
+      ))}
       {data && found.length === 0 ? <SettingsNote text="No providers match." /> : null}
     </SettingsPage>
   );
