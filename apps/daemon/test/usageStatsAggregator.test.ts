@@ -133,10 +133,22 @@ describe("aggregateUsageStats", () => {
     expect(modelBreakdown[0].costUsd).toBeCloseTo(4.5, 5);
   });
 
+  it("picks the price tier by one request's prompt when a row sums several", () => {
+    const rows = [record({ costUsd: null, inputTokens: 900_000, contextTokens: 30_000 })];
+    const seen: Array<number | undefined> = [];
+    aggregateUsageStats(rows, "30d", (_provider, _model, contextTokens) => {
+      seen.push(contextTokens);
+      return { input: 1, output: 1 };
+    });
+    expect(new Set(seen)).toEqual(new Set([30_000]));
+  });
+
   it("resolves builtin pricing by model prefix", () => {
     expect(resolveBuiltinModelPrice("gpt-5.6-luna")).toMatchObject({ input: 1.5, output: 8 });
     expect(resolveBuiltinModelPrice("gpt-5.6-sol")).toMatchObject({ input: 1.5, output: 8 });
-    expect(resolveBuiltinModelPrice("claude-opus-4-5")).toMatchObject({ input: 15, output: 75 });
+    expect(resolveBuiltinModelPrice("claude-opus-4-1-20250805")).toMatchObject({ input: 15, output: 75 });
+    expect(resolveBuiltinModelPrice("claude-opus-4-20250514")).toMatchObject({ input: 15, output: 75 });
+    expect(resolveBuiltinModelPrice("claude-opus-4-5")).toMatchObject({ input: 5, output: 25 });
     expect(resolveBuiltinModelPrice("unknown-model")).toBeNull();
   });
 });

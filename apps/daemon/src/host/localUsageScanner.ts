@@ -71,7 +71,12 @@ function readSqliteRows(dbPath: string, sql: string): Array<Record<string, unkno
     const db = new Database(dbPath, { readonly: true });
     try {
       const stmt = db.prepare(sql);
-      return stmt.all() as Array<Record<string, unknown>>;
+      try {
+        return stmt.all() as Array<Record<string, unknown>>;
+      } finally {
+        // An open statement keeps the file open past `close()`.
+        stmt.finalize();
+      }
     } finally {
       db.close();
     }
@@ -213,36 +218,16 @@ export function parseCodexSessionFile(filePath: string, sourceId: string): Array
   return records;
 }
 
-/** Claude Code session files: one JSON per line with `assistant`/`user` messages carrying `message.usage`. */
+/** Claude Code session files: one JSON per line with `assistant`/`user` messages carrying `message.usage`.
+ *
+ * A reply is written once per content block, each line repeating the reply's
+ * full usage, so lines are counted once per `message.id` (the last one wins).
+ * `input_tokens` leaves out the cached and cache-write tokens. */
 export function parseClaudeSessionFile(filePath: string, sourceId: string): Array<UsageStatRecord> {
   const records: Array<UsageStatRecord> = [];
   let sessionModel = "";
   let firstTimestamp = 0;
-  const usageByModel = new Map<
-    string,
-    { input: number; cachedRead: number; cacheWrite: number; output: number; reasoning: number; total: number }
-  >();
-
-  const bump = (model: string, usage: Record<string, unknown>) => {
-    if (!model) {
-      return;
-    }
-    const bucket = usageByModel.get(model) ?? {
-      input: 0,
-      cachedRead: 0,
-      cacheWrite: 0,
-      output: 0,
-      reasoning: 0,
-      total: 0,
-    };
-    bucket.input += tokenNumber(usage["input_tokens"]);
-    bucket.cachedRead += tokenNumber(usage["cache_read_input_tokens"]);
-    bucket.cacheWrite += tokenNumber(usage["cache_creation_input_tokens"]);
-    bucket.output += tokenNumber(usage["output_tokens"]);
-    bucket.reasoning += tokenNumber(usage["reasoning_tokens"]);
-    bucket.total += tokenNumber(usage["total_tokens"]);
-    usageByModel.set(model, bucket);
-  };
+  const usageByReply = new Map<string, { model: string; usage: Record<string, unknown> }>();
 
   for (const line of readLines(filePath)) {
     let entry: Record<string, unknown>;
@@ -269,12 +254,40 @@ export function parseClaudeSessionFile(filePath: string, sourceId: string): Arra
 
     const usage = msg["usage"] as Record<string, unknown> | undefined;
     if (usage && typeof usage === "object") {
-      bump(model || sessionModel, usage as Record<string, unknown>);
+      const id = typeof msg["id"] === "string" ? msg["id"] : `line-${usageByReply.size}`;
+      usageByReply.set(id, { model: model || sessionModel, usage });
     }
   }
 
+  const usageByModel = new Map<
+    string,
+    { replies: number; input: number; cachedRead: number; cacheWrite: number; output: number; reasoning: number }
+  >();
+  for (const { model, usage } of usageByReply.values()) {
+    if (!model) {
+      continue;
+    }
+    const bucket = usageByModel.get(model) ?? {
+      replies: 0,
+      input: 0,
+      cachedRead: 0,
+      cacheWrite: 0,
+      output: 0,
+      reasoning: 0,
+    };
+    const cachedRead = tokenNumber(usage["cache_read_input_tokens"]);
+    const cacheWrite = tokenNumber(usage["cache_creation_input_tokens"]);
+    bucket.replies += 1;
+    bucket.input += tokenNumber(usage["input_tokens"]) + cachedRead + cacheWrite;
+    bucket.cachedRead += cachedRead;
+    bucket.cacheWrite += cacheWrite;
+    bucket.output += tokenNumber(usage["output_tokens"]);
+    bucket.reasoning += tokenNumber(usage["reasoning_tokens"]);
+    usageByModel.set(model, bucket);
+  }
+
   for (const [model, u] of usageByModel) {
-    if (u.input + u.output + u.cachedRead + u.cacheWrite <= 0) {
+    if (u.input + u.output <= 0) {
       continue;
     }
     records.push(
@@ -283,11 +296,12 @@ export function parseClaudeSessionFile(filePath: string, sourceId: string): Arra
         filePath,
         model,
         inputTokens: u.input,
+        contextTokens: Math.round(u.input / u.replies),
         cachedInputTokens: u.cachedRead,
         cacheWriteInputTokens: u.cacheWrite,
         outputTokens: u.output,
         reasoningTokens: u.reasoning,
-        totalTokens: u.total || u.input + u.output + u.cachedRead + u.cacheWrite,
+        totalTokens: u.input + u.output,
         createdAtMs: firstTimestamp || fileMtimeMs(filePath),
       }),
     );
@@ -333,6 +347,7 @@ function parseOpencodeDb(dbPath: string, sourceId: string): Array<UsageStatRecor
   let reasoning = 0;
   let total = 0;
   let reportedCost = 0;
+  let replies = 0;
   let modelId = sourceId;
 
   for (const row of rows) {
@@ -366,9 +381,14 @@ function parseOpencodeDb(dbPath: string, sourceId: string): Array<UsageStatRecor
 
     const tokens = (parsed["tokens"] ?? {}) as Record<string, unknown>;
     const cache = (tokens["cache"] ?? {}) as Record<string, unknown>;
-    input += tokenNumber(tokens["input"]);
-    cachedRead += tokenNumber(cache["read"]);
-    cacheWrite += tokenNumber(cache["write"]);
+    // `tokens.input` leaves out the cached and cache-write tokens.
+    const read = tokenNumber(cache["read"]);
+    const write = tokenNumber(cache["write"]);
+    const prompt = tokenNumber(tokens["input"]) + read + write;
+    replies += prompt > 0 ? 1 : 0;
+    input += prompt;
+    cachedRead += read;
+    cacheWrite += write;
     output += tokenNumber(tokens["output"]);
     reasoning += tokenNumber(tokens["reasoning"]);
     total += tokenNumber(tokens["total"]);
@@ -385,18 +405,19 @@ function parseOpencodeDb(dbPath: string, sourceId: string): Array<UsageStatRecor
     }
   }
 
-  if (input + output + cachedRead + cacheWrite > 0) {
+  if (input + output > 0) {
     records.push(
       buildRecord({
         sourceId,
         filePath: dbPath,
         model: modelId || sourceId,
         inputTokens: input,
+        contextTokens: replies > 0 ? Math.round(input / replies) : undefined,
         cachedInputTokens: cachedRead,
         cacheWriteInputTokens: cacheWrite,
         outputTokens: output,
         reasoningTokens: reasoning,
-        totalTokens: total || input + output + cachedRead + cacheWrite,
+        totalTokens: total || input + output,
         createdAtMs: firstTimestamp || fileMtimeMs(dbPath),
         reportedCostUsd: reportedCost > 0 ? reportedCost : undefined,
       }),
@@ -486,6 +507,7 @@ function buildRecord(params: {
   filePath: string;
   model: string;
   inputTokens: number;
+  contextTokens?: number;
   cachedInputTokens: number;
   cacheWriteInputTokens: number;
   outputTokens: number;
@@ -503,6 +525,7 @@ function buildRecord(params: {
     modelId: params.model,
     usageDate,
     inputTokens: params.inputTokens,
+    contextTokens: params.contextTokens,
     cachedInputTokens: params.cachedInputTokens,
     cacheWriteInputTokens: params.cacheWriteInputTokens,
     outputTokens: params.outputTokens,

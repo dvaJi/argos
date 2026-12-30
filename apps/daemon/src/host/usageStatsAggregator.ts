@@ -55,9 +55,12 @@ const BUILTIN_MODEL_PRICES: Record<string, { input: number; output: number; cach
     o3: { input: 2, output: 8, cacheRead: 0.5, cacheWrite: 2 },
     "o4-mini": { input: 1.1, output: 4.4, cacheRead: 0.275, cacheWrite: 1.1 },
     // Anthropic Claude (per MTok)
-    "claude-opus": { input: 15, output: 75, cacheRead: 1.5, cacheWrite: 18.75 },
+    "claude-opus-4-1": { input: 15, output: 75, cacheRead: 1.5, cacheWrite: 18.75 },
+    // claude-opus-4-20250514; later versions cost less.
+    "claude-opus-4-2025": { input: 15, output: 75, cacheRead: 1.5, cacheWrite: 18.75 },
+    "claude-opus": { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
     "claude-sonnet": { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
-    "claude-haiku": { input: 0.8, output: 4, cacheRead: 0.08, cacheWrite: 1 },
+    "claude-haiku": { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 },
   };
 
 /** Match a model id against the built-in table by prefix (e.g. gpt-5.6-luna → gpt-5.6). */
@@ -102,7 +105,7 @@ export function aggregateUsageStats(
 function estimateRowCost(row: UsageStatRecord, estimateCost: UsageCostEstimator): UsageStatRecord {
   // The context size that drives long-context tiered pricing is the prompt
   // size (inputTokens includes cached + cache-write portions; output excluded).
-  const rate = estimateCost(row.providerId, row.modelId, row.inputTokens);
+  const rate = estimateCost(row.providerId, row.modelId, row.contextTokens ?? row.inputTokens);
   if (!rate) {
     return row;
   }
@@ -148,7 +151,7 @@ function buildSummary(rows: Array<UsageStatRecord>, estimateCost?: UsageCostEsti
       if (row.cachedInputTokens <= 0) {
         continue;
       }
-      const rate = estimateCost(row.providerId, row.modelId, row.inputTokens);
+      const rate = estimateCost(row.providerId, row.modelId, row.contextTokens ?? row.inputTokens);
       if (!rate) {
         continue;
       }
