@@ -57,6 +57,19 @@ describe("resolveModelCost tiered pricing", () => {
     expect(rate?.output).toBe(50);
   });
 
+  it("prices Claude Code sessions with Anthropic's catalog entry", () => {
+    const models = [{ id: "claude-opus-4-8", cost: { input: 5, output: 25, cache_read: 0.5, cache_write: 6.25 } }];
+    const presenter = {
+      getDaemonProviderDb: () => ({ catalog: { providers: { anthropic: { id: "anthropic", models } } } }),
+    };
+    expect(resolveModelCost(presenter, "claude-code", "claude-opus-4-8")).toEqual({
+      input: 5,
+      output: 25,
+      cacheRead: 0.5,
+      cacheWrite: 6.25,
+    });
+  });
+
   it("returns undefined without usable cost data", () => {
     expect(resolveModelCost({ getDaemonProviderDb: () => ({ catalog: null }) }, "tiered", "long-context-model")).toBe(
       undefined,

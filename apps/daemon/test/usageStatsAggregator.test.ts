@@ -133,10 +133,34 @@ describe("aggregateUsageStats", () => {
     expect(modelBreakdown[0].costUsd).toBeCloseTo(4.5, 5);
   });
 
+  it("picks the price tier by one request's prompt when a row sums several", () => {
+    const rows = [record({ costUsd: null, inputTokens: 900_000, contextTokens: 30_000 })];
+    const seen: Array<number | undefined> = [];
+    aggregateUsageStats(rows, "30d", (_provider, _model, contextTokens) => {
+      seen.push(contextTokens);
+      return { input: 1, output: 1 };
+    });
+    expect(new Set(seen)).toEqual(new Set([30_000]));
+  });
+
+  it("gives clients an agent's cache writes per day", () => {
+    const now = new Date();
+    const pad = (value: number) => `${value}`.padStart(2, "0");
+    const usageDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const { serviceDailySeries } = aggregateUsageStats([record({ usageDate })], "7d");
+    expect(serviceDailySeries[0]?.points.at(-1)).toMatchObject({
+      inputTokens: 1000,
+      cachedInputTokens: 200,
+      cacheWriteInputTokens: 100,
+    });
+  });
+
   it("resolves builtin pricing by model prefix", () => {
     expect(resolveBuiltinModelPrice("gpt-5.6-luna")).toMatchObject({ input: 1.5, output: 8 });
     expect(resolveBuiltinModelPrice("gpt-5.6-sol")).toMatchObject({ input: 1.5, output: 8 });
-    expect(resolveBuiltinModelPrice("claude-opus-4-5")).toMatchObject({ input: 15, output: 75 });
+    expect(resolveBuiltinModelPrice("claude-opus-4-1-20250805")).toMatchObject({ input: 15, output: 75 });
+    expect(resolveBuiltinModelPrice("claude-opus-4-20250514")).toMatchObject({ input: 15, output: 75 });
+    expect(resolveBuiltinModelPrice("claude-opus-4-5")).toMatchObject({ input: 5, output: 25 });
     expect(resolveBuiltinModelPrice("unknown-model")).toBeNull();
   });
 });

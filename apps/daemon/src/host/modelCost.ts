@@ -1,6 +1,9 @@
 import type { ProviderAggregate } from "@argos/shared/types/model-db";
 import { resolveCostForContext } from "@argos/shared/types/model-db";
 
+/** Agents whose local logs hold another provider's models, by the catalog's provider id. */
+const CATALOG_PROVIDERS: Record<string, string> = { "claude-code": "anthropic" };
+
 /** Numeric coercion for provider cost fields (numbers or numeric strings). */
 function costNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) {
@@ -34,7 +37,7 @@ export function resolveModelCost(
         getDaemonProviderDb?: () => { catalog: ProviderAggregate | null };
       }
     ).getDaemonProviderDb?.()?.catalog;
-    const provider = catalog?.providers?.[providerId];
+    const provider = catalog?.providers?.[CATALOG_PROVIDERS[providerId] ?? providerId];
     const model = provider?.models?.find((item) => item.id === modelId);
     if (!model?.cost) {
       return undefined;

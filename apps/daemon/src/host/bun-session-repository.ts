@@ -88,7 +88,10 @@ export interface UsageStatRecord {
   providerId: string;
   modelId: string;
   usageDate: string;
+  /** Whole prompt: includes the cached and cache-write tokens below. */
   inputTokens: number;
+  /** Prompt size of one request, when the row sums several. Picks the long-context price. */
+  contextTokens?: number;
   cachedInputTokens: number;
   cacheWriteInputTokens: number;
   outputTokens: number;

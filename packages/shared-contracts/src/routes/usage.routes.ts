@@ -9,6 +9,8 @@ export const UsageDailySeriesPointSchema = zod.object({
   inputTokens: zod.number(),
   outputTokens: zod.number(),
   cachedInputTokens: zod.number(),
+  /** Missing from older daemons. */
+  cacheWriteInputTokens: zod.number().optional(),
   totalTokens: zod.number(),
 });
 

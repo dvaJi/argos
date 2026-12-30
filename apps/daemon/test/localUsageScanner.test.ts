@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { Database } from "bun:sqlite";
 import { afterEach, describe, expect, it } from "bun:test";
 import {
   parseCodexSessionFile,
@@ -154,28 +155,33 @@ describe("parseCodexSessionFile", () => {
 });
 
 describe("parseClaudeSessionFile", () => {
-  it("aggregates message usage per model", () => {
+  it("counts a reply once per message id, and cached tokens as input", () => {
     const dir = tmpDir();
     const file = path.join(dir, "proj", "session-1.jsonl");
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    const now = Date.now();
+    const line = (id: string | undefined, usage: Record<string, number>) =>
+      JSON.stringify({
+        type: "assistant",
+        message: { id, model: "claude-opus-4-5", usage },
+        timestamp: new Date().toISOString(),
+      });
+    const first = {
+      input_tokens: 2,
+      cache_read_input_tokens: 5000,
+      cache_creation_input_tokens: 300,
+      output_tokens: 400,
+    };
     fs.writeFileSync(
       file,
       [
-        JSON.stringify({
-          type: "assistant",
-          message: {
-            model: "claude-opus-4-5",
-            usage: {
-              input_tokens: 2000,
-              cache_read_input_tokens: 500,
-              cache_creation_input_tokens: 300,
-              output_tokens: 400,
-              total_tokens: 2400,
-            },
-          },
-          timestamp: new Date(now).toISOString(),
-        }),
+        // One line per content block, each with the reply's full usage.
+        line("msg_1", first),
+        line("msg_1", first),
+        line("msg_1", first),
+        line("msg_2", { input_tokens: 98, cache_read_input_tokens: 5300, output_tokens: 100 }),
+        // Lines without an id can't be matched up, so each counts.
+        line(undefined, { input_tokens: 100, output_tokens: 10 }),
+        line(undefined, { input_tokens: 100, output_tokens: 10 }),
       ].join("\n"),
     );
 
@@ -184,12 +190,38 @@ describe("parseClaudeSessionFile", () => {
     expect(records[0]).toMatchObject({
       providerId: "claude-code",
       modelId: "claude-opus-4-5",
-      inputTokens: 2000,
-      cachedInputTokens: 500,
+      inputTokens: 10_900,
+      contextTokens: 2725,
+      cachedInputTokens: 10_300,
       cacheWriteInputTokens: 300,
-      outputTokens: 400,
-      totalTokens: 2400,
+      outputTokens: 520,
+      totalTokens: 11_420,
     });
+  });
+});
+
+describe("OpenCode database", () => {
+  it("counts cached tokens as input", () => {
+    const home = tmpDir();
+    const dir = path.join(home, ".local", "share", "opencode");
+    fs.mkdirSync(dir, { recursive: true });
+    const db = new Database(path.join(dir, "opencode.db"));
+    db.run("CREATE TABLE session (id TEXT, model TEXT)");
+    db.run("CREATE TABLE message (session_id TEXT, time_created INTEGER, data TEXT)");
+    const tokens = { total: 1150, input: 100, output: 50, reasoning: 0, cache: { read: 900, write: 100 } };
+    db.run("INSERT INTO message VALUES (?, ?, ?)", ["s1", 1, JSON.stringify({ role: "assistant", tokens })]);
+    db.close();
+
+    expect(scanLocalUsage({ home })).toEqual([
+      expect.objectContaining({
+        providerId: "opencode",
+        inputTokens: 1100,
+        cachedInputTokens: 900,
+        cacheWriteInputTokens: 100,
+        outputTokens: 50,
+        totalTokens: 1150,
+      }),
+    ]);
   });
 });
 
