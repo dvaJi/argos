@@ -193,4 +193,11 @@ describe("settleSessionForOwnershipChange", () => {
       "purge failed",
     );
   });
+
+  it("cancels a turn that is waiting for the user, too", async () => {
+    const { host } = createHost({ statusSequence: ["blocked", "blocked", "idle"] });
+    const result = await settleSessionForOwnershipChange("session-1", host, { delay: noDelay });
+    expect(result.cancelled).toBe(true);
+    expect(host.cancelCalls).toEqual(["session-1"]);
+  });
 });

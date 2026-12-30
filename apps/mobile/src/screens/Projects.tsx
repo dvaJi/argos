@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigation } from "nitro-ui-navigation";
-import { ListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View } from "nitro-ui-renderer";
 import type { ListRenderers } from "nitro-ui-renderer";
 import type { Project } from "../lib/projects";
 import { useServer } from "../lib/server";
 import { relativeTime } from "../lib/time";
 import { Pressable } from "../ui/Pressable";
-import { Pill, ScreenHeader } from "../ui/ScreenHeader";
+import { Pill } from "../ui/ScreenHeader";
+import { EmptyState, LoadingRows, RowTile } from "../ui/ListParts";
+import { TabHeader } from "../ui/TabHeader";
 import { colors, space, typography } from "../ui/theme";
-import type { ScreenNavigation } from "./routes";
+import { useHomeNavigation } from "./useHomeNavigation";
 
 type Rows = { project: Project; archivedToggle: { open: boolean; count: number } };
 
 /** Every project on the server: pinned first, archived ones behind a toggle. */
 export function ProjectsScreen() {
-  const insets = useSafeAreaInsets();
-  const navigation = useNavigation<ScreenNavigation<"Projects">>();
-  const { projects, refreshProjects } = useServer();
+  const { stack: navigation } = useHomeNavigation<"Projects">();
+  const { projects, projectsLoaded, refreshProjects } = useServer();
   const [showArchived, setShowArchived] = useState(false);
 
   useEffect(() => {
@@ -78,25 +78,23 @@ export function ProjectsScreen() {
 
   return (
     <View layout={{ flex: 1 }} style={{ background: colors.background }}>
-      <ScreenHeader
+      <TabHeader
         title="Projects"
-        onBack={() => navigation.goBack()}
         trailing={<Pill label="Add project" active onPress={() => navigation.push("AddProject")} />}
       />
-      {projects.length === 0 ? (
-        <View layout={{ flex: 1, justifyContent: "center", alignItems: "center", padding: space.xl, gap: space.md }}>
-          <Text {...typography.title} fontWeight="semibold" color={colors.text}>
-            No projects yet
-          </Text>
-          <Text {...typography.callout} color={colors.textMuted} textAlign="center">
-            Clone a repository, create a folder, or add one that's already on your server.
-          </Text>
-        </View>
+      {!projectsLoaded ? (
+        <LoadingRows />
+      ) : projects.length === 0 ? (
+        <EmptyState
+          picture={<RowTile icon="folder" />}
+          title="No projects yet"
+          text="Clone a repository, create a folder, or add one that's already on your server."
+        />
       ) : (
         <List
           dataSource={dataSource}
           renderers={renderers}
-          contentPadding={{ bottom: insets.bottom + space.lg }}
+          contentPadding={{ bottom: space.lg }}
           layout={{ flex: 1 }}
         />
       )}
@@ -111,21 +109,33 @@ function ProjectRow({ project, onOpen }: { project: Project; onOpen: () => void 
     project.lastUsedAt ? relativeTime(project.lastUsedAt) : "",
   ].filter(Boolean);
   return (
-    <Pressable onPress={onOpen} layout={{ paddingHorizontal: space.lg, paddingVertical: space.md, gap: 4 }}>
-      <Text
-        {...typography.body}
-        fontWeight="medium"
-        color={project.archived ? colors.textMuted : colors.text}
-        numberOfLines={1}
-      >
-        {project.name}
-      </Text>
-      <Text {...typography.footnote} color={colors.textMuted} numberOfLines={1}>
-        {details.join(" · ")}
-      </Text>
-      <Text {...typography.caption} color={colors.textFaint} numberOfLines={1}>
-        {project.path}
-      </Text>
+    <Pressable
+      onPress={onOpen}
+      layout={{
+        paddingHorizontal: space.lg,
+        paddingVertical: space.md,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space.md,
+      }}
+    >
+      <RowTile icon="folder" project={project.name} />
+      <View layout={{ flex: 1, gap: 2 }}>
+        <Text
+          {...typography.body}
+          fontWeight="medium"
+          color={project.archived ? colors.textMuted : colors.text}
+          numberOfLines={1}
+        >
+          {project.name}
+        </Text>
+        <Text {...typography.footnote} color={colors.textMuted} numberOfLines={1}>
+          {details.join(" · ")}
+        </Text>
+        <Text {...typography.caption} color={colors.textFaint} numberOfLines={1}>
+          {project.path}
+        </Text>
+      </View>
     </Pressable>
   );
 }

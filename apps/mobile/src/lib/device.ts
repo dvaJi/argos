@@ -1,7 +1,7 @@
-// The app's native Device module (Modules/Device): open links in other apps, copy text, pick a
-// photo, and receive argos:// links. Android only; every call degrades gracefully elsewhere.
+// The app's native Device module (Modules/Device): open links in other apps, copy text, haptics,
+// pick a photo, and receive argos:// links. Android only; every call degrades gracefully elsewhere.
 import { Device } from "app-device";
-import type { PickedImage } from "app-device";
+import type { Haptic, PickedImage } from "app-device";
 
 /** A picked photo; `id` tells apart two picks of the same one. */
 export type Photo = PickedImage & { id: number };
@@ -28,6 +28,11 @@ export function copyText(text: string): boolean {
   const native = device();
   native?.copyText(text);
   return native !== null;
+}
+
+/** A short vibration; nothing where the native module is missing. */
+export function haptic(kind: Haptic): void {
+  device()?.haptic(kind);
 }
 
 /** The clipboard's text; null when it is empty or the native module is missing. */

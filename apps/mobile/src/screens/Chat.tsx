@@ -11,7 +11,7 @@ import { projectLabel } from "../lib/projects";
 import { effortLabel, EFFORTS } from "../lib/reasoning";
 import { useServer } from "../lib/server";
 import { describeUndo, forkChat } from "../lib/sessionActions";
-import { pickPhoto } from "../lib/device";
+import { copyText, haptic, pickPhoto } from "../lib/device";
 import type { Photo } from "../lib/device";
 import { useArgosChat } from "../lib/useArgosChat";
 import type { OutgoingFile } from "../lib/useArgosChat";
@@ -27,6 +27,7 @@ import { Composer, ComposerChip } from "../ui/Composer";
 import type { ComposerAction } from "../ui/Composer";
 import { ConnectionBanner } from "../ui/ConnectionBanner";
 import { Field } from "../ui/Field";
+import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/Icon";
 import { ElicitationPanel } from "../ui/InteractionCard";
 import { MessageRow } from "../ui/MessageRow";
@@ -34,7 +35,7 @@ import { NewChatPanel } from "../ui/NewChatPanel";
 import { ProjectSheet, WorkspaceSheet } from "../ui/NewChatSheets";
 import { Button, Pressable } from "../ui/Pressable";
 import { HeaderActions, IconButton, ScreenHeader } from "../ui/ScreenHeader";
-import { colors, radius, space, typography } from "../ui/theme";
+import { colors, radius, size, space, typography } from "../ui/theme";
 import type { Routes, ScreenNavigation } from "./routes";
 
 type Rows = {
@@ -59,6 +60,11 @@ const ACP_OPTION_ICONS: Record<AcpOptionKind, IconName> = {
   collaboration: "bot",
   other: "sliders",
 };
+
+/** The list anchors again only when the anchor changes, so each jump to the end alternates between these. */
+const LATEST_ALIGNMENTS = [1, 0.9999];
+/** Scrolling up further than this offers the way back down. */
+const SCROLLED_UP_POINTS = 400;
 
 const REVISE_PLAN_PREFILL = "Revise the plan: ";
 
@@ -156,13 +162,28 @@ export function ChatScreen() {
   // The list follows the newest message, except right after loading earlier ones: then the
   // message that was on top stays on top until a new message arrives.
   const last = messages.at(-1);
+  const [jumps, setJumps] = useState(0);
   const [heldAnchor, setHeldAnchor] = useState<{ key: string; whileLast: string | undefined } | null>(null);
   const anchorItem =
     heldAnchor && heldAnchor.whileLast === last?.id
       ? { type: "message" as const, key: heldAnchor.key, alignment: 0 }
       : last
-        ? { type: "message" as const, key: last.id, alignment: 1 }
+        ? { type: "message" as const, key: last.id, alignment: LATEST_ALIGNMENTS[jumps % 2] }
         : undefined;
+
+  // The list only reports its offset: the furthest one seen stands for the end of the chat.
+  const furthest = useRef(0);
+  const [scrolledUp, setScrolledUp] = useState(false);
+  function trackScroll(offset: number) {
+    furthest.current = Math.max(furthest.current, offset);
+    setScrolledUp(furthest.current - offset > SCROLLED_UP_POINTS);
+  }
+  function jumpToLatest() {
+    furthest.current = 0;
+    setScrolledUp(false);
+    setHeldAnchor(null);
+    setJumps((count) => count + 1);
+  }
 
   const showOlder = useCallback(async () => {
     const lastId = last?.id;
@@ -366,6 +387,19 @@ export function ChatScreen() {
   }
 
   const messageActions = (message: ChatMessage): Array<SheetAction> => [
+    ...(message.text.trim()
+      ? [
+          {
+            label: "Copy text",
+            onPress: () => {
+              setSheet(null);
+              // Android shows what was copied itself.
+              copyText(message.text);
+              haptic("select");
+            },
+          },
+        ]
+      : []),
     ...(message.role === "user"
       ? [{ label: "Edit and resend", onPress: () => setSheet({ kind: "edit", message }) }]
       : []),
@@ -447,15 +481,24 @@ export function ChatScreen() {
           onPickAgent={() => setSheet({ kind: "agent" })}
           onPickProject={() => setSheet({ kind: "project" })}
           onPickWorkspace={() => setSheet({ kind: "workspace" })}
+          compact={keyboardInset > 0 || draft !== ""}
+          onSuggest={(prompt) => {
+            setComposerText(prompt);
+            inputRef.current?.focus();
+          }}
         />
       ) : (
-        <List
-          dataSource={dataSource}
-          renderers={renderers}
-          anchorItem={anchorItem}
-          contentPadding={{ top: space.sm, bottom: space.lg }}
-          layout={{ flex: 1 }}
-        />
+        <View layout={{ flex: 1 }}>
+          <List
+            dataSource={dataSource}
+            renderers={renderers}
+            anchorItem={anchorItem}
+            onScroll={(event) => trackScroll(event.contentOffset.y)}
+            contentPadding={{ top: space.sm, bottom: space.lg }}
+            layout={{ flex: 1 }}
+          />
+          {scrolledUp ? <JumpToLatest onPress={jumpToLatest} /> : null}
+        </View>
       )}
 
       {error || actionError ? (
@@ -724,6 +767,31 @@ function EditMessageSheet({
       <Field label="Message" defaultValue={message.text} onChange={setValue} />
       <Button label="Send" disabled={!value.trim()} onPress={() => onSend(value)} />
     </ActionSheet>
+  );
+}
+
+/** Floats over the end of the list while an older part of the chat is on screen. */
+function JumpToLatest({ onPress }: { onPress: () => void }) {
+  return (
+    <View layout={{ position: "absolute", left: 0, right: 0, bottom: space.md, alignItems: "center" }}>
+      <Pressable
+        onPress={onPress}
+        layout={{
+          height: size.iconButton,
+          paddingHorizontal: space.lg,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: space.xs,
+          borderWidth: 1,
+        }}
+        style={{ cornerRadius: radius.pill, background: colors.surfaceRaised, borderColor: colors.border }}
+      >
+        <Icon name="chevronDown" size={size.icon.sm} color={colors.text} />
+        <Text {...typography.subhead} fontWeight="medium" color={colors.text}>
+          Latest
+        </Text>
+      </Pressable>
+    </View>
   );
 }
 

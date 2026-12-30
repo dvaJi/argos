@@ -13,29 +13,35 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
 
 ## What it does
 
+The app has three bottom tabs: **Chats** (badged with the chats that need you), **Projects** and
+**Settings**. Everything else opens on top of them. See `docs/features/mobile-app-shell`.
+
 1. **Onboarding**: welcome → enter the server address and the short code printed
    by `argos-daemon pair` (or paste a full `ARGOS1 …` code) → paired.
 2. **Chats**: every conversation on the server (including ones started on the
-   desktop), with agent, project, age and a working/error badge. Live-updates via
+   desktop), grouped by day with pinned ones first, with agent, project, age and a
+   working/error badge. Filter by *Needs you* or *Working*. Live-updates via
    `sessions.updated`; older pages load on demand. Open one to read and continue it.
 3. **New chat**: pick an agent (Argos agents and ACP agents such as Codex or OpenCode), a
    project, and where it works: the current checkout, a new git worktree from any branch, or
    a worktree Argos made earlier. Model, reasoning effort and mode are chips in the composer.
    It starts from the defaults set on the desktop: the project's model and workspace, and the
    agent's model and disabled tools. If sending fails, the text goes back to the composer.
+   Starter prompts on the empty screen fill the composer without sending.
 4. **Chat**: streamed replies rendered as markdown (headings, lists, task items,
    code blocks, quotes, tables, links, inline bold/italic/code/strikethrough), and stop.
    Runs of tool calls collapse into one row ("Read 2 files", or a lone command itself)
    that opens into the individual calls. The header shows the chat's project and agent,
    with a shortcut to the project. While a reply runs, sending a message redirects it
    (`chat.steerActiveTurn`); with a permission pending, the prompt is declined first.
-   *Load earlier messages* at the top pages back through long chats.
+   *Load earlier messages* at the top pages back through long chats, and *Latest* returns
+   to the newest message after scrolling up.
 5. **Permission prompts**: tool permission requests show as cards with Allow once / Decline;
    agent questions are answerable with their options or, when the agent accepts free
    text, by typing in the composer. ACP input requests (forms or a link to open) dock
    above the composer. Prompts survive a relaunch; a prompt whose run has ended shows
    as "No longer waiting".
-6. **Projects**: *Projects* on the Chats header lists the server's projects (pinned
+6. **Projects**: the *Projects* tab lists the server's projects (pinned
    first, archived behind a toggle) with their chat counts. A project shows its chats and
    starts new chats in it; *Edit* renames, pins or archives it. *Add project* clones a
    repository (browse or search GitHub when `gh` is signed in on the server), creates a
@@ -55,8 +61,8 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
    when the connection has been down for a few seconds; pull the chat list to refresh.
 9. **Chat management**: long-press a chat (or *⋯* in a chat) to rename, pin, archive or
    delete it. *Search* on the Chats header searches every chat's messages.
-10. **Message actions**: long-press your message (or *⋯* under an answer) to edit and
-    resend, retry, or fork the chat from there. *Undo last turn* (chat menu) reverts the
+10. **Message actions**: long-press your message (or *⋯* under an answer) to copy it,
+    edit and resend, retry, or fork the chat from there. *Undo last turn* (chat menu) reverts the
     files the last turn changed and puts the message back in the composer.
 11. **Mode and plans**: the mode chip switches Argos agents between Plan, Manual, Auto
     and Bypass; new chats start in Auto (ACP agents show their own modes). A plan waiting for approval docks
@@ -78,7 +84,7 @@ run `bun install` inside it. Code style is the repo's: root `bun run format` and
     *All artifacts*. Code and Markdown render natively; HTML, SVG, Mermaid and React render
     in a native WebView (Android). Changes, Files, Browser and Terminal are designed as
     later sections of the same screen. See `docs/features/mobile-workspace-viewer`.
-18. **Settings**: the gear on the Chats header sets up the paired server.
+18. **Settings**: the *Settings* tab sets up the paired server.
     - *Providers*: on/off, API key, base URL, connection test, model switches, and your own providers.
     - *Argos agents*: create, edit (instructions, default model, MCP servers), switch, delete.
     - *ACP agents*: install, update, repair, switch and uninstall, or add one by command.
@@ -175,7 +181,7 @@ built yet.
 
 An app-local Nitro module (Kotlin, Android only) for what NitroUI doesn't cover: open a
 URL in another app, copy text, the system photo picker (scaled and EXIF-rotated on the
-phone), and `argos://` links (`DeviceLinks` catches the launch intent and `onNewIntent`).
+phone), haptic feedback, and `argos://` links (`DeviceLinks` catches the launch intent and `onNewIntent`).
 
 ## WebView module (`Modules/WebView`)
 

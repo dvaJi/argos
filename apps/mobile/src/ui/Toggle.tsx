@@ -1,4 +1,5 @@
 import { View } from "nitro-ui-renderer";
+import { haptic } from "../lib/device";
 import { Pressable } from "./Pressable";
 import { colors, radius, size } from "./theme";
 
@@ -6,7 +7,10 @@ import { colors, radius, size } from "./theme";
 export function Toggle({ on, disabled = false, onToggle }: { on: boolean; disabled?: boolean; onToggle: () => void }) {
   return (
     <Pressable
-      onPress={onToggle}
+      onPress={() => {
+        haptic("select");
+        onToggle();
+      }}
       disabled={disabled}
       layout={{
         width: size.toggle.width,

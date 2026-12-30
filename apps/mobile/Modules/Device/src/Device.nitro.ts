@@ -13,9 +13,12 @@ export interface PickedImage {
   height: number;
 }
 
+/** `select`: something was sent, switched or picked. `hold`: a long press took effect. */
+export type Haptic = "select" | "hold";
+
 /**
- * Phone services NitroUI doesn't cover: opening links in other apps, the clipboard, the
- * system photo picker and `argos://` links. Android only for now.
+ * Phone services NitroUI doesn't cover: opening links in other apps, the clipboard, haptics,
+ * the system photo picker and `argos://` links. Android only for now.
  */
 @Android({ language: "kotlin", implementation: { className: "HybridDevice" } })
 export declare class Device extends HybridObject {
@@ -23,6 +26,8 @@ export declare class Device extends HybridObject {
   /** Opens a URL in the app that handles it (browser, ntfy). False when no app can. */
   openUrl(url: string): boolean;
   copyText(text: string): void;
+  /** A short vibration, when the phone's touch feedback is on. */
+  haptic(kind: Haptic): void;
   /** The clipboard's text, or undefined when it holds none. */
   readText(): Promise<string | undefined>;
   /**

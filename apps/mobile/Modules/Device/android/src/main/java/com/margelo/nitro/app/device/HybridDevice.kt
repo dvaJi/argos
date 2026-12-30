@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import android.util.Base64
+import android.view.HapticFeedbackConstants
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import android.media.ExifInterface
@@ -46,6 +47,16 @@ class HybridDevice : HybridDeviceSpec() {
       val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
       clipboard.setPrimaryClip(ClipData.newPlainText("Argos", text))
     }
+  }
+
+  override fun haptic(kind: Haptic) {
+    val activity = AndroidHost.activity
+    val effect =
+      when (kind) {
+        Haptic.SELECT -> HapticFeedbackConstants.CONTEXT_CLICK
+        Haptic.HOLD -> HapticFeedbackConstants.LONG_PRESS
+      }
+    activity.runOnUiThread { activity.window.decorView.performHapticFeedback(effect) }
   }
 
   override fun readText(): Promise<String?> {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildChatRow, buildChatRows, sameChatRow } from "./chatRows";
+import { buildChatRow, buildChatRows, matchesFilter, sameChatRow, sectionChatRows } from "./chatRows";
 import type { Conversation } from "./conversations";
 import type { Project } from "./projects";
 import { relativeTime } from "./time";
@@ -44,14 +44,15 @@ describe("chat rows", () => {
     expect(row.title).toBe("Fix the list");
     expect(row.badge).toBe("attention");
     expect(row.pinned).toBe(true);
-    expect(row.details).toBe("Claude · App · now");
+    expect(row.time).toBe("now");
+    expect(row.details).toBe("Claude · App");
   });
 
   test("falls back to the folder name and agent id when labels are missing", () => {
     const row = buildChatRows([chat({ title: "   ", projectDir: "/other/tool" })], new Map(), [], NOW)[0]!;
     expect(row.title).toBe("Untitled chat");
     expect(row.agentName).toBe("agent-1");
-    expect(row.details).toBe("agent-1 · tool · now");
+    expect(row.details).toBe("agent-1 · tool");
   });
 
   test("resolves a worktree chat to its repository project", () => {
@@ -61,7 +62,7 @@ describe("chat rows", () => {
       [project],
       NOW,
     )[0]!;
-    expect(row.details).toBe("Claude · App · now");
+    expect(row.details).toBe("Claude · App");
   });
 
   test("a fresh object with unchanged content compares equal", () => {
@@ -76,6 +77,47 @@ describe("chat rows", () => {
     expect(sameChatRow(base, buildChatRow(chat({ title: "Renamed" }), "Claude", "App", NOW))).toBe(false);
     expect(sameChatRow(base, buildChatRow(chat(), "Claude", "Other", NOW))).toBe(false);
     expect(sameChatRow(base, buildChatRow(chat(), "Claude", "App", NOW + 120_000))).toBe(false);
+  });
+});
+
+describe("chat list sections", () => {
+  const noon = new Date(2026, 11, 29, 12).getTime();
+  const at = (id: string, updatedAt: number, pinned = false) =>
+    buildChatRow(chat({ id, updatedAt, pinned }), "Claude", "", noon);
+
+  test("groups by calendar day, with pinned chats first whatever their age", () => {
+    const sections = sectionChatRows(
+      [
+        at("pinned", new Date(2026, 5, 1).getTime(), true),
+        at("morning", new Date(2026, 11, 29, 0, 5).getTime()),
+        at("last-night", new Date(2026, 11, 28, 23, 55).getTime()),
+        at("week", new Date(2026, 11, 22, 8).getTime()),
+        at("old", new Date(2026, 11, 21, 23).getTime()),
+      ],
+      noon,
+    );
+    expect(sections.map((section) => [section.title, section.rows.map((row) => row.chat.id)])).toEqual([
+      ["Pinned", ["pinned"]],
+      ["Today", ["morning"]],
+      ["Yesterday", ["last-night"]],
+      ["Previous 7 days", ["week"]],
+      ["Older", ["old"]],
+    ]);
+  });
+
+  test("leaves out empty sections, and a clock ahead of the phone's still counts as today", () => {
+    expect(sectionChatRows([], noon)).toEqual([]);
+    expect(sectionChatRows([at("ahead", noon + 86_400_000)], noon).map((section) => section.title)).toEqual(["Today"]);
+  });
+
+  test("filters by what needs the user and what is running", () => {
+    const row = (status: Conversation["status"]) => buildChatRow(chat({ status }), "Claude", "", NOW);
+    expect(matchesFilter(row("blocked"), "attention")).toBe(true);
+    expect(matchesFilter(row("error"), "attention")).toBe(true);
+    expect(matchesFilter(row("generating"), "attention")).toBe(false);
+    expect(matchesFilter(row("generating"), "working")).toBe(true);
+    expect(matchesFilter(row("idle"), "working")).toBe(false);
+    expect(matchesFilter(row("idle"), "all")).toBe(true);
   });
 });
 

@@ -1,14 +1,13 @@
-import { useNavigation } from "nitro-ui-navigation";
 import { useServer } from "../../lib/server";
 import { SettingsPage, SettingsRow, SettingsSection } from "../../ui/SettingsPage";
-import type { ScreenNavigation } from "../routes";
+import { useHomeNavigation } from "../useHomeNavigation";
 
 /** Everything about the paired server that can be set up from the phone. */
 export function SettingsScreen() {
-  const navigation = useNavigation<ScreenNavigation<"Settings">>();
+  const { stack: navigation } = useHomeNavigation<"Settings">();
   const { connection } = useServer();
   return (
-    <SettingsPage title="Settings" subtitle={connection.serverName} onBack={() => navigation.goBack()}>
+    <SettingsPage title="Settings" subtitle={connection.serverName}>
       <SettingsSection title="Models and agents">
         <SettingsRow
           icon="box"

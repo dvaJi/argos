@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { colors, proseHeadings, radius, size, typography } from "./theme";
+import { colors, proseHeadings, radius, size, tileTones, typography } from "./theme";
 
 // Design-system drift guard: colors, text styles, radii and icon sizes come from theme.ts.
 // A literal one in a screen or component fails here, with the file and line to fix.
@@ -45,7 +45,7 @@ describe("design tokens", () => {
   });
 
   test("colors are valid hex values", () => {
-    for (const value of Object.values(colors)) {
+    for (const value of [...Object.values(colors), ...tileTones.flatMap((tone) => [tone.surface, tone.text])]) {
       expect(value).toMatch(/^#[0-9a-f]{6}$/);
     }
   });

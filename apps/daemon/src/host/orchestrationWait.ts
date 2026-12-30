@@ -4,6 +4,8 @@
  * See docs/issues/orchestrator-tools.
  */
 
+import { isRunningSessionStatus } from "@argos/shared-contracts";
+
 export type SessionWaitOutcome = "done" | "error" | "needs_user_action" | "timeout" | "aborted" | "not_found";
 
 export interface SessionWaitResult {
@@ -112,7 +114,7 @@ export function waitForSession(
         reportedNeedsUser = needsUser;
         options.onNeedsUser?.(needsUser);
       }
-      if (deps.isBusy(sessionId) || status === "generating") {
+      if (deps.isBusy(sessionId) || isRunningSessionStatus(status)) {
         idleWithQueueSeen = false;
         return;
       }

@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from "react";
 import { ScrollView, ScrollViewContent, Text, TextInput, View } from "nitro-ui-renderer";
 import type { TextInputRef } from "nitro-ui-renderer";
 import type { Photo } from "../lib/device";
+import { haptic } from "../lib/device";
 import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
 import { Pressable } from "./Pressable";
@@ -156,7 +157,10 @@ function ComposerButton({ action, onPress }: { action: ComposerAction; onPress: 
   const active = action !== "idle";
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        haptic("select");
+        onPress();
+      }}
       disabled={!active}
       layout={{
         width: size.iconButton,

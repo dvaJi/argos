@@ -16,6 +16,8 @@ type ServerContextValue = {
   refreshAgents: () => Promise<void>;
   /** The server's projects, pinned first, archived last. */
   projects: Array<Project>;
+  /** False until the projects arrived once: an empty list means nothing before that. */
+  projectsLoaded: boolean;
   /** Reloads projects; call after changing one. */
   refreshProjects: () => Promise<void>;
   onDisconnect: () => void;
@@ -43,10 +45,12 @@ export function ServerProvider({
 }) {
   const [agents, setAgents] = useState<Array<AgentSummary>>([]);
   const [projects, setProjects] = useState<Array<Project>>([]);
+  const [projectsLoaded, setProjectsLoaded] = useState(false);
 
   const refreshProjects = useCallback(async () => {
     try {
       setProjects(await fetchProjects(client));
+      setProjectsLoaded(true);
     } catch (error) {
       console.error("[background] fetchProjects failed", error);
     }
@@ -94,8 +98,8 @@ export function ServerProvider({
   }, [client, refreshAgents, refreshProjects]);
 
   const value = useMemo(
-    () => ({ client, connection, agents, projects, refreshAgents, refreshProjects, onDisconnect }),
-    [client, connection, agents, projects, refreshAgents, refreshProjects, onDisconnect],
+    () => ({ client, connection, agents, projects, projectsLoaded, refreshAgents, refreshProjects, onDisconnect }),
+    [client, connection, agents, projects, projectsLoaded, refreshAgents, refreshProjects, onDisconnect],
   );
   return <ServerContext value={value}>{children}</ServerContext>;
 }
