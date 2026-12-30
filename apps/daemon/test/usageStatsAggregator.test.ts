@@ -143,6 +143,18 @@ describe("aggregateUsageStats", () => {
     expect(new Set(seen)).toEqual(new Set([30_000]));
   });
 
+  it("gives clients an agent's cache writes per day", () => {
+    const now = new Date();
+    const pad = (value: number) => `${value}`.padStart(2, "0");
+    const usageDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const { serviceDailySeries } = aggregateUsageStats([record({ usageDate })], "7d");
+    expect(serviceDailySeries[0]?.points.at(-1)).toMatchObject({
+      inputTokens: 1000,
+      cachedInputTokens: 200,
+      cacheWriteInputTokens: 100,
+    });
+  });
+
   it("resolves builtin pricing by model prefix", () => {
     expect(resolveBuiltinModelPrice("gpt-5.6-luna")).toMatchObject({ input: 1.5, output: 8 });
     expect(resolveBuiltinModelPrice("gpt-5.6-sol")).toMatchObject({ input: 1.5, output: 8 });

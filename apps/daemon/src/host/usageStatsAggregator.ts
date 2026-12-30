@@ -203,13 +203,17 @@ function buildSummary(rows: Array<UsageStatRecord>, estimateCost?: UsageCostEsti
 }
 
 function buildDailySeries(rows: Array<UsageStatRecord>, window: UsageWindow): Array<UsageDailySeriesPoint> {
-  const byDate = new Map<string, { costUsd: number; input: number; output: number; cached: number; total: number }>();
+  const byDate = new Map<
+    string,
+    { costUsd: number; input: number; output: number; cached: number; cacheWrite: number; total: number }
+  >();
   for (const row of rows) {
-    const bucket = byDate.get(row.usageDate) ?? { costUsd: 0, input: 0, output: 0, cached: 0, total: 0 };
+    const bucket = byDate.get(row.usageDate) ?? { costUsd: 0, input: 0, output: 0, cached: 0, cacheWrite: 0, total: 0 };
     bucket.costUsd += row.costUsd ?? 0;
     bucket.input += row.inputTokens;
     bucket.output += row.outputTokens;
     bucket.cached += row.cachedInputTokens;
+    bucket.cacheWrite += row.cacheWriteInputTokens;
     bucket.total += row.totalTokens;
     byDate.set(row.usageDate, bucket);
   }
@@ -229,6 +233,7 @@ function buildDailySeries(rows: Array<UsageStatRecord>, window: UsageWindow): Ar
       inputTokens: bucket?.input ?? 0,
       outputTokens: bucket?.output ?? 0,
       cachedInputTokens: bucket?.cached ?? 0,
+      cacheWriteInputTokens: bucket?.cacheWrite ?? 0,
       totalTokens: bucket?.total ?? 0,
     });
   }

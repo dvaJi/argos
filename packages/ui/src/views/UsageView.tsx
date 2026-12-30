@@ -57,13 +57,14 @@ function deriveView(data: UsageStatsOutput, provider: string | undefined) {
   const sum = (pick: (point: (typeof points)[number]) => number) => points.reduce((total, p) => total + pick(p), 0);
   const inputTokens = sum((p) => p.inputTokens);
   const cachedInputTokens = sum((p) => p.cachedInputTokens);
+  const cacheWriteInputTokens = sum((p) => p.cacheWriteInputTokens ?? 0);
   const costUsd = services.reduce((total, service) => total + (service.costUsd ?? 0), 0);
   const summary: UsageStatsOutput["summary"] = {
     ...data.summary,
     rawTokenCostUsd: costUsd > 0 ? costUsd : null,
     processedTokens: services.reduce((total, service) => total + service.totalTokens, 0),
     cachedInputTokens,
-    uncachedInputTokens: Math.max(inputTokens - cachedInputTokens, 0),
+    uncachedInputTokens: Math.max(inputTokens - cachedInputTokens - cacheWriteInputTokens, 0),
     outputTokens: sum((p) => p.outputTokens),
     // Not derivable per provider client-side.
     reasoningTokens: 0,
