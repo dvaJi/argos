@@ -1,3 +1,4 @@
+import { isRunningSessionStatus } from "@argos/shared-contracts";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -826,7 +827,7 @@ export class RemoteConversationRunner {
     return {
       session,
       activeEventId,
-      isGenerating: !pendingInteraction && (Boolean(activeEventId) || session.status === "generating"),
+      isGenerating: !pendingInteraction && (Boolean(activeEventId) || isRunningSessionStatus(session.status)),
       pendingInteraction: pendingInteraction ? this.stripPendingInteractionDetails(pendingInteraction) : null,
     };
   }
@@ -1106,7 +1107,7 @@ export class RemoteConversationRunner {
     }
 
     if (!trackedMessage) {
-      const completed = !activeGeneration && session.status !== "generating";
+      const completed = !activeGeneration && !isRunningSessionStatus(session.status);
       if (completed) {
         this.bindingStore.clearActiveEvent(endpointKey);
       }

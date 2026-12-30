@@ -1,3 +1,4 @@
+import { isRunningSessionStatus } from "@argos/shared-contracts";
 import type { PendingSessionInputRecord } from "@argos/shared/types/agent-interface";
 
 /**
@@ -12,7 +13,7 @@ import type { PendingSessionInputRecord } from "@argos/shared/types/agent-interf
  *    they are conversation facts, and a cancelled run cannot claim them because
  *    `cancelGeneration` suppresses the pending-input drain.
  * 2. Cancel an active generation and wait (bounded) for the session status to
- *    leave `generating` — cancellation settles asynchronously, so proceeding
+ *    leave `generating`/`blocked` — cancellation settles asynchronously, so proceeding
  *    immediately would race the runtime.
  * 3. Purge durable ACP bindings (`acp_sessions` rows) best-effort so the ACP
  *    uninstall guard becomes accurate after the sessions are gone.
@@ -52,7 +53,7 @@ export async function settleSessionForOwnershipChange(
   const discardedQueueInputIds = await discardQueueInputs(sessionId, host);
 
   let cancelled = false;
-  if ((await currentStatus(sessionId, host)) === "generating") {
+  if (isRunningSessionStatus(await currentStatus(sessionId, host))) {
     cancelled = true;
     await host.cancelGeneration(sessionId);
     await waitForSettle(sessionId, host, delay, options);
@@ -99,7 +100,7 @@ async function waitForSettle(
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     await delay(pollIntervalMs);
-    if ((await currentStatus(sessionId, host)) !== "generating") {
+    if (!isRunningSessionStatus(await currentStatus(sessionId, host))) {
       return;
     }
   }

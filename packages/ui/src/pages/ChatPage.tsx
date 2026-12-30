@@ -1,3 +1,4 @@
+import { isSessionBusy } from "#/stores/ui/sessionMapping";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { useSelector } from "@tanstack/react-store";
@@ -296,7 +297,7 @@ function ChatPage({ sessionId }: ChatPageProps) {
   const sessionTitle = activeSession?.title ?? "New Chat";
   const sessionProject = activeSession?.projectDir ?? "";
   const isReadOnlySession = activeSession?.sessionKind === "subagent";
-  const isGenerating = activeSession?.status === "working" || streamState.isStreaming;
+  const isGenerating = isSessionBusy(activeSession?.status) || streamState.isStreaming;
   const [planFloatReservedHeight, setPlanFloatReservedHeight] = useState(0);
   const [traceMessageId, setTraceMessageId] = useState<string | null>(null);
   const [message, setMessage] = useState("");

@@ -17,6 +17,7 @@ import type {
 } from "@argos/shared/types/agent-interface";
 import type { SearchResult } from "@argos/shared/types/core/search";
 import type { ArgosTapeViewManifest, ArgosTapeViewManifestRecord } from "@argos/shared/types/tape-view-manifest";
+import { isRunningSessionStatus } from "@argos/shared-contracts";
 import type { ProjectSettings as ProjectSettingsRecord, ProjectSettingsPatch } from "@argos/shared-contracts/routes";
 import { normalizeProjectKey } from "@argos/shared/projectKey";
 
@@ -820,7 +821,7 @@ export class BunSessionRepository implements SessionRepository {
     const session = this.db.prepare("SELECT generation_status FROM daemon_sessions WHERE id = ?").get(sessionId) as
       | { generation_status?: string }
       | undefined;
-    if (session?.generation_status === "generating") {
+    if (isRunningSessionStatus(session?.generation_status)) {
       return;
     }
 

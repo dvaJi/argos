@@ -169,7 +169,7 @@ export class ArgosOrchestrationRuntime {
       ),
       tool(
         "argos_sessions_list",
-        "List Argos sessions, optionally for one agent. generationStatus is idle | generating | done | error.",
+        "List Argos sessions, optionally for one agent. generationStatus is idle | generating | blocked (waiting for the user) | done | error.",
         { agentId: { type: "string" } },
       ),
       tool(

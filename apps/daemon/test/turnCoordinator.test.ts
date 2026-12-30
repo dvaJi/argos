@@ -50,6 +50,39 @@ describe("TurnCoordinator", () => {
     expect(coordinator.isBusy("s1")).toBe(false);
   });
 
+  it("reads blocked while a prompt is open, and generating again once answered", async () => {
+    const { coordinator, log } = setup();
+    const handle = coordinator.begin("s1");
+    await coordinator.markRunning(handle);
+    await coordinator.setWaitingForUser(handle, true);
+    await coordinator.setWaitingForUser(handle, true);
+    expect(coordinator.isBusy("s1")).toBe(true);
+    await coordinator.setWaitingForUser(handle, false);
+
+    expect(log).toEqual([
+      "status:generating",
+      "publish:generating:generation-started",
+      "status:blocked",
+      "publish:blocked:waiting-for-user",
+      "status:generating",
+      "publish:generating:user-answered",
+    ]);
+  });
+
+  it("ignores a prompt of a turn that settled or was replaced", async () => {
+    const { coordinator, log } = setup();
+    const old = coordinator.begin("s1");
+    await coordinator.markRunning(old);
+    await coordinator.setWaitingForUser(old, true);
+    await coordinator.settle(old, { ok: false, reason: "cancelled" });
+    const next = coordinator.begin("s1");
+    await coordinator.markRunning(next);
+    log.length = 0;
+    await coordinator.setWaitingForUser(old, false);
+    await coordinator.setWaitingForUser(old, true);
+    expect(log).toEqual([]);
+  });
+
   it("settles to idle when the session is open and to error on failure", async () => {
     const open = setup({ active: true });
     const first = open.coordinator.begin("s1");

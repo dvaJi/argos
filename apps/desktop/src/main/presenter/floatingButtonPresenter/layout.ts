@@ -31,6 +31,7 @@ export const FLOATING_WIDGET_LAYOUT = {
 function mapSessionStatus(status: SessionWithState["status"]): FloatingWidgetSessionStatus {
   switch (status) {
     case "generating":
+    case "blocked":
       return "in_progress";
     case "error":
       return "error";

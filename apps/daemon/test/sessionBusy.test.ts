@@ -244,6 +244,38 @@ describe("ACP user-action blocks", () => {
     );
   });
 
+  it("reads blocked until every open prompt is answered", async () => {
+    const setSessionStatus = vi.fn(async (_sessionId: string, _status: string) => undefined);
+    const port = acpPort(
+      {
+        getPermissionMode: vi.fn(async () => "default"),
+        updateAssistantContent: vi.fn(async () => undefined),
+        setSessionStatus,
+      },
+      vi.fn(),
+    );
+    const { turns } = port as unknown as { turns: TurnCoordinator };
+    const handle = turns.begin("conversation-1");
+    await turns.markRunning(handle);
+    Object.assign(startTurn(port), { handle });
+    const ask = (toolCallId: string) =>
+      acpInternals(port).handlePermissionRequest("conversation-1", "message-1", "request-1", {
+        ...permissionRequest,
+        toolCall: { ...permissionRequest.toolCall, toolCallId },
+      });
+    const answer = (toolCallId: string) =>
+      port.respondToolInteraction("conversation-1", "message-1", toolCallId, { kind: "permission", granted: true });
+
+    const prompts = [ask("tool-1"), ask("tool-2")];
+    await Bun.sleep(0);
+    expect(setSessionStatus.mock.lastCall).toEqual(["conversation-1", "blocked"]);
+    await answer("tool-1");
+    expect(setSessionStatus.mock.lastCall).toEqual(["conversation-1", "blocked"]);
+    await answer("tool-2");
+    await Promise.all(prompts);
+    expect(setSessionStatus.mock.calls.map((call) => call[1])).toEqual(["generating", "blocked", "generating"]);
+  });
+
   it("marks the prompt denied when the turn is cancelled", async () => {
     const publish = vi.fn();
     const port = acpPort(

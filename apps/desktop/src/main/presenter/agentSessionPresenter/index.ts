@@ -2219,7 +2219,7 @@ export class AgentSessionPresenter {
       }
     }
 
-    if (status === "generating") {
+    if (status === "generating" || status === "blocked") {
       return { status, isEmptyDraft, blockReason: "active" };
     }
     if (hasPendingInput) {

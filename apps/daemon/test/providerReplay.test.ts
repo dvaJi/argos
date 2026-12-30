@@ -339,6 +339,7 @@ describe("Pi replay", () => {
 
     const [, assistant] = await harness.messages("s1");
     expect(assistant?.blocks?.some((block) => block.type === "action")).toBe(true);
+    expect(harness.statuses("s1")).toEqual(["generating", "blocked"]);
 
     const result = await harness.port.respondToolInteraction("s1", "unused", "perm-1", {
       kind: "permission",
@@ -351,6 +352,6 @@ describe("Pi replay", () => {
     harness.resume();
     await harness.idle();
     expect((await done).outcome).toBe("done");
-    expect(harness.statuses("s1")).toEqual(["generating", "done"]);
+    expect(harness.statuses("s1")).toEqual(["generating", "blocked", "generating", "done"]);
   });
 });

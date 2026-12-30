@@ -7,7 +7,7 @@ import { sep, dirname, resolve, isAbsolute, join, basename, extname, relative } 
 import { randomUUID } from "node:crypto";
 import type { ArgosRouteName } from "@argos/shared-contracts/routes";
 import { isDesktopOnlyRoute as isDesktopOnlyRouteShared } from "@argos/shared-contracts/desktop-only";
-import { modelsChangedEvent, sessionsStatusChangedEvent } from "@argos/shared-contracts";
+import { isRunningSessionStatus, modelsChangedEvent, sessionsStatusChangedEvent } from "@argos/shared-contracts";
 import type { ProviderAggregate } from "@argos/shared/types/model-db";
 import { dispatchConfigRoute } from "@argos/backend-core/dispatch/config/configRouteHandler";
 import { processImageOperations } from "./imageProcess";
@@ -3410,7 +3410,7 @@ export function createDaemonDispatcher(
           const hasFiles = (item.payload?.files?.length ?? 0) > 0;
           const hasActiveTurn =
             ((runtime.providerExecutionPort as any).getActiveGeneration?.(input.sessionId) ?? null) !== null ||
-            session?.status === "generating";
+            isRunningSessionStatus(session?.status);
 
           if (hasActiveTurn && !isAcp && hasFiles) {
             // Pi steer is text-only: keep the row in the steer lane; the
@@ -3726,7 +3726,11 @@ export function createDaemonDispatcher(
         const pendingInputs =
           typeof repo.listPendingInputs === "function" ? await repo.listPendingInputs(session.id).catch(() => []) : [];
         const hasPendingInput = Array.isArray(pendingInputs) && pendingInputs.length > 0;
-        const blockReason = session.status === "generating" ? "active" : hasPendingInput ? "pending-input" : undefined;
+        const blockReason = isRunningSessionStatus(session.status)
+          ? "active"
+          : hasPendingInput
+            ? "pending-input"
+            : undefined;
 
         if (isEmptyDraft) {
           emptyDrafts += 1;
